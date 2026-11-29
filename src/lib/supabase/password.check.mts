@@ -80,8 +80,8 @@ function harness(overrides: Overrides = {}) {
   };
   const actionModule = load("../../app/account/password/actions.ts", {
     "@/lib/supabase/password": passwordModule,
-    "@/lib/supabase/staff": { requireStaff: async (value: unknown) => {
-      calls.push({ name: "requireStaff", value });
+    "@/lib/supabase/staff": { requireStockStaff: async (value: unknown) => {
+      calls.push({ name: "requireStockStaff", value });
       if (overrides.staffFailure) throw overrides.staffFailure;
       return { supabase: { auth }, staff: { id: staffId } };
     } },
@@ -101,7 +101,7 @@ function form() {
 }
 function names(calls: Call[]) { return calls.map(call => call.name); }
 function staffRequired(calls: Call[]) {
-  assert.deepEqual(calls[0], { name: "requireStaff", value: true }, "Every action path must require active staff with forced-change allowance");
+  assert.deepEqual(calls[0], { name: "requireStockStaff", value: true }, "Every action path must require active staff with forced-change allowance");
 }
 function safeError(state: { error?: string }) {
   assert.equal(typeof state.error, "string");
@@ -115,12 +115,12 @@ for (const key of ["current_password", "new_password", "confirm_password"]) {
     invalid.set(key, value);
     safeError(await test.change({ error: "" }, invalid));
     staffRequired(test.calls);
-    assert.deepEqual(names(test.calls), ["requireStaff"], "Invalid input must not invoke any Auth method");
+    assert.deepEqual(names(test.calls), ["requireStockStaff"], "Invalid input must not invoke any Auth method");
   }
 }
 const unauthenticated = harness({ staffFailure: new Error("Synthetic active-staff denial") });
 await assert.rejects(() => unauthenticated.change({ error: "" }, form()), /Synthetic active-staff denial/);
-assert.deepEqual(names(unauthenticated.calls), ["requireStaff"]);
+assert.deepEqual(names(unauthenticated.calls), ["requireStockStaff"]);
 staffRequired(unauthenticated.calls);
 
 for (const identity of [
@@ -133,7 +133,7 @@ for (const identity of [
   const test = harness({ identity });
   safeError(await test.change({ error: "" }, form()));
   staffRequired(test.calls);
-  assert.deepEqual(names(test.calls), ["requireStaff", "getUser"], "Identity must match current staff and have a verified source email");
+  assert.deepEqual(names(test.calls), ["requireStockStaff", "getUser"], "Identity must match current staff and have a verified source email");
 }
 for (const verified of [
   { data: { user }, error: { message: rawError } },
@@ -143,7 +143,7 @@ for (const verified of [
   const test = harness({ verified });
   safeError(await test.change({ error: "" }, form()));
   staffRequired(test.calls);
-  assert.deepEqual(names(test.calls), ["requireStaff", "getUser", "signInWithPassword"],
+  assert.deepEqual(names(test.calls), ["requireStockStaff", "getUser", "signInWithPassword"],
     "Reauthentication must succeed as the same staff before updating credentials");
   assert.deepEqual(test.calls[2].value, { email, password: current });
 }
@@ -155,7 +155,7 @@ for (const updated of [
   const test = harness({ updated });
   safeError(await test.change({ error: "" }, form()));
   staffRequired(test.calls);
-  assert.deepEqual(names(test.calls), ["requireStaff", "getUser", "signInWithPassword", "updateUser"],
+  assert.deepEqual(names(test.calls), ["requireStockStaff", "getUser", "signInWithPassword", "updateUser"],
     "An unconfirmed update must not sign out or redirect as success");
 }
 for (const signedOut of [{ error: { message: rawError } }, new Error(rawError)]) {
@@ -164,7 +164,7 @@ for (const signedOut of [{ error: { message: rawError } }, new Error(rawError)])
   safeError(state);
   assert.ok(state.error?.includes("เปลี่ยนรหัสสำเร็จแล้ว"), "Sign-out failure must acknowledge the password already changed");
   staffRequired(test.calls);
-  assert.deepEqual(names(test.calls), ["requireStaff", "getUser", "signInWithPassword", "updateUser", "signOut"]);
+  assert.deepEqual(names(test.calls), ["requireStockStaff", "getUser", "signInWithPassword", "updateUser", "signOut"]);
   assert.deepEqual(test.calls[4].value, { scope: "global" });
 }
 const transport = harness({ updated: new Error(rawError) });
@@ -172,7 +172,7 @@ const uncertain = await transport.change({ error: "" }, form());
 safeError(uncertain);
 assert.ok(uncertain.error?.includes("ยังยืนยันผลการเปลี่ยนรหัสไม่ได้"), "Update transport errors must report uncertainty");
 staffRequired(transport.calls);
-assert.deepEqual(names(transport.calls), ["requireStaff", "getUser", "signInWithPassword", "updateUser"]);
+assert.deepEqual(names(transport.calls), ["requireStockStaff", "getUser", "signInWithPassword", "updateUser"]);
 
 const success = harness();
 const spoofed = form();
@@ -184,7 +184,7 @@ for (const [key, value] of [
 await assert.rejects(() => success.change({ error: "" }, spoofed), error => error === success.redirectSignal,
   "The redirect sentinel must escape the action's operational error handler");
 staffRequired(success.calls);
-assert.deepEqual(names(success.calls), ["requireStaff", "getUser", "signInWithPassword", "updateUser", "signOut", "redirect"]);
+assert.deepEqual(names(success.calls), ["requireStockStaff", "getUser", "signInWithPassword", "updateUser", "signOut", "redirect"]);
 assert.deepEqual(success.calls[2].value, { email, password: current }, "Reauth must use getUser email, not submitted email");
 assert.deepEqual(success.calls[3].value, { password: next, current_password: current },
   "Update payload must contain only validated password/current_password, never user IDs or metadata");

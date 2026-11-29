@@ -1,13 +1,18 @@
 import "server-only";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { serverClient } from "./server";
+import { REQUEST_PATH_HEADER, safeNextPath } from "./next-path";
 import { staffSchema } from "@/lib/walkin/models";
 
 /** Every active role. Only /stock/** and /account/password use it directly. */
 export async function requireStockStaff(isWritable = false) {
   const supabase = await serverClient(isWritable);
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) redirect("/login");
+  if (authError || !user) {
+    const next = safeNextPath((await headers()).get(REQUEST_PATH_HEADER));
+    redirect(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
+  }
   const { data, error } = await supabase.from("staff")
     .select("id,full_name,role,is_active").eq("id", user.id).eq("is_active", true).maybeSingle();
   if (error) throw new Error("ไม่สามารถตรวจสอบสิทธิ์ได้ กรุณาลองใหม่");

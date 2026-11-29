@@ -41,7 +41,7 @@ begin
 end $$;
 revoke all on function private.stock_actor() from public, anon, authenticated;
 
--- Latest body is 20261119120000; the only change is the staff line. Stock actions keep reaching the capability row.
+-- Latest body is 20261121120000; the only change is the staff line. Stock actions keep reaching the capability row.
 create or replace function private.sales_allowed(p_action text,p_case_id uuid default null,p_lead_id uuid default null)
 returns boolean language plpgsql stable security definer set search_path='' as $$
 declare v_role text; v_own boolean := false; v_cap private.sales_capabilities;
@@ -56,9 +56,7 @@ begin
   select * into v_cap from private.sales_capabilities where staff_id=auth.uid() and action=p_action;
   if found then return v_cap.enabled and (v_cap.scope='all' or coalesce(v_own,false)); end if;
   if v_role='executive' then return true; end if;
-  return (p_action='financial.view' or (v_role='sale' and p_action in ('case.view','case.edit','case.create',
-    'financial.prepare','billing.issue','acceptance.record','contract.sign','financial.confirm','receipt.issue')))
-    and coalesce(v_own,false);
+  return p_action = any(private.sales_default_actions(v_role)) and coalesce(v_own,false);
 end $$;
 
 -- Grant target: a staff user can hold Stock grants only. Latest body is 20261102163220.
