@@ -16,7 +16,7 @@ const groupPrefixes = {
   "สัญญาและตรวจรับ": ["contract", "acceptance"],
   "การเงินและเอกสารรับเงิน": ["financial", "billing", "receipt", "refund"],
 };
-const roleLabels: Record<StaffRole, string> = { executive: "ผู้บริหาร", sale: "ฝ่ายขาย", staff: "พนักงาน" };
+const roleLabels: Record<StaffRole, string> = { executive: "ผู้บริหาร", sale: "ฝ่ายขาย", staff: "พนักงานสต็อก" };
 
 export const metadata = { title: "จัดสิทธิ์งานและการเงิน · Taraville Group", robots: { index: false, follow: false } };
 export default function PermissionsPage(props: SettingsPageProps) {
@@ -41,9 +41,14 @@ async function Permissions({ searchParams }: SettingsPageProps) {
     </DataTable> : <p className={panelClass}>ยังไม่มีพนักงานที่เปิดใช้งาน</p>}
   </SettingsShell>;
 
+  const back = { href: base, label: "จัดสิทธิ์งานและการเงิน" };
+  // Stock-only role (ADR 0068): no sales capability applies; Stock actions arrive with B2.
+  if (user.role === "staff") return <SettingsShell {...shell} title={user.full_name} description={roleLabels[user.role]} back={back}>
+    <p className={panelClass}>ยังไม่มีสิทธิ์งานสต็อกให้ตั้งค่า บัญชีนี้ใช้ได้เฉพาะงานสต็อก</p>
+  </SettingsShell>;
+
   const { data, error } = await supabase.rpc("sales_capability_defaults");
   const defaults = error ? null : parseCapabilityDefaults(data);
-  const back = { href: base, label: "จัดสิทธิ์งานและการเงิน" };
   if (!defaults) return <SettingsShell {...shell} title={user.full_name} description={roleLabels[user.role]} back={back}>
     <p className={formErrorClass} role="alert">โหลดค่าเริ่มต้นของสิทธิ์ไม่ได้</p>
   </SettingsShell>;

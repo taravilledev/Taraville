@@ -1,4 +1,4 @@
-export type NavIcon = "home" | "overview" | "walkin" | "leads" | "projects" | "finance" | "report" | "settings"
+export type NavIcon = "home" | "overview" | "walkin" | "leads" | "projects" | "finance" | "report" | "settings" | "stock"
 export type NavItem = { href: string; label: string; icon: NavIcon }
 
 const EXECUTIVE: NavItem[] = [
@@ -19,12 +19,15 @@ const FIELD: NavItem[] = [
   { href: "/leads/report", label: "รายงาน Lead", icon: "report" },
 ]
 
+// ADR 0068 Decision 4: the staff role is Stock-only in the MVP.
+const STOCK: NavItem[] = [{ href: "/stock", label: "สต็อก", icon: "stock" }]
+
 const SALE: NavItem[] = [...FIELD, { href: "/sales/settings", label: "ตั้งค่า", icon: "settings" }]
 
 // ตั้งค่า shows for executives and sales (catalog editors and read-only viewers, flow-to-be §3.9); the settings page
 // itself decides which tabs a sale may open, so the sidebar needs no extra query.
 export function navItems(role: "sale" | "executive" | "staff"): NavItem[] {
-  return role === "executive" ? EXECUTIVE : role === "sale" ? SALE : FIELD
+  return role === "executive" ? EXECUTIVE : role === "sale" ? SALE : STOCK
 }
 
 // Longest href that equals the path or is a parent segment of it.
