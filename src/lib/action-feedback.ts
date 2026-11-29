@@ -48,6 +48,10 @@ const successMessages = {
   stock_register_project: "ลงทะเบียนโครงการแล้ว",
   stock_update_project: "บันทึกข้อมูลโครงการแล้ว",
   stock_save_plot: "บันทึกแปลงแล้ว",
+  stock_save_unit: "บันทึกหน่วยแล้ว",
+  stock_save_expense_category: "บันทึกหมวดค่าใช้จ่ายแล้ว",
+  stock_save_product: "บันทึกสินค้าแล้ว",
+  stock_save_supplier: "บันทึกผู้ขายแล้ว",
   walkin_cancel_project: "ยกเลิกโครงการแล้ว",
 } as const;
 
