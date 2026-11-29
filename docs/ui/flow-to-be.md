@@ -222,23 +222,23 @@ These are not decisions for the implementer. Each needs the owner (or the PDPA r
   - The combined attestation checkbox is kept verbatim (Q57).
   - The attestation says the notice was shown "ก่อนกรอกข้อมูล", but the notice step was removed.
   - The survey is visible before consent is ticked.
-- **PDPA retention.** What should extend the 12-month review once contact recording is gone (ADR 0059).
-- **Print.** Mask phone numbers on the `/leads/report` paper (Q81).
+- **PDPA retention.** What should extend the 12-month review once contact recording is gone (ADR 0059). **Direction agreed (owner, 2026-11-30), ADR and PDPA review pending:** a recorded sales activity (project opened, quotation issued, payment received) extends the review by 12 months; viewing does not.
+- **Print.** Mask phone numbers on the `/leads/report` paper (Q81). **Direction agreed (owner, 2026-11-30), ADR pending:** masked by default, last 4 digits shown.
 - **Staging — deferred (owner, 2026-11-20).** Test on the local Docker stack (`supabase start` + `npm run dev:local`) for now.
 - **Go-live R0 task, needing its own itemised approval.**
   - Purge synthetic data from prod.
   - Set every issuer's `is_synthetic` to false.
   - Decide then whether to remove the synthetic flag, test modes and the "Synthetic" staff accounts (ADR 0062).
 - **Forgot-password — decided (owner, 2026-11-20).** Support LINE ID `art`.
-- **Finance.** A Taraville finance summary (`/summary` is BKP only); trend charts.
-- **Design delivery.**
+- **Finance — deferred (owner, 2026-11-30).** A Taraville finance summary (`/summary` is BKP only); trend charts.
+- **Design delivery — deferred until the owner asks (2026-11-30).**
   - A design delivery date column (the drawer checkbox is UI-only).
   - A printable design-package confirmation (Q32).
-- **Quotations.** Older priced revisions stay "offered" and can still be accepted after a newer one; there is no supersede.
+- **Quotations.** Older priced revisions stay "offered" and can still be accepted after a newer one; there is no supersede. **Direction agreed (owner, 2026-11-30), grilling and ADR pending:** a newer offered revision supersedes the older ones, which can no longer be accepted.
 - **Survey — decided (owner, 2026-11-22).** "พนักงานขาย" = the Lead owner: the person who fills the form, or the sale an executive picks. Executives cannot own a Lead themselves yet (every owner check requires role `sale`; a separate task with its own ADR if wanted). Migration `20261122090000`.
-- **Smaller inconsistencies.**
-  - The acceptance chip counts instalments while the table lists projects.
-  - "ลองเปลี่ยนคำค้นหรือเลือกสถานะทั้งหมด" shows even when status = all.
+- **Smaller inconsistencies — fixed (2026-11-30).**
+  - The attention chips on the executive table now count projects, the rows the chip filters to (they summed items before).
+  - With status = all, the empty filter result says "ลองเปลี่ยนคำค้นหรือแบรนด์".
 - **Backlog.**
   - Staff account management (create, deactivate, reset password).
   - A forced change of temporary passwords (**security priority**).
