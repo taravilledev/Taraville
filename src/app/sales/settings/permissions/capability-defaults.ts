@@ -14,6 +14,9 @@ export function defaultEnabled(role: StaffRole, action: string, defaults: Capabi
   return role === "executive" || defaults[role].includes(action);
 }
 
+// No own/all choice: catalog.manage and every Stock action are always scope "all" (the DB enforces it for stock.*).
+export const isScopeFixed = (action: string) => action === "catalog.manage" || action.startsWith("stock.");
+
 export function defaultScope(role: StaffRole, action: string): "own" | "all" {
-  return role === "executive" || action === "catalog.manage" ? "all" : "own";
+  return role === "executive" || isScopeFixed(action) ? "all" : "own";
 }
