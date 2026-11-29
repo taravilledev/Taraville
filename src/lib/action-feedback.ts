@@ -45,6 +45,10 @@ const successMessages = {
   sales_request_refund: "บันทึกคำขอคืนเงินแล้ว",
   sales_decide_refund: "บันทึกผลพิจารณาคืนเงินแล้ว",
   sales_pay_refund: "บันทึกการจ่ายเงินคืนแล้ว",
+  stock_register_project: "ลงทะเบียนโครงการแล้ว",
+  stock_update_project: "บันทึกข้อมูลโครงการแล้ว",
+  stock_save_plot: "บันทึกแปลงแล้ว",
+  walkin_cancel_project: "ยกเลิกโครงการแล้ว",
 } as const;
 
 export const feedbackParam = "feedback";

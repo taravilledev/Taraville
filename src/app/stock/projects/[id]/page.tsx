@@ -1,0 +1,57 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireStockStaff } from "@/lib/supabase/staff";
+import { projectLabel, stockProjects } from "@/lib/stock/projects";
+import { PageSkeleton } from "@/app/walkin/page-skeleton";
+import { AppShell } from "@/app/walkin/app-shell";
+import { ForbiddenNotice } from "@/components/forbidden-notice";
+import { pageHeaderClass } from "@/components/page-header";
+import { Panel } from "@/components/panel";
+import { Status } from "@/components/status";
+import { textActionClass } from "@/components/action-link-styles";
+import { AddPlotForm, CancelStockProjectForm, EditProjectForm, InactivePlotRow, PlotRow } from "../project-forms";
+
+export const metadata = { title: "โครงการ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
+export default function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
+  return <Suspense fallback={<PageSkeleton />}><Project params={params} /></Suspense>;
+}
+
+async function Project({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { supabase, staff } = await requireStockStaff();
+  const isExecutive = staff.role === "executive";
+  // The options RPC is the only read path; cancelled Projects reach an Executive only.
+  const projects = await stockProjects(supabase, { includeCancelled: isExecutive });
+  if (!projects) return <AppShell staff={staff}>
+    <ForbiddenNotice need="ดูโครงการได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock" backLabel="กลับหน้าสต็อก" />
+  </AppShell>;
+  const project = projects.find(item => item.id === id);
+  if (!project) notFound();
+  const isActive = project.status === "active";
+  const activePlots = project.plots.filter(plot => plot.is_active);
+  const inactivePlots = project.plots.filter(plot => !plot.is_active);
+  return <AppShell staff={staff}>
+    <Link className={textActionClass} href="/stock/projects" prefetch={false}>← รายการโครงการ</Link>
+    <div className={`${pageHeaderClass} mt-2`}>
+      <div><h1>{projectLabel(project)}</h1><p>{project.location ?? "ยังไม่ระบุที่ตั้ง"}</p></div>
+      {isActive ? <Status tone="success">ใช้งานอยู่</Status> : <Status tone="inactive">ยกเลิกแล้ว</Status>}
+    </div>
+    {isActive ? <>
+      <Panel className="mt-6"><h2>ข้อมูลโครงการ</h2><EditProjectForm project={project} /></Panel>
+      <Panel className="mt-6">
+        <h2>แปลง</h2>
+        {activePlots.length === 0 ? <p className="mb-4 text-muted-foreground">ยังไม่มีแปลง</p>
+          : <ul className="mb-4 list-none p-0">{activePlots.map(plot => <PlotRow key={plot.id} projectId={project.id} plot={plot} />)}</ul>}
+        <AddPlotForm projectId={project.id} />
+        {inactivePlots.length > 0 && <>
+          <h3 className="mt-6">แปลงที่ปิดใช้งาน</h3>
+          <ul className="list-none p-0">{inactivePlots.map(plot => <InactivePlotRow key={plot.id} projectId={project.id} plot={plot} />)}</ul>
+        </>}
+      </Panel>
+      {isExecutive && project.origin === "stock"
+        ? <Panel className="mt-6"><h2>ยกเลิกโครงการ {project.code}</h2><CancelStockProjectForm project={project} /></Panel>
+        : isExecutive && <p className="mt-6 text-muted-foreground">โครงการนี้มาจากงานขาย ยกเลิกได้ที่หน้าโครงการของงานขาย</p>}
+    </> : <Panel className="mt-6"><p>โครงการนี้ถูกยกเลิกแล้ว แก้ไขข้อมูลหรือแปลงไม่ได้</p></Panel>}
+  </AppShell>;
+}
