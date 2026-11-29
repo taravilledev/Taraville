@@ -15,11 +15,12 @@ export const capabilityLabels = {
 } as const;
 export type Capability = keyof typeof capabilityLabels;
 export const capabilitySchema = z.object({ action: z.enum(Object.keys(capabilityLabels) as [Capability, ...Capability[]]), enabled: z.boolean(), scope: z.enum(["own", "all"]) });
-export const customerSnapshotSchema = z.object({ full_name: z.string(), phone: z.string().default(""), address: z.string().default(""), nickname: z.string().default(""), salesperson: z.string().default("") });
+// Writers require a name, but the DB only checks the snapshot is an object; a blank name must not crash the page.
+export const customerSnapshotSchema = z.object({ full_name: z.string().default(""), phone: z.string().default(""), address: z.string().default(""), nickname: z.string().default(""), salesperson: z.string().default("") });
 export const caseSummarySchema = z.object({
   id: z.uuid(), code: z.string(), brand: brandSchema, lead_id: z.uuid(), responsible_id: z.uuid(),
   status: z.enum(["draft", "reserved", "contracted", "completed", "cancelled"]),
-  version, customer_name: z.string(), can_finance: z.boolean(),
+  version, customer_name: z.string().nullable().transform(name => name ?? ""), can_finance: z.boolean(),
 });
 export const unitSchema = z.object({ id: z.uuid(), code: z.string(), details: z.record(z.string(), z.unknown()), list_price_cents: money, is_active: z.boolean(), is_available: z.boolean(), version });
 export const developmentSchema = z.object({ id: z.uuid(), name: z.string(), address: z.string(), is_active: z.boolean(), version, units: unitSchema.array() });
