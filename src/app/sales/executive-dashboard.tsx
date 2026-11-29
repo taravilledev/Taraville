@@ -56,7 +56,8 @@ export function ExecutiveDashboard({ rows, filters, filterForm, basePath, compac
         {(compact ? priorities : priorities.slice(0, 4)).map(({ key, label, Icon }) => <Link key={key} href={href(active?.key === key ? "" : key)} prefetch={false}
           className={metricClass(compact)} aria-current={active?.key === key ? "true" : undefined}>
           <span className={cn("flex items-center gap-2 pr-4 text-muted-foreground max-[440px]:pr-0 [&_svg]:flex-none [&_svg]:text-primary", compact && "p-0")}><Icon size={18} aria-hidden="true" />{label}</span>
-          <strong>{rows.reduce((total, row) => total + row[key], 0).toLocaleString("th-TH")} <small>{key === "quotation" || key === "signature" ? "โครงการ" : "รายการ"}</small></strong>
+          {/* Count projects, not items: the chip filters the project table below, so the number must match its rows. */}
+          <strong>{rows.filter(row => row[key] > 0).length.toLocaleString("th-TH")} <small>โครงการ</small></strong>
           <ArrowUpRight className={cn("absolute top-4 right-3 text-primary max-[440px]:hidden", compact && "hidden")} size={16} aria-hidden="true" />
         </Link>)}
       </div>
