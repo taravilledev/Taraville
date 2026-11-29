@@ -66,7 +66,7 @@ export function SaleProjectList({ cases, staffId, filters, ownership, stage, bas
     <p className="text-sm text-muted-foreground">พบ {rows.length} โครงการ{cases.length === 100 && " จากผลล่าสุด 100 รายการ"}</p>
     {rows.length ? <ProjectTable rows={rows} /> : visibleCases.length ? <p className="text-sm text-muted-foreground">ไม่พบโครงการในขั้นที่เลือก</p> : ownership !== "all"
       ? <p className="text-sm text-muted-foreground">{ownership === "mine" ? "ไม่พบโครงการที่คุณดูแลในรายการนี้" : "ไม่พบโครงการของคนอื่นที่คุณมีสิทธิ์ดูในรายการนี้"}</p>
-      : filtered ? <section className={panelClass}><h3>ไม่พบรายการตามตัวกรอง</h3><p>ลองเปลี่ยนคำค้นหรือเลือกสถานะทั้งหมด</p></section>
+      : filtered ? <section className={panelClass}><h3>ไม่พบรายการตามตัวกรอง</h3><p>{status === "all" ? "ลองเปลี่ยนคำค้นหรือแบรนด์" : "ลองเปลี่ยนคำค้นหรือเลือกสถานะทั้งหมด"}</p></section>
       : <section className={panelClass}><h3>ยังไม่มีรายการที่คุณดูได้</h3><p>เริ่มเปิดงานจาก Lead หรือให้ผู้บริหารตรวจสอบสิทธิ์ของคุณ</p><Link href="/leads" prefetch={false}>ไปที่รายการ Lead</Link></section>}
   </section>;
 }
