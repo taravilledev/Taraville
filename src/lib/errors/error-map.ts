@@ -51,6 +51,7 @@ const groups: Group[] = [
   { codes: ["discount_exceeds_price"], message: "ส่วนลดมากกว่าราคา กรุณาลดส่วนลดหรือตรวจราคาอีกครั้ง" },
   { codes: ["contract_price_bound_to_quotation"], message: "ราคาผูกกับใบเสนอราคาที่ใช้ทำสัญญาแล้ว กรุณาแก้ผ่านร่างสัญญาและเลือกฉบับที่ลูกค้ายอมรับ" },
   { codes: ["active_responsible_required"], message: "ผู้รับผิดชอบที่เลือกต้องเป็นพนักงานที่ยังใช้งานอยู่ กรุณาเลือกคนอื่น" },
+  { codes: ["stock_only_role"], message: "บัญชีนี้ใช้ได้เฉพาะงานสต็อก ตั้งสิทธิ์งานขายหรือการเงินให้ไม่ได้" },
   { codes: ["development_unavailable", "unit_unavailable"], message: "ไม่พบหมู่บ้านหรือบ้าน/แปลงนี้ หรือถูกลบไปแล้ว กรุณาเปิดหน้าจัดการใหม่" },
   { codes: ["unit_development_immutable"], message: "บ้าน/แปลงที่ผูกกับหมู่บ้านแล้วย้ายหมู่บ้านไม่ได้ ให้สร้างบ้าน/แปลงใหม่แทน" },
   { codes: ["issuer_configuration_required"], fix: "issuer", message: `ยังไม่ได้ตั้งค่าบริษัทผู้ออกเอกสาร จึงออกเอกสารไม่ได้ ${askExecutive}` },

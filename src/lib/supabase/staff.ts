@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { serverClient } from "./server";
 import { staffSchema } from "@/lib/walkin/models";
 
-export async function requireStaff(isWritable = false) {
+/** Every active role. Only /stock/** and /account/password use it directly. */
+export async function requireStockStaff(isWritable = false) {
   const supabase = await serverClient(isWritable);
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login");
@@ -13,4 +14,11 @@ export async function requireStaff(isWritable = false) {
   const parsed = staffSchema.safeParse(data);
   if (!parsed.success) redirect("/login?error=staff");
   return { supabase, staff: parsed.data };
+}
+
+/** Sale and Executive only; any other role is sent to Stock. */
+export async function requireStaff(isWritable = false) {
+  const session = await requireStockStaff(isWritable);
+  if (session.staff.role !== "sale" && session.staff.role !== "executive") redirect("/stock");
+  return session;
 }

@@ -31,7 +31,7 @@ async function Permissions({ searchParams }: SettingsPageProps) {
   const raw = (await searchParams).staff;
   const people = workspace.staff.filter(user => user.is_active);
   const user = people.find(person => person.id === raw);
-  const roleLabel = (role: string) => role === "executive" ? "ผู้บริหาร" : "พนักงาน";
+  const roleLabel = (role: string) => role === "executive" ? "ผู้บริหาร" : role === "staff" ? "พนักงานสต็อก" : "ฝ่ายขาย";
   const shell = { staff, workspace, section: "permissions" as const };
   if (!user) return <SettingsShell {...shell} title="จัดสิทธิ์งานและการเงิน" description="เลือกพนักงานเพื่อดูหรือแก้ไขสิทธิ์">
     {people.length ? <SettingsLinks items={people.map(person => ({
@@ -40,13 +40,14 @@ async function Permissions({ searchParams }: SettingsPageProps) {
   </SettingsShell>;
 
   return <SettingsShell {...shell} title={user.full_name} description={roleLabel(user.role)} back={{ href: base, label: "จัดสิทธิ์งานและการเงิน" }}>
-    <aside className={ui.permissionHelpClass} aria-label="วิธีตั้งสิทธิ์">
+    {user.role !== "staff" && <aside className={ui.permissionHelpClass} aria-label="วิธีตั้งสิทธิ์">
       <p>เลือกการเข้าถึงและขอบเขต แล้วกด <strong>บันทึกสิทธิ์</strong> ในแถวที่แก้ไข</p>
       <p><strong>เฉพาะของตน</strong> ยึดผู้รับผิดชอบโครงการสำหรับการดู แก้ไข และตรวจรับงาน ส่วนการเปิดโครงการและสิทธิ์ด้านสัญญาหรือการเงินยึดเจ้าของ Lead ปัจจุบัน</p>
       <p>ค่าเริ่มต้นของฝ่ายขายทำงานของตนได้ครบตั้งแต่เปิดโครงการจนยืนยันรับเงินและออกใบเสร็จ ส่วนแก้ใบเสร็จ คืนเงิน แก้สัญญา ปิดงาน และแคตตาล็อก ต้องตั้งเฉพาะคน</p>
       <p>ผู้ขอคืนเงินอนุมัติคำขอของตนเองไม่ได้</p>
-    </aside>
-    {Object.entries(groups).map(([title, prefixes]) => <section key={title} className={cn(panelClass, ui.permissionGroupClass)}>
+    </aside>}
+    {user.role === "staff" ? <p className={panelClass}>ยังไม่มีสิทธิ์งานสต็อกให้ตั้งค่า บัญชีนี้ใช้ได้เฉพาะงานสต็อก</p>
+      : Object.entries(groups).map(([title, prefixes]) => <section key={title} className={cn(panelClass, ui.permissionGroupClass)}>
       <h2 className="m-0 mb-3">{title}</h2>
       {(Object.keys(capabilityLabels) as Capability[]).filter(action => prefixes.includes(action.split(".")[0])).map(action => {
         const override = user.capabilities.find(item => item.action === action);

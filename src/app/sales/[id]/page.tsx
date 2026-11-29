@@ -36,7 +36,7 @@ async function CaseDetail({ params, searchParams }: Props) {
   const query = await searchParams;
   const { staff, sale, supabase } = await salesCase(id);
   const { work, finance, agreement, closeout, reservation, refunds, pending, summary, step, progress } = await loadCaseData(supabase, sale);
-  const assignments = sale.can_assign ? await supabase.from("staff").select("id,full_name").eq("is_active", true).order("full_name") : { data: [], error: null };
+  const assignments = sale.can_assign ? await supabase.from("staff").select("id,full_name").eq("is_active", true).in("role", ["sale", "executive"]).order("full_name") : { data: [], error: null };
   if (assignments.error) throw new Error("โหลดผู้รับผิดชอบไม่ได้ กรุณาลองใหม่");
   const owners = z.object({ id: z.uuid(), full_name: z.string() }).array().parse(assignments.data);
   const tasks = availableTasks(taskContext({ sale, finance, agreement, refunds, staffId: staff.id, reservation, work }));

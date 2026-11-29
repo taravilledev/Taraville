@@ -16,11 +16,12 @@ export async function login(_state: ActionState, form: FormData): Promise<Action
   if (error || !data.user) return { error: "เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจชื่อผู้ใช้และรหัสผ่าน หรือลองใหม่ภายหลัง" };
   const result = await supabase.from("staff").select("id,full_name,role,is_active")
     .eq("id", data.user.id).eq("is_active", true).maybeSingle();
-  if (result.error || !staffSchema.safeParse(result.data).success) {
+  const staff = staffSchema.safeParse(result.data);
+  if (result.error || !staff.success) {
     await supabase.auth.signOut({ scope: "local" });
     return { error: "บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแล" };
   }
-  redirect("/walkin");
+  redirect(staff.data.role === "staff" ? "/stock" : "/walkin");
 }
 
 export async function logout() {

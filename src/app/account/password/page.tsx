@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Suspense } from "react";
-import { requireStaff } from "@/lib/supabase/staff";
+import { requireStockStaff } from "@/lib/supabase/staff";
 import { PageSkeleton } from "@/app/walkin/page-skeleton";
 import { AppShell } from "@/app/walkin/app-shell";
 import { ActionForm } from "@/app/walkin/action-form";
@@ -13,7 +13,7 @@ export default function PasswordPage() {
   return <Suspense fallback={<PageSkeleton />}><PasswordContent /></Suspense>;
 }
 async function PasswordContent() {
-  const { staff } = await requireStaff();
+  const { staff } = await requireStockStaff();
   return <AppShell staff={staff}><section className={formCardClass}>
     <h1>ตั้ง / เปลี่ยนรหัสผ่าน</h1>
     <p>รหัสใหม่ 6–128 ตัวอักษร เลือกคำหลายคำที่จำได้หรือใช้ตัวจัดการรหัสผ่าน หลีกเลี่ยงชื่อและรหัสที่ใช้กับระบบอื่น</p>
@@ -34,6 +34,6 @@ async function PasswordContent() {
       </div>
       <p className={formHintClass}>เมื่อบันทึกสำเร็จ ให้เข้าสู่ระบบใหม่ด้วยรหัสใหม่</p>
     </ActionForm>
-    <a href="/walkin">กลับไปรับลูกค้า</a>
+    {staff.role === "staff" ? <a href="/stock">กลับไปหน้าสต็อก</a> : <a href="/walkin">กลับไปรับลูกค้า</a>}
   </section></AppShell>;
 }
