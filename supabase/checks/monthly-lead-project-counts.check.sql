@@ -38,9 +38,9 @@ begin
   insert into private.sales_units(id, development_id, code, created_by) values (v_unit, v_development, 'Fixture plot', v_exec);
   insert into private.sales_cases(code, brand, lead_id, project_id, unit_id, customer_id, responsible_id, status, customer_snapshot, created_by)
   values
-    ('REPORT-BKP-' || v_bkp, 'BAAN_KUNAPAP', v_bkp, v_project, null, v_bkp_customer, v_sale, 'completed', '{}', v_sale),
-    ('REPORT-TV-OPEN-' || v_tv, 'TARAVILLE', v_tv, null, v_unit, v_tv_customer, v_exec, 'draft', '{}', v_exec),
-    ('REPORT-TV-CLOSED-' || v_tv, 'TARAVILLE', v_tv, null, v_unit, v_tv_customer, v_exec, 'cancelled', '{}', v_exec);
+    ('REPORT-BKP-' || v_bkp, 'BAAN_KUNAPAP', v_bkp, v_project, null, v_bkp_customer, v_sale, 'completed', '{"full_name":"Fixture BKP"}', v_sale),
+    ('REPORT-TV-OPEN-' || v_tv, 'TARAVILLE', v_tv, null, v_unit, v_tv_customer, v_exec, 'draft', '{"full_name":"Fixture TV"}', v_exec),
+    ('REPORT-TV-CLOSED-' || v_tv, 'TARAVILLE', v_tv, null, v_unit, v_tv_customer, v_exec, 'cancelled', '{"full_name":"Fixture TV"}', v_exec);
 
   set local role authenticated;
   perform set_config('request.jwt.claim.sub', v_sale::text, true);
