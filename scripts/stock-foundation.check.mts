@@ -1,0 +1,382 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { createClient } from "@supabase/supabase-js";
+import { localEnvironment } from "./dev-local.mjs";
+
+// Stock RPCs (contract-stock-mvp B1-B4) over real PostgREST with each actor's JWT. Synthetic fixtures, local stack only.
+// Rerun-safe: actors are reused (grants reset each run), every record carries a random suffix, nothing is deleted.
+assert.equal(process.argv.length, 2);
+const status: Record<string, string> = JSON.parse(execFileSync("supabase", ["status", "--output", "json"], {
+  encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
+}));
+const local = localEnvironment(status);
+const database = new URL(status.DB_URL);
+assert.equal(database.hostname, "127.0.0.1");
+assert.equal(database.port, "54322");
+const admin = createClient(local.NEXT_PUBLIC_SUPABASE_URL, status.SERVICE_ROLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+function sql(query: string) {
+  return execFileSync("psql", ["-X", "-h", database.hostname, "-p", database.port,
+    "-U", decodeURIComponent(database.username), "-d", database.pathname.slice(1),
+    "-v", "ON_ERROR_STOP=1", "-At", "-c", query], {
+    encoding: "utf8", env: { ...process.env, PGPASSWORD: decodeURIComponent(database.password) },
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
+}
+const listed = await admin.auth.admin.listUsers({ perPage: 1000 });
+assert.equal(listed.error, null);
+const run = randomUUID().slice(0, 8);
+
+// The Login Server Action is only exercised when `npm run dev:local` is already serving port 3100.
+const appUp = await fetch("http://127.0.0.1:3100/login", { signal: AbortSignal.timeout(30000) }).then(r => r.status < 500, () => false);
+const nodeRequire = createRequire(import.meta.url);
+async function loginAction(username: string, password: string) {
+  const { encodeReply } = nodeRequire("next/dist/compiled/react-server-dom-webpack/client.node") as {
+    encodeReply(value: unknown[]): Promise<string | FormData>;
+  };
+  const manifest = JSON.parse(readFileSync(new URL("../.next/dev/server/server-reference-manifest.json", import.meta.url), "utf8")) as {
+    node: Record<string, { filename: string; exportedName: string }>;
+  };
+  const action = Object.entries(manifest.node).find(([, e]) => e.filename === "src/app/login/actions.ts" && e.exportedName === "login");
+  assert.ok(action, "The actual dev Server Action must be compiled");
+  const form = new FormData();
+  form.set("username", username); form.set("password", password);
+  const response = await fetch("http://127.0.0.1:3100/login", {
+    method: "POST", redirect: "manual", body: await encodeReply([{ error: "" }, form]), headers: {
+      Origin: "http://127.0.0.1:3100", Accept: "text/x-component", "Next-Action": action[0],
+    }, signal: AbortSignal.timeout(30000),
+  });
+  await response.text();
+  return response;
+}
+
+async function actor(name: string, role: "sale" | "executive" | "staff", landing: string) {
+  const username = `stockdev_${name}`;
+  const email = `${username}@staff.taraville.invalid`;
+  const password = `LocalOnly-${randomUUID()}`;
+  const existing = listed.data.users.find(user => user.email === email);
+  const result = existing
+    ? await admin.auth.admin.updateUserById(existing.id, { password, email_confirm: true })
+    : await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  assert.equal(result.error, null);
+  const id = result.data.user?.id;
+  assert.ok(id && /^[\da-f-]{36}$/.test(id));
+  sql(`insert into public.staff(id,full_name,role,is_active) values('${id}','Synthetic ${name}','${role}',true)
+    on conflict (id) do update set role=excluded.role,full_name=excluded.full_name,is_active=true`);
+  const session = await admin.auth.signInWithPassword({ email, password });
+  assert.equal(session.error, null);
+  assert.ok(session.data.session);
+  if (appUp) {
+    await fetch("http://127.0.0.1:3100/login", { signal: AbortSignal.timeout(30000) }).then(r => r.text());
+    const login = await loginAction(username, password);
+    assert.ok(login.headers.get("x-action-redirect")?.startsWith(landing), `Login Server Action for ${name} must land on ${landing}`);
+    assert.ok(login.headers.getSetCookie().some(value => value.startsWith("sb-")), "Login must persist the local session");
+  }
+  return { id, token: session.data.session.access_token };
+}
+const executive = await actor("executive", "executive", "/dashboard");
+const plain = await actor("plain", "sale", "/dashboard"); // sale, no Stock grant
+const viewer = await actor("viewer", "sale", "/dashboard"); // sale, stock.view only
+const full = await actor("full", "sale", "/dashboard"); // sale, every Stock grant
+const maint = await actor("maint", "staff", "/stock"); // staff, view + maintain grants
+const noview = await actor("noview", "staff", "/stock"); // staff, stock.project.maintain WITHOUT stock.view
+const bare = await actor("bare", "staff", "/stock"); // staff, no grant
+type Actor = typeof executive;
+
+async function request(path: string, user: Actor | null, payload?: Record<string, unknown>) {
+  const response = await fetch(`${local.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/${path}`, {
+    method: payload ? "POST" : "GET", headers: {
+      apikey: local.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json",
+      ...(user ? { Authorization: `Bearer ${user.token}` } : {}),
+    }, ...(payload ? { body: JSON.stringify(payload) } : {}), signal: AbortSignal.timeout(10000),
+  });
+  const body: unknown = await response.json();
+  return { status: response.status, body };
+}
+type Result = Awaited<ReturnType<typeof request>>;
+function object(value: unknown): Record<string, unknown> {
+  assert.ok(value && typeof value === "object" && !Array.isArray(value), JSON.stringify(value));
+  return value as Record<string, unknown>;
+}
+function list(value: unknown): Record<string, unknown>[] {
+  assert.ok(Array.isArray(value), JSON.stringify(value));
+  return value.map(object);
+}
+function ok(result: Result) {
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  return object(result.body);
+}
+function fails(result: Result, httpStatus: number, code: string, message: string) {
+  assert.equal(result.status, httpStatus, JSON.stringify(result.body));
+  const body = object(result.body);
+  assert.equal(body.code, code, JSON.stringify(body));
+  assert.equal(body.message, message, JSON.stringify(body));
+}
+const denied = (result: Result, message = "sales_permission_denied") => fails(result, 403, "42501", message);
+const invalid = (result: Result, message: string) => fails(result, 400, "22023", message);
+const stale = (result: Result, message: string) => fails(result, 409, "PT409", message);
+const conflict = (result: Result) => invalid(result, "request_conflict");
+const rpc = (name: string, user: Actor | null, payload: Record<string, unknown> = {}) => request(`rpc/${name}`, user, payload);
+const rid = () => randomUUID();
+
+// ---- Grants. Every non-executive actor is reset to an explicit state each run (earlier runs leave rows behind).
+const STOCK_ACTIONS = ["stock.view", "stock.cost_view", "stock.receive", "stock.issue",
+  "stock.product.maintain", "stock.supplier.maintain", "stock.project.maintain"] as const;
+const FLAG: Record<(typeof STOCK_ACTIONS)[number], string> = {
+  "stock.view": "view", "stock.cost_view": "cost_view", "stock.receive": "receive", "stock.issue": "issue",
+  "stock.product.maintain": "product_maintain", "stock.supplier.maintain": "supplier_maintain", "stock.project.maintain": "project_maintain",
+};
+const grant = async (user: Actor, action: string, enabled: boolean) => ok(await rpc("sales_set_capability", executive, {
+  p_staff_id: user.id, p_action: action, p_enabled: enabled, p_scope: "all", p_request_id: rid(),
+}));
+async function setGrants(user: Actor, enabled: readonly string[]) {
+  for (const action of STOCK_ACTIONS) await grant(user, action, enabled.includes(action));
+}
+const MAINTAIN = ["stock.view", "stock.project.maintain", "stock.product.maintain", "stock.supplier.maintain"];
+await setGrants(plain, []);
+await setGrants(viewer, ["stock.view"]);
+await setGrants(full, [...STOCK_ACTIONS]);
+await setGrants(maint, MAINTAIN);
+await setGrants(noview, ["stock.project.maintain"]);
+await setGrants(bare, []);
+
+// ---- 1. Anonymous callers are refused on every public stock_* RPC (and the grant RPC).
+const u = rid();
+const publicRpcs: [string, Record<string, unknown>][] = [
+  ["stock_access", {}], ["stock_catalog", {}], ["stock_project_options", { p_search: null, p_include_cancelled: false }],
+  ["stock_register_project", { p_site_name: "x", p_location: "x", p_request_id: u }],
+  ["stock_update_project", { p_project_id: u, p_version: 1, p_site_name: "x", p_location: "x", p_request_id: u }],
+  ["stock_save_plot", { p_project_id: u, p_plot_id: null, p_name: "x", p_is_active: true, p_request_id: u }],
+  ["stock_save_unit", { p_id: null, p_label: "x", p_is_active: true, p_request_id: u }],
+  ["stock_save_expense_category", { p_id: null, p_label: "x", p_is_active: true, p_request_id: u }],
+  ["stock_save_product", { p_id: null, p_name: "x", p_unit_id: u, p_qty_decimals: 0, p_is_active: true, p_version: null, p_request_id: u }],
+  ["stock_save_supplier", { p_id: null, p_name: "x", p_tax_id: null, p_contact: null, p_phone: null, p_address: null, p_is_active: true, p_version: null, p_request_id: u }],
+  ["sales_set_capability", { p_staff_id: u, p_action: "stock.view", p_enabled: true, p_scope: "all", p_request_id: u }],
+];
+for (const [name, args] of publicRpcs) {
+  const anon = await rpc(name, null, args);
+  assert.ok([401, 403].includes(anon.status), `${name} anonymous -> ${anon.status}`);
+}
+
+// ---- 2. A sale without a Stock grant is refused; stock_access says so.
+const noAccess = { view: false, cost_view: false, receive: false, issue: false, product_maintain: false,
+  supplier_maintain: false, project_maintain: false, is_executive: false };
+assert.deepEqual(ok(await rpc("stock_access", plain)), noAccess);
+denied(await rpc("stock_catalog", plain));
+denied(await rpc("stock_project_options", plain));
+denied(await rpc("stock_register_project", plain, { p_site_name: `Site ${run}`, p_location: null, p_request_id: rid() }));
+denied(await rpc("stock_save_product", plain, { p_id: null, p_name: `P ${run}`, p_unit_id: rid(), p_qty_decimals: 0, p_is_active: true, p_version: null, p_request_id: rid() }));
+denied(await rpc("stock_save_supplier", plain, { p_id: null, p_name: `S ${run}`, p_tax_id: null, p_contact: null, p_phone: null, p_address: null, p_is_active: true, p_version: null, p_request_id: rid() }));
+denied(await rpc("stock_save_plot", plain, { p_project_id: rid(), p_plot_id: null, p_name: "A", p_is_active: true, p_request_id: rid() }), "sales_permission_denied");
+fails(await rpc("stock_save_unit", plain, { p_id: null, p_label: `U ${run}`, p_is_active: true, p_request_id: rid() }), 403, "42501", "executive_required");
+
+// ---- 3. Each Stock action does exactly what it grants (stock_access flags), scope and grant rules.
+assert.deepEqual(ok(await rpc("stock_access", executive)), { ...Object.fromEntries(Object.values(FLAG).map(k => [k, true])), is_executive: true });
+assert.deepEqual(ok(await rpc("stock_access", viewer)), { ...noAccess, view: true });
+assert.deepEqual(ok(await rpc("stock_access", maint)), { ...noAccess, view: true, project_maintain: true, product_maintain: true, supplier_maintain: true });
+assert.deepEqual(ok(await rpc("stock_access", noview)), { ...noAccess, project_maintain: true }, "Grants are never auto-added");
+assert.deepEqual(ok(await rpc("stock_access", bare)), noAccess);
+for (const action of STOCK_ACTIONS) { // one grant at a time on a staff user
+  await grant(bare, action, true);
+  assert.deepEqual(ok(await rpc("stock_access", bare)), { ...noAccess, [FLAG[action]]: true }, action);
+  await grant(bare, action, false);
+}
+assert.deepEqual(ok(await rpc("stock_access", bare)), noAccess);
+// read-only grant: can read, cannot write
+ok(await rpc("stock_catalog", viewer));
+list(ok0(await rpc("stock_project_options", viewer)));
+denied(await rpc("stock_register_project", viewer, { p_site_name: `Site ${run}`, p_location: null, p_request_id: rid() }));
+denied(await rpc("stock_save_product", viewer, { p_id: null, p_name: `P ${run}`, p_unit_id: rid(), p_qty_decimals: 0, p_is_active: true, p_version: null, p_request_id: rid() }));
+denied(await rpc("stock_save_supplier", viewer, { p_id: null, p_name: `S ${run}`, p_tax_id: null, p_contact: null, p_phone: null, p_address: null, p_is_active: true, p_version: null, p_request_id: rid() }));
+// "Implies": a maintain grant without stock.view is not enough, and reads need view
+denied(await rpc("stock_register_project", noview, { p_site_name: `Site ${run}`, p_location: null, p_request_id: rid() }));
+denied(await rpc("stock_catalog", noview));
+denied(await rpc("stock_catalog", bare));
+// scope and grant rules
+for (const action of ["stock.view", "stock.project.maintain"]) {
+  invalid(await rpc("sales_set_capability", executive, { p_staff_id: bare.id, p_action: action, p_enabled: true, p_scope: "own", p_request_id: rid() }), "stock_scope_all_only");
+}
+fails(await rpc("sales_set_capability", executive, { p_staff_id: bare.id, p_action: "stock.bogus", p_enabled: true, p_scope: "all", p_request_id: rid() }), 400, "23514",
+  'new row for relation "sales_capabilities" violates check constraint "sales_capabilities_action_check"');
+invalid(await rpc("sales_set_capability", executive, { p_staff_id: bare.id, p_action: "financial.view", p_enabled: true, p_scope: "all", p_request_id: rid() }), "stock_only_role");
+invalid(await rpc("sales_set_capability", executive, { p_staff_id: rid(), p_action: "stock.view", p_enabled: true, p_scope: "all", p_request_id: rid() }), "active_staff_required");
+const grantArgs = { p_staff_id: viewer.id, p_action: "stock.issue", p_enabled: false, p_scope: "all", p_request_id: rid() };
+fails(await rpc("sales_set_capability", full, grantArgs), 403, "42501", "executive_required"); // a sale holding every grant still cannot grant
+fails(await rpc("sales_set_capability", maint, grantArgs), 403, "42501", "active_staff_required"); // staff cannot enter the sales root gate
+assert.deepEqual(ok(await rpc("sales_set_capability", executive, grantArgs)), { ok: true });
+assert.deepEqual(ok(await rpc("sales_set_capability", executive, grantArgs)), { ok: true }, "grant replay");
+conflict(await rpc("sales_set_capability", executive, { ...grantArgs, p_enabled: true }));
+// revocation and deactivation apply to a token already issued
+await grant(maint, "stock.project.maintain", false);
+denied(await rpc("stock_register_project", maint, { p_site_name: `Site ${run}`, p_location: null, p_request_id: rid() }));
+await grant(maint, "stock.project.maintain", true);
+sql(`update public.staff set is_active=false where id='${maint.id}'`);
+fails(await rpc("stock_catalog", maint), 403, "42501", "active_staff_required");
+sql(`update public.staff set is_active=true where id='${maint.id}'`);
+ok(await rpc("stock_catalog", maint));
+
+// ---- 4. Executive-only powers are role checks: a sale holding every Stock grant is refused.
+const exec403 = (result: Result) => fails(result, 403, "42501", "executive_required");
+exec403(await rpc("stock_save_unit", full, { p_id: null, p_label: `U ${run}`, p_is_active: true, p_request_id: rid() }));
+exec403(await rpc("stock_save_unit", maint, { p_id: null, p_label: `U ${run}`, p_is_active: true, p_request_id: rid() }));
+exec403(await rpc("stock_save_expense_category", full, { p_id: null, p_label: `C ${run}`, p_is_active: true, p_request_id: rid() }));
+exec403(await rpc("stock_save_expense_category", maint, { p_id: null, p_label: `C ${run}`, p_is_active: true, p_request_id: rid() }));
+exec403(await rpc("stock_project_options", full, { p_search: null, p_include_cancelled: true }));
+exec403(await rpc("stock_project_options", maint, { p_search: null, p_include_cancelled: true }));
+
+// ---- 5. The staff role: Stock yes (granted), sales/walk-in no, own staff row readable.
+const staffRow = await request(`staff?id=eq.${maint.id}&select=id,role,is_active`, maint);
+assert.equal(staffRow.status, 200);
+assert.deepEqual(staffRow.body, [{ id: maint.id, role: "staff", is_active: true }]);
+assert.deepEqual((await request(`staff?id=eq.${executive.id}&select=id`, maint)).body, [], "staff cannot read other staff rows");
+for (const user of [maint, bare]) {
+  fails(await rpc("sales_bootstrap", user), 403, "42501", "active_staff_required");
+  fails(await rpc("sales_case_list", user, { p_status: null, p_brand: null, p_query: null }), 403, "42501", "active_staff_required");
+  fails(await rpc("sales_cases_for_lead", user, { p_lead_id: rid() }), 403, "42501", "active_staff_required");
+  fails(await rpc("walkin_open_project", user, { p_lead_id: rid(), p_expected_version: 1, p_request_id: rid() }), 403, "42501", "access_denied");
+}
+assert.equal(sql(`select count(*) from public.staff where role='staff' and id='${maint.id}'`), "1");
+
+// ---- 6. Write RPCs: success, replay, request conflict, stale version, invalid input.
+const countSql = (query: string) => Number(sql(query));
+// projects
+const siteName = `Site ${run}`;
+const regArgs = { p_site_name: siteName, p_location: "Plot field", p_request_id: rid() };
+const registered = ok(await rpc("stock_register_project", maint, regArgs));
+assert.ok(/^BKP/.test(String(registered.code)) && registered.version === 1, JSON.stringify(registered));
+assert.deepEqual(ok(await rpc("stock_register_project", maint, regArgs)), registered, "register replay returns the same result");
+assert.equal(countSql(`select count(*) from public.projects where create_request_id='${regArgs.p_request_id}'`), 1, "replay creates no duplicate");
+conflict(await rpc("stock_register_project", maint, { ...regArgs, p_site_name: `${siteName} other` }));
+invalid(await rpc("stock_register_project", maint, { ...regArgs, p_site_name: "   ", p_request_id: rid() }), "invalid_site_name");
+invalid(await rpc("stock_register_project", maint, { ...regArgs, p_location: "x".repeat(501), p_request_id: rid() }), "invalid_location");
+const projectId = String(registered.id);
+const upArgs = { p_project_id: projectId, p_version: 1, p_site_name: `${siteName} v2`, p_location: "Moved", p_request_id: rid() };
+assert.deepEqual(ok(await rpc("stock_update_project", maint, upArgs)), { id: projectId, version: 2 });
+assert.deepEqual(ok(await rpc("stock_update_project", maint, upArgs)), { id: projectId, version: 2 }, "update replay does not bump twice");
+assert.equal(countSql(`select version from public.projects where id='${projectId}'`), 2);
+conflict(await rpc("stock_update_project", maint, { ...upArgs, p_location: "Else" }));
+stale(await rpc("stock_update_project", maint, { ...upArgs, p_request_id: rid() }), "stale_project"); // version 1 again
+invalid(await rpc("stock_update_project", maint, { ...upArgs, p_version: 2, p_site_name: " ", p_request_id: rid() }), "invalid_site_name");
+fails(await rpc("stock_update_project", maint, { ...upArgs, p_project_id: rid(), p_request_id: rid() }), 403, "42501", "project_unavailable");
+denied(await rpc("stock_update_project", viewer, { ...upArgs, p_version: 2, p_request_id: rid() }));
+// plots
+const plotArgs = { p_project_id: projectId, p_plot_id: null, p_name: `Plot ${run}`, p_is_active: true, p_request_id: rid() };
+const plot = ok(await rpc("stock_save_plot", maint, plotArgs));
+assert.equal(plot.project_id, projectId);
+assert.deepEqual(ok(await rpc("stock_save_plot", maint, plotArgs)), plot, "plot replay returns the same result");
+assert.equal(countSql(`select count(*) from private.stock_project_plots where project_id='${projectId}'`), 1, "replay creates no duplicate plot");
+conflict(await rpc("stock_save_plot", maint, { ...plotArgs, p_name: `Plot ${run} b` }));
+fails(await rpc("stock_save_plot", maint, { ...plotArgs, p_name: ` plot ${run} `, p_request_id: rid() }), 409, "23505", "duplicate_plot_name");
+invalid(await rpc("stock_save_plot", maint, { ...plotArgs, p_name: "", p_request_id: rid() }), "invalid_plot");
+invalid(await rpc("stock_save_plot", maint, { ...plotArgs, p_name: "y".repeat(101), p_request_id: rid() }), "invalid_plot");
+invalid(await rpc("stock_save_plot", maint, { ...plotArgs, p_name: "ok", p_is_active: null, p_request_id: rid() }), "invalid_plot");
+const plotRename = { ...plotArgs, p_plot_id: plot.id, p_name: `Plot ${run} B`, p_is_active: false, p_request_id: rid() };
+assert.deepEqual(ok(await rpc("stock_save_plot", maint, plotRename)), plot);
+fails(await rpc("stock_save_plot", maint, { ...plotRename, p_plot_id: rid(), p_request_id: rid() }), 403, "42501", "plot_unavailable");
+// the picker shape the UI reads
+const searchOptions = list(ok0(await rpc("stock_project_options", maint, { p_search: run, p_include_cancelled: false })));
+function ok0(result: Result) {
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  return result.body;
+}
+const mine = searchOptions.find(p => p.id === projectId);
+assert.ok(mine, "registered Project is searchable by site name");
+assert.deepEqual(Object.keys(mine).sort(), ["code", "id", "location", "origin", "plots", "site_name", "status", "version"]);
+assert.deepEqual({ ...mine, plots: undefined }, { id: projectId, code: registered.code, site_name: `${siteName} v2`, location: "Moved",
+  status: "active", origin: "stock", version: 2, plots: undefined });
+assert.deepEqual(mine.plots, [{ id: plot.id, name: `Plot ${run} B`, is_active: false }], "inactive plots are listed with their flag");
+// cancel (Executive only) -> read-only Project, hidden unless include_cancelled
+fails(await rpc("walkin_cancel_project", maint, { p_project_id: projectId, p_expected_version: 2, p_request_id: rid(), p_reason: "x" }), 403, "42501", "access_denied");
+fails(await rpc("walkin_cancel_project", full, { p_project_id: projectId, p_expected_version: 2, p_request_id: rid(), p_reason: "x" }), 403, "42501", "access_denied");
+const cancelArgs = { p_project_id: projectId, p_expected_version: 2, p_request_id: rid(), p_reason: `synthetic ${run}` };
+const cancelled = ok(await rpc("walkin_cancel_project", executive, cancelArgs));
+assert.equal(cancelled.status, "cancelled");
+assert.equal(countSql(`select count(*) from private.sales_events where action='stock.project.cancel' and detail->>'entity_id'='${projectId}'`), 1);
+invalid(await rpc("stock_update_project", maint, { ...upArgs, p_version: 3, p_request_id: rid() }), "project_cancelled");
+invalid(await rpc("stock_save_plot", maint, { ...plotArgs, p_name: "late", p_request_id: rid() }), "project_cancelled");
+assert.ok(!list(ok0(await rpc("stock_project_options", maint, { p_search: run }))).some(p => p.id === projectId));
+const withCancelled = list(ok0(await rpc("stock_project_options", executive, { p_search: run, p_include_cancelled: true })));
+assert.equal(withCancelled.find(p => p.id === projectId)?.status, "cancelled");
+// audit rows: one per success, none for replays (contract §1)
+for (const action of ["stock.project.register", "stock.project.update", "stock.plot.save"]) {
+  assert.ok(countSql(`select count(*) from private.sales_events where action='${action}' and detail->>'entity_id' in ('${projectId}','${plot.id}')`) >= 1, action);
+}
+assert.equal(countSql(`select count(*) from private.sales_events where action='stock.project.register' and detail->>'entity_id'='${projectId}'`), 1, "replay writes no second audit row");
+
+// units and expense categories (Executive only, no version)
+const unitArgs = { p_id: null, p_label: `Unit ${run}`, p_is_active: true, p_request_id: rid() };
+const unit = ok(await rpc("stock_save_unit", executive, unitArgs));
+assert.deepEqual(ok(await rpc("stock_save_unit", executive, unitArgs)), unit);
+assert.equal(countSql(`select count(*) from private.stock_units where lower(btrim(label))=lower('Unit ${run}')`), 1);
+conflict(await rpc("stock_save_unit", executive, { ...unitArgs, p_label: `Unit ${run} x` }));
+fails(await rpc("stock_save_unit", executive, { ...unitArgs, p_label: ` UNIT ${run}`, p_request_id: rid() }), 409, "23505", "duplicate_unit_label");
+invalid(await rpc("stock_save_unit", executive, { ...unitArgs, p_label: " ", p_request_id: rid() }), "invalid_unit_label");
+fails(await rpc("stock_save_unit", executive, { ...unitArgs, p_id: rid(), p_request_id: rid() }), 403, "42501", "catalog_item_unavailable");
+const unit2 = ok(await rpc("stock_save_unit", executive, { p_id: null, p_label: `Unit2 ${run}`, p_is_active: true, p_request_id: rid() }));
+const categoryArgs = { p_id: null, p_label: `Category ${run}`, p_is_active: true, p_request_id: rid() };
+const category = ok(await rpc("stock_save_expense_category", executive, categoryArgs));
+assert.deepEqual(ok(await rpc("stock_save_expense_category", executive, categoryArgs)), category);
+assert.equal(countSql(`select count(*) from private.stock_expense_categories where lower(btrim(label))=lower('Category ${run}')`), 1);
+conflict(await rpc("stock_save_expense_category", executive, { ...categoryArgs, p_label: `Category ${run} x` }));
+fails(await rpc("stock_save_expense_category", executive, { ...categoryArgs, p_label: `category ${run} `, p_request_id: rid() }), 409, "23505", "duplicate_expense_category");
+invalid(await rpc("stock_save_expense_category", executive, { ...categoryArgs, p_label: "z".repeat(101), p_request_id: rid() }), "invalid_expense_category");
+ok(await rpc("stock_save_expense_category", executive, { ...categoryArgs, p_id: category.id, p_label: `Category ${run} renamed`, p_request_id: rid() }));
+
+// products
+const productArgs = { p_id: null, p_name: `Product ${run}`, p_unit_id: unit.id, p_qty_decimals: 2, p_is_active: true, p_version: null, p_request_id: rid() };
+const product = ok(await rpc("stock_save_product", maint, productArgs));
+assert.equal(product.version, 1);
+assert.deepEqual(ok(await rpc("stock_save_product", maint, productArgs)), product);
+assert.equal(countSql(`select count(*) from private.stock_products where name='Product ${run}'`), 1, "replay creates no duplicate product");
+conflict(await rpc("stock_save_product", maint, { ...productArgs, p_name: `Product ${run} x` }));
+invalid(await rpc("stock_save_product", maint, { ...productArgs, p_name: " ", p_request_id: rid() }), "invalid_product");
+invalid(await rpc("stock_save_product", maint, { ...productArgs, p_is_active: null, p_request_id: rid() }), "invalid_product");
+invalid(await rpc("stock_save_product", maint, { ...productArgs, p_qty_decimals: 4, p_request_id: rid() }), "invalid_qty_decimals");
+invalid(await rpc("stock_save_product", maint, { ...productArgs, p_unit_id: rid(), p_request_id: rid() }), "invalid_product_unit");
+fails(await rpc("stock_save_product", maint, { ...productArgs, p_id: rid(), p_version: 1, p_request_id: rid() }), 403, "42501", "catalog_item_unavailable");
+const productEdit = { ...productArgs, p_id: product.id, p_name: `Product ${run} B`, p_version: 1, p_request_id: rid() };
+assert.deepEqual(ok(await rpc("stock_save_product", maint, productEdit)), { id: product.id, version: 2 });
+stale(await rpc("stock_save_product", maint, { ...productEdit, p_request_id: rid() }), "stale_product");
+// a deactivated unit stays on an existing Product but cannot be picked for a new one
+ok(await rpc("stock_save_unit", executive, { p_id: unit.id, p_label: `Unit ${run}`, p_is_active: false, p_request_id: rid() }));
+assert.deepEqual(ok(await rpc("stock_save_product", maint, { ...productEdit, p_version: 2, p_name: `Product ${run} C`, p_request_id: rid() })), { id: product.id, version: 3 });
+invalid(await rpc("stock_save_product", maint, { ...productArgs, p_name: `Product ${run} N`, p_request_id: rid() }), "invalid_product_unit");
+invalid(await rpc("stock_save_product", maint, { ...productEdit, p_version: 3, p_unit_id: rid(), p_request_id: rid() }), "invalid_product_unit");
+assert.deepEqual(ok(await rpc("stock_save_product", maint, { ...productEdit, p_version: 3, p_unit_id: unit2.id, p_request_id: rid() })), { id: product.id, version: 4 });
+
+// suppliers
+const supplierArgs = { p_id: null, p_name: `Supplier ${run}`, p_tax_id: "1234567890123", p_contact: "Khun A", p_phone: "0000000000",
+  p_address: "Local fixture", p_is_active: true, p_version: null, p_request_id: rid() };
+const supplier = ok(await rpc("stock_save_supplier", maint, supplierArgs));
+assert.equal(supplier.version, 1);
+assert.deepEqual(ok(await rpc("stock_save_supplier", maint, supplierArgs)), supplier);
+assert.equal(countSql(`select count(*) from private.stock_suppliers where name='Supplier ${run}'`), 1, "replay creates no duplicate supplier");
+conflict(await rpc("stock_save_supplier", maint, { ...supplierArgs, p_phone: "1111111111" }));
+invalid(await rpc("stock_save_supplier", maint, { ...supplierArgs, p_name: " ", p_request_id: rid() }), "invalid_supplier");
+invalid(await rpc("stock_save_supplier", maint, { ...supplierArgs, p_tax_id: "9".repeat(31), p_request_id: rid() }), "invalid_supplier");
+fails(await rpc("stock_save_supplier", maint, { ...supplierArgs, p_id: rid(), p_version: 1, p_request_id: rid() }), 403, "42501", "catalog_item_unavailable");
+const supplierEdit = { ...supplierArgs, p_id: supplier.id, p_name: `Supplier ${run} B`, p_version: 1, p_request_id: rid() };
+assert.deepEqual(ok(await rpc("stock_save_supplier", maint, supplierEdit)), { id: supplier.id, version: 2 });
+stale(await rpc("stock_save_supplier", maint, { ...supplierEdit, p_request_id: rid() }), "stale_supplier");
+assert.equal(countSql(`select count(*) from private.sales_events where action='stock.supplier.save' and not (detail ? 'tax_id' or detail ? 'phone' or detail ? 'contact' or detail ? 'address') and detail->>'entity_id'='${supplier.id}'`),
+  2, "supplier audit rows carry no contact details");
+
+// ---- 7. Shapes the UI expects.
+const catalog = ok(await rpc("stock_catalog", maint));
+assert.deepEqual(Object.keys(catalog).sort(), ["expense_categories", "products", "suppliers", "units"]);
+const units = list(catalog.units);
+assert.deepEqual(Object.keys(units[0]).sort(), ["id", "is_active", "label"]);
+assert.deepEqual(units.find(x => x.id === unit.id), { id: unit.id, label: `Unit ${run}`, is_active: false });
+assert.deepEqual(list(catalog.expense_categories).find(x => x.id === category.id), { id: category.id, label: `Category ${run} renamed`, is_active: true });
+assert.ok(list(catalog.expense_categories).some(x => x.label === "ค่าขนส่ง"), "seeded expense category is present");
+assert.deepEqual(list(catalog.products).find(x => x.id === product.id),
+  { id: product.id, name: `Product ${run} B`, unit_id: unit2.id, qty_decimals: 2, is_active: true, version: 4 });
+assert.deepEqual(list(catalog.suppliers).find(x => x.id === supplier.id),
+  { id: supplier.id, name: `Supplier ${run} B`, tax_id: "1234567890123", contact: "Khun A", phone: "0000000000", address: "Local fixture", is_active: true, version: 2 });
+assert.ok(!/cost|price|amount/.test(JSON.stringify(catalog)), "stock_catalog carries no cost field");
+assert.ok(!JSON.stringify(ok0(await rpc("stock_project_options", maint, { p_search: null }))).includes("lead_id"), "Project options never expose Lead fields");
+console.log(`PASS: stock foundation over HTTP (run ${run}; Login Server Action ${appUp ? "checked" : "SKIPPED, app not on :3100"})`);
