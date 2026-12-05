@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { BriefcaseBusiness, ChartColumn, House, LayoutDashboard, Lock, LogOut, Menu, SlidersHorizontal, UserPlus, Users, Wallet } from "lucide-react";
+import { BriefcaseBusiness, ChartColumn, House, LayoutDashboard, Lock, LogOut, Menu, Package, SlidersHorizontal, UserPlus, Users, Wallet } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { logout } from "@/app/login/actions";
 import { activeHref, type NavIcon, type NavItem } from "@/lib/nav";
@@ -13,9 +13,9 @@ import type { Staff } from "@/lib/walkin/models";
 
 const ICONS: Record<NavIcon, ComponentType<{ size?: number; "aria-hidden"?: boolean }>> = {
   home: House, overview: LayoutDashboard, walkin: UserPlus, leads: Users,
-  projects: BriefcaseBusiness, finance: Wallet, report: ChartColumn, settings: SlidersHorizontal,
+  projects: BriefcaseBusiness, finance: Wallet, report: ChartColumn, settings: SlidersHorizontal, stock: Package,
 };
-const ROLE_LABEL = { sale: "ฝ่ายขาย", executive: "ผู้บริหาร" } as const;
+const ROLE_LABEL = { sale: "ฝ่ายขาย", executive: "ผู้บริหาร", staff: "พนักงานสต็อก" } as const;
 // Rail (768–1179px) hides the text visually; the full sidebar (≥1180px) and the drawer show it.
 const RAIL_LABEL = "sr-only min-[1180px]:not-sr-only";
 const ROW = "flex min-h-(--tap-min) items-center gap-3 rounded-sm px-3 text-sm text-muted-foreground no-underline hover:bg-muted max-[1179px]:md:justify-center max-[1179px]:md:px-0";

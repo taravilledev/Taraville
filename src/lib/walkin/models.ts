@@ -2,7 +2,7 @@ import { z } from "zod";
 import { closeReasonSchema, stageSchema } from "./lead-stage";
 
 export const staffSchema = z.object({
-  id: z.uuid(), full_name: z.string(), role: z.enum(["sale", "executive"]), is_active: z.boolean(),
+  id: z.uuid(), full_name: z.string(), role: z.enum(["sale", "executive", "staff"]), is_active: z.boolean(),
 });
 export type Staff = z.infer<typeof staffSchema>;
 export const leadSchema = z.object({
