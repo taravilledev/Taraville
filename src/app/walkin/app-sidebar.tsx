@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { BriefcaseBusiness, ChartColumn, House, LayoutDashboard, Lock, LogOut, Menu, Package, SlidersHorizontal, UserPlus, Users, Wallet } from "lucide-react";
+import { BriefcaseBusiness, Boxes, ChartColumn, House, LayoutDashboard, Lock, LogOut, Menu, Package, SlidersHorizontal, UserPlus, Users, Wallet } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { logout } from "@/app/login/actions";
 import { activeHref, type NavIcon, type NavItem } from "@/lib/nav";
@@ -13,7 +13,7 @@ import type { Staff } from "@/lib/walkin/models";
 
 const ICONS: Record<NavIcon, ComponentType<{ size?: number; "aria-hidden"?: boolean }>> = {
   home: House, overview: LayoutDashboard, walkin: UserPlus, leads: Users,
-  projects: BriefcaseBusiness, finance: Wallet, report: ChartColumn, settings: SlidersHorizontal, stock: Package,
+  projects: BriefcaseBusiness, finance: Wallet, report: ChartColumn, settings: SlidersHorizontal, stock: Package, catalog: Boxes,
 };
 const ROLE_LABEL = { sale: "ฝ่ายขาย", executive: "ผู้บริหาร", staff: "พนักงานสต็อก" } as const;
 // Rail (768–1179px) hides the text visually; the full sidebar (≥1180px) and the drawer show it.
@@ -28,17 +28,27 @@ function GroupMark({ labelClass }: { labelClass: string }) {
 }
 
 function SidebarBody({ items, staff, labelClass }: { items: NavItem[]; staff: Staff; labelClass: string }) {
-  const active = activeHref(usePathname(), items);
+  const pathname = usePathname();
+  const active = activeHref(pathname, items);
   const role = ROLE_LABEL[staff.role];
   return <>
     <GroupMark labelClass={labelClass} />
     <nav aria-label="เมนูหลัก" className="flex flex-1 flex-col gap-1">
-      {items.map(({ href, label, icon }) => {
+      {items.map(({ href, label, icon, children }) => {
         const Icon = ICONS[icon];
-        const isActive = href === active;
-        return <Link key={href} href={href} prefetch={false} title={label} aria-current={isActive ? "page" : undefined} className={`${ROW} ${isActive ? "bg-primary-tint font-semibold text-primary" : ""}`}>
-          <Icon size={20} aria-hidden /><span className={labelClass}>{label}</span>
-        </Link>;
+        const isUnder = pathname === href || pathname.startsWith(`${href}/`);
+        const activeChild = children && isUnder ? activeHref(pathname, children) : undefined;
+        const isActive = href === active && !activeChild;
+        return <div key={href} className="contents">
+          <Link href={href} prefetch={false} title={label} aria-current={isActive ? "page" : undefined} className={`${ROW} ${isActive ? "bg-primary-tint font-semibold text-primary" : ""}`}>
+            <Icon size={20} aria-hidden /><span className={labelClass}>{label}</span>
+          </Link>
+          {/* The rail has no room for text, so sub-links show in the full sidebar and the drawer only. */}
+          {children && isUnder && <div className={`flex flex-col gap-1 ${labelClass ? "max-[1179px]:hidden" : ""}`}>
+            {children.map(child => <Link key={child.href} href={child.href} prefetch={false} aria-current={child.href === activeChild ? "page" : undefined}
+              className={`${ROW} ml-8 ${child.href === activeChild ? "bg-primary-tint font-semibold text-primary" : ""}`}>{child.label}</Link>)}
+          </div>}
+        </div>;
       })}
     </nav>
     <div className="flex flex-col gap-1 border-t pt-3">

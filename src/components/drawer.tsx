@@ -11,9 +11,9 @@ const drawerClass =
   "m-0 ml-auto h-dvh max-h-dvh w-[min(28rem,100vw)] max-w-none rounded-none border-0 border-l open:flex open:flex-col [&>div:last-child]:flex-1 " +
   "max-md:mt-auto max-md:h-auto max-md:max-h-[85dvh] max-md:w-full max-md:rounded-t-lg max-md:border-l-0 max-md:border-t"
 
-/** `?drawer=<name>` opens it on load; closing drops the param so a reload does not reopen it. */
-export function Drawer({ name, title, trigger, footer, children }: {
-  name: string; title: string; trigger: ReactElement; footer?: ReactNode; children: ReactNode;
+/** `?drawer=<name>` opens it on load; closing drops the param so a reload does not reopen it. `isCentred` keeps the same behaviour in a centred dialog. */
+export function Drawer({ name, title, trigger, footer, children, isCentred }: {
+  name: string; title: string; trigger: ReactElement; footer?: ReactNode; children: ReactNode; isCentred?: boolean;
 }) {
   const opener = useRef<HTMLButtonElement>(null)
   const query = useSearchParams().toString()
@@ -37,7 +37,7 @@ export function Drawer({ name, title, trigger, footer, children }: {
   return (
     <Dialog>
       <DialogTrigger asChild ref={opener}>{trigger}</DialogTrigger>
-      <DialogContent title={title} className={drawerClass} onClose={dropParam}>
+      <DialogContent title={title} className={isCentred ? undefined : drawerClass} onClose={dropParam}>
         {children}
         {footer && <div className="sticky bottom-0 mt-auto -mx-5 -mb-5 flex justify-end gap-2 border-t bg-card px-5 py-3">{footer}</div>}
       </DialogContent>

@@ -15,6 +15,7 @@ export function RegisterProjectForm() {
     <div className="grid gap-4">
       <Field><FieldLabel htmlFor="register-site">ชื่อไซต์</FieldLabel><Input id="register-site" name="site_name" required maxLength={200} /></Field>
       <Field><FieldLabel htmlFor="register-location">ที่ตั้ง</FieldLabel><Input id="register-location" name="location" maxLength={500} /></Field>
+      <Field><FieldLabel htmlFor="register-plot">แปลงแรก (ไม่บังคับ)</FieldLabel><Input id="register-plot" name="first_plot" maxLength={100} /></Field>
     </div>
   </ActionForm>;
 }

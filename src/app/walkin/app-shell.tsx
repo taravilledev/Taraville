@@ -1,7 +1,9 @@
 import { shellClass, shellFooterClass, shellMainClass } from "@/components/app-shell-styles";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Building2 } from "lucide-react";
 import { navItems } from "@/lib/nav";
+import { stockAccess } from "@/lib/stock/access";
+import { serverClient } from "@/lib/supabase/server";
 import type { Staff } from "@/lib/walkin/models";
 import { AppSidebar, SidebarSkeleton } from "./app-sidebar";
 import { CloseFocusLink } from "./close-focus-link";
@@ -10,6 +12,12 @@ import { LEAD_FORM_ID } from "./lead-form";
 const SKIP_LINK = <a className="absolute inset-s-3 inset-bs-3 z-[25] rounded-sm bg-card px-3 py-2 text-primary not-focus:sr-only" href="#main-content">ข้ามไปเนื้อหาหลัก</a>;
 const GROUP_NAME = <strong className="text-sm font-bold [font-family:var(--font-utility)]">Taraville Group</strong>;
 
+// Only a sale user needs the Stock grants to know whether to show Stock; the sidebar must never take the page down, so a failed read hides it.
+async function Sidebar({ staff }: { staff: Staff }) {
+  const access = staff.role === "sale" ? await stockAccess(await serverClient()).catch(() => null) : null;
+  return <AppSidebar items={navItems(staff.role, access)} staff={staff} />;
+}
+
 // No staff: signed-out pages. focus: a single task (walk-in form) without navigation. Otherwise: sidebar + content.
 // isLoading: the streaming fallback of a sidebar page, before staff is known.
 export function AppShell({ children, staff, wide, focus, isLoading }: { children: ReactNode; staff?: Staff; wide?: boolean; focus?: boolean; isLoading?: boolean }) {
@@ -17,7 +25,7 @@ export function AppShell({ children, staff, wide, focus, isLoading }: { children
   const footer = <footer className={shellFooterClass}>Taraville Group · ธาราวิลล์ · บ้านคุณภาพ © 2026</footer>;
   if ((staff || isLoading) && !focus) return <div data-slot="app-shell" className={`${shellClass} md:flex-row dense`} lang="th">
     {SKIP_LINK}
-    {staff ? <AppSidebar items={navItems(staff.role)} staff={staff} /> : <SidebarSkeleton />}
+    {staff ? <Suspense fallback={<SidebarSkeleton />}><Sidebar staff={staff} /></Suspense> : <SidebarSkeleton />}
     <div className="flex min-w-0 flex-1 flex-col">{main}{footer}</div>
   </div>;
   return <div data-slot="app-shell" className={`${shellClass} dense`} lang="th">

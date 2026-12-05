@@ -1,8 +1,9 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireStockStaff } from "@/lib/supabase/staff";
-import { salesMutation } from "@/lib/sales/mutations";
+import { salesFailure, salesMutation } from "@/lib/sales/mutations";
 import type { ActionState } from "@/app/walkin/action-form";
 
 const invalid = { error: "กรุณาตรวจสอบข้อมูลในแบบฟอร์ม" };
@@ -14,11 +15,20 @@ const location = z.string().max(500);
 export async function registerProject(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStockStaff(true);
   const id = requestId.safeParse(context);
-  const fields = z.object({ site, location }).safeParse({ site: form.get("site_name"), location: form.get("location") ?? "" });
+  const fields = z.object({ site, location, firstPlot: z.string().trim().max(100) })
+    .safeParse({ site: form.get("site_name"), location: form.get("location") ?? "", firstPlot: form.get("first_plot") ?? "" });
   if (!id.success || !fields.success) return invalid;
-  return salesMutation(session, "stock_register_project", {
-    p_site_name: fields.data.site, p_location: fields.data.location, p_request_id: id.data,
-  }, "/stock/projects");
+  const input = { p_site_name: fields.data.site, p_location: fields.data.location, p_request_id: id.data };
+  if (!fields.data.firstPlot) return salesMutation(session, "stock_register_project", input, "/stock/projects");
+  // salesMutation redirects on success, so the register call is made here and the plot is saved through the existing action path after it.
+  // A retry replays the same register request id, so a failed plot never registers the Project twice.
+  const { data, error } = await session.supabase.rpc("stock_register_project", input);
+  if (error) return salesFailure(error, input, session.staff);
+  const project = z.object({ id: z.uuid() }).safeParse(data);
+  if (!project.success) return { error: "บันทึกแล้วแต่โหลดรายการไม่ได้ กรุณาเปิดหน้ารายการโครงการใหม่" };
+  return salesMutation(session, "stock_save_plot", {
+    p_project_id: project.data.id, p_plot_id: null, p_name: fields.data.firstPlot, p_is_active: true, p_request_id: randomUUID(),
+  }, `/stock/projects/${project.data.id}`);
 }
 
 export async function updateProject(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
