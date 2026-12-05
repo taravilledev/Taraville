@@ -18,6 +18,9 @@ export const capabilityLabels = {
 } as const;
 export type Capability = keyof typeof capabilityLabels;
 export const capabilitySchema = z.object({ action: z.enum(Object.keys(capabilityLabels) as [Capability, ...Capability[]]), enabled: z.boolean(), scope: z.enum(["own", "all"]) });
+// Stored grant rows: an action this build does not know (a newer migration, or a code rollback) is skipped, not fatal for the page.
+export const storedCapabilitiesSchema = z.object({ action: z.string() }).loose().array()
+  .transform(rows => rows.filter(row => Object.hasOwn(capabilityLabels, row.action))).pipe(capabilitySchema.array());
 export const customerSnapshotSchema = z.object({ full_name: z.string(), phone: z.string().default(""), address: z.string().default(""), nickname: z.string().default(""), salesperson: z.string().default("") });
 export const caseSummarySchema = z.object({
   id: z.uuid(), code: z.string(), brand: brandSchema, lead_id: z.uuid(), responsible_id: z.uuid(),
@@ -56,7 +59,7 @@ export const bootstrapSchema = z.object({
   leads: z.object({ id: z.uuid(), brand: brandSchema, full_name: z.string(), owner_id: z.uuid(), project_id: z.uuid().nullable(), project_code: z.string().nullable() }).array(),
   customers: z.object({ id: z.uuid(), brand: brandSchema, full_name: z.string(), phone: z.string() }).array(),
   developments: developmentSchema.array(),
-  staff: z.object({ id: z.uuid(), full_name: z.string(), role: z.enum(["sale", "executive", "staff"]), is_active: z.boolean(), capabilities: capabilitySchema.array() }).array(),
+  staff: z.object({ id: z.uuid(), full_name: z.string(), role: z.enum(["sale", "executive", "staff"]), is_active: z.boolean(), capabilities: storedCapabilitiesSchema }).array(),
   can_admin: z.boolean(), can_catalog: z.boolean(),
 });
 export const caseDetailSchema = caseSummarySchema.extend({
