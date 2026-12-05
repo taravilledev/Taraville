@@ -12,6 +12,9 @@ export const capabilityLabels = {
   "refund.request": "ขอคืนเงิน", "refund.approve": "อนุมัติคืนเงิน", "refund.pay": "บันทึกจ่ายคืน",
   "contract.sign": "บันทึกเซ็นสัญญา", "contract.amend": "แก้ไขข้อตกลงหลังเซ็น", "contract.cancel": "ยกเลิกสัญญา",
   "billing.issue": "ออกใบแจ้งชำระ", "acceptance.record": "บันทึกตรวจรับงาน", "catalog.manage": "จัดการโครงการหมู่บ้านและบ้าน/แปลง",
+  "stock.view": "ดูสินค้าและยอดคงเหลือ", "stock.cost_view": "ดูต้นทุนและยอดเงินในบิลซื้อ", "stock.receive": "ทำและยืนยันบิลซื้อ",
+  "stock.issue": "เบิกสินค้า", "stock.product.maintain": "จัดการสินค้า", "stock.supplier.maintain": "จัดการผู้ขาย",
+  "stock.project.maintain": "จัดการโครงการฝั่งสต็อก",
 } as const;
 export type Capability = keyof typeof capabilityLabels;
 export const capabilitySchema = z.object({ action: z.enum(Object.keys(capabilityLabels) as [Capability, ...Capability[]]), enabled: z.boolean(), scope: z.enum(["own", "all"]) });

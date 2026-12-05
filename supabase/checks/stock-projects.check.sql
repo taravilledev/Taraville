@@ -1,5 +1,5 @@
 -- Disposable local PostgreSQL ONLY, after all migrations (supabase db reset on the local stack).
--- No remote execution. Fixtures and mutations roll back (the capability CHECK is dropped inside the transaction only).
+-- No remote execution. Fixtures and mutations roll back.
 -- BKP Stock MVP B3: Projects without a Lead, plots, options, Stock-origin cancel, and the Lead-origin paths staying clean.
 \set ON_ERROR_STOP on
 begin;
@@ -308,8 +308,7 @@ begin
 end $$;
 reset role;
 
--- A granted Staff user. The capability CHECK is dropped for this transaction only (B2 widens it for real).
-alter table private.sales_capabilities drop constraint sales_capabilities_action_check;
+-- A granted Staff user, using real capability rows (B2 widened the CHECK).
 insert into private.sales_capabilities(staff_id, action, enabled, scope, changed_by) values
   ('95000000-0000-4000-a000-000000000005', 'stock.view', true, 'all', '95000000-0000-4000-a000-000000000002'),
   ('95000000-0000-4000-a000-000000000005', 'stock.project.maintain', true, 'all', '95000000-0000-4000-a000-000000000002'),
