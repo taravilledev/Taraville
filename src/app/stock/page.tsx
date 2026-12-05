@@ -1,24 +1,37 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { requireStockStaff } from "@/lib/supabase/staff";
+import { stockAccess } from "@/lib/stock/access";
 import { PageSkeleton } from "@/app/walkin/page-skeleton";
 import { AppShell } from "@/app/walkin/app-shell";
-import { panelClass } from "@/components/panel";
-import { primaryActionClass } from "@/components/action-link-styles";
+import { pageHeaderClass } from "@/components/page-header";
+import { Panel, panelClass } from "@/components/panel";
 
 export const metadata = { title: "สต็อก · Taraville Group", robots: { index: false, follow: false } };
 export default function StockPage() {
   return <Suspense fallback={<PageSkeleton />}><StockContent /></Suspense>;
 }
 
+// shortcut: only the screens that exist are listed; receive and issue cards, and the stale / draft / recent panels, wait for bills and issues (B5+).
+const cards = [
+  { href: "/stock/projects", title: "โครงการ", text: "ไซต์ที่ใช้รับและเบิกวัสดุ" },
+  { href: "/stock/catalog", title: "ข้อมูลหลัก", text: "สินค้า ผู้ขาย หน่วย และหมวดค่าใช้จ่าย" },
+] as const;
+
 async function StockContent() {
-  const { staff } = await requireStockStaff();
-  return <AppShell staff={staff}><section className={panelClass}>
+  const { supabase, staff } = await requireStockStaff();
+  const access = await stockAccess(supabase);
+  // No ForbiddenNotice here: its back link would point a staff user at a page that sends them straight back.
+  if (!access?.view) return <AppShell staff={staff}><Panel>
     <h1>สต็อก</h1>
-    <p>ระบบสต็อกกำลังจัดทำ เร็วๆ นี้จะใช้งานได้ที่หน้านี้</p>
-    <div className="mt-4 flex flex-wrap gap-2">
-      <Link className={primaryActionClass} href="/stock/projects" prefetch={false}>โครงการ</Link>
-      <Link className={primaryActionClass} href="/stock/catalog" prefetch={false}>ข้อมูลหลัก</Link>
+    <p>ยังไม่ได้รับสิทธิ์งานสต็อก · ขอให้ผู้บริหารตั้งสิทธิ์ให้</p>
+  </Panel></AppShell>;
+  return <AppShell staff={staff}>
+    <div className={pageHeaderClass}><div><h1>สต็อก</h1><p>งานที่ทำได้ตามสิทธิ์ของคุณ</p></div></div>
+    <div className="mt-6 grid gap-4 min-[641px]:grid-cols-2">
+      {cards.map(card => <Link key={card.href} href={card.href} prefetch={false} className={`${panelClass} block text-foreground no-underline hover:bg-muted`}>
+        <h2 className="mb-1">{card.title}</h2><p className="m-0 text-muted-foreground">{card.text}</p>
+      </Link>)}
     </div>
-  </section></AppShell>;
+  </AppShell>;
 }

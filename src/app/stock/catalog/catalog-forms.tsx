@@ -11,13 +11,22 @@ import { saveProduct } from "./actions";
 type LabelAction = (ctx: unknown, state: { error: string }, form: FormData) => Promise<{ error: string }>;
 const decimalOptions = [[0, "0 (จำนวนเต็ม)"], [1, "1 ตำแหน่ง"], [2, "2 ตำแหน่ง"], [3, "3 ตำแหน่ง"]] as const;
 
-/** Units and expense categories: one list, add / rename / deactivate / reactivate. `noun` is the Thai word shown in labels. */
+const bindLabelled = (save: LabelAction, id: string | null, isActive: boolean) => save.bind(null, { id, version: null, requestId: randomUUID(), isActive });
+
+/** The add form for a unit or expense category; the page puts it in a drawer. `noun` is the Thai word shown in labels. */
+export function AddLabelledForm({ save, noun, idPrefix, maxLength }: { save: LabelAction; noun: string; idPrefix: string; maxLength: number }) {
+  return <ActionForm action={bindLabelled(save, null, true)} label={`เพิ่ม${noun}`}>
+    <Field><FieldLabel htmlFor={`${idPrefix}-new`}>ชื่อ{noun}ใหม่</FieldLabel><Input id={`${idPrefix}-new`} name="label" required maxLength={maxLength} /></Field>
+  </ActionForm>;
+}
+
+/** Units and expense categories: one list, rename / deactivate / reactivate. */
 export function LabelledList({ items, save, noun, idPrefix, maxLength }: {
   items: StockLabelled[]; save: LabelAction; noun: string; idPrefix: string; maxLength: number;
 }) {
   const active = items.filter(item => item.is_active);
   const inactive = items.filter(item => !item.is_active);
-  const bind = (id: string | null, isActive: boolean) => save.bind(null, { id, version: null, requestId: randomUUID(), isActive });
+  const bind = (id: string, isActive: boolean) => bindLabelled(save, id, isActive);
   return <>
     {active.length === 0 ? <p className="mb-4 text-muted-foreground">ยังไม่มี{noun}</p> : <ul className="mb-4 list-none p-0">
       {active.map(item => <li key={item.id} className="grid gap-2 border-b py-4 last:border-b-0">
@@ -35,9 +44,6 @@ export function LabelledList({ items, save, noun, idPrefix, maxLength }: {
         </details>
       </li>)}
     </ul>}
-    <ActionForm action={bind(null, true)} label={`เพิ่ม${noun}`}>
-      <Field><FieldLabel htmlFor={`${idPrefix}-new`}>ชื่อ{noun}ใหม่</FieldLabel><Input id={`${idPrefix}-new`} name="label" required maxLength={maxLength} /></Field>
-    </ActionForm>
     {inactive.length > 0 && <>
       <h3 className="mt-6">{noun}ที่ปิดใช้งาน</h3>
       <ul className="list-none p-0">{inactive.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-3 last:border-b-0">
