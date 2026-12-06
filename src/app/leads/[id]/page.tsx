@@ -110,7 +110,8 @@ async function Detail({ params, searchParams }: Props) {
           <SurveyChoice lead={lead} choice={choice} /></Drawer>}
       </div>
       <SurveyAnswers brand={lead.brand} survey={lead.survey} />
-      {canEdit && <Link href={`/leads/${lead.id}/edit#survey`} prefetch={false} className={cn(textActionClass, "mt-4")}>แก้คำตอบ</Link>}
+      {/* A full load: the edit form streams in after a soft navigation, so Link's hash scroll finds no #survey yet. */}
+      {canEdit && <a href={`/leads/${lead.id}/edit#survey`} className={cn(textActionClass, "mt-4")}>แก้คำตอบ</a>}
     </section>
     {canEdit && (isClosed ? <ReopenLead lead={lead} /> : <CloseLead lead={lead} blockers={blockers} openWorkCount={lead.brand === "TARAVILLE" ? live.length : 0} />)}
   </AppShell>;
