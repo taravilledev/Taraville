@@ -57,7 +57,7 @@ const { OverviewSection, PendingPayments } = load("../../app/sales/[id]/summary-
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const sale = { id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP" as const, lead_id: id(2), responsible_id: id(3), status: "draft" as const,
   version: 1, customer_name: "Synthetic customer", can_finance: true, project_id: null, unit_id: null, customer_id: id(4),
-  responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, permissions: {} };
+  responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, transfer_date: null, handover_date: null, can_complete: false, permissions: {} };
 const { TaskHeader, focusedDocumentTasks, usesFocusedTaskHeader } = load("../../app/sales/[id]/tasks/task-header.tsx", {
   "next/link": link, "../../sales.module.css": css, "./task-header.module.css": css, ...components,
   "@/lib/sales/models": models, "@/lib/sales/tasks": tasks, "@/lib/sales/case-progress": load("./case-progress.ts"),

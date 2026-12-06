@@ -37,6 +37,8 @@ export const caseFactsSchema = z.object({
   input: z.object({
     hasNetPrice: z.boolean(), hasSummary: z.boolean(), hasBookingReceipt: z.boolean(), isBookingDue: z.boolean(), hasDesignPlan: z.boolean(),
     pendingPayments: count, refundsToAct: count, plotHeld: z.boolean(), isSettled: z.boolean(),
+    // ADR 0076, from 20261207110000; absent before that migration, which reads as "not recorded" and "may not close".
+    hasHandover: z.boolean().default(false), canComplete: z.boolean().default(false),
     quotations: z.object({ offered: count, accepted: count, offeredId: z.uuid().nullish() }),
     contract: z.enum(["none", "draft", "awaiting", "signed"]), contractId: z.uuid().nullish(),
     instalment: z.object({ id: z.uuid(), label: z.string(), needsAcceptance: z.boolean(), accepted: z.boolean(),
@@ -70,12 +72,14 @@ export const caseDetailSchema = caseSummarySchema.extend({
   details: z.record(z.string(), z.unknown()).optional(), list_price_cents: money.optional(),
   promotion_price_cents: money.optional(), discount_cents: money.optional(), net_price_cents: money.optional(),
   unit_label: z.string().nullish(),
+  // ADR 0076: Taraville transfer/handover dates (always null for BKP); can_complete = the viewer is an executive.
+  transfer_date: z.iso.date().nullable().default(null), handover_date: z.iso.date().nullable().default(null), can_complete: z.boolean().default(false),
   house_brief: z.record(z.string(), z.string()).nullish(),
 });
 export type SalesBootstrap = z.infer<typeof bootstrapSchema>;
 export type SalesCase = z.infer<typeof caseDetailSchema>;
 export const brandLabels = { BAAN_KUNAPAP: "บ้านคุณภาพ", TARAVILLE: "ธาราวิลล์" };
-export const caseStatusLabels = { draft: "เตรียมข้อมูล", reserved: "จองแล้ว", contracted: "ทำสัญญาแล้ว", completed: "ครบยอดแล้ว", cancelled: "ยกเลิก" };
+export const caseStatusLabels = { draft: "เตรียมข้อมูล", reserved: "จองแล้ว", contracted: "ทำสัญญาแล้ว", completed: "ปิดโครงการแล้ว", cancelled: "ยกเลิก" };
 export type CaseStatus = keyof typeof caseStatusLabels;
 export const caseStatusTones: Record<CaseStatus, StatusTone> = { draft: "progress", reserved: "progress", contracted: "progress", completed: "success", cancelled: "inactive" };
 export const refundStates: Record<Refund["state"], { label: string; tone: StatusTone }> = {

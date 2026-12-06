@@ -19,7 +19,7 @@ export type ProjectRow = {
 };
 
 export const pageSize = 30;
-const doneLabel = "ชำระครบ";
+const doneLabel = "ปิดโครงการแล้ว";
 const closedLabel = "ปิดงาน / ยกเลิก";
 const preLabel = "ก่อนทำสัญญา";
 const bangkokDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok" });
@@ -27,26 +27,31 @@ export const localDate = (timestamp: string) => formatDate(bangkokDate.format(ne
 
 // The stage tab a row belongs to; both brands together merge the pre-contract steps (board SalesList).
 function stageKey(row: ProjectRow, merged: boolean) {
-  if (!row.track) return row.status === "completed" ? doneLabel : row.status === "cancelled" ? closedLabel : null;
-  if (row.track.status === "done") return doneLabel;
-  if (row.track.status === "cancelled") return closedLabel;
+  // ADR 0076: only an executive close makes a project done; a paid-up BKP case still waits on the last step for that close.
+  if (row.status === "completed") return doneLabel;
+  if (row.status === "cancelled" || row.track?.status === "cancelled") return closedLabel;
+  if (!row.track) return null;
+  if (row.track.status === "done") return "รับชำระ";
   return merged && (row.track.current === 1 || row.track.current === 2) ? preLabel : row.track.steps[row.track.current];
 }
-const isOpen = (row: ProjectRow) => row.status !== "completed" && row.status !== "cancelled" && row.track?.status !== "done";
+const isOpen = (row: ProjectRow) => row.status !== "completed" && row.status !== "cancelled";
 
 function stageTabs(brand: string) {
-  const steps = brand ? projectSteps(brand as Brand) : ["เปิดโครงการ", preLabel, "สัญญา", "รับชำระ"];
+  const steps = brand ? projectSteps(brand as Brand) : ["เปิดโครงการ", preLabel, "สัญญา", "รับชำระ", "โอนและส่งมอบ"];
   return [...steps, doneLabel, closedLabel];
 }
 
-export function filterByStage(rows: ProjectRow[], brand: string, stage: string) {
-  if (!stageTabs(brand).includes(stage)) return { stage: "", rows: rows.filter(isOpen) };
+// The first tab: open work by default; once the status filter picked other rows (all, closed, cancelled) it shows them all.
+const firstTabRows = (rows: ProjectRow[], status: string) => status === "active" ? rows.filter(isOpen) : rows;
+
+export function filterByStage(rows: ProjectRow[], brand: string, stage: string, status = "active") {
+  if (!stageTabs(brand).includes(stage)) return { stage: "", rows: firstTabRows(rows, status) };
   return { stage, rows: rows.filter(row => stageKey(row, !brand) === stage) };
 }
 
 // Server-rendered tabs: `hrefFor(stage)` keeps the page's other filters in the link.
-export function StageTabs({ rows, brand, stage, hrefFor }: { rows: ProjectRow[]; brand: string; stage: string; hrefFor: (stage: string) => string }) {
-  const tabs = [{ key: "", label: "กำลังดำเนินการ", count: rows.filter(isOpen).length },
+export function StageTabs({ rows, brand, stage, hrefFor, status = "active" }: { rows: ProjectRow[]; brand: string; stage: string; hrefFor: (stage: string) => string; status?: string }) {
+  const tabs = [{ key: "", label: status === "active" ? "กำลังดำเนินการ" : "ทั้งหมด", count: firstTabRows(rows, status).length },
     ...stageTabs(brand).map(label => ({ key: label, label, count: rows.filter(row => stageKey(row, !brand) === label).length }))];
   return <nav className={tabLinksClass} aria-label="ขั้นของโครงการ">
     {tabs.map(({ key, label, count }) => <Link key={key} href={hrefFor(key)} prefetch={false} aria-current={key === stage ? "page" : undefined}>

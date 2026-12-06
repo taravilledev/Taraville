@@ -43,7 +43,7 @@ const task = (name: TaskName, row?: string): Task => ({ name, row, label: name, 
 const data: SummaryData = {
   sale: { id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP", lead_id: id(2), responsible_id: id(3), status: "draft",
     version: 1, customer_name: "Synthetic customer", can_finance: true, project_id: null, unit_id: null, customer_id: id(4),
-    responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, permissions: {} },
+    responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, transfer_date: null, handover_date: null, can_complete: false, permissions: {} },
   finance: { case_id: id(1), version: 1, issuer_ready: true, can_change_design: false, design_plan: null, design_bills: [],
     design_legacy_received_cents: "0", design_legacy_has_payments: false, pending: [], payments: [], documents: [] },
   agreement: { is_settled: false, documents: [], instalments: [] }, tasks: [], work: [], refunds: [], closeout: null,

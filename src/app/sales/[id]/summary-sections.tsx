@@ -52,6 +52,10 @@ export function OverviewSection({ data, houseBrief }: { data: SummaryData; house
   return <>
     <section className={panelClass}><h2>{sale.brand === "BAAN_KUNAPAP" && sale.can_finance ? "ข้อมูลลูกค้าและโครงการ" : "ข้อมูลงาน"}</h2><dl className={factsClass}>
       <div><dt>ผู้รับผิดชอบงาน/รายการขาย</dt><dd>{sale.responsible_name}</dd></div><div><dt>เจ้าของ Lead ปัจจุบัน</dt><dd>{sale.lead_owner_name}</dd></div>
+      {sale.brand === "TARAVILLE" && <>
+        <div id="handover"><dt>วันโอนกรรมสิทธิ์</dt><dd>{sale.transfer_date ? formatDate(sale.transfer_date) : "—"}</dd></div>
+        <div><dt>วันส่งมอบบ้าน</dt><dd>{sale.handover_date ? formatDate(sale.handover_date) : "—"}</dd></div>
+      </>}
       {sale.can_finance && <>
         {sale.brand === "TARAVILLE" && <>
           <div><dt>แปลง/บ้าน</dt><dd>{sale.unit_label ?? "—"}</dd></div>
@@ -60,7 +64,7 @@ export function OverviewSection({ data, houseBrief }: { data: SummaryData; house
         </>}
         <div><dt>โทรศัพท์ลูกค้า</dt><dd>{sale.customer_snapshot?.phone || "—"}</dd></div><div><dt>ที่อยู่ลูกค้า</dt><dd>{sale.customer_snapshot?.address || "—"}</dd></div>
       </>}
-    </dl><p><Link href={`/leads/${sale.lead_id}`} prefetch={false}>เปิด Lead ต้นทาง</Link>{" "}<TaskLink data={data} name="edit-case" /></p></section>
+    </dl><p><Link href={`/leads/${sale.lead_id}`} prefetch={false}>เปิด Lead ต้นทาง</Link>{" "}<TaskLink data={data} name="edit-case" />{" "}<TaskLink data={data} name="record-handover" />{" "}<TaskLink data={data} name="complete-case" /></p></section>
     {houseBrief}
     {!sale.can_finance && <p className={noticeClass}>คุณดูข้อมูลงานได้ แต่ไม่มีสิทธิ์ดูเอกสารและข้อมูลการเงินของรายการนี้ ให้ผู้บริหารตรวจสอบสิทธิ์หากจำเป็นต้องใช้</p>}
     {work.length > 0 && <section className={panelClass}><h2>ตรวจรับงานก่อสร้าง</h2><ul className={sale.brand === "BAAN_KUNAPAP" ? ws.rows : "grid gap-3"}>

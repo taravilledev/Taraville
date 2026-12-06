@@ -46,7 +46,7 @@ const { bkpWorkflow } = load("./bkp-workflow.ts") as typeof import("./bkp-workfl
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const sale = { id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP" as const, lead_id: id(2), responsible_id: id(3), status: "draft" as const,
   version: 1, customer_name: "Case original", can_finance: true, project_id: null, unit_id: null, customer_id: id(4),
-  responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, permissions: {} };
+  responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, transfer_date: null, handover_date: null, can_complete: false, permissions: {} };
 const paper = { schema_version: 1 as const, customer_name: "Selected quote signer", customer_phone: "0000000001", customer_address: "Selected address",
   site_address: "Selected construction site", salesperson: "Synthetic proposer", manager: "", work_type: "รับสร้างบ้าน" as const, document_date: "2026-11-09", footnote: "" };
 const quote = { id: id(5), kind: "quotation", state: "accepted", number: "TEST-Q1", revision: 1, version: 1, evidence_path: null,
