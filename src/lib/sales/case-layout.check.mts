@@ -140,8 +140,9 @@ const revisions = [quote(1, "accepted"), quote(3, "offered", false), quote(2), q
 const quoteHtml = quotationPage(revisions, [issueQuote, acceptOld]);
 assert.ok(quoteHtml.indexOf("TEST-Q3") < quoteHtml.indexOf("TEST-Q1"), "Highest active revision is featured even with an accepted older revision");
 assert.ok(quoteHtml.indexOf("TEST-Q1") < quoteHtml.indexOf("<details"), "Accepted older revision stays visible outside history");
-assert.ok(!quoteHtml.includes("TEST-Q4"), "Cancelled documents retain their existing library-only visibility");
-assert.match(quoteHtml, /<details[^>]*><summary>ประวัติฉบับก่อน · 1 ฉบับ · บันทึกลูกค้ายอมรับได้ 1 ฉบับ/);
+assert.ok(quoteHtml.indexOf("<details") >= 0 && quoteHtml.indexOf("TEST-Q4") > quoteHtml.indexOf("<details"), "Cancelled (superseded) revisions appear only inside the collapsed history (ADR 0075)");
+assert.ok(quoteHtml.includes("ยกเลิกแล้ว"), "A cancelled revision shows its cancelled status");
+assert.match(quoteHtml, /<details[^>]*><summary>ประวัติฉบับก่อน · 2 ฉบับ · บันทึกลูกค้ายอมรับได้ 1 ฉบับ/);
 assert.ok(quoteHtml.includes("บันทึกลูกค้ายอมรับฉบับที่ 2"), "Old eligible revision retains its acceptance action (now a drawer trigger)");
 assert.match(quotationPage([quote(3, "offered", false)], [issueQuote]), /ต้องจัดทำฉบับใหม่พร้อมราคา/);
 const oldEligible = quotationPage([quote(3, "offered", false), quote(2)], [acceptOld]);
