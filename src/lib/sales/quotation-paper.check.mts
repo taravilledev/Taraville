@@ -78,7 +78,7 @@ const { QuotationEditor } = load("../../app/sales/[id]/tasks/quotation-editor.ts
 }) as typeof import("../../app/sales/[id]/tasks/quotation-editor");
 const sale = { id: "case", code: "BKP-TEST", brand: "BAAN_KUNAPAP" as const, lead_id: "lead", responsible_id: "staff", status: "draft" as const,
   version: 1, customer_name: "Synthetic customer", can_finance: true, project_id: null, unit_id: null, customer_id: "customer",
-  responsible_name: "Synthetic proposer", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, permissions: {},
+  responsible_name: "Synthetic proposer", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, transfer_date: null, handover_date: null, can_complete: false, permissions: {},
   customer_snapshot: { full_name: "Synthetic customer", phone: "0000000000", address: "Customer address", nickname: "", salesperson: "" }, house_brief: house };
 const editor = renderToStaticMarkup(createElement(QuotationEditor, { sale, agreement: null, action: async () => ({ error: "" }) }));
 const areaValue = (markup: string) => markup.match(/id="quote-usable_area"[^>]*value="([^"]*)"/)?.[1];

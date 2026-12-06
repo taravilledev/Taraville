@@ -29,7 +29,7 @@ assert.equal(nav.taskReturnTab("acceptance", false), "overview");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const sale: SalesCase = { id: id(1), version: 1, code: "BKP-TEST", brand: "BAAN_KUNAPAP", status: "draft",
   lead_id: id(2), responsible_id: id(3), customer_name: "Synthetic", can_finance: true, project_id: null, unit_id: null, customer_id: id(4),
-  responsible_name: "Synthetic", lead_owner_name: "Synthetic", can_edit: true, can_assign: false, permissions: {} };
+  responsible_name: "Synthetic", lead_owner_name: "Synthetic", can_edit: true, can_assign: false, transfer_date: null, handover_date: null, can_complete: false, permissions: {} };
 const { idOf } = load("../../app/sales/[id]/tasks/task-data.ts") as typeof import("../../app/sales/[id]/tasks/task-data");
 const bkp = idOf(sale);
 const legacy = idOf({ ...sale, brand: "TARAVILLE" });

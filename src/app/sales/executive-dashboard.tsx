@@ -35,7 +35,7 @@ const toProjectRow = (urgent: Priority | undefined) => (row: ExecutiveWork): Pro
 export function ExecutiveDashboard({ rows, filters, filterForm, basePath, compact = false }: { rows: ExecutiveWork[]; filters: Filters; filterForm: ReactNode; basePath: string; compact?: boolean }) {
   const active = priorities.find(item => item.key === filters.attention);
   const attentionRows = (active ? rows.filter(row => row[active.key] > 0) : rows).map(toProjectRow(active));
-  const { stage, rows: matches } = filterByStage(attentionRows, filters.brand, filters.stage);
+  const { stage, rows: matches } = filterByStage(attentionRows, filters.brand, filters.stage, filters.status);
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   const page = Math.min(filters.page, pages);
   const pageRows = matches.slice((page - 1) * pageSize, page * pageSize);
@@ -63,7 +63,7 @@ export function ExecutiveDashboard({ rows, filters, filterForm, basePath, compac
       </div>
     </section>
     {filterForm}
-    <StageTabs rows={attentionRows} brand={filters.brand} stage={stage} hrefFor={next => href(undefined, 1, next)} />
+    <StageTabs rows={attentionRows} brand={filters.brand} stage={stage} status={filters.status} hrefFor={next => href(undefined, 1, next)} />
     <section aria-labelledby="projects-title" className="min-w-0">
       <div className="flex items-center justify-between gap-3 p-4">
         <div><h2 id="projects-title" className="m-0 text-lg">ติดตามโครงการ</h2><p className="mt-1 mb-0 text-sm text-muted-foreground">

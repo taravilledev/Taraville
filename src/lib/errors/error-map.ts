@@ -197,6 +197,9 @@ const groups: Group[] = [
   { codes: ["current_summary_required"], message: "กรุณาเลือกสรุปการจองที่ตรงกับแปลงและราคาปัจจุบัน" },
   { codes: ["booking_payment_requires_unsigned_reservation"], message: "รับเงินจองได้เฉพาะก่อนลงนามสัญญาขาย" },
   { codes: ["invalid_unit_change", "invalid_signed_plot_change"], message: "ข้อมูลการเปลี่ยนบ้าน/แปลงไม่ถูกต้อง กรุณาตรวจแปลงใหม่ ราคา และเหตุผลแล้วบันทึกใหม่" },
+  { codes: ["handover_unavailable"], message: "บันทึกวันโอนและส่งมอบได้เฉพาะโครงการธาราวิลล์ที่ทำสัญญาแล้วและยังไม่ปิดโครงการ กรุณาเปิดหน้าใหม่" },
+  { codes: ["invalid_handover_date"], message: "กรอกวันโอนหรือวันส่งมอบอย่างน้อยหนึ่งวัน และต้องไม่เป็นวันในอนาคต" },
+  { codes: ["case_not_completable"], message: "ปิดโครงการไม่ได้ ต้องรับชำระครบทุกงวดก่อน และโครงการธาราวิลล์ต้องบันทึกวันส่งมอบแล้ว กรุณาเปิดหน้าใหม่เพื่อดูสถานะล่าสุด" },
   { codes: ["invalid_house_brief"], message: "ตรวจข้อมูลความต้องการบ้านก่อนบันทึก" },
 ];
 
