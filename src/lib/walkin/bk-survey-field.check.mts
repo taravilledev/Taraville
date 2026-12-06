@@ -8,17 +8,19 @@ import ts from "typescript";
 import type { SurveyQuestion } from "./survey-questions";
 
 const nodeRequire = createRequire(import.meta.url);
-function load(path: string) {
+function load(path: string, imports: Record<string, unknown> = {}) {
   const exports: Record<string, unknown> = {};
   const compiled = ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText;
-  const require = (name: string) => name.endsWith(".css") ? {} : nodeRequire(name);
+  const require = (name: string) => imports[name] ?? (name.endsWith(".css") ? {} : nodeRequire(name));
   runInNewContext(compiled, { exports, require }, { timeout: 1000 });
   return exports;
 }
 const catalog = load("./survey-questions.ts") as typeof import("./survey-questions");
-const { SurveyField } = load("../../app/walkin/survey-field.tsx") as typeof import("../../app/walkin/survey-field");
+const { SurveyField } = load("../../app/walkin/survey-field.tsx", {
+  "@/lib/walkin/survey-questions": catalog, "./walkin-form-styles": load("../../app/walkin/walkin-form-styles.ts"),
+}) as typeof import("../../app/walkin/survey-field");
 const question = (key: string): SurveyQuestion => {
   const result = catalog.SURVEY_QUESTIONS.BAAN_KUNAPAP.find(item => item.key === key);
   assert.ok(result, `Missing BK question: ${key}`);

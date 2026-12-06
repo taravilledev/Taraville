@@ -48,7 +48,8 @@ const sheet = load("../../app/sales/[id]/tasks/quotation-sheet.tsx", {
   "../../documents/[id]/quotation-content": content, "../../documents/[id]/quotation-pages": pages,
   "../../documents/[id]/document.module.css": css, "./quotation-editor.module.css": css,
 }) as typeof import("../../app/sales/[id]/tasks/quotation-sheet");
-const fields = load("../../app/sales/[id]/tasks/quotation-paper-fields.tsx", { "./quotation-editor.module.css": css });
+const fields = load("../../app/sales/[id]/tasks/quotation-paper-fields.tsx", { "./quotation-editor.module.css": css,
+  "@/components/ui/native-select": load("../../components/ui/native-select.tsx", { "@/lib/utils": load("../utils.ts") }) });
 const { ActionForm } = load("../../app/walkin/action-form.tsx", {
   "@/components/form-feedback": load("../../components/form-feedback.ts"),
   "@/components/action-link-styles": load("../../components/action-link-styles.ts"),
@@ -64,13 +65,15 @@ assert.match(lockActions, /<div[^>]*><a[^>]*href="\/sales\/case\?task=edit-contr
   "Draft navigation is a link in the same footer as the lock submit");
 const button = load("../../components/ui/button.tsx", { "@/lib/utils": load("../utils.ts") });
 const taskHeader = load("../../app/sales/[id]/tasks/task-header.tsx", {
-  "./task-header.module.css": css, "@/components/ui/button": button,
+  "@/lib/utils": load("../utils.ts"), "@/lib/sales/models": load("./models.ts"), "@/lib/sales/case-progress": load("./case-progress.ts"), "@/lib/sales/tasks": load("./tasks.ts"),
+  "./task-header-styles": load("../../app/sales/[id]/tasks/task-header-styles.ts"), "@/components/ui/button": button,
 });
 const { QuotationEditor } = load("../../app/sales/[id]/tasks/quotation-editor.tsx", {
   "@/app/walkin/action-form": { ActionForm: () => null }, "@/lib/sales/money": money,
   "@/components/ui/button": button, "@/components/check-row": load("../../components/check-row.tsx"),
   "./task-header": taskHeader,
-  "../../sales.module.css": css, "./quotation-editor.module.css": css,
+  "./quotation-editor.module.css": css, "@/lib/sales/models": load("./models.ts"),
+  "@/components/confirm-dialog": { useConfirm: () => ({ confirm: async () => true, confirmDialog: null }) },
   "@/lib/sales/agreement-inputs": { quotationPaperSchema }, "./quotation-paper-fields": fields, "./quotation-sheet": sheet,
 }) as typeof import("../../app/sales/[id]/tasks/quotation-editor");
 const sale = { id: "case", code: "BKP-TEST", brand: "BAAN_KUNAPAP" as const, lead_id: "lead", responsible_id: "staff", status: "draft" as const,
