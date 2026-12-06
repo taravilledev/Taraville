@@ -1,4 +1,6 @@
--- Local only. Run inside a transaction after the report migration, then roll back.
+-- Local only, after the report migration. Every write is rolled back.
+\set ON_ERROR_STOP on
+begin;
 do $$
 declare
   v_sale uuid := gen_random_uuid();
@@ -55,3 +57,4 @@ begin
   assert not v_rows @> jsonb_build_array(jsonb_build_object('id', v_bkp));
   raise notice 'PASS: monthly project counts, brand and owner scope';
 end $$;
+rollback;
