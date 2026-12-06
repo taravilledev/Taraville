@@ -78,7 +78,7 @@ Verify at **the layer the user uses**, not the most convenient layer.
 
 Decided by the owner 2026-12-05 (#53). **The owner approves every release before any step below that leaves the machine** (push, PR merge, tag, GitHub Release, prod migration): show the exact command and wait for a yes.
 
-- **Version:** SemVer tag `vX.Y.Z` on the `main` merge commit, with a GitHub Release. The first tagged release is `v0.2.0` (the GitHub milestone of the same name). While on `0.x`: new features bump the minor, fixes only bump the patch.
+- **Version:** SemVer tag `vX.Y.Z` on the `main` merge commit, with a GitHub Release. The first tagged release is `v0.4.0` (the GitHub milestone of the same name; the user manual had already used v0.2.0 and v0.3.0 for untagged releases, so tags continue from there). While on `0.x`: new features bump the minor, fixes only bump the patch.
 - **Steps:**
   1. **Prod migrations first.** From a checkout of `origin/dev`, run `supabase migration list --linked`. Every local-only migration is applied to prod before the release, as its own approved step after its checks pass (#71 is the worked example). Never release code whose migrations are not on prod.
   2. **Bump.** Branch `chore/release-vX.Y.Z` from `origin/dev`, run `npm version X.Y.Z --no-git-tag-version` (changes only `version` in `package.json` and `package-lock.json`), PR into `dev`, merge.
