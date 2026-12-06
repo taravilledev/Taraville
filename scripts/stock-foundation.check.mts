@@ -425,4 +425,89 @@ if (countSql("select count(*) from private.stock_openings where state = 'draft'"
   assert.equal(countSql("select count(*) from private.stock_openings where state = 'draft'"), 0, "a refused save must not leave a draft");
 }
 
+// ---- 9. B5a: purchase bills. Every write RPC (save, delete, confirm) is called here at least once: PostgREST sessions load safeupdate, which the
+// rolled-back supabase/checks/stock-bills.check.sql cannot catch. Run-suffixed synthetic rows stay in the local DB (no deletes; audit rows are permanent).
+const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+const billUnit = ok(await rpc("stock_save_unit", executive, { p_id: null, p_label: `Bill unit ${run}`, p_is_active: true, p_request_id: rid() }));
+const billProduct = ok(await rpc("stock_save_product", maint, { p_id: null, p_name: `Bill product ${run}`, p_unit_id: billUnit.id, p_qty_decimals: 0, p_is_active: true, p_version: null, p_request_id: rid() }));
+const billSupplier = ok(await rpc("stock_save_supplier", maint, { p_id: null, p_name: `Bill supplier ${run}`, p_tax_id: null, p_contact: null, p_phone: null, p_address: null, p_is_active: true, p_version: null, p_request_id: rid() }));
+const billProject = ok(await rpc("stock_register_project", maint, { p_site_name: `Bill site ${run}`, p_location: null, p_request_id: rid() }));
+const billPlot = ok(await rpc("stock_save_plot", maint, { p_project_id: billProject.id, p_plot_id: null, p_name: `Bill plot ${run}`, p_is_active: true, p_request_id: rid() }));
+const transport = list(ok(await rpc("stock_catalog", maint)).expense_categories).find(x => x.label === "ค่าขนส่ง");
+assert.ok(transport, "seeded transport category");
+const billNo = `B-${run}`;
+const header = (invoice: string, no = billNo) => ({ supplier_id: billSupplier.id, supplier_bill_no: no, bill_date: today, vat_mode: "added", invoice_vat_cents: invoice });
+const billLines = [
+  { kind: "material", product_id: billProduct.id, quantity: "5", unit_price_centi: "2000000" },
+  { kind: "material", product_id: billProduct.id, quantity: "2", unit_price_centi: "1500000", project_id: billProject.id, plot_id: billPlot.id },
+  { kind: "expense", expense_category_id: transport.id, quantity: "1", unit_price_centi: "1000000" },
+  { kind: "discount", discount_cents: "5000" },
+];
+// grant dependency over HTTP
+await setGrants(bare, ["stock.view", "stock.receive"]);
+denied(await rpc("stock_save_bill_draft", bare, { p_id: null, p_version: null, p_header: header("0"), p_lines: billLines.slice(0, 1), p_request_id: rid() }));
+await setGrants(bare, ["stock.view", "stock.receive", "stock.cost_view"]);
+denied(await rpc("stock_save_bill_draft", bare, { p_id: null, p_version: null, p_header: header("0"), p_lines: billLines.slice(1, 2), p_request_id: rid() }));
+for (const who of [plain, viewer]) denied(await rpc("stock_save_bill_draft", who, { p_id: null, p_version: null, p_header: header("0"), p_lines: [], p_request_id: rid() }));
+// a warehouse-only draft by the no-issue actor, then delete it (delete RPC over HTTP, replay-safe)
+const scratch = ok(await rpc("stock_save_bill_draft", bare, { p_id: null, p_version: null, p_header: header("0", `${billNo}-scratch`), p_lines: billLines.slice(0, 1), p_request_id: rid() }));
+assert.equal(scratch.version, 1);
+stale(await rpc("stock_delete_bill_draft", bare, { p_id: scratch.id, p_version: 9, p_request_id: rid() }), "stale_bill");
+const deleteArgs = { p_id: scratch.id, p_version: 1, p_request_id: rid() };
+assert.deepEqual(ok(await rpc("stock_delete_bill_draft", bare, deleteArgs)), { id: scratch.id });
+assert.deepEqual(ok(await rpc("stock_delete_bill_draft", bare, deleteArgs)), { id: scratch.id }, "delete replay");
+assert.equal(countSql(`select count(*) from private.stock_bills where id='${scratch.id}'`), 0);
+// the full actor saves, reads the computed VAT, then saves again with it as the invoice VAT (update path)
+const draft = ok(await rpc("stock_save_bill_draft", full, { p_id: null, p_version: null, p_header: header("0"), p_lines: billLines, p_request_id: rid() }));
+const firstRead = object(ok(await rpc("stock_bill", full, { p_id: draft.id })));
+assert.equal(firstRead.state, "draft");
+const computed = String(object(firstRead.totals).computed_vat_cents);
+const saveArgs = { p_id: draft.id, p_version: draft.version, p_header: header(computed), p_lines: billLines, p_request_id: rid() };
+const saved = ok(await rpc("stock_save_bill_draft", full, saveArgs));
+assert.equal(saved.version, 2);
+assert.deepEqual(ok(await rpc("stock_save_bill_draft", full, saveArgs)), saved, "save replay");
+stale(await rpc("stock_save_bill_draft", full, { ...saveArgs, p_request_id: rid() }), "stale_bill");
+// shapes the screens read; no amounts for a stock.view-only actor
+const bill = object(ok(await rpc("stock_bill", full, { p_id: draft.id })));
+for (const key of ["id", "number", "version", "state", "bill_date", "supplier_id", "supplier_name", "supplier_bill_no", "vat_mode", "vat_rate_bp",
+  "invoice_vat_cents", "lines", "totals", "effects", "cutover_date"]) assert.ok(key in bill, `stock_bill carries ${key}`);
+assert.equal(list(bill.lines).length, 4);
+assert.equal(object(bill.totals).difference_cents, "0");
+const plainBill = object(ok(await rpc("stock_bill", viewer, { p_id: draft.id })));
+assert.equal(plainBill.totals, null);
+assert.ok(!("invoice_vat_cents" in plainBill) && list(plainBill.lines).every(l => !("unit_price_centi" in l) && !("pre_vat_cents" in l)), "no amounts without cost_view");
+const listFull = object(ok(await rpc("stock_bills", full, { p_month: null, p_search: run, p_supplier_id: billSupplier.id })));
+assert.deepEqual(Object.keys(listFull).sort(), ["bills", "opening_confirmed"]);
+assert.equal(listFull.opening_confirmed, true, "the local DB needs a confirmed opening for the bill checks");
+const entry = list(listFull.bills).find(b => b.id === draft.id);
+assert.ok(entry && entry.state === "draft" && "total_cents" in entry);
+const listView = list(object(ok(await rpc("stock_bills", viewer, { p_month: null, p_search: run, p_supplier_id: null }))).bills);
+assert.ok(listView.length >= 1 && listView.every(b => !("total_cents" in b)), "list without cost_view has no totals");
+// helper RPCs
+assert.equal(ok0(await rpc("stock_supplier_vat_default", full, { p_supplier_id: billSupplier.id })), null);
+assert.deepEqual(ok0(await rpc("stock_check_duplicate", full, { p_supplier_id: billSupplier.id, p_supplier_bill_no: billNo })), []);
+denied(await rpc("stock_check_duplicate", viewer, { p_supplier_id: billSupplier.id, p_supplier_bill_no: billNo }));
+// confirm: refused for a view-only actor and a missing issue grant, then done by the full actor
+denied(await rpc("stock_confirm_bill", viewer, { p_id: draft.id, p_version: 2, p_acknowledge_duplicate: false, p_late_reason: null, p_overrides: [], p_request_id: rid() }));
+denied(await rpc("stock_confirm_bill", bare, { p_id: draft.id, p_version: 2, p_acknowledge_duplicate: false, p_late_reason: null, p_overrides: [], p_request_id: rid() }));
+stale(await rpc("stock_confirm_bill", full, { p_id: draft.id, p_version: 1, p_acknowledge_duplicate: false, p_late_reason: null, p_overrides: [], p_request_id: rid() }), "stale_bill");
+const confirmArgs = { p_id: draft.id, p_version: 2, p_acknowledge_duplicate: false, p_late_reason: null, p_overrides: [], p_request_id: rid() };
+const confirmed = ok(await rpc("stock_confirm_bill", full, confirmArgs));
+assert.match(String(confirmed.number), /^BKP-PB\d{2}-\d{4,}$/);
+assert.deepEqual(ok(await rpc("stock_confirm_bill", full, confirmArgs)), confirmed, "confirm replay");
+const after = object(ok(await rpc("stock_bill", full, { p_id: draft.id })));
+assert.equal(after.state, "confirmed");
+const effects = object(after.effects);
+const slips = list(effects.slips);
+assert.equal(slips.length, 1);
+assert.match(String(slips[0].number), /^BKP-RQ\d{2}-\d{4,}$/);
+assert.equal(list(effects.lots).length, 2, "one Lot per material line");
+assert.equal(countSql(`select count(*) from private.stock_cost_rows where bill_id='${draft.id}'`), 3, "Project material, expense and discount cost rows");
+assert.equal(countSql(`select count(*) from private.stock_lots lo join private.stock_bill_lines l on l.id=lo.bill_line_id where l.bill_id='${draft.id}' and lo.open_qty=0`), 1, "the Project Lot is fully issued");
+invalid(await rpc("stock_delete_bill_draft", full, { p_id: draft.id, p_version: 3, p_request_id: rid() }), "bill_not_draft");
+const vatDefault = object(ok(await rpc("stock_supplier_vat_default", full, { p_supplier_id: billSupplier.id })));
+assert.equal(vatDefault.vat_mode, "added");
+const dup = list(ok0(await rpc("stock_check_duplicate", full, { p_supplier_id: billSupplier.id, p_supplier_bill_no: ` ${billNo.toLowerCase()} ` })));
+assert.equal(dup.length, 1);
+
 console.log(`PASS: stock foundation over HTTP (run ${run}; Login Server Action ${appUp ? "checked" : "SKIPPED, app not on :3100"})`);
