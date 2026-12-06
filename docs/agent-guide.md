@@ -73,7 +73,20 @@ Verify at **the layer the user uses**, not the most convenient layer.
 - Never write "tests pass" if you did not run them.
 - Commit format: `<type>(scope?): <imperative summary>`; types `feat fix refactor test docs chore build ci perf`. Subject says *what*, ≤ 72 characters. Body says *why*, only when there is a breaking change, a non-obvious decision (e.g. why `DROP` before `CREATE OR REPLACE`), or a reason not visible in the diff. Design reasoning belongs in an ADR, not the commit body.
 - PR (after asking Thai/English). Sections: Description (what and why, ticket) · Changes (real checklist) · Implementation (options weighed, skip if nothing debatable) · Verification (commands actually run + results, **and what was not tested and why**) · How to Test (steps for the reviewer — different from Verification, do not merge them) · Impact & Risks (regression, migration, compatibility, security, performance) · Screenshots (only if UI changed). A tiny PR (one file, no migration, no UI) needs only Description + Verification.
-- Release/versioning (`dev → main`, tags) is **not defined for this repo yet**; do not invent one. Ask the owner.
+
+### Release (`dev → main`)
+
+Decided by the owner 2026-12-05 (#53). **The owner approves every release before any step below that leaves the machine** (push, PR merge, tag, GitHub Release, prod migration): show the exact command and wait for a yes.
+
+- **Version:** SemVer tag `vX.Y.Z` on the `main` merge commit, with a GitHub Release. The first tagged release is `v0.4.0` (the GitHub milestone of the same name; the user manual had already used v0.2.0 and v0.3.0 for untagged releases, so tags continue from there). While on `0.x`: new features bump the minor, fixes only bump the patch.
+- **Steps:**
+  1. **Prod migrations first.** From a checkout of `origin/dev`, run `supabase migration list --linked`. Every local-only migration is applied to prod before the release, as its own approved step after its checks pass (#71 is the worked example). Never release code whose migrations are not on prod.
+  2. **Bump.** Branch `chore/release-vX.Y.Z` from `origin/dev`, run `npm version X.Y.Z --no-git-tag-version` (changes only `version` in `package.json` and `package-lock.json`), PR into `dev`, merge.
+  3. **Release PR.** Head `dev`, base `main`, title `release: vX.Y.Z — <summary>`. The body lists the PRs and issues included and the migrations they depend on. Merge with a merge commit, never squash or rebase, so `dev` and `main` keep one history.
+  4. **Tag and Release.** `git fetch origin main` → `git tag -a vX.Y.Z <main merge commit> -m "vX.Y.Z"` → `git push origin vX.Y.Z` → `gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <notes>`. Notes are in Thai, plain language, written for the owner. A pushed tag is never moved or deleted; a mistake gets a new patch release.
+  5. **Verify.** The Vercel status on the `main` merge commit is success; open the production site and check the pages the release changed. Say which pages were not checked.
+  6. **Close out.** The default branch is `main`, so `Closes #n` in PRs merged into `dev` does not close anything. Close the delivered issues by hand with a comment naming the release, and close the milestone.
+- **Hotfix:** branch `hotfix/<slug>` from `origin/main`, PR into `main` with the patch bump in the same PR, then tag and release as in steps 4–6. Afterwards merge `main` back into `dev` (PR `main → dev`) so the fix is not lost on the next release.
 
 ## 6. Where documentation goes
 

@@ -1,6 +1,16 @@
 # Plan: apply the UX-redesign migrations to prod
 
-Date: 2026-11-22. Status: **ready, waiting for owner approval (R0)**. Nothing in this plan has been run on prod; prod was only read.
+Date: 2026-11-22. Status: **applied** (confirmed 2026-11-30; the apply date itself is not recorded here).
+
+## Outcome (checked read-only on 2026-11-30)
+
+- **Code:** `main` at `1cd67fb` (merge of #45) has a successful Vercel deployment (2026-11-21 21:04 UTC). Whether that deployment is the production one was not confirmed: the `taraville` Vercel team was not reachable from the tools used.
+- **Migrations:** `supabase migration list --linked` shows prod up to `20261122130100`. That covers the six files below and the three from #44 (`20261122120000`, `20261122130000`, `20261122130100`).
+- **Function bodies:** each function's `prosrc` on prod matches its latest migration file on `origin/main` byte for byte. Checked: `sales_case_facts`, `sales_executive_work`, `sales_case_list`, `sales_work_queue`, `sales_allowed`, `sales_default_actions`, `sales_capability_defaults`, `walkin_create_lead_with_privacy`, `sales_save_issuer`, plus their `public` wrappers. Each function has one signature only (no overloads), and its volatility matches the file. Legacy `walkin_create_lead` is gone.
+- **Column defaults:** `private.sales_issuers.is_synthetic` = `false`, `public.leads.privacy_mode` = `'real'`.
+- **Not checked:** the HTTP / UI checks on prod listed under "Verify after the push", which need the owner to sign in.
+
+The plan below is kept as the record of how the release was planned. Its "DECISION PENDING" on the release flow is settled: `docs/agent-guide.md` §5 "Release" (#53) is the process now, and it applies migrations to prod before the code ships, the reverse of the order below.
 
 ## Confirmed facts (do not re-derive)
 

@@ -5,7 +5,7 @@ import { caseStatusLabels, caseStatusTones } from "@/lib/sales/models";
 import { formatMoney } from "@/lib/sales/money";
 import type { LeadWork } from "@/lib/sales/lead-work";
 import type { WorkRow } from "@/lib/walkin/lead-page";
-import type { ProjectProgress } from "@/lib/sales/case-progress";
+import { StageTrack } from "@/components/stage-track";
 import { formatDate } from "@/app/walkin/privacy-controls";
 import { secondaryActionClass } from "@/components/action-link-styles";
 import { formCardClass, formHintClass, sectionHeadingClass } from "@/components/form-card";
@@ -19,19 +19,6 @@ type Props = { rows: WorkRow[] | null; names: Map<string, string>; isClosed: boo
 const workCardClass = "grid gap-2 rounded-md border bg-card p-4 text-foreground no-underline [overflow-wrap:anywhere] [&_p]:m-0";
 const hintClass = "m-0 text-sm text-muted-foreground";
 
-function Progress({ progress }: { progress: ProjectProgress }) {
-  return <ol className="my-1 flex list-none items-center gap-1 p-0" aria-label="ความคืบหน้าโครงการ">{progress.steps.map((label, index) => {
-    const current = index === progress.current;
-    const done = progress.complete || index < progress.current;
-    return <li key={index} className="group flex min-w-0 flex-1 items-center gap-1 last:flex-none not-last:after:h-px not-last:after:min-w-2 not-last:after:flex-1 not-last:after:bg-line-strong not-last:after:content-['']" data-state={done ? "done" : current ? "current" : "waiting"}
-      aria-current={current && !progress.complete ? "step" : undefined}>
-      {current ? <span className="shrink-0 text-xs font-bold text-primary">{label}</span> : <>
-        <span className="size-2 shrink-0 rounded-full border border-line-strong group-data-[state=done]:border-success group-data-[state=done]:bg-success" aria-hidden="true" /><span className="sr-only">{label}{done ? " · ผ่านแล้ว" : " · ยังไม่ถึงขั้นนี้"}</span>
-      </>}
-    </li>;
-  })}</ol>;
-}
-
 function WorkCard({ code, status, tone, item, href, children }: {
   code: string; status: string; tone: StatusTone; item?: LeadWork["cases"][number]; href?: string; children?: ReactNode;
 }) {
@@ -41,7 +28,8 @@ function WorkCard({ code, status, tone, item, href, children }: {
     {item && item.code !== code && <p className={formHintClass}>{item.code}</p>}
     {detail?.plot && <p className={formHintClass}>{detail.plot}</p>}
     {detail?.outstanding != null && detail.outstanding !== "0" && <p className="text-sm font-semibold">ค้างชำระ {formatMoney(detail.outstanding)} บาท</p>}
-    {detail?.progress ? <Progress progress={detail.progress} /> : detail?.nextStep && <p className={formHintClass}>{detail.nextStep}</p>}
+    {detail?.progress ? <StageTrack className="my-1" steps={detail.progress.steps} current={detail.progress.current} status={detail.progress.complete ? "done" : "active"} />
+      : detail?.nextStep && <p className={formHintClass}>{detail.nextStep}</p>}
     {children}
     {href && <span className="flex items-center justify-between text-sm font-bold text-primary">ดูรายละเอียด <span aria-hidden="true">→</span></span>}
   </>;

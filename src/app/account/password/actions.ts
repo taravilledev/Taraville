@@ -1,12 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireStaff } from "@/lib/supabase/staff";
+import { requireStockStaff } from "@/lib/supabase/staff";
 import { passwordChangeSchema } from "@/lib/supabase/password";
 import type { ActionState } from "@/app/walkin/action-form";
 
 export async function changePassword(_state: ActionState, form: FormData): Promise<ActionState> {
-  const { supabase, staff } = await requireStaff(true);
+  const { supabase, staff } = await requireStockStaff(true);
   const input = passwordChangeSchema.safeParse({
     current: form.get("current_password"), password: form.get("new_password"), confirmation: form.get("confirm_password"),
   });
