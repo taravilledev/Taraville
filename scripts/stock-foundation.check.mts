@@ -379,4 +379,50 @@ assert.deepEqual(list(catalog.suppliers).find(x => x.id === supplier.id),
   { id: supplier.id, name: `Supplier ${run} B`, tax_id: "1234567890123", contact: "Khun A", phone: "0000000000", address: "Local fixture", is_active: true, version: 2 });
 assert.ok(!/cost|price|amount/.test(JSON.stringify(catalog)), "stock_catalog carries no cost field");
 assert.ok(!JSON.stringify(ok0(await rpc("stock_project_options", maint, { p_search: null }))).includes("lead_id"), "Project options never expose Lead fields");
+// ---- 8. B8: opening count and Stock settings. Refusals plus one value-preserving VAT save: the settings row and the opening count are permanent singletons on the shared local database,
+// so confirm, cut-over and VAT writes are covered by the rolled-back supabase/checks/stock-opening.check.sql, and no draft is saved here.
+const openingCalls: [string, Record<string, unknown>][] = [
+  ["stock_opening_state", {}],
+  ["stock_set_cutover", { p_date: "2026-12-01", p_version: 1, p_request_id: rid() }],
+  ["stock_set_vat_rate", { p_rate_bp: 700, p_version: 1, p_request_id: rid() }],
+  ["stock_save_opening_draft", { p_id: null, p_version: null, p_lines: [], p_request_id: rid() }],
+  ["stock_confirm_opening", { p_id: rid(), p_version: 1, p_replaces_opening_id: null, p_reason: null, p_request_id: rid() }],
+];
+for (const who of [plain, viewer, full, maint, noview, bare]) {
+  for (const [name, args] of openingCalls) denied(await rpc(name, who, args), "executive_required");
+}
+for (const [name, args] of openingCalls) {
+  const anon = await rpc(name, null, args);
+  assert.ok([401, 403].includes(anon.status), `${name} anonymous -> ${anon.status}`);
+}
+const openingState = ok(await rpc("stock_opening_state", executive));
+assert.deepEqual(Object.keys(openingState).sort(), ["confirmed", "draft", "settings"]);
+const settingsNow = object(openingState.settings);
+assert.deepEqual(Object.keys(settingsNow).sort(), ["cutover_date", "cutover_locked_at", "opening_confirmed_at", "vat_rate_bp", "version"]);
+assert.equal(typeof settingsNow.vat_rate_bp, "number");
+for (const key of ["confirmed", "draft"]) {
+  if (openingState[key] === null) continue;
+  assert.deepEqual(Object.keys(object(openingState[key])).sort(),
+    ["confirmed_at", "confirmed_by_name", "id", "line_count", "lines", "number", "pre_vat_total", "vat_total", "version"]);
+}
+// Executive refusals that write nothing: unknown draft or count, stale settings, bad lines, bad rate.
+fails(await rpc("stock_save_opening_draft", executive, { p_id: rid(), p_version: 1, p_lines: [], p_request_id: rid() }), 403, "42501", "opening_unavailable");
+fails(await rpc("stock_confirm_opening", executive, { p_id: rid(), p_version: 1, p_replaces_opening_id: null, p_reason: null, p_request_id: rid() }), 403, "42501", "opening_unavailable");
+stale(await rpc("stock_set_cutover", executive, { p_date: "2026-12-01", p_version: 0, p_request_id: rid() }), "stale_settings");
+stale(await rpc("stock_set_vat_rate", executive, { p_rate_bp: 700, p_version: 0, p_request_id: rid() }), "stale_settings");
+invalid(await rpc("stock_set_vat_rate", executive, { p_rate_bp: 10001, p_version: settingsNow.version, p_request_id: rid() }), "invalid_vat_rate");
+invalid(await rpc("stock_set_vat_rate", executive, { p_rate_bp: -1, p_version: settingsNow.version, p_request_id: rid() }), "invalid_vat_rate");
+invalid(await rpc("stock_set_cutover", executive, { p_date: null, p_version: settingsNow.version, p_request_id: rid() }),
+  settingsNow.cutover_locked_at ? "cutover_locked" : "invalid_cutover");
+// One real settings write over PostgREST, value unchanged: its sessions load safeupdate, which the rolled-back SQL check cannot
+// (an UPDATE without WHERE passed there and failed here). Leaves the rate as it was, a version bump and one audit row.
+const vatSaved = object(ok(await rpc("stock_set_vat_rate", executive, { p_rate_bp: settingsNow.vat_rate_bp, p_version: settingsNow.version, p_request_id: rid() })));
+assert.equal(vatSaved.version, Number(settingsNow.version) + 1);
+const settingsAfter = object(object(ok(await rpc("stock_opening_state", executive))).settings);
+assert.equal(settingsAfter.vat_rate_bp, settingsNow.vat_rate_bp);
+if (countSql("select count(*) from private.stock_openings where state = 'draft'") === 0) {
+  invalid(await rpc("stock_save_opening_draft", executive, { p_id: null, p_version: null, p_lines: { not: "an array" }, p_request_id: rid() }), "invalid_opening_lines");
+  assert.equal(countSql("select count(*) from private.stock_openings where state = 'draft'"), 0, "a refused save must not leave a draft");
+}
+
 console.log(`PASS: stock foundation over HTTP (run ${run}; Login Server Action ${appUp ? "checked" : "SKIPPED, app not on :3100"})`);

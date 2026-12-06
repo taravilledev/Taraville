@@ -17,6 +17,11 @@ const cards = [
   { href: "/stock/projects", title: "โครงการ", text: "ไซต์ที่ใช้รับและเบิกวัสดุ" },
   { href: "/stock/catalog", title: "ข้อมูลหลัก", text: "สินค้า ผู้ขาย หน่วย และหมวดค่าใช้จ่าย" },
 ] as const;
+// Executive-only (B8): the same role check the RPCs make, via stock_access.
+const executiveCards = [
+  { href: "/stock/opening", title: "ยอดยกมา", text: "นับของในคลัง ณ วันสลับระบบ" },
+  { href: "/stock/settings", title: "ตั้งค่าสต็อก", text: "วันสลับระบบและอัตรา VAT" },
+] as const;
 
 async function StockContent() {
   const { supabase, staff } = await requireStockStaff();
@@ -29,7 +34,7 @@ async function StockContent() {
   return <AppShell staff={staff}>
     <div className={pageHeaderClass}><div><h1>สต็อก</h1><p>งานที่ทำได้ตามสิทธิ์ของคุณ</p></div></div>
     <div className="mt-6 grid gap-4 min-[641px]:grid-cols-2">
-      {cards.map(card => <Link key={card.href} href={card.href} prefetch={false} className={`${panelClass} block text-foreground no-underline hover:bg-muted`}>
+      {[...cards, ...(access.is_executive ? executiveCards : [])].map(card => <Link key={card.href} href={card.href} prefetch={false} className={`${panelClass} block text-foreground no-underline hover:bg-muted`}>
         <h2 className="mb-1">{card.title}</h2><p className="m-0 text-muted-foreground">{card.text}</p>
       </Link>)}
     </div>
