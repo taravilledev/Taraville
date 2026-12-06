@@ -38,8 +38,9 @@ export function AddPlotForm({ projectId }: { projectId: string }) {
   </ActionForm>;
 }
 
-export function PlotRow({ projectId, plot }: { projectId: string; plot: StockProject["plots"][number] }) {
+export function PlotRow({ projectId, plot, cost }: { projectId: string; plot: StockProject["plots"][number]; cost?: string }) {
   return <li className="grid gap-2 border-b py-4 last:border-b-0">
+    {cost !== undefined && <p className="m-0 text-sm text-muted-foreground">ต้นทุนรวม {cost} บาท</p>}
     <ActionForm action={savePlot.bind(null, { projectId, plotId: plot.id, requestId: randomUUID() })} label="บันทึกชื่อ">
       <Field><FieldLabel htmlFor={`plot-${plot.id}`}>ชื่อแปลง</FieldLabel><Input id={`plot-${plot.id}`} name="name" required maxLength={100} defaultValue={plot.name} /></Field>
     </ActionForm>
