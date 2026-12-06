@@ -53,6 +53,7 @@ const fields = load("../../app/sales/[id]/tasks/quotation-paper-fields.tsx", { "
 const { ActionForm } = load("../../app/walkin/action-form.tsx", {
   "@/components/form-feedback": load("../../components/form-feedback.ts"),
   "@/components/action-link-styles": load("../../components/action-link-styles.ts"),
+  "./required-message": load("../../app/walkin/required-message.ts"),
 }) as typeof import("../../app/walkin/action-form");
 const reviewActionProps = { action: async () => ({ error: "" }), children: "Preview",
   label: "บันทึกเป็นฉบับใหม่", secondaryAction: { label: "กลับไปแก้บนเอกสาร", onClick: () => {} } };

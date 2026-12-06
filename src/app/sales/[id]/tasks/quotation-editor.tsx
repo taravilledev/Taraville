@@ -54,7 +54,7 @@ export function QuotationEditor({ sale, agreement, designArea, action }: {
     document_date: new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" }), footnote: previous?.paper?.footnote ?? "",
   }));
   const [house, setHouse] = useState(() => initialHouse(brief, previous, designArea));
-  const [priceUnset, setPriceUnset] = useState(!previous?.total_cents || previous.price_set === false || previous.total_cents === "0");
+  const [priceUnset, setPriceUnset] = useState(!!previous && (!previous.total_cents || previous.price_set === false || previous.total_cents === "0"));
   const [price, setPrice] = useState(() => previous?.design_fee_separate && previous.total_cents && previous.total_cents !== "0"
     ? formatMoney(previous.total_cents).replaceAll(",", "") : "");
   const [specs, setSpecs] = useState<Spec[]>(() => previous?.spec_rows ?? materialItems.map(item => ({ item, detail: "", note: "" })));
