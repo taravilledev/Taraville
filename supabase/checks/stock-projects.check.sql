@@ -257,7 +257,11 @@ set local role authenticated;
 select pg_temp.as_user('95000000-0000-4000-a000-000000000002');
 do $$ declare v_o jsonb := public.stock_project_options(null, false);
 begin
-  if jsonb_array_length(v_o) <> 2 then raise exception 'Options should list the two active Projects: %', v_o; end if;
+  -- the DB may hold Projects from earlier runs: count only the fixtures, and prove the rule (active only) on every returned row
+  if (select count(*) from jsonb_array_elements(v_o) e where e->>'id' in (current_setting('sp.stock'), current_setting('sp.lead_project'))) <> 2 then
+    raise exception 'Options should list the two active fixture Projects: %', v_o;
+  end if;
+  if exists (select 1 from jsonb_array_elements(v_o) e where e->>'status' <> 'active') then raise exception 'Options must list only active Projects: %', v_o; end if;
   if exists (select 1 from jsonb_array_elements(v_o) e, jsonb_object_keys(e) k
       where k not in ('id', 'code', 'site_name', 'location', 'status', 'origin', 'version', 'plots'))
     or exists (select 1 from jsonb_array_elements(v_o) e, jsonb_array_elements(e->'plots') pl, jsonb_object_keys(pl) k where k not in ('id', 'name', 'is_active')) then
@@ -298,8 +302,8 @@ begin
   -- a cancelled Project is read-only
   perform pg_temp.expect_error(format($q$select public.stock_update_project(%L, 3, 'Renamed', null, gen_random_uuid())$q$, v_stock), '22023', 'project_cancelled');
   perform pg_temp.expect_error(format($q$select public.stock_save_plot(%L, null, 'Late plot', true, gen_random_uuid())$q$, v_stock), '22023', 'project_cancelled');
-  if jsonb_array_length(public.stock_project_options(null, false)) <> 1
-    or exists (select 1 from jsonb_array_elements(public.stock_project_options(null, false)) o where o->>'id' = v_stock) then
+  if (select count(*) from jsonb_array_elements(public.stock_project_options(null, false)) o where o->>'id' in (v_stock, current_setting('sp.lead_project'))) <> 1
+    or exists (select 1 from jsonb_array_elements(public.stock_project_options(null, false)) o where o->>'id' = v_stock or o->>'status' <> 'active') then
     raise exception 'A cancelled Project must be hidden from options by default';
   end if;
   if not exists (select 1 from jsonb_array_elements(public.stock_project_options(null, true)) o where o->>'id' = v_stock and o->>'status' = 'cancelled') then
@@ -343,7 +347,7 @@ begin
   if v_before is distinct from v_after then
     raise exception 'Sale-visible numbers changed: before % after %', v_before, v_after;
   end if;
-  if exists(select 1 from public.projects where origin = 'stock') or (select count(*) from public.projects) <> 1 then
+  if exists(select 1 from public.projects where origin = 'stock') or (select count(*) from public.projects where id in (current_setting('sp.stock')::uuid, current_setting('sp.lead_project')::uuid)) <> 1 then
     raise exception 'A Sale must read no Stock-origin Project through projects RLS';
   end if;
 end $$;
@@ -361,7 +365,7 @@ do $$ begin
   if (select jsonb_agg(private.walkin_lead_stage(l) order by l.id)::text from public.leads l) is distinct from current_setting('sp.stages') then
     raise exception 'walkin_lead_stage changed after Stock-origin Projects were registered';
   end if;
-  if (select count(*) from public.projects where origin = 'stock') <> 2 then raise exception 'Expected two Stock-origin Projects in the fixture'; end if;
+  if (select count(*) from public.projects where origin = 'stock' and created_by in ('95000000-0000-4000-a000-000000000002', '95000000-0000-4000-a000-000000000005')) <> 2 then raise exception 'Expected two Stock-origin Projects in the fixture'; end if;
 end $$;
 
 -- Lead-origin cancel is unchanged: it locks the Lead and bumps its version.
@@ -379,7 +383,8 @@ reset role;
 -- Audit: the Stock-origin cancel (and its replay) wrote exactly one stock.project.cancel; the Lead-origin cancel wrote none.
 do $$
 begin
-  if (select count(*) from private.sales_events where action = 'stock.project.cancel') <> 1
+  if (select count(*) from private.sales_events where action = 'stock.project.cancel' and detail->>'entity_id' = current_setting('sp.stock')) <> 1
+    or exists (select 1 from private.sales_events where action = 'stock.project.cancel' and detail->>'entity_id' = current_setting('sp.lead_project'))
     or not exists (select 1 from private.sales_events where action = 'stock.project.cancel'
       and detail->>'entity_id' = current_setting('sp.stock') and detail->>'reason' = 'Stock test cancel') then
     raise exception 'Stock-origin cancel must be audited once, Lead-origin cancel not at all';

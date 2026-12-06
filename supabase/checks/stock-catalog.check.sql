@@ -79,14 +79,16 @@ select public.sales_set_capability('97000000-0000-4000-a000-000000000003', 'stoc
 
 -- Executive: units and expense categories. Replay, request conflict, validation, deactivate/reactivate.
 do $$ declare v_req uuid := '97100000-0000-4000-a000-000000000001'; v_r jsonb; v_id uuid; v_c jsonb; v_row jsonb;
+  v_sfx text := ' ' || substr(gen_random_uuid()::text, 1, 8); -- per-run suffix: labels cannot collide with rows left by earlier runs
+  v_lbl text := 'ถุง' || v_sfx; v_big text := 'ถุงใหญ่' || v_sfx;
 begin
-  v_r := public.stock_save_unit(null, '  ถุง  ', true, v_req);
+  v_r := public.stock_save_unit(null, '  ' || v_lbl || '  ', true, v_req);
   v_id := (v_r->>'id')::uuid;
   perform set_config('sc.unit', v_id::text, true);
-  if public.stock_save_unit(null, '  ถุง  ', true, v_req) is distinct from v_r then raise exception 'Unit replay must return the same result'; end if;
+  if public.stock_save_unit(null, '  ' || v_lbl || '  ', true, v_req) is distinct from v_r then raise exception 'Unit replay must return the same result'; end if;
   perform pg_temp.expect_error(format($q$select public.stock_save_unit(null, 'อื่น', true, %L)$q$, v_req), '22023', 'request_conflict');
   -- labels are unique, ignoring case and surrounding spaces
-  perform pg_temp.expect_error($q$select public.stock_save_unit(null, 'ถุง ', true, gen_random_uuid())$q$, '23505', 'duplicate_unit_label');
+  perform pg_temp.expect_error(format($q$select public.stock_save_unit(null, %L, true, gen_random_uuid())$q$, upper(v_lbl) || ' '), '23505', 'duplicate_unit_label');
   perform pg_temp.expect_error($q$select public.stock_save_expense_category(null, ' ค่าขนส่ง', true, gen_random_uuid())$q$, '23505', 'duplicate_expense_category');
   perform pg_temp.expect_error($q$select public.stock_save_unit(null, '   ', true, gen_random_uuid())$q$, '22023', 'invalid_unit_label');
   perform pg_temp.expect_error($q$select public.stock_save_unit(null, null, true, gen_random_uuid())$q$, '22023', 'invalid_unit_label');
@@ -94,15 +96,15 @@ begin
   perform pg_temp.expect_error($q$select public.stock_save_unit(null, 'x', null, gen_random_uuid())$q$, '22023', 'invalid_unit_label');
   perform pg_temp.expect_error($q$select public.stock_save_unit(null, 'x', true, null)$q$, '22023', 'request_id_required');
   perform pg_temp.expect_error($q$select public.stock_save_unit(gen_random_uuid(), 'x', true, gen_random_uuid())$q$, '42501', 'catalog_item_unavailable');
-  perform public.stock_save_unit(v_id, 'ถุงใหญ่', true, gen_random_uuid());
-  perform public.stock_save_unit(null, 'ก้อน', true, gen_random_uuid());
+  perform public.stock_save_unit(v_id, v_big, true, gen_random_uuid());
+  perform public.stock_save_unit(null, 'ก้อน' || v_sfx, true, gen_random_uuid());
   v_c := public.stock_catalog();
   v_row := (select u from jsonb_array_elements(v_c->'units') u where (u->>'id')::uuid = v_id);
-  if v_row->>'label' <> 'ถุงใหญ่' or (v_row->>'is_active')::boolean is not true then raise exception 'Unit rename not applied: %', v_row; end if;
-  perform public.stock_save_unit(v_id, 'ถุงใหญ่', false, gen_random_uuid());
+  if v_row->>'label' <> v_big or (v_row->>'is_active')::boolean is not true then raise exception 'Unit rename not applied: %', v_row; end if;
+  perform public.stock_save_unit(v_id, v_big, false, gen_random_uuid());
   v_row := (select u from jsonb_array_elements(public.stock_catalog()->'units') u where (u->>'id')::uuid = v_id);
   if (v_row->>'is_active')::boolean is not false then raise exception 'Unit must deactivate and still be listed: %', v_row; end if;
-  perform public.stock_save_unit(v_id, 'ถุงใหญ่', true, gen_random_uuid());
+  perform public.stock_save_unit(v_id, v_big, true, gen_random_uuid());
 
   -- expense categories: the seed is listed, a new one is added, deactivated and reactivated
   if not exists (select 1 from jsonb_array_elements(public.stock_catalog()->'expense_categories') c where c->>'label' = 'ค่าขนส่ง' and (c->>'is_active')::boolean) then

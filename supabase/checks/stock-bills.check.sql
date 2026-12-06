@@ -220,10 +220,16 @@ begin
     jsonb_build_array(pg_temp.mat('96300000-0000-4000-a000-000000000001', '1', '10000000')));
   perform pg_temp.ok(public.stock_bill((v_s->>'id')::uuid)#>>'{totals,difference_cents}' = '101', 'draft shows the difference');
   perform pg_temp.expect_error(format($q$select pg_temp.confirm(%L::jsonb)$q$, v_s), '22023', 'vat_mismatch');
-  -- a difference that flips the chosen line's VAT sign
+  -- a difference within the 1-baht ceiling that flips the chosen line's VAT sign: 1.00 + 0.99 added -> 0.07 + 0.07, invoice 0 -> diff -14, line 1 would be -0.07
   v_s := pg_temp.save(pg_temp.hdr('96400000-0000-4000-a000-000000000001', 'M-7', pg_temp.today(), 'added', '0'),
-    jsonb_build_array(pg_temp.mat('96300000-0000-4000-a000-000000000001', '1', '500000'), pg_temp.mat('96300000-0000-4000-a000-000000000001', '1', '499000')));
+    jsonb_build_array(pg_temp.mat('96300000-0000-4000-a000-000000000001', '1', '10000'), pg_temp.mat('96300000-0000-4000-a000-000000000001', '1', '9900')));
+  perform pg_temp.ok(public.stock_bill((v_s->>'id')::uuid)#>>'{totals,difference_cents}' = '-14', 'sign flip: difference is within the ceiling');
   perform pg_temp.expect_error(format($q$select pg_temp.confirm(%L::jsonb)$q$, v_s), '22023', 'vat_mismatch');
+  -- the same bill with invoice 0.07: line 1 drops to exactly 0, no flip, confirms
+  v_s := pg_temp.save(pg_temp.hdr('96400000-0000-4000-a000-000000000001', 'M-7b', pg_temp.today(), 'added', '7'),
+    jsonb_build_array(pg_temp.mat('96300000-0000-4000-a000-000000000001', '1', '10000'), pg_temp.mat('96300000-0000-4000-a000-000000000001', '1', '9900')));
+  perform pg_temp.confirm(v_s);
+  perform pg_temp.ok(pg_temp.line(v_s, 1)->>'vat_cents' = '0' and pg_temp.line(v_s, 2)->>'vat_cents' = '7', 'VAT down to exactly 0 is not a flip');
   -- mode none with an invoice VAT
   v_s := pg_temp.save(pg_temp.hdr('96400000-0000-4000-a000-000000000001', 'M-8', pg_temp.today(), 'none', '100'),
     jsonb_build_array(pg_temp.mat('96300000-0000-4000-a000-000000000001', '1', '500000')));
