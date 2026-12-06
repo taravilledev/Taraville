@@ -42,7 +42,13 @@ insert into public.staff(id, full_name, role, is_active) values
 on conflict (id) do update set full_name = excluded.full_name, role = excluded.role, is_active = excluded.is_active;
 
 -- Clean slate inside this transaction only: the local database is shared and these singletons may hold other runs' data.
+-- B5a: bills, slips and cost rows reference Lots; clear them first (rolled back with everything else).
+delete from private.stock_cost_rows;
+delete from private.stock_slip_lines;
+delete from private.stock_slips;
 delete from private.stock_lots;
+delete from private.stock_bill_lines;
+delete from private.stock_bills;
 delete from private.stock_opening_lines;
 delete from private.stock_openings;
 update private.stock_settings set cutover_date = null, vat_rate_bp = 700, opening_confirmed_at = null, cutover_locked_at = null, version = 1;
@@ -299,8 +305,10 @@ begin
       and lo.fifo_at = timestamptz '2026-12-01 00:00:00+07'$q$)::int <> 2 then
     raise exception 'Lots must equal the lines, be fully open, and carry fifo_at = cut-over 00:00 Bangkok';
   end if;
+  -- Only this count's row: the shared local DB may already hold confirm rows from real use, with other totals.
   if pg_temp.q($q$select count(*) from private.sales_events where action = 'stock.opening.confirm' and detail->>'number' is not null
-    and detail->>'pre_vat_total' = '13333' and detail->>'vat_total' = '933' and (detail->>'line_count')::int = 2$q$)::int <> v_n + 1 then
+    and detail->>'pre_vat_total' = '13333' and detail->>'vat_total' = '933' and (detail->>'line_count')::int = 2
+    and detail->>'entity_id' = '$q$ || v_id || $q$'$q$)::int <> 1 then
     raise exception 'Confirm audit row must carry number, line count and totals';
   end if;
   perform set_config('so.first', v_id::text, true);
@@ -348,7 +356,8 @@ begin
   if pg_temp.q($q$select cutover_locked_at::text from private.stock_settings$q$) <> current_setting('so.locked') then raise exception 'cutover_locked_at must not change on a replacement'; end if;
   if pg_temp.q($q$select count(*) from private.stock_openings where state = 'confirmed' and reversed_at is null$q$)::int <> 1 then raise exception 'Only one unreversed confirmed count'; end if;
   if pg_temp.q(format($q$select count(*) from private.stock_openings where id = %L and replaces_opening_id = %L$q$, v_id, v_first))::int <> 1 then raise exception 'replaces_opening_id must be set'; end if;
-  if pg_temp.q($q$select count(*) from private.sales_events where action = 'stock.opening.reverse'$q$)::int <> 1 then raise exception 'One reverse audit row expected'; end if;
+  if pg_temp.q(format($q$select count(*) from private.sales_events where action = 'stock.opening.reverse' and detail->>'entity_id' = %L$q$, v_first))::int <> 1 then
+    raise exception 'One reverse audit row expected'; end if;
   v_s := public.stock_opening_state();
   if v_s#>>'{confirmed,id}' <> v_id::text or v_s->'draft' <> 'null'::jsonb or v_s#>>'{settings,cutover_locked_at}' is null then raise exception 'State after replacement: %', v_s; end if;
   perform set_config('so.second', v_id::text, true);
