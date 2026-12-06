@@ -737,4 +737,27 @@ for (const b of queueBills) {
 }
 assert.deepEqual(queueBills.map(b => b.confirmed_at), queueBills.map(b => b.confirmed_at).sort(), "oldest first");
 
+// ---- 14. B10: Project cost view. Read only: nothing is written. The live Project is the one of section 9, so only the shape and the permissions are checked.
+const costProject = String(object(billProject).id);
+denied(await rpc("stock_project_cost", viewer, { p_project_id: costProject }));
+denied(await rpc("stock_project_cost", plain, { p_project_id: costProject }));
+assert.ok([401, 403].includes((await rpc("stock_project_cost", null, { p_project_id: costProject })).status), "stock_project_cost anonymous is refused");
+denied(await rpc("stock_project_documents", plain, { p_project_id: costProject }));
+const projectCost = object(ok(await rpc("stock_project_cost", executive, { p_project_id: costProject })));
+const costTotals = object(projectCost.totals);
+for (const key of ["material_cents", "expense_cents", "discount_cents", "pre_vat_cents", "vat_cents", "paid_cents"]) assert.match(String(costTotals[key]), /^-?\d+$/, `totals.${key} is a digit string`);
+assert.equal(BigInt(String(costTotals.paid_cents)), BigInt(String(costTotals.pre_vat_cents)) + BigInt(String(costTotals.vat_cents)), "paid = pre-VAT + VAT");
+assert.equal(BigInt(String(costTotals.pre_vat_cents)), BigInt(String(costTotals.material_cents)) + BigInt(String(costTotals.expense_cents)) + BigInt(String(costTotals.discount_cents)), "pre-VAT = material + expense + discount");
+const costPlots = list(projectCost.plots);
+assert.equal(costPlots.reduce((sum, p) => sum + BigInt(String(p.pre_vat_cents)), BigInt(0)), BigInt(String(costTotals.pre_vat_cents)), "plots add up to the Project total");
+const costRows = list(projectCost.rows);
+assert.ok(costRows.length <= 200 && Number(projectCost.row_count) >= costRows.length, "at most 200 rows listed, row_count covers every listed row");
+assert.ok(costRows.every(r => (r.doc_kind === "issue" || r.doc_kind === "bill") && r.doc_id && r.doc_number && ["material", "expense", "discount"].includes(String(r.category))), "row shape");
+assert.deepEqual(costRows.map(r => r.created_at), costRows.map(r => r.created_at).sort().reverse(), "newest first");
+assert.ok(object(ok(await rpc("stock_project_cost", full, { p_project_id: costProject }))).totals, "cost_view user reads the cost");
+const costDocs = list(ok0(await rpc("stock_project_documents", viewer, { p_project_id: costProject })));
+assert.ok(costDocs.every(d => (d.doc_kind === "issue" || d.doc_kind === "bill") && d.id && d.number && d.date && Array.isArray(d.plot_names) && typeof d.reversed === "boolean"), "documents shape");
+assert.ok(!JSON.stringify(costDocs).includes("cents"), "documents carry no amounts");
+assert.equal(costDocs.length, list(ok0(await rpc("stock_project_documents", executive, { p_project_id: costProject }))).length, "view-only sees the same documents");
+
 console.log(`PASS: stock foundation over HTTP (run ${run}; Login Server Action ${appUp ? "checked" : "SKIPPED, app not on :3100"})`);
