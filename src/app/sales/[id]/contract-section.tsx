@@ -102,7 +102,7 @@ export function ContractSection({ data, contractTemplate, isExecutive = false }:
         {state === "awaiting_signature" && findTask(tasks, "unlock-contract", contract?.id)
           && <p className={ws.note}>การกลับไปแก้ร่างจะเก็บเลขฉบับนี้เป็นเอกสารยกเลิก และออกเลขใหม่เมื่อล็อกร่างอีกครั้ง</p>}
         {state === "draft" && <p className={ws.note}>หน้าตรวจความพร้อมจะตรวจข้อมูลที่จำเป็นและข้อความบริษัทอีกครั้ง เครดิตจะตรวจจากเงินที่ยืนยันแล้ว ณ ตอนออกเลข</p>}
-        {state === "signed" && <p className={ws.note}>เพิ่มข้อความหลังลงนามใช้บันทึกแนบท้าย · ติดตามตรวจรับงาน ออกบิลและรับชำระในหน้าการเงิน</p>}
+        {state === "signed" && <p className={ws.note}>{sale.status === "cancelled" ? "ตรวจเอกสารอ้างอิงและยอดตามข้อตกลงปิดงานในหน้าการเงิน" : "เพิ่มข้อความหลังลงนามใช้บันทึกแนบท้าย · ติดตามตรวจรับงาน ออกบิลและรับชำระในหน้าการเงิน"}</p>}
         {contract && state !== "signed" && !documentTasks(contract).length && <p className={ws.note}>รอผู้มีสิทธิ์ดำเนินการตามสถานะสัญญา คุณยังเปิดอ่านเอกสารได้</p>}
         {!contract && accepted.length > 0 && sale.status !== "cancelled" && !findTask(tasks, "prepare-contract", undefined)
           && <p className={ws.note}>รอผู้มีสิทธิ์จัดทำร่างสัญญา</p>}

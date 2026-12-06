@@ -12,9 +12,9 @@ function catalog(source: string) {
   return JSON.parse(JSON.stringify(exports)).SURVEY_QUESTIONS;
 }
 
-const demoPath = new URL("../../../../Taraville/src/components/walkin/WalkinSurveyForm.tsx", import.meta.url);
-const demo = readFileSync(demoPath, "utf8");
-const questionsOnly = demo.slice(demo.indexOf("type SurveyQuestion"), demo.indexOf("// budget_range"));
+// The demo repo lives outside this one; a frozen copy of its question list is kept next to this check.
+const demo = readFileSync(new URL("./survey-questions.demo-reference.txt", import.meta.url), "utf8");
+const questionsOnly = demo.slice(demo.indexOf("type SurveyQuestion"));
 const current = readFileSync(new URL("./survey-questions.ts", import.meta.url), "utf8");
 
 type Question = { key: string; label: string; kind: string; placeholder?: string; options?: string[]; legacy?: boolean; legacyOptions?: string[];

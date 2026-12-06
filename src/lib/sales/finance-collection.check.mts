@@ -125,11 +125,13 @@ assert.equal(rows.at(-1)?.primaryAction?.label, "บันทึกเงิน�
 assert.equal(rows.at(-1)?.acceptanceDate, "2026-11-14");
 assert.equal(rows.at(-1)?.dueDate, "2026-12-14");
 let selected = "all";
-const css = { default: {} };
+const utils = load("../utils.ts");
+const ui = (file: string) => load(`../../components/${file}`, { "@/lib/utils": utils });
 const { FinanceCollection } = load("../../app/sales/[id]/finance-collection.tsx", {
   react: { ...require("react"), useState: () => [selected, () => {}] },
   "next/link": { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } },
-  "@/lib/sales/money": money, "@/lib/sales/date": load("./date.ts"), "../sales.module.css": css, "./finance-collection.module.css": css,
+  "@/lib/sales/money": money, "@/lib/sales/date": load("./date.ts"), "./finance-collection-styles": load("../../app/sales/[id]/finance-collection-styles.ts"),
+  "@/components/status": ui("status.tsx"), "@/components/ui/button": ui("ui/button.tsx"),
 }) as typeof import("../../app/sales/[id]/finance-collection");
 const render = () => renderToStaticMarkup(createElement(FinanceCollection, { rows, caseId: id(1) }));
 const closedEmpty = renderToStaticMarkup(createElement(FinanceCollection, { rows: [], caseId: id(1), isClosed: true }));

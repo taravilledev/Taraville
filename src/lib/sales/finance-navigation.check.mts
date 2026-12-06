@@ -29,7 +29,7 @@ assert.equal(nav.taskReturnTab("acceptance", false), "overview");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const sale: SalesCase = { id: id(1), version: 1, code: "BKP-TEST", brand: "BAAN_KUNAPAP", status: "draft",
   lead_id: id(2), responsible_id: id(3), customer_name: "Synthetic", can_finance: true, project_id: null, unit_id: null, customer_id: id(4),
-  responsible_name: "Synthetic", lead_owner_name: "Synthetic", can_edit: true, can_assign: false, permissions: {} };
+  responsible_name: "Synthetic", lead_owner_name: "Synthetic", can_edit: true, can_assign: false, transfer_date: null, handover_date: null, can_complete: false, permissions: {} };
 const { idOf } = load("../../app/sales/[id]/tasks/task-data.ts") as typeof import("../../app/sales/[id]/tasks/task-data");
 const bkp = idOf(sale);
 const legacy = idOf({ ...sale, brand: "TARAVILLE" });
@@ -44,11 +44,11 @@ class Navigation extends Error {
 const calls: { name: string; input: Record<string, unknown> }[] = [];
 let response: { data: unknown; error: { code: string; message: string } | null } = { data: { id: sale.id }, error: null };
 let revalidated = 0;
-const session = { supabase: { rpc: async (name: string, input: Record<string, unknown>) => { calls.push({ name, input }); return response; } } };
+const session = { staff: { id: id(3), role: "sale" }, supabase: { rpc: async (name: string, input: Record<string, unknown>) => { calls.push({ name, input }); return response; } } };
 const mutations = load("./mutations.ts", {
   "server-only": {}, "next/navigation": { redirect: (href: string) => { throw new Navigation(href); } },
   "next/cache": { revalidatePath: () => { revalidated++; } },
-  "@/lib/action-feedback": load("../action-feedback.ts"),
+  "@/lib/action-feedback": load("../action-feedback.ts"), "@/lib/errors/error-map": load("../errors/error-map.ts"),
 }) as typeof import("./mutations");
 const common = { "@/lib/supabase/staff": { requireStaff: async () => session }, "@/lib/sales/mutations": mutations,
   "@/lib/sales/money": load("./money.ts"), "@/lib/sales/design-fees": load("./design-fees.ts"),
@@ -79,11 +79,12 @@ async function invoke(action: Action, fields: Record<string, string>, href = fin
   assert.equal(calls.length, before + 1);
   assert.ok(!JSON.stringify(calls.at(-1)?.input).includes("returnTab"), "Navigation hint never reaches RPC arguments");
 }
-await invoke(money.saveDesign, { tier: "under150", usable_area: "120" }, `/sales/${sale.id}?tab=design#design-fees`);
-await invoke(design.issueDesignInvoice, { position: "1", due_date: "2026-12-01", confirmed: "on" });
-await invoke(design.cancelDesignInvoice, { reason: "Synthetic cancel", confirmed: "on" });
+const designHref = `/sales/${sale.id}?tab=design#design-fees`; // ADR 0058: design-fee billing returns to the ออกแบบ stage
+await invoke(money.saveDesign, { tier: "under150", usable_area: "120" }, designHref);
+await invoke(design.issueDesignInvoice, { position: "1", due_date: "2026-12-01", confirmed: "on" }, designHref);
+await invoke(design.cancelDesignInvoice, { reason: "Synthetic cancel", confirmed: "on" }, designHref);
 const payment = { method: "cash", paid_date: "2026-11-01", payer_name: "Synthetic payer", description: "Synthetic receipt", proof_path: "" };
-await invoke(design.prepareDesignPayment, payment);
+await invoke(design.prepareDesignPayment, payment, designHref);
 await invoke(money.preparePayment, { ...payment, kind: "unallocated", invoice_id: "", amount: "100.50" });
 assert.equal((calls.at(-1)?.input.p_input as Record<string, unknown>).amount_cents, "10050");
 await invoke(money.preparePayment, { ...payment, kind: "booking", invoice_id: "", amount: "100.50" }, `/sales/${sale.id}`, legacy);
@@ -102,6 +103,9 @@ const moneyTasks = load("../../app/sales/[id]/tasks/money-tasks.tsx", {
   "@/app/walkin/action-form": { ActionForm: () => null }, "../../agreement-actions": agreements, "../../money-actions": money,
   "../../evidence-upload": {}, "./payment-paper": {}, "../acceptance-form": {}, "../../sales.module.css": { default: {} },
   "./task-data": { idOf },
+  react: { ...require("react"), useId: () => "test-id" }, // the task view is called directly, outside a renderer
+  // Presentational components are inert here: only the bound server actions are exercised.
+  ...Object.fromEntries(["check-row", "notice", "status", "ui/field", "ui/input", "ui/textarea"].map(name => [`@/components/${name}`, new Proxy({}, { get: () => () => null })])),
 }) as typeof import("../../app/sales/[id]/tasks/money-tasks");
 const financialModels = load("./financial-models.ts", { "./models": load("./models.ts") }) as typeof import("./financial-models");
 const taskData = { sale, staffId: id(3), row: id(8), agreement: null, reservation: null, refunds: [], owners: [],

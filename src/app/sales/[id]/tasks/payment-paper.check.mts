@@ -15,6 +15,9 @@ function load(relative: string, imports: Record<string, unknown> = {}) {
   }).outputText, { exports, require: (name: string) => imports[name] ?? require(name) });
   return exports;
 }
+const utils = { "@/lib/utils": load("../../../../lib/utils.ts") };
+const ui = (name: string, imports: Record<string, unknown> = {}) => load(`../../../../components/ui/${name}.tsx`, { ...utils, ...imports });
+const checkRow = load("../../../../components/check-row.tsx");
 const states: unknown[] = [];
 let cursor = 0;
 let currentAction: (state: ActionState, data: FormData) => Promise<ActionState> = async () => ({ error: "unbound" });
@@ -37,6 +40,8 @@ const paper = load("./payment-paper.tsx", {
   } },
   "@/lib/sales/money": load("../../../../lib/sales/money.ts"),
   "@/lib/sales/date": load("../../../../lib/sales/date.ts"),
+  "@/components/check-row": checkRow,
+  "@/components/ui/native-select": ui("native-select"),
   "@/lib/sales/financial-models": { paymentMethods: { cash: "เงินสด", transfer: "โอนเงิน", cheque: "เช็คที่เรียกเก็บแล้ว" } },
   "../../evidence-upload": { EvidenceUpload: () => createElement("input", { type: "hidden", name: "proof_path", value: "test-proof" }) },
   "../../documents/[id]/receipt-paper": receiptPaper,
@@ -134,6 +139,9 @@ assert.match(fixedReview, /name="due_date" value="2026-12-01"/);
 const { AcceptanceForm } = load("../acceptance-form.tsx", {
   "@/app/walkin/action-form": { ActionForm: ({ children }: { children: string }) => createElement("form", null, children) },
   "../agreement-actions": { recordAcceptance: () => {} }, "../evidence-upload": { EvidenceUpload: () => null }, "../sales.module.css": { default: {} },
+  "@/components/check-row": checkRow,
+  "@/components/ui/field": ui("field", { "@/components/ui/label": ui("label"), "@/components/ui/separator": ui("separator") }),
+  "@/components/ui/input": ui("input"), "@/components/ui/textarea": ui("textarea"),
 }) as typeof import("../acceptance-form");
 const acceptanceProps = { caseId: "case", identity: { id: "row", version: 1, requestId: "request" } };
 const datedAcceptance = renderToStaticMarkup(createElement(AcceptanceForm, { ...acceptanceProps, requiresDate: true }));

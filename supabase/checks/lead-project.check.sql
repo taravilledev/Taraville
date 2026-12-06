@@ -37,6 +37,11 @@ $$;
 create function pg_temp.projects_of(p_id uuid) returns bigint language sql as $$
   select count(*) from public.projects where lead_id = p_id
 $$;
+-- the shared database may hold other projects; count only those on this check's fixture leads
+create function pg_temp.visible_fixture_projects() returns bigint language sql as $$
+  select count(*) from public.projects
+  where lead_id::text in (select current_setting('walkin.test.l' || g) from generate_series(1, 6) g)
+$$;
 create function pg_temp.project_of(p_id uuid) returns public.projects language sql as $$
   select p from public.projects p where p.lead_id = p_id and p.status = 'active'
 $$;
@@ -50,6 +55,14 @@ insert into public.staff(id, full_name, role, is_active) values
  ('81000000-0000-4000-a000-000000000002', 'Local project Sale B', 'sale', true),
  ('81000000-0000-4000-a000-000000000003', 'Local project Executive', 'executive', true)
 on conflict (id) do update set full_name = excluded.full_name, role = excluded.role, is_active = excluded.is_active;
+
+-- the code counter is persistent and shared; remember where it stands so codes are asserted relative to it, not as -001
+select set_config('walkin.test.base', coalesce((select last_no from private.project_code_counters
+  where prefix = 'BKP' and be_year = extract(year from (now() at time zone 'Asia/Bangkok'))::int + 543), 0)::text, true);
+create function pg_temp.code(p_n int) returns text language sql as $$
+  select 'BKP-' || lpad(((extract(year from (now() at time zone 'Asia/Bangkok'))::int + 543) % 100)::text, 2, '0')
+    || '-' || lpad((current_setting('walkin.test.base')::int + p_n)::text, 3, '0')
+$$;
 
 set local role authenticated;
 select pg_temp.as_user('81000000-0000-4000-a000-000000000001');
@@ -86,11 +99,10 @@ end $$;
 select pg_temp.as_user('81000000-0000-4000-a000-000000000001');
 do $$
 declare v_bk uuid := current_setting('walkin.test.l1')::uuid; v_p public.projects; v_replay public.projects; v_before bigint;
-  v_yy text := lpad(((extract(year from (now() at time zone 'Asia/Bangkok'))::int + 543) % 100)::text, 2, '0');
 begin
   v_before := pg_temp.version(v_bk);
   select * into v_p from public.walkin_open_project(v_bk, v_before, '83000000-0000-4000-a000-000000000004');
-  if v_p.code <> 'BKP-' || v_yy || '-001' or v_p.status <> 'active' or v_p.brand <> 'BAAN_KUNAPAP' or v_p.version <> 1
+  if v_p.code <> pg_temp.code(1) or v_p.status <> 'active' or v_p.brand <> 'BAAN_KUNAPAP' or v_p.version <> 1
     or v_p.created_by <> '81000000-0000-4000-a000-000000000001' then raise exception 'Open produced %', v_p.code; end if;
   if pg_temp.version(v_bk) <> v_before + 1 then raise exception 'Open must bump the lead version'; end if;
   if pg_temp.stage(v_bk) <> 'project_opened' then raise exception 'Stage must be project_opened'; end if;
@@ -100,15 +112,26 @@ begin
   end if;
   perform pg_temp.expect_error(format($q$select public.walkin_open_project(%L, 1, %L)$q$,
     current_setting('walkin.test.l3'), '83000000-0000-4000-a000-000000000004'), '22023', 'request_conflict');
-  -- one active project per lead; an active project blocks closing
-  perform pg_temp.expect_error(format($q$select public.walkin_open_project(%L, %s, %L)$q$,
-    v_bk, pg_temp.version(v_bk), '83000000-0000-4000-a000-000000000005'), '22023', 'invalid_lead_state');
+  -- a lead may hold several active projects, each with the next number;
+  -- the subtransaction is rolled back so the fixtures below keep one project per lead
+  <<second_project>> declare v_second public.projects; v_ver bigint := pg_temp.version(v_bk);
+  begin
+    select * into v_second from public.walkin_open_project(v_bk, v_ver, '83000000-0000-4000-a000-000000000005');
+    if v_second.code <> pg_temp.code(2) or v_second.status <> 'active' or v_second.id = v_p.id
+      or pg_temp.projects_of(v_bk) <> 2 or pg_temp.version(v_bk) <> v_ver + 1 then
+      raise exception 'Second project on a lead produced %', v_second.code;
+    end if;
+    raise exception 'undo second project' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null;
+  end second_project;
+  if pg_temp.projects_of(v_bk) <> 1 then raise exception 'Second project was not rolled back'; end if;
+  -- an active project blocks closing
   perform pg_temp.expect_error(format($q$select public.walkin_close_lead(%L, %s, %L, 'duplicate')$q$,
     v_bk, pg_temp.version(v_bk), '84000000-0000-4000-a000-000000000001'), '22023', 'invalid_lead_state');
   -- a second lead gets the next number
   select * into v_p from public.walkin_open_project(current_setting('walkin.test.l3')::uuid,
     pg_temp.version(current_setting('walkin.test.l3')::uuid), '83000000-0000-4000-a000-000000000006');
-  if v_p.code <> 'BKP-' || v_yy || '-002' then raise exception 'Second code was %', v_p.code; end if;
+  if v_p.code <> pg_temp.code(2) then raise exception 'Second code was %', v_p.code; end if;
 end $$;
 
 -- a closed lead cannot open a project
@@ -122,13 +145,13 @@ end $$;
 -- visibility follows the lead; application roles cannot write
 select pg_temp.as_user('81000000-0000-4000-a000-000000000002');
 do $$ begin
-  if (select count(*) from public.projects) <> 2 then raise exception 'Sale B must see shared lead projects'; end if;
+  if pg_temp.visible_fixture_projects() <> 2 then raise exception 'Sale B must see shared lead projects'; end if;
   perform pg_temp.expect_error($q$select public.walkin_cancel_project(gen_random_uuid(), 1, gen_random_uuid(), 'x')$q$, '42501', 'access_denied');
 end $$;
 select pg_temp.as_user('81000000-0000-4000-a000-000000000001');
 do $$ declare v_pid uuid := (pg_temp.project_of(current_setting('walkin.test.l1')::uuid)).id;
 begin
-  if (select count(*) from public.projects) <> 2 then raise exception 'Sale A must see own projects'; end if;
+  if pg_temp.visible_fixture_projects() <> 2 then raise exception 'Sale A must see own projects'; end if;
   perform pg_temp.expect_error(format($q$select public.walkin_cancel_project(%L, 1, %L, 'mistake')$q$, v_pid,
     '85000000-0000-4000-a000-000000000001'), '42501', 'access_denied');
   perform pg_temp.expect_error(format($q$update public.projects set status = 'cancelled' where id = %L$q$, v_pid), '42501');
@@ -141,7 +164,6 @@ select pg_temp.as_user('81000000-0000-4000-a000-000000000003');
 do $$
 declare v_bk uuid := current_setting('walkin.test.l1')::uuid; v_old public.projects := pg_temp.project_of(v_bk);
   v_p public.projects; v_lead_before bigint := pg_temp.version(v_bk);
-  v_yy text := lpad(((extract(year from (now() at time zone 'Asia/Bangkok'))::int + 543) % 100)::text, 2, '0');
 begin
   perform pg_temp.expect_error(format($q$select public.walkin_cancel_project(%L, 1, %L, '  ')$q$, v_old.id,
     '85000000-0000-4000-a000-000000000002'), '22023', 'invalid_cancel_reason');
@@ -163,7 +185,7 @@ begin
     '85000000-0000-4000-a000-000000000006'), '22023', 'invalid_project_state');
   -- opening again issues a new number; the cancelled code is never reused
   select * into v_p from public.walkin_open_project(v_bk, pg_temp.version(v_bk), '83000000-0000-4000-a000-000000000008');
-  if v_p.code <> 'BKP-' || v_yy || '-003' or pg_temp.projects_of(v_bk) <> 2 then raise exception 'Reopen code was %', v_p.code; end if;
+  if v_p.code <> pg_temp.code(3) or pg_temp.projects_of(v_bk) <> 2 then raise exception 'Reopen code was %', v_p.code; end if;
   if pg_temp.stage(v_bk) <> 'project_opened' then raise exception 'New project must set project_opened'; end if;
 end $$;
 

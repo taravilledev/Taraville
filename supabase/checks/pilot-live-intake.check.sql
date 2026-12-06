@@ -34,14 +34,16 @@ insert into public.staff(id, full_name, role, is_active) values
  ('61000000-0000-4000-a000-000000000004', 'Local inactive Sale', 'sale', false)
 on conflict (id) do update set full_name = excluded.full_name, role = excluded.role, is_active = excluded.is_active;
 
--- Seed a genuine historical-mode row through the retired administrator-only path.
+-- Seed a historical-mode row directly: the pre-consent intake that created such rows
+-- was dropped in 20261122130100, and historical rows carry no initial privacy evidence.
 select set_config('request.jwt.claim.sub', '61000000-0000-4000-a000-000000000001', true);
 do $$ declare v_lead public.leads; begin
-  select * into v_lead from private.walkin_create_lead(
-    '62000000-0000-4000-a000-000000000001', 'TARAVILLE',
-    '{"first_name":"Local historical fixture","phone":"0000000000"}', '{}',
-    '61000000-0000-4000-a000-000000000001');
-  if v_lead.privacy_mode <> 'synthetic' then raise exception 'Historical mode changed'; end if;
+  insert into public.leads (brand, first_name, phone, survey, owner_id, created_by,
+    create_request_id, create_payload_hash, privacy_mode)
+  values ('TARAVILLE', 'Local historical fixture', '0000000000', '{}',
+    '61000000-0000-4000-a000-000000000001', '61000000-0000-4000-a000-000000000001',
+    '62000000-0000-4000-a000-000000000001', repeat('0', 64), 'synthetic')
+  returning * into v_lead;
   perform set_config('walkin.test.synthetic_id', v_lead.id::text, true);
 end $$;
 
@@ -84,12 +86,12 @@ select pg_temp.expect_error($q$select public.walkin_create_lead_with_privacy(
 select pg_temp.expect_error($q$select public.walkin_create_lead_with_privacy(
  '62000000-0000-4000-a000-000000000006','TARAVILLE','{"first_name":"Other owner","phone":"0000000000"}',
  '{}','61000000-0000-4000-a000-000000000002','walkin-live-2026-10-30.1',true,true,false)$q$, '42501', 'access_denied');
-select pg_temp.expect_error($q$select public.walkin_create_lead(
- '62000000-0000-4000-a000-000000000007','TARAVILLE','{"first_name":"Legacy bypass","phone":"0000000000"}',
- '{}','61000000-0000-4000-a000-000000000001')$q$, '42501');
-select pg_temp.expect_error($q$select private.walkin_create_lead(
- '62000000-0000-4000-a000-000000000007','TARAVILLE','{"first_name":"Legacy bypass","phone":"0000000000"}',
- '{}','61000000-0000-4000-a000-000000000001')$q$, '42501');
+do $$ begin
+  if to_regprocedure('public.walkin_create_lead(uuid,text,jsonb,jsonb,uuid)') is not null
+    or to_regprocedure('private.walkin_create_lead(uuid,text,jsonb,jsonb,uuid)') is not null then
+    raise exception 'The pre-consent intake must stay dropped (no bypass of privacy evidence)';
+  end if;
+end $$;
 
 do $$ declare v_lead public.leads; v_id uuid := current_setting('walkin.test.taraville')::uuid; begin
   select * into v_lead from public.walkin_record_privacy_event(v_id, 1,

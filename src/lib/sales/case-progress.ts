@@ -6,6 +6,8 @@ export type NextStepInput = {
   brand: SalesCase["brand"]; status: SalesCase["status"]; can: Record<string, boolean>;
   hasNetPrice: boolean; hasSummary: boolean; hasBookingReceipt: boolean; isBookingDue: boolean; hasDesignPlan: boolean;
   pendingPayments: number; refundsToAct: number; plotHeld: boolean; isSettled: boolean;
+  // ADR 0076: Taraville transfer/handover recorded; the viewer may close the project (executives only).
+  hasHandover: boolean; canComplete: boolean;
   quotations: { offered: number; accepted: number; offeredId?: string }; contract: "none" | "draft" | "awaiting" | "signed"; contractId?: string;
   instalment: { id?: string; label: string; needsAcceptance: boolean; accepted: boolean; hasInvoice: boolean; outstanding: boolean; isCreditCovered: boolean } | null;
   design?: DesignFacts;
@@ -23,19 +25,21 @@ const refundKeys = ["refund.request", "refund.approve", "refund.pay"];
 export type ProjectProgress = { steps: string[]; current: number; complete: boolean };
 export const projectSteps = (brand: SalesCase["brand"]) => brand === "BAAN_KUNAPAP"
   ? ["เปิดโครงการ", "ออกแบบ", "ใบเสนอราคา", "สัญญา", "รับชำระ"]
-  : ["เปิดโครงการ", "จองแปลง", "สรุปการจอง", "สัญญา", "รับชำระ"];
+  : ["เปิดโครงการ", "จองแปลง", "สรุปการจอง", "สัญญา", "รับชำระ", "โอนและส่งมอบ"];
 export function projectProgress(input: NextStepInput): ProjectProgress | null {
   if (input.status === "cancelled") return null;
-  const complete = input.status === "completed" || (input.status === "contracted" && input.isSettled);
+  // Taraville is only complete once an executive has closed it (ADR 0076); a paid-up case sits on โอนและส่งมอบ. BKP shows ชำระครบ at once.
+  const isTaraville = input.brand === "TARAVILLE";
+  const complete = input.status === "completed" || (!isTaraville && input.status === "contracted" && input.isSettled);
   const steps = projectSteps(input.brand);
-  let current = 4;
+  let current = isTaraville && (input.status === "completed" || input.isSettled) ? 5 : 4;
   if (!complete && input.status !== "contracted") {
     if (input.brand === "TARAVILLE") current = input.status === "draft" ? 1 : input.hasSummary ? 3 : 2;
     // Same rule as bkpOverviewStage (ADR 0057): ใบเสนอราคา starts with a quotation or a fully paid design fee, not with the plan.
     else if (input.contract !== "none" || input.quotations.accepted > 0) current = 3;
     else current = input.design?.hasQuotation || input.design?.feesPaid || input.quotations.offered > 0 ? 2 : 1;
   }
-  if (complete) steps[4] = "ชำระครบ";
+  if (complete && !isTaraville) steps[4] = "ชำระครบ";
   return { steps, current, complete };
 }
 
@@ -51,8 +55,14 @@ export function nextStep(input: NextStepInput): NextStep | null {
   if (input.status === "cancelled") {
     return input.plotHeld ? step("ปล่อยแปลงหลังปิดงาน", "overview", can["contract.cancel"], { anchor: "release", task: "release" }) : null;
   }
-  if (input.status === "completed" || (input.status === "contracted" && input.isSettled)) {
-    return { title: "ชำระครบทุกงวดแล้ว", tab: "money", allowed: true, kind: "done" };
+  if (input.status === "completed") return { title: "ปิดโครงการแล้ว", tab: "overview", allowed: true, kind: "done" };
+  if (input.status === "contracted" && input.isSettled) {
+    if (input.brand === "TARAVILLE" && !input.hasHandover) {
+      return step("บันทึกวันโอนและส่งมอบ", "overview", can["contract.sign"], { anchor: "handover", task: "record-handover" });
+    }
+    // kind "done": no button, no list action; the waiting note is only a message for people who cannot close.
+    return input.canComplete ? step("ปิดโครงการ", "overview", true, { task: "complete-case", hint: "ปิดหลังส่งมอบและรับชำระครบแล้ว ปิดแล้วเปิดกลับจากระบบไม่ได้" })
+      : { title: "รอผู้บริหารปิดโครงการ", tab: "overview", allowed: true, kind: "done" };
   }
   if (input.status === "contracted") {
     const row = input.instalment;

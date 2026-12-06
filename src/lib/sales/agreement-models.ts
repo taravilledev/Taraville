@@ -26,7 +26,7 @@ export const agreementSchema = z.object({
   documents: z.object({ id: z.uuid(), kind: z.string(), state: z.string(), number: z.string().nullable(), revision: z.number().int(),
     version: z.number().int().positive().default(1), parent_id: z.uuid().nullable().optional(),
     customer_snapshot: customerSnapshotSchema.optional(),
-    evidence_path: z.string().nullable(), payload: agreementPayloadSchema }).array(),
+    evidence_path: z.string().nullable(), cancel_reason: z.string().nullable().optional(), payload: agreementPayloadSchema }).array(),
   instalments: scheduleRowSchema.extend({ id: z.uuid(), contract_id: z.uuid(), is_active: z.boolean(), accepted_at: z.string().nullable(),
     acceptance_date: z.iso.date().nullable().optional(), due_date: z.iso.date().nullable().optional(),
     acceptance_path: z.string().nullable(), invoice_id: z.uuid().nullable(), invoice_document_id: z.uuid().nullable(),

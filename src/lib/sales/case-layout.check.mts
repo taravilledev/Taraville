@@ -19,34 +19,49 @@ const models = load("./models.ts");
 const tasks = load("./tasks.ts");
 const dates = load("./date.ts");
 const css = { default: {} };
+const utils = load("../utils.ts");
+const ui = (file: string, imports: Record<string, unknown> = {}) => load(`../../components/${file}`, { "@/lib/utils": utils, ...imports });
+// Drawer shells are stubbed to their trigger: the case pages render only the trigger; the task forms inside have their own checks.
+const drawerStubs = { "@/components/drawer": { Drawer: ({ trigger }: { trigger: unknown }) => trigger }, "@/components/ui/button": ui("ui/button.tsx") };
+const taskStubs = new Proxy({}, { get: () => () => null });
+const components = { "@/components/facts": ui("facts.tsx"), "@/components/panel": ui("panel.tsx"), "@/components/notice": ui("notice.tsx"), "@/lib/utils": utils,
+  "./money-drawers": load("../../app/sales/[id]/money-drawers.tsx", { ...drawerStubs, "@/lib/sales/tasks": tasks, "./tasks/money-tasks": taskStubs, "./tasks/confirm-payment-task": taskStubs, "./tasks/exception-tasks": taskStubs }),
+  "@/components/page-header": ui("page-header.tsx"), "@/components/status": ui("status.tsx"), "@/components/ui/button": ui("ui/button.tsx"),
+  "@/components/stat-cards": ui("stat-cards.ts") };
+const fields = { "@/components/ui/field": ui("ui/field.tsx", { "@/components/ui/label": ui("ui/label.tsx"), "@/components/ui/separator": ui("ui/separator.tsx") }), "@/components/ui/input": ui("ui/input.tsx"), "@/components/ui/textarea": ui("ui/textarea.tsx"),
+  "@/components/ui/native-select": ui("ui/native-select.tsx"), "@/components/check-row": ui("check-row.tsx") };
+const styles = { "./workspace-styles": load("../../app/sales/[id]/workspace-styles.ts"), "./finance-collection-styles": load("../../app/sales/[id]/finance-collection-styles.ts") };
 const link = { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } };
 const { CaseHeader } = load("../../app/sales/[id]/case-header.tsx", {
   "next/link": link, "@/lib/sales/models": models, "@/lib/sales/tasks": tasks,
-  "@/lib/sales/money": money, "../sales.module.css": css,
+  "@/lib/sales/money": money, "../sales.module.css": css, ...components,
 }) as typeof import("../../app/sales/[id]/case-header");
-const moneyWorkspaceImports = { "next/link": link, "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
+const moneyWorkspaceImports = { "next/link": link, "@/lib/sales/models": models, "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
   "@/lib/sales/financial-models": load("./financial-models.ts", { "./models": models }), "../sales.module.css": css,
-  "./workspace-section.module.css": css, "./finance-collection.module.css": css };
+  "./workspace-section.module.css": css, "./finance-collection.module.css": css, ...components, ...styles };
 const moneyWorkspaceHeading = load("../../app/sales/[id]/workspace-heading.tsx", moneyWorkspaceImports);
 const moneyPendingPayments = load("../../app/sales/[id]/pending-payments.tsx", moneyWorkspaceImports);
 const collectionModel = load("./finance-collection.ts", { "./tasks": tasks, "./money": money, "./date": dates });
 const financeCollection = load("../../app/sales/[id]/finance-collection.tsx", moneyWorkspaceImports);
-const bkpMoneySection = load("../../app/sales/[id]/bkp-money-section.tsx", { ...moneyWorkspaceImports,
+const { BkpMoneySection } = load("../../app/sales/[id]/bkp-money-section.tsx", { ...moneyWorkspaceImports,
   "./workspace-heading": moneyWorkspaceHeading, "./pending-payments": moneyPendingPayments,
-  "@/lib/sales/finance-collection": collectionModel, "./finance-collection": financeCollection });
-const { MoneySection, OverviewSection, PendingPayments } = load("../../app/sales/[id]/summary-sections.tsx", {
+  "@/lib/sales/finance-collection": collectionModel, "./finance-collection": financeCollection }) as typeof import("../../app/sales/[id]/bkp-money-section");
+const { OverviewSection, PendingPayments } = load("../../app/sales/[id]/summary-sections.tsx", {
   "next/link": link, "@/lib/sales/financial-models": load("./financial-models.ts", { "./models": models }),
+  "@/lib/sales/models": models,
   "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
   "@/app/walkin/action-form": { ActionForm: ({ children }: { children: unknown }) => createElement("form", null, children as string) },
   "../money-actions": { confirmPayment: () => {} }, "./bkp-documents": { BkpDocuments: () => null }, "../sales.module.css": css,
-  "./bkp-money-section": bkpMoneySection, "./pending-payments": moneyPendingPayments, "./workspace-section.module.css": css,
+  "./pending-payments": moneyPendingPayments, "./workspace-section.module.css": css, ...components, ...styles,
 }) as typeof import("../../app/sales/[id]/summary-sections");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const sale = { id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP" as const, lead_id: id(2), responsible_id: id(3), status: "draft" as const,
   version: 1, customer_name: "Synthetic customer", can_finance: true, project_id: null, unit_id: null, customer_id: id(4),
-  responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, permissions: {} };
+  responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, transfer_date: null, handover_date: null, can_complete: false, permissions: {} };
 const { TaskHeader, focusedDocumentTasks, usesFocusedTaskHeader } = load("../../app/sales/[id]/tasks/task-header.tsx", {
-  "next/link": link, "../../sales.module.css": css, "./task-header.module.css": css,
+  "next/link": link, "../../sales.module.css": css, "./task-header.module.css": css, ...components,
+  "@/lib/sales/models": models, "@/lib/sales/tasks": tasks, "@/lib/sales/case-progress": load("./case-progress.ts"),
+  "./task-header-styles": load("../../app/sales/[id]/tasks/task-header-styles.ts"),
 }) as typeof import("../../app/sales/[id]/tasks/task-header");
 const taskHeader = renderToStaticMarkup(createElement(TaskHeader, { sale, title: "ออกใบแจ้งชำระ", backTab: "money", backLabel: "กลับการเงิน" }));
 assert.equal((taskHeader.match(/<h1/g) ?? []).length, 1);
@@ -70,7 +85,7 @@ const data = { sale, tasks: [], work: [], closeout: null, refunds: [], agreement
     design_plan: null, design_bills: [], design_legacy_received_cents: "0", design_legacy_has_payments: false,
     pending: [{ id: id(5), kind: "design_fee" as const, amount_cents: "500000", method: "cash" as const, paid_date: "2026-11-09", payer_name: "Synthetic payer", description: "Synthetic pending", proof_path: null }],
     payments: [], documents: [{ id: id(6), kind: "receipt", number: "TEST-R1", state: "issued", document_date: "2026-11-09", amount_cents: "350000" }] } };
-const moneyHtml = renderToStaticMarkup(createElement(MoneySection, { data }));
+const moneyHtml = renderToStaticMarkup(createElement(BkpMoneySection, { data, staffId: id(3) }));
 assert.ok(moneyHtml.indexOf('id="pending"') < moneyHtml.indexOf('id="schedule"'), "Pending precedes the schedule after the workspace heading");
 assert.doesNotMatch(moneyHtml, /tab=design#pending/);
 assert.match(moneyHtml, /Synthetic payer/);
@@ -91,7 +106,7 @@ assert.ok(!moneyHtml.includes("ความต้องการบ้าน"));
 assert.ok(moneyHtml.includes("TEST-R1"), "Receipt links remain in disclosure content");
 assert.doesNotMatch(moneyHtml, /<details[^>]*open=/, "Passive history and summary start collapsed");
 assert.ok(moneyHtml.includes('id="prepare"') && !moneyHtml.includes("task=prepare-payment"), "Stable anchor exposes no unavailable write action");
-const empty = renderToStaticMarkup(createElement(MoneySection, { data: { ...data, finance: { ...data.finance, pending: [] } } }));
+const empty = renderToStaticMarkup(createElement(BkpMoneySection, { data: { ...data, finance: { ...data.finance, pending: [] } }, staffId: id(3) }));
 assert.ok(empty.includes("ไม่มีรายการรับเงินรอยืนยัน"));
 const overview = renderToStaticMarkup(createElement(OverviewSection, { data, houseBrief: "TEST HOUSE BRIEF" }));
 assert.ok(overview.includes("TEST HOUSE BRIEF") && !overview.includes('aria-labelledby="design-billing-title"'), "Overview retains house information, not the full billing panel");
@@ -106,9 +121,10 @@ assert.doesNotMatch(management, /task=request-refund|task=amend/);
 console.log("PASS: tabs precede workflow, focused header, pending-first money, collapsed history and overview isolation");
 
 const { QuotationSection } = load("../../app/sales/[id]/quotation-section.tsx", {
-  "next/link": link, "@/lib/sales/money": money, "@/lib/sales/tasks": tasks,
-  "../sales.module.css": css, "./quotation-section.module.css": css,
-  "./workspace-heading": load("../../app/sales/[id]/workspace-heading.tsx", { "next/link": link, "./workspace-section.module.css": css }),
+  "next/link": link, "@/lib/sales/money": money, "@/lib/sales/tasks": tasks, ...components,
+  "./quotation-section-styles": load("../../app/sales/[id]/quotation-section-styles.ts"),
+  "./quotation-accept-drawer": load("../../app/sales/[id]/quotation-accept-drawer.tsx", { ...drawerStubs, "./tasks/document-tasks": taskStubs }),
+  "./workspace-heading": moneyWorkspaceHeading,
 }) as typeof import("../../app/sales/[id]/quotation-section");
 type AgreementDocument = import("./agreement-models").AgreementDetail["documents"][number];
 const quote = (revision: number, state = "offered", priced = true): AgreementDocument => ({
@@ -124,15 +140,16 @@ const revisions = [quote(1, "accepted"), quote(3, "offered", false), quote(2), q
 const quoteHtml = quotationPage(revisions, [issueQuote, acceptOld]);
 assert.ok(quoteHtml.indexOf("TEST-Q3") < quoteHtml.indexOf("TEST-Q1"), "Highest active revision is featured even with an accepted older revision");
 assert.ok(quoteHtml.indexOf("TEST-Q1") < quoteHtml.indexOf("<details"), "Accepted older revision stays visible outside history");
-assert.ok(!quoteHtml.includes("TEST-Q4"), "Cancelled documents retain their existing library-only visibility");
-assert.match(quoteHtml, /<details><summary>ประวัติฉบับก่อน · 1 ฉบับ · บันทึกลูกค้ายอมรับได้ 1 ฉบับ/);
-assert.ok(quoteHtml.includes(`task=accept-quotation&amp;row=${id(102)}`), "Old eligible revision retains its acceptance action");
+assert.ok(quoteHtml.indexOf("<details") >= 0 && quoteHtml.indexOf("TEST-Q4") > quoteHtml.indexOf("<details"), "Cancelled (superseded) revisions appear only inside the collapsed history (ADR 0075)");
+assert.ok(quoteHtml.includes("ยกเลิกแล้ว"), "A cancelled revision shows its cancelled status");
+assert.match(quoteHtml, /<details[^>]*><summary>ประวัติฉบับก่อน · 2 ฉบับ · บันทึกลูกค้ายอมรับได้ 1 ฉบับ/);
+assert.ok(quoteHtml.includes("บันทึกลูกค้ายอมรับฉบับที่ 2"), "Old eligible revision retains its acceptance action (now a drawer trigger)");
 assert.match(quotationPage([quote(3, "offered", false)], [issueQuote]), /ต้องจัดทำฉบับใหม่พร้อมราคา/);
 const oldEligible = quotationPage([quote(3, "offered", false), quote(2)], [acceptOld]);
 assert.match(oldEligible, /เลือกฉบับก่อนที่มีราคาในประวัติ/);
 assert.doesNotMatch(oldEligible, /ไม่มีงานแก้ไขหรือยอมรับที่ทำได้/);
 assert.match(quotationPage([quote(1, "offered", false)]), /ไม่มีงานแก้ไขหรือยอมรับที่ทำได้/);
-assert.doesNotMatch(quotationPage([quote(1)]), /task=issue-quotation|task=accept-quotation/);
+assert.doesNotMatch(quotationPage([quote(1)]), /task=issue-quotation|task=accept-quotation|บันทึกลูกค้ายอมรับฉบับที่/);
 assert.match(quotationPage([]), /ยังไม่มีใบเสนอราคา/);
 assert.equal(revisions[0].revision, 1, "Rendering does not mutate source ordering");
 console.log("PASS: latest quotation, visible accepted revision, collapsed actionable history and permission-safe links");
@@ -142,7 +159,7 @@ function uploadStatus(path: string, pending: boolean, grouped = false) {
   const { EvidenceUpload } = load("../../app/sales/evidence-upload.tsx", {
     react: { ...require("react"), useState: () => [state.shift(), () => {}] },
     "@supabase/ssr": { createBrowserClient: () => { throw new Error("No upload in render checks"); } },
-    "@/lib/supabase/config": {}, "./sales.module.css": css, "./evidence-upload.module.css": css,
+    "@/lib/supabase/config": {}, ...components, ...fields,
   }) as typeof import("../../app/sales/evidence-upload");
   return renderToStaticMarkup(createElement(EvidenceUpload, { caseId: sale.id, className: grouped ? "custom-evidence" : undefined }));
 }
@@ -166,7 +183,7 @@ console.log("PASS: selected, uploading and uploaded evidence statuses are distin
 const { BkpOverview } = load("../../app/sales/[id]/bkp-workflow.tsx", {
   "next/link": link, "@/lib/sales/bkp-workflow": load("./bkp-workflow.ts"), "@/lib/sales/tasks": tasks, "@/lib/sales/money": money,
   "./workspace-heading": moneyWorkspaceHeading, "./quotation-section": { QuotationSection }, "./contract-section": { ContractSection: () => null },
-  "../sales.module.css": css, "./bkp-workflow.module.css": css, "./workspace-section.module.css": css,
+  ...components, ...styles,
 }) as typeof import("../../app/sales/[id]/bkp-workflow");
 const overviewWorkspace = renderToStaticMarkup(createElement(BkpOverview, { data }));
 assert.ok(overviewWorkspace.indexOf("ภาพรวมโครงการ</h2>") < overviewWorkspace.indexOf("มูลค่าโครงการ"), "Overview facts follow the section heading");
@@ -186,7 +203,7 @@ console.log("PASS: overview hierarchy and exact financial summary");
 
 const signingEvidence = load("../../app/sales/evidence-upload.tsx", {
   "@supabase/ssr": { createBrowserClient: () => { throw new Error("No upload in render checks"); } },
-  "@/lib/supabase/config": {}, "./sales.module.css": css, "./evidence-upload.module.css": css,
+  "@/lib/supabase/config": {}, ...components, ...fields,
 });
 const { SignContractTask } = load("../../app/sales/[id]/tasks/document-tasks.tsx", {
   "next/link": link, "@/lib/sales/money": money, "@/lib/sales/contract-paper": {},
@@ -194,7 +211,8 @@ const { SignContractTask } = load("../../app/sales/[id]/tasks/document-tasks.tsx
   "../../agreement-actions": { signContract: () => {} }, "../../adjustment-actions": {}, "../../money-actions": {},
   "../../evidence-upload": signingEvidence, "./contract-addendum-form": {}, "./quotation-editor": {}, "./contract-wizard": {},
   "../../documents/[id]/agreement-content": {}, "./task-data": { idOf: () => ({}) }, "./design-packages": {},
-  "../../sales.module.css": css, "./quotation-acceptance.module.css": { default: { evidence: "contract-evidence" } },
+  ...components, ...fields, "../contract-lock-view": {},
+  "./quotation-acceptance-styles": load("../../app/sales/[id]/tasks/quotation-acceptance-styles.ts"),
 }) as typeof import("../../app/sales/[id]/tasks/document-tasks");
 const signingDocument: AgreementDocument = { ...quote(3), id: id(303), kind: "contract", state: "awaiting_signature", number: "TEST-C3",
   payload: { total_cents: "123456789", customer: { full_name: "Contract snapshot signer", phone: "0000000000", site_address: "Test site" },

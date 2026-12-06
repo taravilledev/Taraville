@@ -60,6 +60,7 @@ export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
     hasDesignPlan: finance.design_plan != null, pendingPayments: pending,
     refundsToAct: refunds.filter(refund => refund.state === "pending" || refund.state === "approved").length,
     plotHeld: reservation?.active ?? false, isSettled: agreement.is_settled,
+    hasHandover: sale.handover_date != null, canComplete: sale.can_complete,
     quotations: { offered: quotations.filter(doc => doc.state === "offered").length, accepted: quotations.filter(doc => doc.state === "accepted").length,
       // Latest offered revision, the same pick as sales_case_facts (revision desc, then id desc).
       offeredId: quotations.filter(doc => doc.state === "offered").sort((a, b) => b.revision - a.revision || b.id.localeCompare(a.id))[0]?.id },

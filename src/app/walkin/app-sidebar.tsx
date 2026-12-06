@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { BriefcaseBusiness, Boxes, ChartColumn, House, LayoutDashboard, Lock, LogOut, Menu, Package, SlidersHorizontal, UserPlus, Users, Wallet } from "lucide-react";
+import { BriefcaseBusiness, Boxes, ChartColumn, House, LayoutDashboard, Lock, LogOut, Menu, Package, SlidersHorizontal, UserPlus, Users, Wallet, Warehouse } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { logout } from "@/app/login/actions";
 import { activeHref, type NavIcon, type NavItem } from "@/lib/nav";
@@ -13,7 +13,7 @@ import type { Staff } from "@/lib/walkin/models";
 
 const ICONS: Record<NavIcon, ComponentType<{ size?: number; "aria-hidden"?: boolean }>> = {
   home: House, overview: LayoutDashboard, walkin: UserPlus, leads: Users,
-  projects: BriefcaseBusiness, finance: Wallet, report: ChartColumn, settings: SlidersHorizontal, stock: Package, catalog: Boxes,
+  projects: BriefcaseBusiness, finance: Wallet, report: ChartColumn, settings: SlidersHorizontal, stock: Package, onhand: Warehouse, catalog: Boxes,
 };
 const ROLE_LABEL = { sale: "ฝ่ายขาย", executive: "ผู้บริหาร", staff: "พนักงานสต็อก" } as const;
 // Rail (768–1179px) hides the text visually; the full sidebar (≥1180px) and the drawer show it.

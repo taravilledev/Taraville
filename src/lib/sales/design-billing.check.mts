@@ -19,32 +19,40 @@ const fees = load("./design-fees.ts");
 const dates = load("./date.ts");
 const tasks = load("./tasks.ts") as typeof import("./tasks");
 const css = { default: {} };
-const workspaceHeading = load("../../app/sales/[id]/workspace-heading.tsx", {
-  "next/link": { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } },
-  "./workspace-section.module.css": css,
-});
-const imports = { "next/link": { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } },
-  "@/lib/sales/money": money, "@/lib/sales/design-fees": fees, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
-  "./workspace-heading": workspaceHeading, "./workspace-section.module.css": css,
-  "../sales.module.css": css, "./design-billing-panel.module.css": css };
+const utils = load("../utils.ts");
+const ui = (file: string, imports: Record<string, unknown> = {}) => load(`../../components/${file}`, { "@/lib/utils": utils, ...imports });
+const app = (file: string, imports: Record<string, unknown> = {}) => load(`../../app/sales/[id]/${file}`, imports);
+const link = { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } };
+const workspaceStyles = app("workspace-styles.ts");
+const components = { "@/components/status": ui("status.tsx"), "@/components/ui/button": ui("ui/button.tsx"), "@/components/check-row": ui("check-row.tsx"),
+  "@/components/ui/field": ui("ui/field.tsx", { "@/components/ui/label": ui("ui/label.tsx"), "@/components/ui/separator": ui("ui/separator.tsx") }),
+  "@/components/ui/textarea": ui("ui/textarea.tsx"), "@/components/ui/input": ui("ui/input.tsx"), "@/components/ui/native-select": ui("ui/native-select.tsx") };
+const workspaceHeading = app("workspace-heading.tsx", { "next/link": link, "./workspace-styles": workspaceStyles });
+const instalmentCards = app("design-instalment-cards.tsx", { "next/link": link, "@/lib/sales/finance-collection": load("./finance-collection.ts", { "./tasks": tasks, "./money": money, "./date": dates }),
+  "@/lib/sales/date": dates, "@/lib/sales/money": money, "@/lib/sales/tasks": tasks, "./workspace-styles": workspaceStyles, ...components });
+// Drawer shells are stubbed to name + trigger: the package form inside has its own checks.
+const imports = { "next/link": link, "@/lib/sales/money": money, "@/lib/sales/design-fees": fees, "@/lib/sales/tasks": tasks,
+  "./workspace-heading": workspaceHeading, "./design-instalment-cards": instalmentCards, "./workspace-styles": workspaceStyles, ...components,
+  "./tasks/document-tasks": new Proxy({}, { get: () => () => null }),
+  "@/components/drawer": { Drawer: ({ name, trigger }: { name: string; trigger: unknown }) => createElement("span", { "data-drawer": name }, trigger as string) } };
 const { DesignBillingPanel } = load("../../app/sales/[id]/design-billing-panel.tsx", imports) as typeof import("../../app/sales/[id]/design-billing-panel");
 const financial = load("./financial-models.ts", { "./models": load("./models.ts") }) as typeof import("./financial-models");
 const { financialSchema } = financial;
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const sale = { id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP" as const, lead_id: id(2), responsible_id: id(3), status: "draft" as const,
   version: 1, customer_name: "Synthetic customer", can_finance: true, project_id: null, unit_id: null, customer_id: id(4),
-  responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, permissions: {} };
+  responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, transfer_date: null, handover_date: null, can_complete: false, permissions: {} };
 const finance = financialSchema.parse({ case_id: sale.id, version: 1, issuer_ready: true, can_change_design: true,
   design_plan: { tier: "under150", usable_area: "53", total_cents: "1200000", instalments: ["350000", "350000", "500000"], note: "" },
   pending: [], payments: [], documents: [] });
-const base = { brand: sale.brand, status: sale.status, can: { "billing.issue": true, "financial.prepare": true }, canAssign: false, hasNetPrice: false,
+const base = { brand: sale.brand, status: sale.status, can: { "billing.issue": true, "financial.prepare": true }, canAssign: false, hasNetPrice: false, isSettled: false, hasHandover: false, canComplete: false,
   design: { canChange: true, amounts: finance.design_plan!.instalments }, summaryCount: 0, hasPayments: false, plotHeld: false, unitOptions: 0,
   pendingPaymentIds: [], receipts: [], quotations: [], contracts: [], instalments: [], workAcceptance: [], refunds: [] };
 const render = (patch: Partial<typeof finance> = {}, actionList = tasks.availableTasks(base)) => renderToStaticMarkup(createElement(DesignBillingPanel, { sale, finance: { ...finance, ...patch }, agreement: { documents: [], instalments: [], is_settled: false }, tasks: actionList }));
 const initial = render();
 for (const text of ["ออกแบบ", "พื้นที่ใช้สอยจริง", "53 ตร.ม.", "12,000.00 บาท", "3 งวด", "tab=money#design-fees"]) assert.ok(initial.includes(text), text);
 assert.match(initial, /task=issue-design-invoice&amp;row=1/, "ADR 0058: design-fee billing lives on the ออกแบบ stage");
-assert.match(initial, /task=design/);
+assert.match(initial, /data-drawer="design"/, "Package form opens as a drawer");
 const bill = { id: id(5), position: 1, label: "ส่งมอบแบบแปลน", amount_cents: "350000", due_date: "2026-11-30", document_id: id(6), state: "issued" as const,
   pending_id: id(7), receipt_document_id: null, received_cents: "0", pending_cents: "350000", has_confirmed_payment: false };
 const pending = render({ design_bills: [bill], pending: [{ id: id(7), kind: "design_fee", amount_cents: "350000", method: "cash", paid_date: "2026-11-09", payer_name: "Synthetic payer", description: "Design", proof_path: null }] }, []);
@@ -52,7 +60,7 @@ assert.match(pending, /tab=money#pending/);
 assert.match(pending, /มีเงินค่าแบบรอยืนยัน 1 รายการ/);
 assert.doesNotMatch(pending, /Synthetic payer|task=confirm-payment|task=prepare-design-payment/);
 const readonly = render({ can_change_design: false }, []);
-assert.doesNotMatch(readonly, /task=design/);
+assert.doesNotMatch(readonly, /data-drawer="design"/);
 assert.match(readonly, /ตรวจบิลและประวัติเงินที่หน้าการเงิน/);
 const noPlan = render({ design_plan: null });
 assert.match(noPlan, /ยังไม่ได้เลือกแพ็กเกจ/);
@@ -66,12 +74,12 @@ const paymentPaper = load("../../app/sales/[id]/tasks/payment-paper.tsx", {
   "@/lib/sales/date": dates,
   "../../evidence-upload": { EvidenceUpload: () => createElement("input", { type: "hidden", name: "proof_path", value: "" }) },
   "../../documents/[id]/receipt-paper": { ReceiptPaper: () => null },
-  "../../sales.module.css": css, "./payment-paper.module.css": css,
+  "./payment-paper.module.css": css, ...components,
 });
 const taskViews = load("../../app/sales/[id]/tasks/design-billing-tasks.tsx", {
   "@/app/walkin/action-form": actionForm, "./payment-paper": paymentPaper,
   "../../design-billing-actions": { issueDesignInvoice: () => {}, prepareDesignPayment: () => {}, cancelDesignInvoice: () => {} },
-  "../../evidence-upload": { EvidenceUpload: () => null }, "../../sales.module.css": css,
+  "../../evidence-upload": { EvidenceUpload: () => null }, ...components,
   "./task-data": { idOf: () => ({}) }, "@/lib/sales/money": money, "@/lib/sales/date": dates,
 }) as typeof import("../../app/sales/[id]/tasks/design-billing-tasks");
 const data = { sale, finance: { ...finance, design_bills: [{ ...bill, pending_id: null }] }, agreement: null, staffId: id(3), reservation: null, refunds: [], owners: [] };

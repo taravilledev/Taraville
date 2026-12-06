@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 // @ts-expect-error node runs this file directly and needs the .ts extension
-import { moneySummary, nextStep, projectProgress, type NextStepInput } from "./case-progress.ts";
+import { moneySummary, nextStep, projectProgress, projectSteps, type NextStepInput } from "./case-progress.ts";
 
 const all = Object.fromEntries(["financial.prepare", "financial.confirm", "receipt.issue", "contract.sign", "contract.cancel", "billing.issue",
   "acceptance.record", "refund.request", "refund.approve", "refund.pay"].map(key => [key, true]));
 const base: NextStepInput = { brand: "TARAVILLE", status: "draft", can: all, hasNetPrice: true, hasSummary: false, hasBookingReceipt: false, isBookingDue: true,
-  hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false,
+  hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
   quotations: { offered: 0, accepted: 0 }, contract: "none", instalment: null };
 const at = (patch: Partial<NextStepInput>) => nextStep({ ...base, ...patch });
 
@@ -18,7 +18,18 @@ assert.equal(at({ pendingPayments: 2, status: "reserved" })?.anchor, "pending", 
 assert.equal(at({ pendingPayments: 1, can: { ...all, "financial.confirm": false } })?.allowed, false);
 assert.equal(at({ status: "cancelled", plotHeld: true })?.anchor, "release");
 assert.equal(at({ status: "cancelled" }), null);
-assert.equal(at({ status: "contracted", isSettled: true })?.kind, "done");
+// ADR 0076: a paid-up case waits for an executive to close it; Taraville first needs its transfer/handover recorded.
+const paid = { status: "contracted" as const, isSettled: true };
+assert.equal(at({ ...paid })?.task, "record-handover");
+assert.equal(at({ ...paid })?.anchor, "handover");
+assert.equal(at({ ...paid, can: { ...all, "contract.sign": false } })?.allowed, false, "recording the dates needs contract.sign");
+assert.equal(at({ ...paid, hasHandover: true, canComplete: true })?.task, "complete-case");
+assert.equal(at({ ...paid, hasHandover: true, canComplete: true })?.title, "ปิดโครงการ");
+assert.deepEqual([at({ ...paid, hasHandover: true })?.title, at({ ...paid, hasHandover: true })?.kind], ["รอผู้บริหารปิดโครงการ", "done"]);
+assert.equal(at({ ...paid, canComplete: true })?.task, "record-handover", "an executive still needs the handover date first");
+assert.equal(at({ ...paid, brand: "BAAN_KUNAPAP" as const, canComplete: true })?.task, "complete-case", "BKP needs no dates");
+assert.equal(at({ ...paid, brand: "BAAN_KUNAPAP" as const })?.title, "รอผู้บริหารปิดโครงการ");
+for (const brand of ["TARAVILLE", "BAAN_KUNAPAP"] as const) assert.deepEqual([at({ brand, status: "completed" })?.title, at({ brand, status: "completed" })?.kind], ["ปิดโครงการแล้ว", "done"]);
 const row = { label: "งวดงาน 1", needsAcceptance: true, accepted: false, hasInvoice: false, outstanding: true, isCreditCovered: false };
 assert.match(at({ status: "contracted", instalment: row })?.title ?? "", /^ตรวจรับงาน/);
 assert.match(at({ status: "contracted", instalment: { ...row, accepted: true } })?.title ?? "", /^ออกใบแจ้งชำระ/);
@@ -46,16 +57,15 @@ for (const [patch, current] of [
   [{}, 1], [{ status: "reserved" }, 2], [{ status: "reserved", hasSummary: true }, 3], [{ status: "contracted" }, 4],
 ] satisfies [Partial<NextStepInput>, number][]) {
   const progress = progressAt(patch);
-  assert.equal(progress?.steps.length, 5, "Both brands use five stable milestones");
+  assert.equal(progress?.steps.length, patch.brand === "BAAN_KUNAPAP" ? 5 : 6, "BKP has five stable milestones, Taraville six (ADR 0076)");
   assert.equal(progress?.current, current, JSON.stringify(patch));
   assert.equal(progress?.complete, false, "A current milestone does not mean the Project is complete");
   assert.equal(progressAt({ ...patch, pendingPayments: 2, refundsToAct: 1 })?.current, current, "Transient money/refund tasks must not move lifecycle progress");
 }
-for (const brand of ["BAAN_KUNAPAP", "TARAVILLE"] as const) {
-  for (const patch of [{ status: "completed" }, { status: "contracted", isSettled: true }] satisfies Partial<NextStepInput>[]) {
-    assert.equal(progressAt({ brand, ...patch })?.current, 4);
-    assert.equal(progressAt({ brand, ...patch })?.complete, true);
-  }
+// BKP: paid-up or completed is complete at once on step 4. Taraville: see the end of this file.
+for (const patch of [{ status: "completed" }, { status: "contracted", isSettled: true }] satisfies Partial<NextStepInput>[]) {
+  assert.equal(progressAt({ ...bkp, ...patch })?.current, 4);
+  assert.equal(progressAt({ ...bkp, ...patch })?.complete, true);
 }
 
 const pay = (amount: string, refunded = "0") => ({ amount_cents: amount, totals: { refunded_cents: refunded } });
@@ -82,4 +92,14 @@ assert.equal(designAt(fees("settled", "settled", "settled"))?.task, "issue-quota
 assert.equal(designAt({ ...fees("none", "none", "none")!, canCollect: false })?.task, "issue-quotation", "no collection once a signed contract folds the fee in");
 assert.equal(at({ ...bkp, hasDesignPlan: true, can: { ...all, "billing.issue": false }, design: fees("none", "none", "none") })?.allowed, false, "shown but not allowed without billing.issue");
 assert.equal(at({ ...bkp, hasDesignPlan: true, pendingPayments: 1, design: fees("open", "none", "none") })?.anchor, "pending", "a pending payment still comes first");
+// Taraville has six steps: paid-up sits on โอนและส่งมอบ and is not complete until closed. BKP keeps five and shows ชำระครบ at once.
+assert.equal(projectSteps("TARAVILLE").length, 6);
+assert.equal(projectSteps("TARAVILLE")[5], "โอนและส่งมอบ");
+assert.equal(projectSteps("BAAN_KUNAPAP").length, 5);
+assert.deepEqual([progressAt({ status: "contracted" })?.current, progressAt({ status: "contracted" })?.complete], [4, false]);
+assert.deepEqual([progressAt({ ...paid })?.current, progressAt({ ...paid })?.complete], [5, false]);
+assert.deepEqual([progressAt({ ...paid, hasHandover: true })?.current, progressAt({ ...paid, hasHandover: true })?.complete], [5, false]);
+assert.deepEqual([progressAt({ status: "completed" })?.current, progressAt({ status: "completed" })?.complete], [5, true]);
+assert.equal(progressAt({ status: "completed" })?.steps[4], "รับชำระ");
+assert.deepEqual([progressAt({ ...paid, ...bkp })?.current, progressAt({ ...paid, ...bkp })?.complete, progressAt({ ...paid, ...bkp })?.steps[4]], [4, true, "ชำระครบ"]);
 console.log("case-progress ok");

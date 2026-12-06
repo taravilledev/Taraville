@@ -15,6 +15,7 @@ export function taskContext({ sale, finance, agreement, refunds, staffId, reserv
   return {
     brand: sale.brand, status: sale.status, can: { ...sale.permissions, "financial.view": sale.can_finance },
     canAssign: sale.can_assign, hasNetPrice: sale.net_price_cents != null,
+    isSettled: agreement?.is_settled ?? false, hasHandover: sale.handover_date != null, canComplete: sale.can_complete,
     design: { canChange: finance?.can_change_design ?? false, amounts: finance?.design_plan?.instalments,
       legacyReceived: finance?.design_legacy_received_cents,
       legacyLocked: finance?.design_legacy_has_payments || finance?.pending.some(payment => payment.kind === "design_fee" && !finance.design_bills.some(bill => bill.pending_id === payment.id)),

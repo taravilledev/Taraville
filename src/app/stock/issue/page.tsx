@@ -30,7 +30,7 @@ async function Issue({ searchParams }: { searchParams: Promise<{ product?: strin
   </AppShell>;
   const [catalog, projects, lots] = await Promise.all([stockCatalog(supabase), stockProjects(supabase), stockOpenLots(supabase, null)]);
   const units = new Map((catalog?.units ?? []).map(unit => [unit.id, unit.label]));
-  // ADR 0071: an inactive product with stock can still be issued until it runs out.
+  // Only products with stock can be issued (#85); ADR 0071: that includes an inactive product until it runs out.
   const stocked = new Set((lots ?? []).map(lot => lot.product_id));
   // Nothing in the warehouse (always so before the opening count is confirmed): say why instead of a form that can only fail.
   if (lots && lots.length === 0) return <AppShell staff={staff}>
@@ -45,7 +45,7 @@ async function Issue({ searchParams }: { searchParams: Promise<{ product?: strin
       <IssueEditor
         projects={(projects ?? []).filter(item => item.status === "active").map(item => ({ id: item.id, label: projectLabel(item),
           plots: item.plots.filter(plot => plot.is_active).map(plot => ({ id: plot.id, name: plot.name })) }))}
-        products={(catalog?.products ?? []).filter(item => item.is_active || stocked.has(item.id)).map(item => ({ id: item.id, name: item.is_active ? item.name : `${item.name} (ปิดแล้ว)`, unit: units.get(item.unit_id) ?? "", decimals: item.qty_decimals }))}
+        products={(catalog?.products ?? []).filter(item => stocked.has(item.id)).map(item => ({ id: item.id, name: item.is_active ? item.name : `${item.name} (ปิดแล้ว)`, unit: units.get(item.unit_id) ?? "", decimals: item.qty_decimals }))}
         lots={(lots ?? []).map(lot => ({ id: lot.id, productId: lot.product_id, doc: lot.doc_number, fifoAt: lot.fifo_at, open: lot.open_qty, unitCostCents: lot.unit_cost_pre_vat_cents }))}
         showCost={access.cost_view} initialProductId={product ?? ""} action={issueStock.bind(null, { requestId: randomUUID() })} />
     </Panel>

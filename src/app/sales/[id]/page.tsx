@@ -67,7 +67,7 @@ async function CaseDetail({ params, searchParams }: Props) {
   const tabs: readonly CaseTab[] = sale.can_finance ? isBkp ? bkpCaseTabs : ["overview", "documents", "money"] : ["overview"];
   const requestedTab = one(query.tab);
   // The workspace opens on the tab of the stage in progress; a task page highlights the stage it belongs to.
-  const stageTab = progress ? stageTabs[sale.brand][progress.complete ? 4 : progress.current] : "overview";
+  const stageTab = progress ? stageTabs[sale.brand][progress.complete ? stageTabs[sale.brand].length - 1 : progress.current] : "overview";
   const tab = resolveCaseTab(hasBkpWorkspace ? [...tabs, "documents"] : tabs, requestedTab ?? (sale.can_finance ? stageTab : undefined), one(query.flow));
   const data = { sale, finance, agreement, refunds, closeout, tasks, work, summary };
   const houseBrief = <HouseBriefPanel sale={sale} task={task} tab={tab} />;
@@ -88,7 +88,7 @@ async function CaseDetail({ params, searchParams }: Props) {
   const isFocusedTask = !!task && usesFocusedTaskHeader(task.name, isBkp);
   const isShowingNextStep = task && step?.task === task.name && step.row === task.row;
   const navigation = hasStageBar ? <>
-    <StageBar caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? 5 : progress.current : -1} selected={task ? taskReturnTab(task.name, isBkp) : tab}
+    <StageBar caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? stageTabs[sale.brand].length : progress.current : -1} selected={task ? taskReturnTab(task.name, isBkp) : tab}
       designNote={designFeeNote(finance, agreement)} />
     {plotStatus(sale.status, reservation)}
     <StageNextStep caseId={sale.id} step={isShowingNextStep ? null : step} isExecutive={isExecutive} />

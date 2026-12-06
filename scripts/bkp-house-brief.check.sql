@@ -1,4 +1,5 @@
 -- Run against the local database with synthetic fixtures. Every write is rolled back.
+\set ON_ERROR_STOP on
 begin;
 do $$
 declare
@@ -12,14 +13,24 @@ declare
   v_created jsonb;
   v_result jsonb;
   v_request uuid := gen_random_uuid();
+  v_customer uuid := gen_random_uuid();
+  v_first_project uuid := gen_random_uuid();
 begin
-  select id into strict v_actor from public.staff where role = 'executive' and is_active order by id limit 1;
-  select * into strict v_lead from public.leads l
-    where l.brand = 'BAAN_KUNAPAP' and l.privacy_mode = 'synthetic' and l.closed_at is null
-      and exists (select 1 from private.sales_cases c where c.lead_id = l.id)
-    order by l.id limit 1;
-  select c.id, c.house_brief into strict v_other, v_before from private.sales_cases c
-    where c.lead_id = v_lead.id order by c.id limit 1;
+  -- Own fixtures: a BKP Lead that already has one Project and one case.
+  v_actor := gen_random_uuid();
+  insert into auth.users(id) values (v_actor);
+  insert into public.staff(id, full_name, role, is_active) values (v_actor, 'Fixture executive', 'executive', true)
+    on conflict (id) do update set full_name = excluded.full_name, role = excluded.role, is_active = excluded.is_active;
+  insert into public.leads(id, brand, first_name, last_name, phone, owner_id, created_by, create_request_id, create_payload_hash, privacy_mode)
+  values (gen_random_uuid(), 'BAAN_KUNAPAP', 'Fixture', 'Brief', '0000000000', v_actor, v_actor, gen_random_uuid(), repeat('0',64), 'synthetic')
+  returning * into v_lead;
+  insert into public.projects(id, code, brand, lead_id, created_by, create_request_id)
+  values (v_first_project, 'BRIEF-' || v_lead.id, 'BAAN_KUNAPAP', v_lead.id, v_actor, gen_random_uuid());
+  insert into private.sales_customers(id, brand, full_name, created_by) values (v_customer, 'BAAN_KUNAPAP', 'Fixture Brief', v_actor);
+  insert into private.sales_cases(code, brand, lead_id, project_id, customer_id, responsible_id, customer_snapshot, created_by)
+  values ('BRIEF-' || v_lead.id, 'BAAN_KUNAPAP', v_lead.id, v_first_project, v_customer, v_actor, '{}', v_actor)
+  returning id, house_brief into v_other, v_before;
+  select * into strict v_lead from public.leads where id = v_lead.id;
 
   if has_function_privilege('anon','public.sales_save_house_brief(uuid,bigint,jsonb,uuid)','EXECUTE') then
     raise exception 'Anonymous callers can execute the save endpoint';

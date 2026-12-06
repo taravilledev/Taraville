@@ -44,7 +44,7 @@ export function SaleProjectList({ cases, staffId, filters, ownership, stage, bas
   const allRows: ProjectRow[] = visibleCases.map(({ work, ...sale }) => ({ id: sale.id, href: `/sales/${sale.id}`, code: sale.code,
     customer: sale.customer_name, brand: sale.brand, owner: sale.owner, updated_at: sale.updated_at, status: sale.status,
     track: work?.track ?? null, action: work?.action ?? null }));
-  const { stage: activeStage, rows } = filterByStage(allRows, brand, stage);
+  const { stage: activeStage, rows } = filterByStage(allRows, brand, stage, status);
   function listHref(nextOwnership: ProjectOwnership, nextStage = "") {
     const params = new URLSearchParams();
     if (nextOwnership !== "all") params.set("ownership", nextOwnership);
@@ -62,7 +62,7 @@ export function SaleProjectList({ cases, staffId, filters, ownership, stage, bas
         </Link>)}
     </nav>
     <ProjectFilterForm filters={filters} ownership={ownership} basePath={basePath} />
-    {visibleCases.length > 0 && <StageTabs rows={allRows} brand={brand} stage={activeStage} hrefFor={next => listHref(ownership, next)} />}
+    {visibleCases.length > 0 && <StageTabs rows={allRows} brand={brand} stage={activeStage} status={status} hrefFor={next => listHref(ownership, next)} />}
     <p className="text-sm text-muted-foreground">พบ {rows.length} โครงการ{cases.length === 100 && " จากผลล่าสุด 100 รายการ"}</p>
     {rows.length ? <ProjectTable rows={rows} /> : visibleCases.length ? <p className="text-sm text-muted-foreground">ไม่พบโครงการในขั้นที่เลือก</p> : ownership !== "all"
       ? <p className="text-sm text-muted-foreground">{ownership === "mine" ? "ไม่พบโครงการที่คุณดูแลในรายการนี้" : "ไม่พบโครงการของคนอื่นที่คุณมีสิทธิ์ดูในรายการนี้"}</p>

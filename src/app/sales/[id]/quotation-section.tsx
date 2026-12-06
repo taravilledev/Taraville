@@ -11,18 +11,19 @@ import { buttonVariants } from "@/components/ui/button";
 
 type Document = AgreementDetail["documents"][number];
 const hasPrice = (doc: Document) => doc.payload.price_set !== false && BigInt(doc.payload.total_cents ?? "0") > BigInt(0);
-const status = (doc: Document) => doc.state === "accepted" ? "ลูกค้ายอมรับแล้ว" : !hasPrice(doc) ? "ยังไม่ระบุราคา" : "รอลูกค้ายอมรับ";
+const status = (doc: Document) => doc.state === "cancelled" ? `ยกเลิกแล้ว${doc.cancel_reason ? ` · ${doc.cancel_reason}` : ""}` : doc.state === "accepted" ? "ลูกค้ายอมรับแล้ว" : !hasPrice(doc) ? "ยังไม่ระบุราคา" : "รอลูกค้ายอมรับ";
 const amount = (doc: Document) => hasPrice(doc) ? `${formatMoney(doc.payload.total_cents!)} บาท` : "ยังไม่ระบุราคา";
 
 export function QuotationSection({ data }: { data: SummaryData }) {
   const { sale, agreement, tasks } = data;
   if (!agreement) return null;
-  const documents = agreement.documents.filter(doc => doc.kind === "quotation" && doc.state !== "cancelled")
-    .sort((a, b) => b.revision - a.revision);
+  // cancelled (e.g. superseded, ADR 0075) revisions stay in the history list with their reason
+  const all = agreement.documents.filter(doc => doc.kind === "quotation").sort((a, b) => b.revision - a.revision);
+  const documents = all.filter(doc => doc.state !== "cancelled");
   const latest = documents[0];
   const accepted = documents.filter(doc => doc.state === "accepted" && hasPrice(doc));
   const acceptedOlder = accepted.filter(doc => doc.id !== latest?.id);
-  const history = documents.filter(doc => doc.id !== latest?.id && !acceptedOlder.some(item => item.id === doc.id));
+  const history = all.filter(doc => doc.id !== latest?.id && !acceptedOlder.some(item => item.id === doc.id));
   const issue = findTask(tasks, "issue-quotation", undefined);
   const acceptTask = latest && findTask(tasks, "accept-quotation", latest.id);
   const historyActions = history.filter(doc => findTask(tasks, "accept-quotation", doc.id)).length;
