@@ -1,6 +1,6 @@
 import type { StockAccess } from "@/lib/stock/access"
 
-export type NavIcon = "home" | "overview" | "walkin" | "leads" | "projects" | "finance" | "report" | "settings" | "stock" | "catalog"
+export type NavIcon = "home" | "overview" | "walkin" | "leads" | "projects" | "finance" | "report" | "settings" | "stock" | "onhand" | "catalog"
 // children: sub-links the sidebar shows only while the path is under the item.
 export type NavItem = { href: string; label: string; icon: NavIcon; children?: { href: string; label: string }[] }
 
@@ -22,12 +22,13 @@ const FIELD: NavItem[] = [
   { href: "/leads/report", label: "รายงาน Lead", icon: "report" },
 ]
 
-const STOCK_LINKS = [{ href: "/stock/projects", label: "โครงการ" }, { href: "/stock/catalog", label: "ข้อมูลหลัก" }]
+const STOCK_LINKS = [{ href: "/stock/on-hand", label: "ยอดคงเหลือ" }, { href: "/stock/projects", label: "โครงการ" }, { href: "/stock/catalog", label: "ข้อมูลหลัก" }]
 const STOCK_GROUP: NavItem = { href: "/stock", label: "สต็อก", icon: "stock", children: STOCK_LINKS }
 
 // ADR 0068 Decision 4: the staff role is Stock-only in the MVP, so the Stock links are its whole menu.
 const STOCK: NavItem[] = [
   { href: "/stock", label: "สต็อก", icon: "stock" },
+  { href: "/stock/on-hand", label: "ยอดคงเหลือ", icon: "onhand" },
   { href: "/stock/projects", label: "โครงการ", icon: "projects" },
   { href: "/stock/catalog", label: "ข้อมูลหลัก", icon: "catalog" },
 ]
