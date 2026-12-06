@@ -60,12 +60,11 @@ async function SlipContent({ params }: { params: Promise<{ id: string }> }) {
     <Panel className="mt-6">
       <p className="m-0 text-sm text-muted-foreground">{plots.length > 0 ? `แปลง ${plots.join(", ")} · ` : ""}{stamp(slip.created_at)} · {slip.created_by_name ?? "-"}</p>
       {slip.note && <p className="mt-2">หมายเหตุ: {slip.note}</p>}
-      <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[32rem] text-sm">
-        <thead><tr className="text-left"><th>รายการ</th><th>จำนวน</th><th>จากล็อต</th>{cost && <><th>ก่อน VAT</th><th>VAT</th></>}</tr></thead>
+      <div className="mt-4 overflow-x-auto"><table className="w-full text-sm">
+        <thead><tr className="text-left"><th>รายการ</th><th>จำนวน</th>{cost && <><th>ก่อน VAT</th><th>VAT</th></>}</tr></thead>
         <tbody>{slip.lines.map(line => <tr key={line.line_no} className="border-t align-top">
-          <td className="py-2 pr-2">{line.product_name}</td>
+          <td className="py-2 pr-2">{line.product_name}<span className="block text-muted-foreground">ล็อต {line.lot_doc_number ?? "-"}</span></td>
           <td className="py-2 pr-2">{Number(line.quantity).toFixed(line.qty_decimals)} {line.unit_label}</td>
-          <td className="py-2 pr-2">{line.lot_doc_number ?? "-"}</td>
           {cost && <><td className="py-2 pr-2">{line.pre_vat_cents ? signedMoney(line.pre_vat_cents) : "-"}</td><td className="py-2">{line.vat_cents ? signedMoney(line.vat_cents) : "-"}</td></>}
         </tr>)}</tbody>
       </table></div>
