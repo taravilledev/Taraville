@@ -10,6 +10,8 @@ import { PageSkeleton } from "@/app/walkin/page-skeleton";
 import { executiveWork } from "@/lib/sales/executive";
 import { dashboardFollowUps, dashboardOverview } from "@/lib/sales/dashboard-data";
 import { DashboardOverview } from "./overview";
+import { StockQueueSection } from "./stock-queue";
+import { stockWorkQueue } from "@/lib/stock/work-queue";
 import { SaleHome } from "./sale-home";
 import { queueFilterOf } from "./queue-filters";
 import { groupDashboardProjects } from "./project-ownership";
@@ -36,9 +38,11 @@ async function Home({ searchParams }: Props) {
     const requested = one(raw.brand);
     const brand = Object.hasOwn(brandLabels, requested) ? requested : "";
     const brands = [{ value: "", label: "ทั้งสองแบรนด์" }, ...Object.entries(brandLabels).map(([value, label]) => ({ value, label }))];
-    const [work, overview] = await Promise.all([
+    // Stock is BKP only: no queue on the ธาราวิลล์ tab. A failed load shows nothing for it.
+    const [work, overview, stockQueue] = await Promise.all([
       executiveWork(supabase, { status: "active", brand, query: "" }),
       dashboardOverview(supabase, brand),
+      brand === "" || brand === "BAAN_KUNAPAP" ? stockWorkQueue(supabase) : null,
     ]);
     return <AppShell staff={staff} wide><div className="grid gap-5">
       <div className={pageHeaderClass}><div><h1>ภาพรวม</h1><p>ติดตามงานและโครงการของบ้านคุณภาพและธาราวิลล์</p></div></div>
@@ -48,6 +52,7 @@ async function Home({ searchParams }: Props) {
             aria-current={value === brand ? "page" : undefined} prefetch={false}>{label}</Link>)}
         </nav>
         <DashboardOverview data={overview} groups={dashboardFollowUps(work, overview, brand)} brand={brand} />
+        {stockQueue && <StockQueueSection queue={stockQueue} />}
       </> : <p className={`${noticeClass} flex flex-wrap items-center justify-between gap-3`} role="alert">
         <span>โหลดภาพรวมไม่ได้ ลองรีเฟรชหน้านี้ · รายการโครงการยังเปิดได้ที่เมนูโครงการ</span>
         <Link className="font-semibold underline underline-offset-4" href="/sales" prefetch={false}>ไปที่โครงการ ›</Link></p>}

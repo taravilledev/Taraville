@@ -6,6 +6,8 @@ import { PageSkeleton } from "@/app/walkin/page-skeleton";
 import { AppShell } from "@/app/walkin/app-shell";
 import { pageHeaderClass } from "@/components/page-header";
 import { Panel, panelClass } from "@/components/panel";
+import { stockWorkQueue } from "@/lib/stock/work-queue";
+import { WorkQueueCard } from "./work-queue-card";
 
 export const metadata = { title: "สต็อก · Taraville Group", robots: { index: false, follow: false } };
 export default function StockPage() {
@@ -36,6 +38,7 @@ async function StockContent() {
     <h1>สต็อก</h1>
     <p>ยังไม่ได้รับสิทธิ์งานสต็อก · ขอให้ผู้บริหารตั้งสิทธิ์ให้</p>
   </Panel></AppShell>;
+  const queue = access.is_executive ? await stockWorkQueue(supabase) : null;
   return <AppShell staff={staff}>
     <div className={pageHeaderClass}><div><h1>สต็อก</h1><p>งานที่ทำได้ตามสิทธิ์ของคุณ</p></div></div>
     <div className="mt-6 grid gap-4 min-[641px]:grid-cols-2">
@@ -43,5 +46,6 @@ async function StockContent() {
         <h2 className="mb-1">{card.title}</h2><p className="m-0 text-muted-foreground">{card.text}</p>
       </Link>)}
     </div>
+    {queue && queue.bills.length > 0 && <WorkQueueCard queue={queue} />}
   </AppShell>;
 }

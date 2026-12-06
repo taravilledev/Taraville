@@ -724,4 +724,17 @@ const listAfter = list(object(ok(await rpc("stock_bills", full, { p_month: null,
 assert.ok(listAfter && listAfter.state === "reversed" && listAfter.reversed_at);
 assert.equal(list(ok0(await rpc("stock_check_duplicate", full, { p_supplier_id: billSupplier.id, p_supplier_bill_no: billNo }))).length, 0, "the same supplier bill number confirms again without a duplicate warning");
 
+// ---- 13. B9: Work Queue. Read only: nothing is written and nothing to clean. Live rows depend on the shared DB, so only the shape is checked.
+exec403(await rpc("stock_work_queue", full));
+assert.ok([401, 403].includes((await rpc("stock_work_queue", null)).status), "stock_work_queue anonymous is refused");
+const queue = object(ok(await rpc("stock_work_queue", executive)));
+const queueBills = list(queue.bills);
+assert.ok(Number(queue.total_bills) >= queueBills.length && queueBills.length <= 20, "total_bills counts every bill, at most 20 are listed");
+for (const b of queueBills) {
+  assert.ok(typeof b.id === "string" && typeof b.number === "string" && b.confirmed_at && Number(b.days) >= 14, "queue bill header");
+  const lines = list(b.lines);
+  assert.ok(lines.length > 0 && lines.every(l => l.product_id && l.product_name && l.unit && Number(l.open_qty) > 0 && l.qty_decimals !== undefined), "queue lines");
+}
+assert.deepEqual(queueBills.map(b => b.confirmed_at), queueBills.map(b => b.confirmed_at).sort(), "oldest first");
+
 console.log(`PASS: stock foundation over HTTP (run ${run}; Login Server Action ${appUp ? "checked" : "SKIPPED, app not on :3100"})`);
