@@ -510,4 +510,77 @@ assert.equal(vatDefault.vat_mode, "added");
 const dup = list(ok0(await rpc("stock_check_duplicate", full, { p_supplier_id: billSupplier.id, p_supplier_bill_no: ` ${billNo.toLowerCase()} ` })));
 assert.equal(dup.length, 1);
 
+// ---- 10. B5b: bill attachments. Objects go through the Storage REST API with each actor's JWT (policy check); detach is an UPDATE, so calling it
+// here over PostgREST proves the safeupdate WHERE. Objects and links stay in the local DB (users cannot delete them).
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+const storageUrl = `${local.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object`;
+const storageHeaders = (user: Actor) => ({ apikey: local.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${user.token}` });
+const filePath = (billId: unknown) => `${billId}/bill/${randomUUID()}.png`;
+const upload = (user: Actor, path: string) => fetch(`${storageUrl}/stock-evidence/${path}`, {
+  method: "POST", headers: { ...storageHeaders(user), "Content-Type": "image/png" }, body: png, signal: AbortSignal.timeout(10000),
+});
+const download = (user: Actor, path: string) => fetch(`${storageUrl}/authenticated/stock-evidence/${path}`, { headers: storageHeaders(user), signal: AbortSignal.timeout(10000) });
+const attach = (user: Actor, billId: unknown, path: string, requestId = rid()) => rpc("stock_attach_bill_file", user, { p_bill_id: billId, p_path: path, p_request_id: requestId });
+const detach = (user: Actor, fileId: unknown, reason: string | null, requestId = rid()) => rpc("stock_detach_bill_file", user, { p_file_id: fileId, p_reason: reason, p_request_id: requestId });
+const billFiles = async (user: Actor, billId: unknown) => object(ok(await rpc("stock_bill", user, { p_id: billId })));
+
+for (const key of ["files", "can_attach", "can_detach"]) assert.ok(key in bill, `stock_bill carries ${key}`);
+const fileDraft = ok(await rpc("stock_save_bill_draft", full, { p_id: null, p_version: null, p_header: header("0", `${billNo}-files`), p_lines: billLines.slice(0, 1), p_request_id: rid() }));
+const pathA = filePath(fileDraft.id);
+// storage policy: a role without stock.receive (or without stock.cost_view) cannot upload; an anonymous caller cannot either
+for (const who of [maint, viewer, plain]) assert.ok(!(await upload(who, pathA)).ok, "upload without receive + cost_view must be refused");
+const anonUpload = await fetch(`${storageUrl}/stock-evidence/${pathA}`, { method: "POST", headers: { apikey: local.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, "Content-Type": "image/png" }, body: png, signal: AbortSignal.timeout(10000) });
+assert.ok(!anonUpload.ok, "anonymous upload must be refused");
+assert.ok(!(await upload(full, `${fileDraft.id}/bill/not-a-uuid.png`)).ok, "a path outside <bill>/bill/<uuid>.<ext> must be refused");
+assert.ok(!(await upload(full, filePath(randomUUID()))).ok, "upload for an unknown bill must be refused");
+const uploaded = await upload(full, pathA);
+assert.equal(uploaded.status, 200, await uploaded.text());
+assert.equal(countSql(`select count(*) from storage.objects where bucket_id='stock-evidence' and name='${pathA}'`), 1);
+// attach: refused for no cost_view and no receive; refused for a path with no object; works for the full actor; replay-safe
+denied(await attach(viewer, fileDraft.id, pathA));
+denied(await attach(maint, fileDraft.id, pathA));
+invalid(await attach(full, fileDraft.id, filePath(fileDraft.id)), "evidence_required");
+const attachReq = rid();
+const attached = ok(await attach(full, fileDraft.id, pathA, attachReq));
+assert.deepEqual(ok(await attach(full, fileDraft.id, pathA, attachReq)), attached, "attach replay");
+invalid(await attach(full, fileDraft.id, pathA), "file_already_attached");
+const withFile = await billFiles(full, fileDraft.id);
+assert.equal(list(withFile.files).length, 1);
+assert.equal(list(withFile.files)[0].id, attached.id);
+assert.equal(list(withFile.files)[0].mime, "image/png");
+assert.equal(list(withFile.files)[0].size_bytes, png.length);
+assert.equal(withFile.can_attach, true);
+assert.equal(withFile.can_detach, true);
+assert.equal(withFile.version, 1, "attach does not change the bill version");
+// read: full downloads the same bytes; a role without cost_view cannot download or see the list
+const got = await download(full, pathA);
+assert.equal(got.status, 200);
+assert.ok(Buffer.from(await got.arrayBuffer()).equals(png));
+for (const who of [viewer, plain]) assert.ok(!(await download(who, pathA)).ok, "download without cost_view must be refused");
+assert.deepEqual((await billFiles(viewer, fileDraft.id)).files, []);
+// detach on a draft over PostgREST (safeupdate needs the WHERE): no reason needed, then it leaves the list, the object stays
+denied(await detach(viewer, attached.id, null));
+denied(await detach(maint, attached.id, null));
+invalid(await detach(full, attached.id, "x".repeat(501)), "invalid_reason");
+const detachReq = rid();
+assert.deepEqual(ok(await detach(full, attached.id, null, detachReq)), { id: attached.id });
+assert.deepEqual(ok(await detach(full, attached.id, null, detachReq)), { id: attached.id }, "detach replay");
+invalid(await detach(full, attached.id, null), "file_already_detached");
+assert.deepEqual((await billFiles(full, fileDraft.id)).files, []);
+assert.equal(countSql(`select count(*) from private.stock_bill_files where id='${attached.id}' and detached_at is not null`), 1);
+assert.equal((await download(full, pathA)).status, 200, "the object stays in storage after detach");
+// a confirmed bill takes a file too; only an Executive detaches it, and with a reason
+const pathB = filePath(draft.id);
+assert.equal((await upload(full, pathB)).status, 200);
+const attachedB = ok(await attach(full, draft.id, pathB));
+const confirmedFiles = await billFiles(full, draft.id);
+assert.equal(confirmedFiles.can_attach, true);
+assert.equal(confirmedFiles.can_detach, false);
+fails(await detach(full, attachedB.id, "wrong photo"), 403, "42501", "executive_required");
+invalid(await detach(executive, attachedB.id, null), "invalid_reason");
+invalid(await detach(executive, attachedB.id, "   "), "invalid_reason");
+assert.deepEqual(ok(await detach(executive, attachedB.id, "wrong photo")), { id: attachedB.id });
+assert.deepEqual((await billFiles(full, draft.id)).files, []);
+assert.equal(countSql(`select count(*) from private.sales_events where action in ('stock.bill.file.attach','stock.bill.file.detach') and detail->>'file_id' in ('${attached.id}','${attachedB.id}')`), 4);
+
 console.log(`PASS: stock foundation over HTTP (run ${run}; Login Server Action ${appUp ? "checked" : "SKIPPED, app not on :3100"})`);

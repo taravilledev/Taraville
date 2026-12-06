@@ -34,6 +34,10 @@ const effects = z.object({
     lines: z.object({ product_name: z.string(), unit_label: z.string(), qty_decimals: z.number().int(), quantity: z.string() }).and(amounts).array() }).array(),
   costs: z.object({ project_id: z.uuid().nullable(), project_code: z.string().nullable(), pre_vat_cents: money, vat_cents: money }).array(),
 });
+// stock_bill: only with stock.cost_view (otherwise an empty list and both flags false).
+const billFile = z.object({ id: z.uuid(), path: z.string(), mime: z.string(), size_bytes: z.number().int().nonnegative(),
+  attached_at: z.string(), attached_by_name: z.string().nullable() });
+export type BillFile = z.infer<typeof billFile>;
 const billSchema = z.object({
   id: z.uuid(), number: z.string().nullable(), version: z.number().int().positive(), state: z.enum(["draft", "confirmed", "reversed"]),
   bill_date: z.string().nullable(), supplier_id: z.uuid().nullable(), supplier_name: z.string().nullable(), supplier_bill_no: z.string().nullable(),
@@ -43,6 +47,7 @@ const billSchema = z.object({
   lines: line.array(),
   totals: z.object({ pre_vat_cents: money, vat_cents: money, computed_vat_cents: money, invoice_vat_cents: money, difference_cents: money, total_cents: money }).nullable(),
   effects: effects.nullable(),
+  files: billFile.array(), can_attach: z.boolean(), can_detach: z.boolean(),
 });
 export type Bill = z.infer<typeof billSchema>;
 export type BillLine = z.infer<typeof line>;

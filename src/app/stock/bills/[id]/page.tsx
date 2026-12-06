@@ -18,6 +18,7 @@ import { noticeClass } from "@/components/notice";
 import { primaryActionClass, secondaryActionClass, textActionClass } from "@/components/action-link-styles";
 import { confirmBill, deleteBillDraft, saveBillDraft } from "../actions";
 import { BillEditor } from "../bill-editor";
+import { BillFiles } from "../bill-files";
 import { canUseBills, editorBill, editorSetup } from "../setup";
 
 export const metadata = { title: "บิลซื้อ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
@@ -63,6 +64,7 @@ function ReadOnly({ bill }: { bill: Bill }) {
         <div className="font-medium">รวมทั้งบิล {signedMoney(bill.totals.total_cents)}</div>
       </dl>}
     </Panel>
+    <BillFiles billId={bill.id} state={bill.state} files={bill.files} canAttach={bill.can_attach} canDetach={bill.can_detach} />
     <div className="mt-4 flex flex-wrap gap-2">
       <Link className={primaryActionClass} href="/stock/bills/new" prefetch={false}>บันทึกบิลถัดไป</Link>
       <Link className={secondaryActionClass} href="/stock/bills" prefetch={false}>ไปที่รายการบิล</Link>
@@ -94,5 +96,6 @@ async function BillContent({ params }: { params: Promise<{ id: string }> }) {
       remove={deleteBillDraft.bind(null, { id: bill.id, version: bill.version, requestId: randomUUID() })}
       confirm={confirmBill.bind(null, { id: bill.id, version: bill.version, requestId: randomUUID() })} /></Panel>
       : <ReadOnly bill={bill} />}
+    {setup && <BillFiles billId={bill.id} state={bill.state} files={bill.files} canAttach={bill.can_attach} canDetach={bill.can_detach} />}
   </AppShell>;
 }
