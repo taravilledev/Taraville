@@ -10,7 +10,7 @@ Date: 2026-11-22. Status: **applied** (confirmed 2026-11-30; the apply date itse
 - **Column defaults:** `private.sales_issuers.is_synthetic` = `false`, `public.leads.privacy_mode` = `'real'`.
 - **Not checked:** the HTTP / UI checks on prod listed under "Verify after the push", which need the owner to sign in.
 
-The plan below is kept as the record of how the release was planned.
+The plan below is kept as the record of how the release was planned. Its "DECISION PENDING" on the release flow is settled: `docs/agent-guide.md` §5 "Release" (#53) is the process now, and it applies migrations to prod before the code ships, the reverse of the order below.
 
 ## Confirmed facts (do not re-derive)
 
