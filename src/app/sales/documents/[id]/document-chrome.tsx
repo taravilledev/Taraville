@@ -28,7 +28,7 @@ export function DocumentStatusBar({ isSynthetic, state, cancelReason }: Document
   const texts = [isSynthetic ? "ข้อมูลทดสอบ · ไม่ใช่เอกสารธุรกรรมจริง" : "",
     state === "draft" ? "ร่างสัญญา · รอตรวจและล็อกเพื่อออกเลข" : "",
     state === "awaiting_signature" ? "รอลงนาม · ยังไม่เป็นสัญญาที่ลงนามแล้ว" : "",
-    state === "cancelled" ? `ยกเลิกเอกสาร${cancelReason ? ` · ${cancelReason}` : ""}` : ""].filter(Boolean);
+    state === "cancelled" ? `ยกเลิกแล้ว${cancelReason ? ` · ${cancelReason}` : ""}` : ""].filter(Boolean);
   if (!texts.length) return null;
   const tone = state === "cancelled" ? "cancelled" : state === "awaiting_signature" ? "awaiting" : state === "draft" ? "draft" : "test";
   return <p role="status" className={styles.statusBar} data-tone={tone}>{texts.join(" · ")}</p>;

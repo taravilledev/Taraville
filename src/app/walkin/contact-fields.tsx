@@ -32,7 +32,7 @@ export function ContactFields({ lead, staff, owners, errors = {}, isStepped = fa
         {errors.phone && <small id="lead-phone-error" className={errorClass}>{errors.phone}</small>}</label>
       <label data-slot="walkin-field" className={walkinFieldClass}>LINE ID<input name="line_id" defaultValue={lead?.line_id} autoComplete="off" maxLength={200} /></label>
     </div>
-    {!lead && staff.role === "executive" ? <label data-slot="walkin-field" className={walkinFieldClass}><span>ฝ่ายขายผู้ดูแล<RequiredMark /></span>
+    {!lead && staff.role === "executive" ? <label data-slot="walkin-field" className={walkinFieldClass}><span>พนักงานขายที่ดูแล<RequiredMark /></span>
       <NativeSelect wrapperClassName="w-full" className="pr-9!" name="owner_id" required={!isStepped} defaultValue="" aria-invalid={errors.owner_id ? true : undefined}
         aria-describedby={errors.owner_id ? "lead-owner-error" : undefined}><option value="">เลือกฝ่ายขาย</option>
         {owners.map(owner => <option key={owner.id} value={owner.id}>{owner.full_name}</option>)}
