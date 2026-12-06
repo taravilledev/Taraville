@@ -135,7 +135,7 @@ for (const actor of [reader, owner, executive]) {
   assert.equal(page.includes("ยืนยันตัวเลือกให้ข้อมูลเพิ่มเติม"), isAuthorized, "Opt-in lives in the survey drawer");
   assert.ok(!page.includes("ยืนยันถอนตัวเลือกและล้างคำตอบเพิ่มเติม"), "Withdraw is offered only while the Customer has opted in");
   assert.equal(page.includes('aria-label="เปลี่ยนผู้ดูแล"'), actor === executive, "Only Executive gets the owner pencil");
-  assert.equal(page.includes("ฝ่ายขายผู้ดูแล"), actor === executive);
+  assert.equal(page.includes("พนักงานขายที่ดูแล"), actor === executive);
   assert.equal(page.includes("ปิด Lead…") && page.includes('name="reason"'), isAuthorized, "Close Lead opens a reason dialog for owner and Executive");
   assert.ok(!page.includes("ยังปิด Lead นี้ไม่ได้"));
   const edit = await render(EditPage);
