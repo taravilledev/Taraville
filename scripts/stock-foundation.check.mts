@@ -749,7 +749,7 @@ for (const key of ["material_cents", "expense_cents", "discount_cents", "pre_vat
 assert.equal(BigInt(String(costTotals.paid_cents)), BigInt(String(costTotals.pre_vat_cents)) + BigInt(String(costTotals.vat_cents)), "paid = pre-VAT + VAT");
 assert.equal(BigInt(String(costTotals.pre_vat_cents)), BigInt(String(costTotals.material_cents)) + BigInt(String(costTotals.expense_cents)) + BigInt(String(costTotals.discount_cents)), "pre-VAT = material + expense + discount");
 const costPlots = list(projectCost.plots);
-assert.equal(costPlots.reduce((sum, p) => sum + BigInt(String(p.pre_vat_cents)), 0n), BigInt(String(costTotals.pre_vat_cents)), "plots add up to the Project total");
+assert.equal(costPlots.reduce((sum, p) => sum + BigInt(String(p.pre_vat_cents)), BigInt(0)), BigInt(String(costTotals.pre_vat_cents)), "plots add up to the Project total");
 const costRows = list(projectCost.rows);
 assert.ok(costRows.length <= 200 && Number(projectCost.row_count) >= costRows.length, "at most 200 rows listed, row_count covers every listed row");
 assert.ok(costRows.every(r => (r.doc_kind === "issue" || r.doc_kind === "bill") && r.doc_id && r.doc_number && ["material", "expense", "discount"].includes(String(r.category))), "row shape");

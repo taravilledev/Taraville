@@ -258,6 +258,25 @@ begin
     where sl.product_id = '97300000-0000-4000-a000-000000000002'$q$)) = '0/0', 'every issue of the product nets to zero');
 end $$;
 
+-- G1 across Lots: one slip line set spanning an older 40.00 Lot and a newer 50.00 Lot gives each Lot back exactly what it took.
+do $$ declare v_old uuid; v_new uuid; v_s uuid;
+begin
+  insert into private.stock_products (id, name, unit_id, qty_decimals, is_active, created_by) values
+   ('97300000-0000-4000-a000-000000000009', 'Issue fx SPAN', '97200000-0000-4000-a000-000000000001', 0, true, '97000000-0000-4000-a000-000000000002');
+  set local role authenticated;
+  perform pg_temp.as_user('97000000-0000-4000-a000-000000000002');
+  v_old := pg_temp.add_lot('97300000-0000-4000-a000-000000000009', '2', '400000', (now() - interval '2 days')::text, 'added', '560');
+  v_new := pg_temp.add_lot('97300000-0000-4000-a000-000000000009', '3', '500000', null, 'added', '1050');
+  v_s := pg_temp.issue(jsonb_build_array(pg_temp.line('97300000-0000-4000-a000-000000000009', '3')));
+  perform pg_temp.ok(pg_temp.slip_lines(v_s) = 'bill/2/8000/560, bill/1/5000/350', 'the issue spans the older Lot then the newer one, got ' || pg_temp.slip_lines(v_s));
+  perform pg_temp.ok(pg_temp.lot_open(v_old) = '0/0/0' and pg_temp.lot_open(v_new) = '2/10000/700', 'both Lots drawn down');
+  perform public.stock_reverse_issue(v_s, 'span', gen_random_uuid());
+  perform pg_temp.ok(pg_temp.lot_open(v_old) = '2/8000/560' and pg_temp.lot_open(v_new) = '3/15000/1050',
+    'reversal gives each Lot back exactly what it took, got ' || pg_temp.lot_open(v_old) || ' and ' || pg_temp.lot_open(v_new));
+  perform pg_temp.ok(pg_temp.slip_costs(v_s) = '0/0/4', 'both slip lines'' cost rows net to zero, got ' || pg_temp.slip_costs(v_s));
+  reset role;
+end $$;
+
 -- A reversed issue frees the stock for a new issue; a Lot cannot be pushed above its totals (data that says otherwise raises, nothing changes).
 do $$ declare v_lot uuid; v_s uuid;
 begin
