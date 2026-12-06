@@ -12,6 +12,8 @@ import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { noticeClass } from "@/components/notice";
 import { textActionClass } from "@/components/action-link-styles";
+import { ReverseForm } from "../../reverse-form";
+import { reverseIssue } from "../actions";
 import { PrintButton } from "./print-button";
 
 export const metadata = { title: "ใบเบิก · สต็อก · Taraville Group", robots: { index: false, follow: false } };
@@ -47,7 +49,14 @@ async function SlipContent({ params }: { params: Promise<{ id: string }> }) {
         <p>{slip.source === "bill" ? `ใบเบิกอัตโนมัติจากบิล ${slip.bill_number ?? "-"} · ${where}` : `ใบเบิกจากคลัง · ${where}`}</p></div>
       <div className="no-print"><PrintButton /></div>
     </div>
-    {slip.reversed_at && <p className={`${noticeClass} mt-4`}>ใบเบิกนี้ถูกกลับรายการแล้ว · {stamp(slip.reversed_at)} · {slip.reversed_by_name ?? "-"} · เหตุผล: {slip.reversal_reason ?? "-"}</p>}
+    {slip.reversed_at && <p className={`${noticeClass} mt-4`}>{slip.source === "bill"
+      ? `กลับรายการพร้อมบิล ${slip.bill_number ?? "-"} · ${stamp(slip.reversed_at)} โดย ${slip.reversed_by_name ?? "-"} · เหตุผล: ${slip.reversal_reason ?? "-"}`
+      : `กลับรายการแล้ว · ${stamp(slip.reversed_at)} โดย ${slip.reversed_by_name ?? "-"} · เหตุผล: ${slip.reversal_reason ?? "-"} · ของคืนเข้าล็อตเดิม และหักต้นทุนออกแล้ว`}</p>}
+    {slip.source === "bill" && !slip.reversed_at && <p className="no-print mt-4 text-sm text-muted-foreground">ใบเบิกอัตโนมัติกลับรายการพร้อมบิล {slip.bill_id
+      ? <Link className={textActionClass} prefetch={false} href={`/stock/bills/${slip.bill_id}`}>{slip.bill_number}</Link> : "-"}</p>}
+    {slip.can_reverse && <ReverseForm id={slip.id} title={`กลับรายการใบเบิก ${slip.number}`} action={reverseIssue}>
+      <p className="m-0">ของจะคืนเข้าล็อตเดิมและหักต้นทุนออกจาก {where} · เลขที่เดิมยังอยู่ในประวัติ</p>
+    </ReverseForm>}
     <Panel className="mt-6">
       <p className="m-0 text-sm text-muted-foreground">{plots.length > 0 ? `แปลง ${plots.join(", ")} · ` : ""}{stamp(slip.created_at)} · {slip.created_by_name ?? "-"}</p>
       {slip.note && <p className="mt-2">หมายเหตุ: {slip.note}</p>}

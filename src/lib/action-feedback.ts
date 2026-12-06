@@ -58,6 +58,9 @@ const successMessages = {
   stock_attach_bill_file: "แนบรูปบิลแล้ว",
   stock_detach_bill_file: "เอารูปบิลออกแล้ว",
   stock_issue: "เบิกสินค้าแล้ว",
+  stock_reverse_issue: "กลับรายการใบเบิกแล้ว",
+  stock_reverse_bill: "กลับรายการบิลซื้อแล้ว",
+  stock_reverse_opening: "กลับรายการยอดยกมาแล้ว",
   walkin_cancel_project: "ยกเลิกโครงการแล้ว",
 } as const;
 

@@ -16,7 +16,8 @@ import { Panel } from "@/components/panel";
 import { Status } from "@/components/status";
 import { noticeClass } from "@/components/notice";
 import { primaryActionClass, secondaryActionClass, textActionClass } from "@/components/action-link-styles";
-import { confirmBill, deleteBillDraft, saveBillDraft } from "../actions";
+import { ReverseForm } from "../../reverse-form";
+import { confirmBill, deleteBillDraft, reverseBill, saveBillDraft } from "../actions";
 import { BillEditor } from "../bill-editor";
 import { BillFiles } from "../bill-files";
 import { canUseBills, editorBill, editorSetup } from "../setup";
@@ -32,7 +33,12 @@ function ReadOnly({ bill }: { bill: Bill }) {
   const effects = bill.effects;
   return <>
     <Panel className="mt-6">
-      <p className={noticeClass}>ยืนยันบิล {bill.number} แล้ว</p>
+      {bill.reversed_at
+        ? <div className={noticeClass}>
+          <p className="m-0">กลับรายการแล้ว · {formatThaiDate(bill.reversed_at)} โดย {bill.reversed_by_name ?? "-"} · ล็อตในคลังถูกดึงออก ใบเบิกอัตโนมัติถูกยกเลิก และต้นทุนถูกหักออกแล้ว · คีย์บิลใหม่ได้ที่ <Link className={textActionClass} prefetch={false} href="/stock/bills/new">“บันทึกบิลถัดไป”</Link></p>
+          <p className="m-0">เหตุผล: {bill.reversal_reason ?? "-"}</p>
+        </div>
+        : <p className={noticeClass}>ยืนยันบิล {bill.number} แล้ว</p>}
       <dl className="mt-3 text-sm">
         <div>ผู้ขาย {bill.supplier_name} · เลขที่บิลของผู้ขาย {bill.supplier_bill_no}</div>
         <div>วันที่บิล {bill.bill_date ? formatThaiDate(bill.bill_date) : "-"} · VAT {bill.vat_mode ? vatModeLabel[bill.vat_mode] : "-"}{bill.vat_mode && bill.vat_mode !== "none" && ` (${bill.vat_rate_bp / 100}%)`}</div>
@@ -69,6 +75,10 @@ function ReadOnly({ bill }: { bill: Bill }) {
       <Link className={primaryActionClass} href="/stock/bills/new" prefetch={false}>บันทึกบิลถัดไป</Link>
       <Link className={secondaryActionClass} href="/stock/bills" prefetch={false}>ไปที่รายการบิล</Link>
     </div>
+    {bill.can_reverse && <div className="mt-4"><ReverseForm id={bill.id} title={`กลับรายการบิล ${bill.number}`} action={reverseBill}>
+      <p className="m-0">ระบบจะดึงของออกจากคลัง ยกเลิกใบเบิกอัตโนมัติ {effects?.slips.map(slip => slip.number).join(", ") || "(ไม่มี)"} และหักต้นทุนที่ลงไว้ เลขที่เดิมยังอยู่ในประวัติ · แล้วค่อยคีย์บิลใหม่</p>
+      <p className="m-0">ถ้ามีการเบิกจากล็อตของบิลนี้ไปแล้ว ต้องกลับรายการใบเบิกนั้นก่อน</p>
+    </ReverseForm></div>}
   </>;
 }
 

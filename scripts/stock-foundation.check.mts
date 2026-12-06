@@ -396,14 +396,14 @@ for (const [name, args] of openingCalls) {
   assert.ok([401, 403].includes(anon.status), `${name} anonymous -> ${anon.status}`);
 }
 const openingState = ok(await rpc("stock_opening_state", executive));
-assert.deepEqual(Object.keys(openingState).sort(), ["confirmed", "draft", "settings"]);
+assert.deepEqual(Object.keys(openingState).sort(), ["confirmed", "draft", "last_reversed", "settings"]);
 const settingsNow = object(openingState.settings);
 assert.deepEqual(Object.keys(settingsNow).sort(), ["cutover_date", "cutover_locked_at", "opening_confirmed_at", "vat_rate_bp", "version"]);
 assert.equal(typeof settingsNow.vat_rate_bp, "number");
 for (const key of ["confirmed", "draft"]) {
   if (openingState[key] === null) continue;
   assert.deepEqual(Object.keys(object(openingState[key])).sort(),
-    ["confirmed_at", "confirmed_by_name", "id", "line_count", "lines", "number", "pre_vat_total", "vat_total", "version"]);
+    ["can_reverse", "confirmed_at", "confirmed_by_name", "id", "line_count", "lines", "number", "pre_vat_total", "reversal_reason", "reversed_at", "reversed_by_name", "vat_total", "version"]);
 }
 // Executive refusals that write nothing: unknown draft or count, stale settings, bad lines, bad rate.
 fails(await rpc("stock_save_opening_draft", executive, { p_id: rid(), p_version: 1, p_lines: [], p_request_id: rid() }), 403, "42501", "opening_unavailable");
@@ -645,5 +645,83 @@ invalid(loser, "insufficient_stock");
 assert.equal(countSql(`select sum(open_qty) from private.stock_lots where product_id='${raceProduct.id}'`), 0, "the Lot is empty, not negative");
 assert.equal(countSql(`select count(*) from private.stock_slip_lines where product_id='${raceProduct.id}'`), 1, "one slip line for the winner");
 assert.equal(countSql("select count(*) from private.stock_lots where open_qty < 0 or open_pre_vat_cents < 0 or open_vat_cents < 0"), 0);
+
+// ---- 12. B7: reversals. Each reversal updates Lots, slips, bills and inserts cost rows, so it is called here over PostgREST (safeupdate needs the WHERE);
+// stock-reversals.check.sql covers the money and the opening count in a rolled-back transaction. The in-force opening count is NOT reversed here
+// (it would stop bills for everyone on the shared local DB). Reversed rows stay in the local DB (no deletes; audit rows are permanent).
+const reverseIssue = (user: Actor | null, id: unknown, reason: string | null, requestId = rid()) => rpc("stock_reverse_issue", user as Actor, { p_slip_id: id, p_reason: reason, p_request_id: requestId });
+const reverseBill = (user: Actor | null, id: unknown, reason: string | null, requestId = rid()) => rpc("stock_reverse_bill", user as Actor, { p_bill_id: id, p_reason: reason, p_request_id: requestId });
+const reverseOpening = (user: Actor | null, id: unknown, reason: string | null, requestId = rid()) => rpc("stock_reverse_opening", user as Actor, { p_opening_id: id, p_reason: reason, p_request_id: requestId });
+const openQty = () => countSql(`select sum(open_qty) from private.stock_lots where product_id='${billProduct.id}'`);
+// refusals: every non-Executive (even with every Stock grant), anonymous, bad reason
+for (const who of [full, maint, viewer, plain, bare]) {
+  fails(await reverseIssue(who, issued.id, "no"), 403, "42501", "executive_required");
+  fails(await reverseBill(who, draft.id, "no"), 403, "42501", "executive_required");
+  fails(await reverseOpening(who, rid(), "no"), 403, "42501", "executive_required");
+}
+for (const call of [reverseIssue, reverseBill, reverseOpening]) assert.ok([401, 403].includes((await call(null, rid(), "no")).status), "anonymous reversal refused");
+invalid(await reverseIssue(executive, issued.id, null), "invalid_reason");
+invalid(await reverseIssue(executive, issued.id, "   "), "invalid_reason");
+invalid(await reverseIssue(executive, issued.id, "x".repeat(501)), "invalid_reason");
+fails(await reverseIssue(executive, rid(), "x"), 403, "42501", "slip_unavailable");
+fails(await reverseBill(executive, rid(), "x"), 403, "42501", "bill_unavailable");
+fails(await reverseOpening(executive, rid(), "x"), 403, "42501", "opening_unavailable");
+assert.equal(openQty(), 3, "refused reversals changed nothing");
+// a bill's auto slip goes with its bill
+const autoSlip = list(object(ok(await rpc("stock_bill", executive, { p_id: draft.id })).effects).slips)[0];
+invalid(await reverseIssue(executive, autoSlip.id, "x"), "auto_slip_with_bill");
+assert.equal(object(ok(await rpc("stock_slip", executive, { p_id: autoSlip.id }))).can_reverse, false);
+assert.equal(object(ok(await rpc("stock_slip", executive, { p_id: issued.id }))).can_reverse, true);
+assert.equal(object(ok(await rpc("stock_slip", full, { p_id: issued.id }))).can_reverse, false, "only the Executive sees the button");
+// two concurrent reversals of one slip: the slip lock lets exactly one through, the other sees it reversed
+const second = ok(await issue(full, [issueLine(billProduct.id, "1")]));
+assert.equal(openQty(), 2);
+const raceReverse = await Promise.all([reverseIssue(executive, second.id, "race a"), reverseIssue(executive, second.id, "race b")]);
+assert.equal(raceReverse.filter(r => r.status === 200).length, 1, `exactly one reversal wins: ${JSON.stringify(raceReverse.map(r => r.body))}`);
+invalid(raceReverse.find(r => r.status !== 200)!, "already_reversed");
+assert.equal(openQty(), 3, "the Lot got the piece back once, not twice");
+assert.equal(countSql(`select count(*) from private.stock_cost_rows cr join private.stock_slip_lines sl on sl.id=cr.slip_line_id where sl.slip_id='${second.id}'`), 2, "one original and one negative row");
+// the bill cannot go while the first issue draws on its Lot; the slip number and id come back for the page
+const blocked = await reverseBill(executive, draft.id, "wrong supplier");
+assert.equal(blocked.status, 400, JSON.stringify(blocked.body));
+const blockedBody = object(blocked.body);
+assert.equal(blockedBody.message, "dependent_issues");
+assert.equal(blockedBody.details, issued.number);
+assert.equal(blockedBody.hint, issued.id);
+assert.equal(countSql(`select count(*) from private.stock_bills where id='${draft.id}' and reversed_at is not null`), 0);
+// reverse the issue (replay-safe, same request id returns the same answer, a changed reason conflicts)
+const reverseReq = rid();
+const reversedIssue = ok(await reverseIssue(executive, issued.id, " mistake ", reverseReq));
+assert.equal(reversedIssue.id, issued.id);
+assert.deepEqual(ok(await reverseIssue(executive, issued.id, " mistake ", reverseReq)), reversedIssue, "reversal replay");
+invalid(await reverseIssue(executive, issued.id, "other reason", reverseReq), "request_conflict");
+invalid(await reverseIssue(executive, issued.id, "again"), "already_reversed");
+assert.equal(openQty(), 5, "the issued 2 pieces are back in their Lot");
+const slipAfter = object(ok(await rpc("stock_slip", executive, { p_id: issued.id })));
+assert.equal(slipAfter.reversal_reason, "mistake");
+assert.equal(slipAfter.can_reverse, false);
+assert.equal(countSql(`select count(*) from private.sales_events where action='stock.issue.reverse' and detail->>'entity_id' in ('${issued.id}','${second.id}')`), 2);
+// now the bill: auto slip, Lots and every cost row (material, expense, discount, auto-slip material) go together
+const billReq = rid();
+const reversedBill = ok(await reverseBill(executive, draft.id, "wrong supplier", billReq));
+assert.equal(reversedBill.id, draft.id);
+assert.deepEqual(ok(await reverseBill(executive, draft.id, "wrong supplier", billReq)), reversedBill, "bill reversal replay");
+invalid(await reverseBill(executive, draft.id, "again"), "already_reversed");
+assert.equal(countSql(`select coalesce(sum(pre_vat_cents),0)+coalesce(sum(vat_cents),0) from private.stock_cost_rows where bill_id='${draft.id}'`), 0, "the bill's cost rows net to zero");
+assert.equal(countSql(`select count(*) from private.stock_cost_rows where bill_id='${draft.id}'`), 6, "3 originals and 3 negations");
+assert.equal(countSql(`select count(distinct reverses_id) from private.stock_cost_rows where bill_id='${draft.id}' and reverses_id is not null`), 3, "each original negated once");
+assert.equal(countSql(`select count(*) from private.stock_lots lo join private.stock_bill_lines l on l.id=lo.bill_line_id where l.bill_id='${draft.id}' and (lo.open_qty<>0 or lo.open_pre_vat_cents<>0 or lo.open_vat_cents<>0)`), 0);
+assert.equal(countSql(`select count(*) from private.stock_slips where bill_id='${draft.id}' and reversed_at is not null and reversal_reason='wrong supplier'`), 1);
+assert.equal(countSql(`select coalesce(sum(cr.pre_vat_cents),0)+coalesce(sum(cr.vat_cents),0) from private.stock_cost_rows cr
+  where cr.bill_id='${draft.id}' or cr.slip_line_id in (select id from private.stock_slip_lines where slip_id in ('${issued.id}','${second.id}'))`), 0, "bill and both issues net to zero");
+const billAfter = object(ok(await rpc("stock_bill", full, { p_id: draft.id })));
+assert.equal(billAfter.state, "reversed");
+assert.equal(billAfter.reversal_reason, "wrong supplier");
+assert.equal(billAfter.can_reverse, false);
+assert.equal(billAfter.can_attach, false);
+invalid(await attach(full, draft.id, filePath(draft.id)), "bill_reversed");
+const listAfter = list(object(ok(await rpc("stock_bills", full, { p_month: null, p_search: run, p_supplier_id: billSupplier.id }))).bills).find(b => b.id === draft.id);
+assert.ok(listAfter && listAfter.state === "reversed" && listAfter.reversed_at);
+assert.equal(list(ok0(await rpc("stock_check_duplicate", full, { p_supplier_id: billSupplier.id, p_supplier_bill_no: billNo }))).length, 0, "the same supplier bill number confirms again without a duplicate warning");
 
 console.log(`PASS: stock foundation over HTTP (run ${run}; Login Server Action ${appUp ? "checked" : "SKIPPED, app not on :3100"})`);

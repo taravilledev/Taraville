@@ -13,7 +13,8 @@ import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { noticeClass } from "@/components/notice";
 import { textActionClass } from "@/components/action-link-styles";
-import { confirmOpening, saveOpeningDraft } from "./actions";
+import { ReverseForm } from "../reverse-form";
+import { confirmOpening, reverseOpening, saveOpeningDraft } from "./actions";
 import { OpeningEditor } from "./opening-editor";
 
 export const metadata = { title: "ยอดยกมา · สต็อก · Taraville Group", robots: { index: false, follow: false } };
@@ -39,7 +40,7 @@ async function StockOpening() {
   const state = staff.role === "executive" ? await openingState(supabase) : null;
   const back = <Link className={textActionClass} href="/stock" prefetch={false}>← สต็อก</Link>;
   if (!state) return <AppShell staff={staff}>{back}<Panel className="mt-4"><h1>ยอดยกมา</h1><p>ยอดยกมาจัดการได้เฉพาะผู้บริหาร</p></Panel></AppShell>;
-  const { settings, confirmed, draft } = state;
+  const { settings, confirmed, draft, last_reversed: reversed } = state;
   const catalog = await stockCatalog(supabase);
   const units = new Map((catalog?.units ?? []).map(unit => [unit.id, unit.label]));
   const products = (catalog?.products ?? []).filter(product => product.is_active)
@@ -57,6 +58,7 @@ async function StockOpening() {
     </div></div>
     {!settings.cutover_date && <p className={`${noticeClass} mt-4`}>ยังไม่ได้ตั้งวันสลับระบบ · <Link className={textActionClass} href="/stock/settings" prefetch={false}>ตั้งที่หน้าตั้งค่าสต็อก</Link> ก่อนจึงจะยืนยันยอดยกมาได้</p>}
     {!confirmed && <p className={`${noticeClass} mt-4`}>ยังบันทึกบิลซื้อและเบิกสินค้าไม่ได้จนกว่าจะยืนยันยอดยกมา · คลังว่างก็ยืนยันได้โดยไม่ต้องมีรายการ</p>}
+    {!confirmed && reversed?.reversed_at && <p className={`${noticeClass} mt-4`}>ยอดยกมา {reversed.number} กลับรายการแล้ว · {formatThaiDate(reversed.reversed_at)} โดย {reversed.reversed_by_name ?? "-"} · เหตุผล: {reversed.reversal_reason ?? "-"}</p>}
     <Panel className="mt-6">
       {draft && <>
         {confirmed && <p className="mb-4">นับใหม่แทน {confirmed.number} · ยืนยันชุดนี้แล้ว ระบบจะกลับรายการชุดเดิมให้</p>}
@@ -71,7 +73,13 @@ async function StockOpening() {
         <p>รายการ {confirmed.line_count} · มูลค่าก่อน VAT {formatMoney(confirmed.pre_vat_total)}</p>
         <ReadOnlyLines count={confirmed} />
         <p className="mt-4 text-muted-foreground">วันสลับระบบล็อกแล้ว · แก้ยอดได้ด้วย &ldquo;นับใหม่แทนชุดนี้&rdquo;</p>
-        {newDraft("นับใหม่แทนชุดนี้")}
+        <div className="flex flex-wrap items-start gap-3">
+          {newDraft("นับใหม่แทนชุดนี้")}
+          {confirmed.can_reverse && <ReverseForm id={confirmed.id} title={`กลับรายการยอดยกมา ${confirmed.number}`} action={reverseOpening}>
+            <p className="m-0">ถ้านี่เป็นยอดยกมาชุดเดียว ระบบจะบันทึกบิลซื้อและเบิกสินค้าไม่ได้จนกว่าจะยืนยันยอดยกมาอีกครั้ง · วันสลับระบบยังล็อกอยู่ · เลขที่เดิมยังอยู่ในประวัติ</p>
+            <p className="m-0">ถ้ามีการเบิกของจากล็อตของยอดยกมานี้ไปแล้ว ต้องกลับรายการใบเบิกนั้นก่อน</p>
+          </ReverseForm>}
+        </div>
       </>}
       {!viewing && newDraft("เริ่มนับยอดยกมา")}
     </Panel>

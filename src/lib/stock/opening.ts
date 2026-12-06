@@ -9,7 +9,8 @@ const line = z.object({
 });
 const count = z.object({
   id: z.uuid(), number: z.string().nullable(), version: z.number().int().positive(), confirmed_at: z.string().nullable(),
-  confirmed_by_name: z.string().nullable(), lines: line.array(), line_count: z.number().int(), pre_vat_total: z.string(), vat_total: z.string(),
+  confirmed_by_name: z.string().nullable(), reversed_at: z.string().nullable(), reversed_by_name: z.string().nullable(), reversal_reason: z.string().nullable(),
+  can_reverse: z.boolean(), lines: line.array(), line_count: z.number().int(), pre_vat_total: z.string(), vat_total: z.string(),
 });
 const stateSchema = z.object({
   settings: z.object({
@@ -18,6 +19,7 @@ const stateSchema = z.object({
   }),
   confirmed: count.nullable(),
   draft: count.nullable(),
+  last_reversed: count.nullable(),
 });
 export type OpeningState = z.infer<typeof stateSchema>;
 export type OpeningCount = z.infer<typeof count>;
