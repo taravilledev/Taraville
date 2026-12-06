@@ -52,6 +52,8 @@ const successMessages = {
   stock_save_expense_category: "บันทึกหมวดค่าใช้จ่ายแล้ว",
   stock_save_product: "บันทึกสินค้าแล้ว",
   stock_save_supplier: "บันทึกผู้ขายแล้ว",
+  stock_legacy_import: "เอารายการจากระบบเก่ามาแล้ว",
+  stock_legacy_skip: "บันทึกการตัดสินใจแล้ว",
   stock_save_bill_draft: "บันทึกร่างบิลซื้อแล้ว",
   stock_delete_bill_draft: "ลบร่างบิลซื้อแล้ว",
   stock_confirm_bill: "ยืนยันบิลซื้อแล้ว",

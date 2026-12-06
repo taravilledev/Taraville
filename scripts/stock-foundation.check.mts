@@ -760,4 +760,95 @@ assert.ok(costDocs.every(d => (d.doc_kind === "issue" || d.doc_kind === "bill") 
 assert.ok(!JSON.stringify(costDocs).includes("cents"), "documents carry no amounts");
 assert.equal(costDocs.length, list(ok0(await rpc("stock_project_documents", executive, { p_project_id: costProject }))).length, "view-only sees the same documents");
 
+// ---- 15. B16: legacy picker. Import and skip write and update rows, so they run over PostgREST (safeupdate needs the WHERE). The staging rows are invented and
+// made per run; every one ends imported or skipped, so none is left in the default "undecided" list.
+const legKey = `HTTPLEG-${run}`;
+sql(`insert into private.stock_legacy_items (kind, legacy_id, name, unit_label, times_bought, last_bought, last_price_centi, dup_group) values
+  ('product', '${legKey}-A', 'Legacy check ${run} alpha', 'Legacy unit ${run}', 9, '2026-01-02', 99000, null),
+  ('product', '${legKey}-B', 'Legacy check ${run} beta', ' legacy UNIT ${run.toUpperCase()} ', 8, '2026-01-03', null, null),
+  ('product', '${legKey}-C', 'Legacy check ${run} gamma', 'Legacy unit ${run}', 1, null, null, null),
+  ('product', '${legKey}-D1', 'Legacy check ${run} dup', 'Legacy unit ${run}', 4, null, null, '${legKey}-G'),
+  ('product', '${legKey}-D2', 'Legacy check ${run} dup', 'Legacy unit ${run}', 3, null, null, '${legKey}-G');
+  insert into private.stock_legacy_items (kind, legacy_id, name, times_bought, total_cents, tax_id, phone) values
+  ('supplier', '${legKey}-S', 'Legacy check ${run} supplier', 2, 12345, '9990000${run.slice(0, 6).replace(/\D/g, "0")}', '0800000000');`);
+const legId = (suffix: string) => sql(`select id from private.stock_legacy_items where kind = '${suffix === "S" ? "supplier" : "product"}' and legacy_id = '${legKey}-${suffix}'`);
+const [legA, legB, legC, legD1, legD2, legS] = ["A", "B", "C", "D1", "D2", "S"].map(legId);
+const legList = (user: Actor, kind: string, extra: Record<string, unknown> = {}) =>
+  rpc("stock_legacy_items", user, { p_kind: kind, p_search: run, p_status: "all", p_sort: "most_bought", p_limit: 50, p_offset: 0, ...extra });
+const legImport = (user: Actor, kind: string, ids: string[], request = rid()) => rpc("stock_legacy_import", user, { p_kind: kind, p_ids: ids, p_request_id: request });
+const legSkip = (user: Actor, kind: string, ids: string[], skip: boolean) => rpc("stock_legacy_skip", user, { p_kind: kind, p_ids: ids, p_skip: skip, p_request_id: rid() });
+
+for (const [name, args] of [["stock_legacy_items", { p_kind: "product", p_search: null, p_status: null, p_sort: null, p_limit: null, p_offset: null }],
+  ["stock_legacy_import", { p_kind: "product", p_ids: [legA], p_request_id: u }], ["stock_legacy_skip", { p_kind: "product", p_ids: [legA], p_skip: true, p_request_id: u }]] as const) {
+  assert.ok([401, 403].includes((await rpc(name, null, args)).status), `${name} anonymous is refused`);
+  for (const user of [plain, bare, viewer]) denied(await rpc(name, user, args)); // no grant, or stock.view alone
+}
+// A grant is per kind: product only, then supplier only.
+await setGrants(viewer, ["stock.view", "stock.product.maintain"]);
+assert.equal(ok(await legList(viewer, "product")).total_count, 5, "product-only user lists the five fixture products");
+denied(await legList(viewer, "supplier"));
+denied(await legImport(viewer, "supplier", [legS]));
+denied(await legSkip(viewer, "supplier", [legS], true));
+await setGrants(viewer, ["stock.view", "stock.supplier.maintain"]);
+denied(await legList(viewer, "product"));
+assert.equal(ok(await legList(viewer, "supplier")).total_count, 1);
+await setGrants(viewer, ["stock.view"]);
+invalid(await legList(executive, "job"), "invalid_kind");
+invalid(await legList(executive, "product", { p_status: "bogus" }), "invalid_legacy_filter");
+
+// Cost fields: absent without stock.cost_view, present with it. Contact details come with the maintain grant.
+const rowA = (body: Record<string, unknown>) => list(body.rows).find(r => r.legacy_id === `${legKey}-A`)!;
+assert.ok(!("last_price_centi" in rowA(ok(await legList(maint, "product")))), "no last price without stock.cost_view");
+assert.equal(rowA(ok(await legList(full, "product"))).last_price_centi, "99000");
+assert.equal(rowA(ok(await legList(executive, "product"))).last_price_centi, "99000");
+const supplierRow = (body: Record<string, unknown>) => list(body.rows)[0]!;
+assert.ok(!("total_cents" in supplierRow(ok(await legList(maint, "supplier")))), "no supplier total without stock.cost_view");
+assert.equal(supplierRow(ok(await legList(maint, "supplier"))).phone, "0800000000");
+assert.equal(supplierRow(ok(await legList(executive, "supplier"))).total_cents, "12345");
+assert.deepEqual(list(ok(await legList(maint, "product")).rows).map(r => r.legacy_id), [`${legKey}-A`, `${legKey}-B`, `${legKey}-D1`, `${legKey}-D2`, `${legKey}-C`], "most bought first");
+
+// Import: refusals first, then the writes. A and B share one unit label written two ways.
+invalid(await legImport(maint, "product", []), "invalid_legacy_selection");
+invalid(await legImport(maint, "product", [rid()]), "legacy_item_unavailable");
+invalid(await legImport(maint, "product", [legS]), "legacy_item_unavailable");
+invalid(await legImport(maint, "product", [legD1, legD2]), "duplicate_in_group");
+const importRequest = rid();
+const imported = ok(await legImport(maint, "product", [legA, legB], importRequest));
+assert.equal(imported.imported, 2);
+assert.deepEqual(ok(await legImport(maint, "product", [legB, legA], importRequest)), imported, "replay returns the same result");
+conflict(await legImport(maint, "product", [legA], importRequest));
+assert.equal(ok(await legImport(maint, "product", [legA])).imported, 0, "importing an imported row is a no-op");
+assert.equal(ok(await legImport(maint, "product", [legD1])).imported, 1);
+invalid(await legImport(maint, "product", [legD2]), "group_already_imported");
+const afterImport = ok(await legList(maint, "product"));
+assert.deepEqual(afterImport.counts, { undecided: 1, imported: 3, skipped: 0 }, "D2 folds away behind D1");
+assert.deepEqual(list(ok(await legList(maint, "product", { p_status: "undecided" })).rows).map(r => r.legacy_id), [`${legKey}-C`]);
+const catalogNow = object(ok(await rpc("stock_catalog", executive)));
+const newUnits = list(catalogNow.units).filter(unit => String(unit.label).toLowerCase() === `legacy unit ${run}`);
+assert.equal(newUnits.length, 1, "one unit for both spellings");
+const newProducts = list(catalogNow.products).filter(product => String(product.name).startsWith(`Legacy check ${run} `));
+assert.equal(newProducts.length, 3);
+assert.ok(newProducts.every(product => product.unit_id === newUnits[0]!.id && product.qty_decimals === 0 && product.is_active === true));
+
+// Skip and undo. UPDATE ... WHERE over PostgREST; imported rows refuse; the folded D2 may be hidden.
+assert.equal(ok(await legSkip(maint, "product", [legC], true)).changed, 1);
+assert.equal(ok(await legSkip(maint, "product", [legC], true)).changed, 0);
+assert.deepEqual(list(ok(await legList(maint, "product", { p_status: "skipped" })).rows).map(r => r.legacy_id), [`${legKey}-C`]);
+assert.equal(ok(await legSkip(maint, "product", [legC], false)).changed, 1);
+assert.deepEqual(ok(await legList(maint, "product")).counts, { undecided: 1, imported: 3, skipped: 0 });
+invalid(await legSkip(maint, "product", [legA], true), "legacy_already_imported");
+invalid(await legSkip(maint, "product", [legA], false), "legacy_already_imported");
+invalid(await legSkip(maint, "product", [rid()], true), "legacy_item_unavailable");
+invalid(await legSkip(maint, "product", [], true), "invalid_legacy_selection");
+assert.equal(ok(await legSkip(maint, "product", [legC, legD2], true)).changed, 2);
+
+// Supplier import carries the contact details into the catalog.
+assert.equal(ok(await legImport(maint, "supplier", [legS])).imported, 1);
+const catalogAfter = object(ok(await rpc("stock_catalog", executive)));
+const importedSupplier = list(catalogAfter.suppliers).find(supplier => supplier.name === `Legacy check ${run} supplier`);
+assert.ok(importedSupplier && importedSupplier.phone === "0800000000" && typeof importedSupplier.tax_id === "string", "supplier and its contact details are in the catalog");
+assert.deepEqual(ok(await legList(maint, "supplier")).counts, { undecided: 0, imported: 1, skipped: 0 });
+invalid(await legSkip(maint, "supplier", [legS], true), "legacy_already_imported");
+assert.ok(Number(sql(`select count(*) from private.sales_events where action = 'stock.legacy.import' and actor_id = '${maint.id}'`)) >= 3, "imports are audited");
+
 console.log(`PASS: stock foundation over HTTP (run ${run}; Login Server Action ${appUp ? "checked" : "SKIPPED, app not on :3100"})`);
