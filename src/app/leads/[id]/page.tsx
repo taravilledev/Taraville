@@ -8,12 +8,13 @@ import { primaryAction, workRows } from "@/lib/walkin/lead-page";
 import { STAGE_GROUP_LABELS, STAGE_GROUP_TONES } from "@/lib/walkin/lead-stage";
 import { staffSchema } from "@/lib/walkin/models";
 import { surveyChoice } from "@/lib/walkin/privacy";
-import { displayLabel, SURVEY_QUESTIONS } from "@/lib/walkin/survey-questions";
 import { PageSkeleton } from "@/app/walkin/page-skeleton";
 import { AppShell } from "@/app/walkin/app-shell";
 import { EvidenceHistory, SurveyChoice, SurveyChoiceStatus, formatDate } from "@/app/walkin/privacy-controls";
 import { ClosedBand, CloseLead, ReopenLead } from "@/app/walkin/status-controls";
 import { CustomerWork } from "./customer-work";
+import { SurveyAnswers } from "./survey-answers";
+import { surveyAnswer } from "@/lib/walkin/survey-answers";
 import { OpenProject } from "@/app/walkin/project-controls";
 import { OpenProjectDialog, OpenProjectTrigger } from "./open-project-dialog";
 import { ReassignLead } from "./reassign-lead";
@@ -89,6 +90,7 @@ async function Detail({ params, searchParams }: Props) {
         <dl className={cn(listClass, "grid-cols-[minmax(0,max-content)_minmax(0,1fr)]")}>
           <dt>เบอร์โทร</dt><dd>{lead.phone}</dd>
           <dt>LINE ID</dt><dd>{lead.line_id || "ไม่ได้ระบุ"}</dd>
+          <dt>รู้จักจาก</dt><dd>{surveyAnswer(lead.survey, "channel") || "ไม่ได้ระบุ"}</dd>
           <dt>ผู้ดูแล</dt><dd className="flex items-center gap-1">{currentOwner}
             {isExecutive && <Drawer name="owner" title="เปลี่ยนผู้ดูแล" trigger={<button type="button" aria-label="เปลี่ยนผู้ดูแล" title="เปลี่ยนผู้ดูแล" className="grid size-8 cursor-pointer place-items-center rounded-sm border-0 bg-transparent text-primary hover:bg-muted"><Pencil size={16} aria-hidden /></button>}>
               <ReassignLead lead={lead} owners={owners} /></Drawer>}</dd>
@@ -107,14 +109,9 @@ async function Detail({ params, searchParams }: Props) {
         {canEdit && <Drawer name="survey" title="ตัวเลือกแบบสอบถามเพิ่มเติม" trigger={<button type="button" className={textActionClass}>เปลี่ยนตัวเลือก…</button>}>
           <SurveyChoice lead={lead} choice={choice} /></Drawer>}
       </div>
-      <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-x-6 [&>div]:border-b [&>div]:py-4 [&_dd]:m-0 [&_dd]:mt-2 [&_dd]:whitespace-pre-wrap [&_dd]:[overflow-wrap:anywhere] [&_dt]:text-sm [&_dt]:font-semibold [&_dt]:text-muted-foreground">
-        {SURVEY_QUESTIONS[lead.brand].filter(question => !question.legacy || lead.survey[question.key]).map(question => {
-          const value = lead.survey[question.key];
-          const answer = Array.isArray(value) ? value.join(" · ") : value;
-          return <div key={question.key}><dt>{displayLabel(question)}</dt><dd>{answer || "ไม่ได้ระบุ"}
-            {lead.survey[`${question.key}_other`] && <span> · {lead.survey[`${question.key}_other`]}</span>}</dd></div>;
-        })}
-      </dl>
+      <SurveyAnswers brand={lead.brand} survey={lead.survey} />
+      {/* A full load: the edit form streams in after a soft navigation, so Link's hash scroll finds no #survey yet. */}
+      {canEdit && <a href={`/leads/${lead.id}/edit#survey`} className={cn(textActionClass, "mt-4")}>แก้คำตอบ</a>}
     </section>
     {canEdit && (isClosed ? <ReopenLead lead={lead} /> : <CloseLead lead={lead} blockers={blockers} openWorkCount={lead.brand === "TARAVILLE" ? live.length : 0} />)}
   </AppShell>;

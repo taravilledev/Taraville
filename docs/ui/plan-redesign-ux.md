@@ -91,10 +91,11 @@ The rules come from design-system.md §8. No screen redesign in this phase, exce
 - **Checks:** report summary derivation (`monthly-report.check.mts`); the phone rule.
 - **Verify point:** Lead detail drawers, edit, report print. Ask first. (Done 2026-11-20 as executive at 1280/375; the sale role is not yet verified.)
 - **Left from the boards (not built in Phase 2):**
-  - `/leads` "โครงการ" column has no project code: `sales_lead_tags` does not return it (RPC change).
-  - The mobile filter bottom sheet (LeadsMobile); mobile uses the inline panel.
-  - Lead page: grouped survey answers, the "แก้คำตอบ" link and "รู้จักจาก" in the contact card.
-  - Stage tracks on project cards and in the report wait for the Phase 3 stage track.
+  - `/leads` "โครงการ" column has no project code: `sales_lead_tags` does not return it (RPC change). **DECISION PENDING (2026-11-30):** the code is `sales_cases.code`; `public.projects.code` covers BKP only, so a migration-free fix does not cover Taraville.
+  - The mobile filter bottom sheet (LeadsMobile); mobile uses the inline panel. **Dropped (owner, 2026-11-30):** the inline panel stays.
+  - [x] Lead page: grouped survey answers (`SURVEY_GROUPS`, unknown keys under "อื่นๆ"), the "แก้คำตอบ" link and "รู้จักจาก" in the contact card (2026-11-30; `survey-answers.check.mts`).
+  - [x] Stage track on the Lead's project cards: the shared `StageTrack` replaces the card's own step dots (2026-11-30).
+  - Stage track in the report. **Dropped (owner, 2026-11-30):** the report keeps the stage-group badge, which prints clearly.
 
 ## Phase 3 — homes and the project list (boards SaleHome, ExecutiveHome, SalesList; ADR 0058)
 
@@ -106,14 +107,14 @@ The rules come from design-system.md §8. No screen redesign in this phase, exce
 - [x] **Sale home.**
   - 5 cards including "ค่าแบบค้าง" and "Lead ที่ยังไม่เปิดโครงการ".
   - A task-first queue table; "โครงการที่ฉันดูแล" cards with the stage track.
-  - **Left:** row drawers (rows link to the case section instead); one row per case and kind, so "ยอด" is a count, not baht.
+  - **Left:** row drawers (rows link to the case section instead; **dropped**, owner 2026-11-30). One row per case and kind, so the column is a count, not baht: renamed "จำนวน" (2026-11-30).
 - [x] **Executive home.**
   - h1 "ภาพรวม", no header buttons, brand tabs, 4 cards.
   - 3 follow-up rows, the "บิลที่ต้องตามเก็บ" table, "Lead ล่าสุด", and the amber error notice.
   - No RPC change.
 - [x] **`/sales`.**
   - Columns code·customer · brand · stage track · next task › · owner · updated; stage tabs with counts; "ก่อนทำสัญญา" merge when both brands show.
-  - **Left:** the "ตั้งค่า" header button stays until the sidebar shows ตั้งค่า to catalog-right sales (`src/lib/nav.ts` lists it for executives only); stage tabs count only the fetched rows (status filter still applies first); no sortable column.
+  - **Left:** stage tabs count only the fetched rows (status filter still applies first); no sortable column. (The "ตั้งค่า" header button is gone: the sidebar now shows ตั้งค่า to sales, `src/lib/nav.ts`; checked 2026-11-30.)
 - **Verify point:** both homes with both roles. Ask first; this needs the migrations applied, otherwise say it is untested over HTTP.
 
 ## Phase 4 — project workspace, documents, Taraville opening (boards Project*, DesignInvoice, QuotationEditor, ContractEditor, ContractLock, TVProject, TVOpenProject, DocumentView; ADRs 0057, 0058)
@@ -148,7 +149,7 @@ The rules come from design-system.md §8. No screen redesign in this phase, exce
 
 - [x] **One "ตั้งค่า" page with 3 tabs.** The catalog uses the shared table and drawers, with say-why notes.
 - [x] **Permissions.** (2026-11-21: defaults read from `sales_capability_defaults()` / `private.sales_default_actions`, migration `20261121120000`; save is per-capability, not atomic — a batch RPC would make it atomic.) A staff table → a per-person matrix of the 17 capabilities, with a sticky save and a diff confirm. **Read the sale defaults from SQL** instead of the hand-mirrored list in `permissions/page.tsx:53-56`.
-- [x] **Issuer.** (**Left:** "last saved by/at" — the issuer RPC does not return `updated_by`/`updated_at` yet.)
+- [x] **Issuer.** (**Left:** "last saved by/at" — the issuer RPC does not return `updated_by`/`updated_at` yet; **deferred**, owner 2026-11-30.)
   - A company drawer.
   - A contract-text section with the status and "last saved by/at".
   - A full-page editor with the two explicit saves; consequence warnings.

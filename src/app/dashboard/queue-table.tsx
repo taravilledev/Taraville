@@ -28,7 +28,7 @@ export function QueueTable({ queue, filter }: { queue: Item[]; filter: QueueFilt
     {active && <p className="mb-3"><Link className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line-strong bg-primary-tint px-3 text-sm text-primary" href="/dashboard#queue" prefetch={false} aria-label={`ล้างตัวกรอง ${active.label}`}>เฉพาะ{active.label} <span aria-hidden="true">×</span></Link></p>}
     {!rows.length ? <p className="text-sm text-muted-foreground">ไม่มีงานที่รอคุณดำเนินการ</p>
       : <DataTable label="งานรอทำ">
-        <thead><tr><th scope="col">งาน</th><th scope="col">โครงการ</th><th scope="col">ยอด</th><th scope="col">รอนาน</th><th scope="col"><span className="sr-only">ทำต่อ</span></th></tr></thead>
+        <thead><tr><th scope="col">งาน</th><th scope="col">โครงการ</th><th scope="col">จำนวน</th><th scope="col">รอนาน</th><th scope="col"><span className="sr-only">ทำต่อ</span></th></tr></thead>
         <tbody>{rows.map(item => {
           const { text, late, note } = wait(item);
           return <DataRow key={`${item.case_id}:${item.kind}`}>
