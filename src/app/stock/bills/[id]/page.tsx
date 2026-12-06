@@ -43,7 +43,7 @@ function ReadOnly({ bill }: { bill: Bill }) {
     </Panel>
     {effects && <Panel className="mt-4"><h2>ผลของการยืนยัน</h2><ul>
       {effects.lots.length > 0 && <li>เข้าคลัง {effects.lots.filter(lot => !lot.project_code).length} ล็อต · {effects.lots.filter(lot => !lot.project_code).map(lot => `${lot.product_name} ${qty(lot.quantity, lot.qty_decimals)} ${lot.unit_label}`).join(", ") || "-"}</li>}
-      {effects.slips.map(slip => <li key={slip.id}>ออกใบเบิกอัตโนมัติ {slip.number} ให้ {slip.project_code} · {slip.lines.map(line => `${line.product_name} ${qty(line.quantity, line.qty_decimals)} ${line.unit_label}`).join(", ")}</li>)}
+      {effects.slips.map(slip => <li key={slip.id}>ออกใบเบิกอัตโนมัติ <Link className={textActionClass} prefetch={false} href={`/stock/slips/${slip.id}`}>{slip.number}</Link> ให้ {slip.project_code} · {slip.lines.map(line => `${line.product_name} ${qty(line.quantity, line.qty_decimals)} ${line.unit_label}`).join(", ")}</li>)}
       {effects.costs.map(cost => <li key={cost.project_id ?? "warehouse"}>ลงต้นทุน {cost.project_code ?? "ค่าใช้จ่ายคลัง"} · {signedMoney(cost.pre_vat_cents)} บาท</li>)}
     </ul></Panel>}
     <Panel className="mt-4"><h2>รายการในบิล</h2><div className="overflow-x-auto"><table className="w-full text-sm">
