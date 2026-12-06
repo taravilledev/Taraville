@@ -17,11 +17,21 @@ function load(path: string, imports: Record<string, unknown> = {}) {
 }
 const models = load("./models.ts") as typeof import("./models");
 const financial = load("./financial-models.ts", { "./models": models }) as typeof import("./financial-models");
+const utils = load("../utils.ts");
+const ui = (file: string) => load(`../../components/${file}`, { "@/lib/utils": utils });
+const app = (file: string) => load(`../../app/sales/[id]/${file}`);
+const tasks = load("./tasks.ts");
+const taskStubs = new Proxy({}, { get: () => () => null });
+const button = ui("ui/button.tsx");
+// Drawer shells are stubbed to name + trigger: the money forms inside have their own checks.
+const drawerStubs = { "@/components/drawer": { Drawer: ({ name, trigger }: { name: string; trigger: unknown }) => createElement("span", { "data-drawer": name }, trigger as string) }, "@/components/ui/button": button };
 const common = {
+  "@/lib/utils": utils, "@/lib/sales/models": models, "./workspace-styles": app("workspace-styles.ts"), "./finance-collection-styles": app("finance-collection-styles.ts"),
+  "@/components/notice": ui("notice.tsx"), "@/components/status": ui("status.tsx"), "@/components/panel": ui("panel.tsx"), "@/components/facts": ui("facts.tsx"), "@/components/ui/button": button,
+  "./money-drawers": load("../../app/sales/[id]/money-drawers.tsx", { ...drawerStubs, "@/lib/sales/tasks": tasks, "./tasks/money-tasks": taskStubs, "./tasks/confirm-payment-task": taskStubs, "./tasks/exception-tasks": taskStubs }),
   "next/link": { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } },
   "@/lib/sales/money": load("./money.ts"), "@/lib/sales/date": load("./date.ts"), "@/lib/sales/tasks": load("./tasks.ts"),
   "@/lib/sales/financial-models": financial,
-  "../sales.module.css": { default: { primary: "primary", link: "secondary" } }, "./workspace-section.module.css": { default: {} }, "./finance-collection.module.css": { default: {} },
 };
 const heading = load("../../app/sales/[id]/workspace-heading.tsx", common);
 const pending = load("../../app/sales/[id]/pending-payments.tsx", common) as typeof import("../../app/sales/[id]/pending-payments");
@@ -49,8 +59,11 @@ assert.match(render({ ...data, agreement: { is_settled: false, documents: [], in
 assert.ok(noRights.indexOf('id="pending"') < noRights.indexOf('id="schedule"'), "Pending comes before the schedule");
 assert.ok(noRights.includes('id="prepare"') && !noRights.includes("task=prepare-payment"), "Stable anchor without unauthorized action");
 const acceptance = render({ ...data, tasks: [{ name: "acceptance", label: "Acceptance", row: row.id, group: "main" }] });
-assert.equal((acceptance.match(/class="primary"/g) ?? []).length, 2, "One primary in each mutually exclusive desktop/mobile row");
-assert.match(acceptance, /task=acceptance/);
+// Class names as they appear in rendered markup (React escapes & and \').
+const defaultButton = renderToStaticMarkup(createElement("a", { className: (button as typeof import("../../components/ui/button")).buttonVariants({ size: "auto" }) })).match(/class="([^"]*)"/)![1];
+assert.equal(acceptance.split(`class="${defaultButton}"`).length - 1, 1, "One primary action: the table is the only layout and the drawer is rendered once");
+assert.equal(acceptance.split('data-drawer="acceptance-').length - 1, 1);
+assert.ok(acceptance.includes(`data-drawer="acceptance-${row.id}"`), "Acceptance opens as a drawer for that row");
 const acceptedRow = { ...row, accepted_at: "2026-11-11T00:00:00Z", acceptance_date: "2026-11-11", due_date: "2026-12-11" };
 const acceptedData = { ...data, agreement: { ...data.agreement!, instalments: [acceptedRow] }, tasks: [{ name: "issue-invoice" as const, label: "Invoice", row: row.id, group: "main" as const }] };
 assert.match(render(acceptedData), /task=issue-invoice/);
@@ -79,12 +92,12 @@ assert.doesNotMatch(inactiveBalance, /ครบยอดแล้ว|data-done="
 const payment = { id: id(9), kind: "instalment" as const, amount_cents: "30000", method: "cash" as const, paid_date: "2026-11-14", payer_name: "Synthetic payer", description: "Synthetic pending", proof_path: null };
 const paymentData: SummaryData = { ...data, finance: { ...data.finance!, pending: [payment] }, tasks: [{ name: "confirm-payment", label: "Confirm", row: payment.id, group: "main" }] };
 const pendingHtml = render(paymentData);
-assert.match(pendingHtml, /task=confirm-payment/);
+assert.ok(pendingHtml.includes(`data-drawer="confirm-payment-${payment.id}"`), "Confirmation opens as a drawer for that payment");
 assert.match(pendingHtml, /ยังไม่นับเป็นเงินรับจริงจนกว่าจะตรวจสอบและยืนยัน/);
-assert.doesNotMatch(render({ ...paymentData, sale: { ...sale, permissions: {} } }), /task=confirm-payment/);
+assert.doesNotMatch(render({ ...paymentData, sale: { ...sale, permissions: {} } }), /data-drawer="confirm-payment-/);
 const designOnly = render({ ...paymentData, finance: { ...data.finance!, pending: [{ ...payment, kind: "design_fee" }] } });
 assert.match(designOnly, /Synthetic payer/);
-assert.match(designOnly, /task=confirm-payment/, "Design and contract pending share the finance confirmation queue");
+assert.ok(designOnly.includes(`data-drawer="confirm-payment-${payment.id}"`), "Design and contract pending share the finance confirmation queue");
 const receiptId = id(10);
 const receiptData: SummaryData = { ...data, finance: { ...data.finance!, documents: [{ id: receiptId, number: "TEST-R1", kind: "receipt", state: "issued", document_date: "2026-11-14", amount_cents: "10000" }] },
   tasks: [{ name: "fix-receipt", label: "Correction", row: receiptId, group: "exception" }] };
@@ -96,7 +109,7 @@ const refundData: SummaryData = { ...data, refunds: [{ id: id(11), root_payment_
   tasks: [{ name: "pay-refund", label: "Refund", row: id(11), group: "exception" }] };
 assert.match(render(refundData), /id="refunds"[^>]*open=""/);
 assert.match(render(refundData), /รอดำเนินการ 1 รายการ/);
-assert.match(render(refundData), /task=pay-refund/);
+assert.ok(render(refundData).includes(`data-drawer="pay-refund-${id(11)}"`), "Refund payment opens as a drawer for that refund");
 const closedData: SummaryData = { ...data, sale: { ...sale, status: "cancelled" }, finance: { ...data.finance!,
   design_plan: { tier: "under150", usable_area: "53", total_cents: "1200000", instalments: ["350000", "350000", "500000"], note: "" } },
   summary: { net: null, received: "0", outstanding: "0" },
@@ -114,16 +127,16 @@ assert.match(closedHtml, /ยอดคงเหลือตามปิดงา
 assert.doesNotMatch(closedHtml, /12,000\.00 บาท|ค่าแบบคงเหลือ/);
 assert.match(closedHtml, /อ้างอิงก่อนปิดงาน/);
 assert.match(render({ ...closedData, closeout: null }), /ยังไม่มีสรุปปิดงาน/);
-assert.match(render({ ...closedData, finance: { ...closedData.finance!, pending: [payment] }, tasks: paymentData.tasks }), /task=confirm-payment/,
+assert.match(render({ ...closedData, finance: { ...closedData.finance!, pending: [payment] }, tasks: paymentData.tasks }), /data-drawer="confirm-payment-/,
   "Closing context does not suppress authorized pending confirmations");
 const legacy = renderToStaticMarkup(createElement(pending.PendingPayments, { data: { ...paymentData, sale: { ...sale, brand: "TARAVILLE" } }, payments: [payment] }));
-assert.ok(legacy.startsWith('<section id="pending">'));
+assert.match(legacy, /^<section class="[^"]*" id="pending">/);
 assert.match(legacy, /Synthetic payer/);
 const summarySections = load("../../app/sales/[id]/summary-sections.tsx", { ...common,
   "./bkp-money-section": { BkpMoneySection }, "./pending-payments": pending, "./bkp-documents": { BkpDocuments: () => null },
 }) as typeof import("../../app/sales/[id]/summary-sections");
 const legacyMoney = renderToStaticMarkup(createElement(summarySections.MoneySection, { data: { ...paymentData, sale: { ...sale, brand: "TARAVILLE" } } }));
-assert.ok(legacyMoney.startsWith('<section id="pending">'));
+assert.match(legacyMoney, /^<section class="[^"]*" id="pending">/);
 assert.match(legacyMoney, /id="schedule"/);
 assert.match(legacyMoney, /<details[^>]*open=""[^>]*><summary>ประวัติใบเสร็จรับเงิน/);
 assert.doesNotMatch(legacyMoney, /aria-label="งวดและรับเงิน"|สรุปยอดโครงการ/, "Taraville keeps its existing money presentation");

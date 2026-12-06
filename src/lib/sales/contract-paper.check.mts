@@ -26,10 +26,16 @@ const partyFields = load("../../app/sales/[id]/tasks/contract-party-fields.tsx",
 const agreementContent = load("../../app/sales/documents/[id]/agreement-content.tsx", {
   "@/lib/sales/money": money, "./document.module.css": css, "./photo-contract-content": photoContent, "../../[id]/tasks/contract-paper.module.css": css,
 }) as typeof import("../../app/sales/documents/[id]/agreement-content");
-const taskHeader = load("../../app/sales/[id]/tasks/task-header.tsx", { "../../sales.module.css": css, "./task-header.module.css": css });
+const utils = load("../utils.ts");
+const ui = (file: string) => load(`../../components/${file}`, { "@/lib/utils": utils });
+const taskHeader = load("../../app/sales/[id]/tasks/task-header.tsx", {
+  "@/lib/utils": utils, "@/lib/sales/models": load("./models.ts"), "@/lib/sales/case-progress": load("./case-progress.ts"), "@/lib/sales/tasks": load("./tasks.ts"),
+  "./task-header-styles": load("../../app/sales/[id]/tasks/task-header-styles.ts"), "@/components/ui/button": ui("ui/button.tsx"),
+});
 const { ContractWizard } = load("../../app/sales/[id]/tasks/contract-wizard.tsx", {
   "next/link": { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } },
-  "@/app/walkin/action-form": { ActionForm: () => null }, "@/lib/sales/money": money,
+  "@/app/walkin/action-form": { ActionForm: () => null }, "@/lib/sales/money": money, "@/lib/sales/models": load("./models.ts"),
+  "@/components/ui/button": ui("ui/button.tsx"), "@/components/ui/native-select": ui("ui/native-select.tsx"), "@/components/confirm-dialog": { useConfirm: () => ({ confirm: async () => true, confirmDialog: null }) },
   "@/lib/sales/agreement-inputs": schema, "@/lib/sales/contract-paper": contractPaper, "./contract-party-fields": partyFields,
   "../../documents/[id]/photo-contract-content": photoContent, "../../documents/[id]/agreement-content": agreementContent,
   "../../sales.module.css": css, "./contract-paper.module.css": css,
@@ -50,10 +56,10 @@ const markup = renderToStaticMarkup(createElement(ContractWizard, { sale, agreem
 assert.equal((markup.match(/<form/g) ?? []).length, 1);
 assert.equal((markup.match(/<h1/g) ?? []).length, 1, "Contract owns one task heading");
 assert.ok(markup.includes("ฉบับใหม่ · ยังไม่บันทึก"));
-assert.ok(markup.includes("กลับรายการสัญญา"));
+assert.ok(markup.includes("กลับขั้นสัญญา"));
 const missingQuote = renderToStaticMarkup(createElement(ContractWizard, { sale,
   agreement: { ...agreement, documents: [] }, action: async () => ({ error: "" }) }));
-assert.ok(missingQuote.includes("กลับรายการสัญญา") && missingQuote.includes("<h1"), "Missing quote still has task context and a return path");
+assert.ok(missingQuote.includes("กลับขั้นสัญญา") && missingQuote.includes("<h1"), "Missing quote still has task context and a return path");
 assert.equal((markup.match(/<article/g) ?? []).length, 3);
 for (const value of ["Selected quote signer", "Selected construction site", "READONLY STANDARD CLAUSE &lt;script&gt;", "96", "ข้อสัญญาเพิ่มเติม", "Selected address", "ระยะเวลาก่อสร้าง", "ดูตัวอย่างสัญญา"]) assert.ok(markup.includes(value), value);
 assert.ok(!markup.includes('value="Case original"'));
