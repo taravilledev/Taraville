@@ -583,4 +583,67 @@ assert.deepEqual(ok(await detach(executive, attachedB.id, "wrong photo")), { id:
 assert.deepEqual((await billFiles(full, draft.id)).files, []);
 assert.equal(countSql(`select count(*) from private.sales_events where action in ('stock.bill.file.attach','stock.bill.file.detach') and detail->>'file_id' in ('${attached.id}','${attachedB.id}')`), 4);
 
+// ---- 11. B6: warehouse issue. stock_issue updates Lots (safeupdate needs the WHERE), so it is called here over PostgREST; the rolled-back
+// supabase/checks/stock-issue.check.sql covers money and FIFO. Two concurrent issues for the last unit prove the Lot lock. Rows stay in the local DB.
+const issueLine = (productId: unknown, quantity: string, lotId?: string) => ({ product_id: productId, quantity, ...(lotId ? { lot_id: lotId } : {}) });
+const issue = (user: Actor, lines: unknown[], projectId: unknown = billProject.id, plotId: unknown = billPlot.id, note: string | null = null, requestId = rid()) =>
+  rpc("stock_issue", user, { p_project_id: projectId, p_plot_id: plotId, p_note: note, p_lines: lines, p_request_id: requestId });
+// refusals: no stock.issue (view-only, view+cost_view, no grant), anonymous
+for (const who of [plain, viewer, bare]) denied(await issue(who, [issueLine(billProduct.id, "1")]));
+const anonIssue = await issue(null as unknown as Actor, [issueLine(billProduct.id, "1")]);
+assert.ok([401, 403].includes(anonIssue.status), `stock_issue anonymous -> ${anonIssue.status}`);
+// the bill of section 9 left 5 pieces of billProduct in the warehouse: issue 2 to the Project and plot, with a note
+const issueArgs = { lines: [issueLine(billProduct.id, "2")], note: "  for the foundation  " };
+const issueRequest = rid();
+const issued = ok(await issue(full, issueArgs.lines, billProject.id, billPlot.id, issueArgs.note, issueRequest));
+assert.match(String(issued.number), /^BKP-RQ\d{2}-\d{4,}$/);
+assert.deepEqual(ok(await issue(full, issueArgs.lines, billProject.id, billPlot.id, issueArgs.note, issueRequest)), issued, "issue replay");
+assert.equal(countSql(`select count(*) from private.stock_slips where id='${issued.id}'`), 1, "replay did not issue twice");
+assert.equal(countSql(`select sum(open_qty) from private.stock_lots where product_id='${billProduct.id}'`), 3);
+assert.equal(countSql(`select count(*) from private.stock_cost_rows cr join private.stock_slip_lines sl on sl.id=cr.slip_line_id where sl.slip_id='${issued.id}'
+  and cr.project_id='${billProject.id}' and cr.plot_id='${billPlot.id}' and cr.kind='material_stock' and cr.pre_vat_cents=sl.pre_vat_cents and cr.vat_cents=sl.vat_cents`), 1);
+assert.equal(countSql(`select count(*) from private.sales_events where action='stock.issue' and detail->>'entity_id'='${issued.id}'`), 1);
+invalid(await issue(full, issueArgs.lines, billProject.id, billPlot.id, "another note", issueRequest), "request_conflict");
+invalid(await issue(full, [issueLine(billProduct.id, "4")]), "insufficient_stock");
+invalid(await issue(full, [issueLine(billProduct.id, "1.5")]), "invalid_quantity");
+invalid(await issue(full, [issueLine(billProduct.id, "1"), issueLine(billProduct.id, "1")]), "duplicate_product");
+invalid(await issue(full, [issueLine(billProduct.id, "1")], billProject.id, rid()), "invalid_plot");
+fails(await issue(full, [issueLine(billProduct.id, "1")], rid()), 403, "42501", "project_unavailable");
+assert.equal(countSql(`select sum(open_qty) from private.stock_lots where product_id='${billProduct.id}'`), 3, "refused issues took nothing");
+// reads: the slip, with and without cost; on-hand and open Lots without cost_view carry no value
+const slipFull = object(ok(await rpc("stock_slip", full, { p_id: issued.id })));
+assert.equal(slipFull.source, "issue");
+assert.equal(slipFull.note, "for the foundation");
+assert.ok(object(slipFull.totals).pre_vat_cents && list(slipFull.lines).length === 1);
+const slipView = object(ok(await rpc("stock_slip", viewer, { p_id: issued.id })));
+assert.ok(!("totals" in slipView) && list(slipView.lines).every(l => !("pre_vat_cents" in l) && !("vat_cents" in l)), "slip without cost_view has no amounts");
+fails(await rpc("stock_slip", viewer, { p_id: rid() }), 403, "42501", "slip_unavailable");
+denied(await rpc("stock_slip", plain, { p_id: issued.id }));
+denied(await rpc("stock_on_hand", plain, { p_search: null, p_in_stock: null, p_limit: null, p_offset: null }));
+denied(await rpc("stock_open_lots", plain, { p_product_id: null }));
+const hand = object(ok(await rpc("stock_on_hand", viewer, { p_search: `Bill product ${run}`, p_in_stock: true, p_limit: 10, p_offset: 0 })));
+assert.equal(hand.total_count, 1);
+assert.ok(hand.total_value_pre_vat_cents == null, "no warehouse value without cost_view");
+const handRow = list(hand.rows)[0];
+assert.equal(handRow.qty, "3.000");
+assert.ok(handRow.value_pre_vat_cents == null, "no row value without cost_view");
+const handFull = list(object(ok(await rpc("stock_on_hand", full, { p_search: `Bill product ${run}`, p_in_stock: true, p_limit: 10, p_offset: 0 }))).rows)[0];
+assert.ok(typeof handFull.value_pre_vat_cents === "string" && Number(handFull.value_pre_vat_cents) > 0);
+const lotsView = list(ok0(await rpc("stock_open_lots", viewer, { p_product_id: billProduct.id })));
+assert.ok(lotsView.length === 1 && lotsView.every(l => l.unit_cost_pre_vat_cents == null));
+// last unit: a product with one piece in the warehouse, two issuers at once
+const raceProduct = ok(await rpc("stock_save_product", maint, { p_id: null, p_name: `Race product ${run}`, p_unit_id: billUnit.id, p_qty_decimals: 0, p_is_active: true, p_version: null, p_request_id: rid() }));
+const raceDraft = ok(await rpc("stock_save_bill_draft", full, { p_id: null, p_version: null, p_request_id: rid(),
+  p_header: { supplier_id: billSupplier.id, supplier_bill_no: `R-${run}`, bill_date: today, vat_mode: "none", invoice_vat_cents: "0" },
+  p_lines: [{ kind: "material", product_id: raceProduct.id, quantity: "1", unit_price_centi: "1000000" }] }));
+ok(await rpc("stock_confirm_bill", full, { p_id: raceDraft.id, p_version: raceDraft.version, p_acknowledge_duplicate: false, p_late_reason: null, p_overrides: [], p_request_id: rid() }));
+assert.equal(countSql(`select sum(open_qty) from private.stock_lots where product_id='${raceProduct.id}'`), 1);
+const race = await Promise.all([issue(full, [issueLine(raceProduct.id, "1")]), issue(executive, [issueLine(raceProduct.id, "1")])]);
+assert.equal(race.filter(r => r.status === 200).length, 1, `exactly one issuer wins: ${JSON.stringify(race.map(r => r.body))}`);
+const loser = race.find(r => r.status !== 200)!;
+invalid(loser, "insufficient_stock");
+assert.equal(countSql(`select sum(open_qty) from private.stock_lots where product_id='${raceProduct.id}'`), 0, "the Lot is empty, not negative");
+assert.equal(countSql(`select count(*) from private.stock_slip_lines where product_id='${raceProduct.id}'`), 1, "one slip line for the winner");
+assert.equal(countSql("select count(*) from private.stock_lots where open_qty < 0 or open_pre_vat_cents < 0 or open_vat_cents < 0"), 0);
+
 console.log(`PASS: stock foundation over HTTP (run ${run}; Login Server Action ${appUp ? "checked" : "SKIPPED, app not on :3100"})`);
