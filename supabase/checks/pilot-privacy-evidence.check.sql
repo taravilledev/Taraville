@@ -1,6 +1,14 @@
 -- Disposable local PostgreSQL ONLY. Parent runs after pilot-privacy-http.check.mts.
--- Uses existing synthetic Sale/Executive fixtures; no DELETEs or remote calls.
+-- Creates its synthetic Sale/Executive fixtures inside the transaction; no DELETEs or remote calls.
 begin;
+insert into auth.users(id) values
+ ('40000000-0000-4000-a000-000000000001'),
+ ('40000000-0000-4000-a000-000000000002')
+on conflict (id) do nothing;
+insert into public.staff(id, full_name, role, is_active) values
+ ('40000000-0000-4000-a000-000000000001', 'Synthetic retention Sale', 'sale', true),
+ ('40000000-0000-4000-a000-000000000002', 'Synthetic retention Executive', 'executive', true)
+on conflict (id) do update set full_name = excluded.full_name, role = excluded.role, is_active = excluded.is_active;
 do $$
 declare
   v_lead public.leads;
@@ -41,9 +49,10 @@ begin
   end if;
   perform set_config('request.jwt.claim.sub', '40000000-0000-4000-a000-000000000001', true);
   perform set_config('request.jwt.claims', '{"sub":"40000000-0000-4000-a000-000000000001","role":"authenticated"}', true);
-  select * into v_lead from public.walkin_create_lead(
+  select * into v_lead from public.walkin_create_lead_with_privacy(
     gen_random_uuid(), 'TARAVILLE', '{"first_name":"SyntheticRetention","phone":"0000000000"}',
-    '{}', '40000000-0000-4000-a000-000000000001');
+    '{}', '40000000-0000-4000-a000-000000000001',
+    private.walkin_privacy_notice('TARAVILLE')->>'version', true, true, false);
   perform set_config('walkin.test.retention_id', v_lead.id::text, true);
   -- 29 February in Bangkok plus 12 calendar months is 28 February next year.
   update public.leads set last_contact_at = '2024-02-28 17:30:00+00' where id = v_lead.id;
@@ -67,7 +76,8 @@ begin
   begin
     perform public.walkin_create_lead_with_privacy(v_request, 'TARAVILLE',
       '{"first_name":"SyntheticRollback","phone":"0000000000"}', '{}',
-      '40000000-0000-4000-a000-000000000001', 'walkin-synthetic-2026-10-21.1', true, true, false);
+      '40000000-0000-4000-a000-000000000001', private.walkin_privacy_notice('TARAVILLE')->>'version',
+      true, true, false);
     raise exception 'Privacy create unexpectedly succeeded despite forced evidence failure';
   exception when check_violation then
     if sqlerrm <> 'synthetic_evidence_insert_failure' then raise; end if;
