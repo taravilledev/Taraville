@@ -43,7 +43,8 @@ async function Catalog({ searchParams }: { searchParams: Params }) {
   </AppShell>;
   return <AppShell staff={staff}>
     <Link className={textActionClass} href="/stock" prefetch={false}>← สต็อก</Link>
-    <div className={`${pageHeaderClass} mt-2`}><div><h1>ข้อมูลหลัก</h1><p>สินค้า ผู้ขาย หน่วย และหมวดค่าใช้จ่ายที่ใช้ร่วมกันทุกงานสต็อก</p></div></div>
+    <div className={`${pageHeaderClass} mt-2`}><div><h1>ข้อมูลหลัก</h1><p>สินค้า ผู้ขาย หน่วย และหมวดค่าใช้จ่ายที่ใช้ร่วมกันทุกงานสต็อก</p></div>
+      {(access.product_maintain || access.supplier_maintain) && <Link className={textActionClass} href="/stock/catalog/legacy" prefetch={false}>ของจากระบบเก่า</Link>}</div>
     <nav className={`${tabLinksClass} mt-6`} aria-label="ข้อมูลหลัก">
       {visibleTabs.map(item => <Link key={item.key} href={`/stock/catalog?tab=${item.key}`} prefetch={false} aria-current={item.key === tab ? "page" : undefined}>{item.label}</Link>)}
     </nav>
