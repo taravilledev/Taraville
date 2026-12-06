@@ -106,3 +106,22 @@ export async function lookupSupplier(input: unknown) {
   ]);
   return { vatDefault, duplicates };
 }
+
+// Browser upload first (bill-files.tsx), then these. Each call carries its own request id: one page can attach several files.
+const attachInput = z.object({ billId: z.uuid(), path: z.string().max(200), requestId: z.uuid() });
+export async function attachBillFile(input: unknown): Promise<ActionState> {
+  const session = await requireStockStaff(true);
+  const parsed = attachInput.safeParse(input);
+  if (!parsed.success) return invalid;
+  return salesMutation(session, "stock_attach_bill_file", { p_bill_id: parsed.data.billId, p_path: parsed.data.path, p_request_id: parsed.data.requestId },
+    `/stock/bills/${parsed.data.billId}`);
+}
+
+const detachInput = z.object({ billId: z.uuid(), fileId: z.uuid(), reason: z.string().max(1000), requestId: z.uuid() });
+export async function detachBillFile(input: unknown): Promise<ActionState> {
+  const session = await requireStockStaff(true);
+  const parsed = detachInput.safeParse(input);
+  if (!parsed.success) return invalid;
+  return salesMutation(session, "stock_detach_bill_file", { p_file_id: parsed.data.fileId, p_reason: parsed.data.reason.trim() || null, p_request_id: parsed.data.requestId },
+    `/stock/bills/${parsed.data.billId}`);
+}

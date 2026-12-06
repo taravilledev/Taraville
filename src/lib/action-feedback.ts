@@ -55,6 +55,8 @@ const successMessages = {
   stock_save_bill_draft: "บันทึกร่างบิลซื้อแล้ว",
   stock_delete_bill_draft: "ลบร่างบิลซื้อแล้ว",
   stock_confirm_bill: "ยืนยันบิลซื้อแล้ว",
+  stock_attach_bill_file: "แนบรูปบิลแล้ว",
+  stock_detach_bill_file: "เอารูปบิลออกแล้ว",
   walkin_cancel_project: "ยกเลิกโครงการแล้ว",
 } as const;
 

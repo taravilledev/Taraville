@@ -40,5 +40,6 @@ async function NewBill() {
         bill={{ id: null, header: { supplierId: "", billNo: "", billDate: "", vatMode: "", invoiceVat: "" }, lines: [], totals: null }}
         save={saveBillDraft.bind(null, { id: null, version: null, requestId: randomUUID() })} />
     </Panel>
+    <Panel className="mt-4"><h2>รูปบิล</h2><p className="m-0 text-sm text-muted-foreground">บันทึกร่างก่อน แล้วจึงแนบรูปบิลได้</p></Panel>
   </AppShell>;
 }
