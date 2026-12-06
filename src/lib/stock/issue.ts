@@ -26,7 +26,7 @@ const slipSchema = z.object({
   id: z.uuid(), number: z.string(), source: z.enum(["bill", "issue"]), note: z.string().nullable(),
   project_id: z.uuid(), project_code: z.string(), site_name: z.string().nullable(), bill_id: z.uuid().nullable(), bill_number: z.string().nullable(),
   created_at: z.string(), created_by_name: z.string().nullable(),
-  reversed_at: z.string().nullable(), reversed_by_name: z.string().nullable(), reversal_reason: z.string().nullable(),
+  reversed_at: z.string().nullable(), reversed_by_name: z.string().nullable(), reversal_reason: z.string().nullable(), can_reverse: z.boolean(),
   totals: z.object({ pre_vat_cents: money, vat_cents: money }).optional(),
   lines: z.object({
     line_no: z.number().int(), product_name: z.string(), unit_label: z.string(), qty_decimals: z.number().int(), quantity: z.string(),

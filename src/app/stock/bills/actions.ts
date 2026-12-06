@@ -8,6 +8,7 @@ import { requireStockStaff } from "@/lib/supabase/staff";
 import { salesFailure, salesMutation } from "@/lib/sales/mutations";
 import { parseMoney } from "@/lib/sales/money";
 import { parseQuantity } from "@/lib/stock/opening-input";
+import { reverseDocument, type ReversalState } from "@/lib/stock/reversal";
 import { parseUnitPrice } from "@/lib/stock/unit-price";
 import { checkDuplicate, supplierVatDefault } from "@/lib/stock/bills";
 import type { ActionState } from "@/app/walkin/action-form";
@@ -124,4 +125,9 @@ export async function detachBillFile(input: unknown): Promise<ActionState> {
   if (!parsed.success) return invalid;
   return salesMutation(session, "stock_detach_bill_file", { p_file_id: parsed.data.fileId, p_reason: parsed.data.reason.trim() || null, p_request_id: parsed.data.requestId },
     `/stock/bills/${parsed.data.billId}`);
+}
+
+// Executive-only; the RPC checks. dependent_issues comes back with the blocking slips for the page to link.
+export async function reverseBill(input: unknown): Promise<ReversalState> {
+  return reverseDocument(await requireStockStaff(true), "stock_reverse_bill", "p_bill_id", input, id => `/stock/bills/${id}`);
 }

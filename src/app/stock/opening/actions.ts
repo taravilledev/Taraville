@@ -5,6 +5,7 @@ import { requireStockStaff } from "@/lib/supabase/staff";
 import { salesMutation } from "@/lib/sales/mutations";
 import { parseMoney } from "@/lib/sales/money";
 import { parseQuantity } from "@/lib/stock/opening-input";
+import { reverseDocument, type ReversalState } from "@/lib/stock/reversal";
 import type { ActionState } from "@/app/walkin/action-form";
 
 const invalid = { error: "กรุณาตรวจสอบข้อมูลในแบบฟอร์ม" };
@@ -50,4 +51,8 @@ export async function confirmOpening(ctx: unknown, _state: ActionState, form: Fo
     p_id: ids.data.id, p_version: ids.data.version, p_replaces_opening_id: ids.data.replacesId,
     p_reason: ids.data.replacesId ? reason.data : null, p_request_id: ids.data.requestId,
   }, "/stock/opening");
+}
+
+export async function reverseOpening(input: unknown): Promise<ReversalState> {
+  return reverseDocument(await requireStockStaff(true), "stock_reverse_opening", "p_opening_id", input, () => "/stock/opening");
 }

@@ -11,7 +11,7 @@ const listBill = z.object({
   id: z.uuid(), number: z.string().nullable(), state: z.enum(["draft", "confirmed", "reversed"]), bill_date: z.string().nullable(),
   supplier_id: z.uuid().nullable(), supplier_name: z.string().nullable(), supplier_bill_no: z.string().nullable(),
   warehouse_line_count: z.number().int(), project_codes: z.string().array(), vat_mode: vatMode.nullable(),
-  duplicate_acknowledged: z.boolean(), created_by_name: z.string().nullable(), total_cents: money.optional(),
+  duplicate_acknowledged: z.boolean(), created_by_name: z.string().nullable(), reversed_at: z.string().nullable(), total_cents: money.optional(),
 });
 const listSchema = z.object({ opening_confirmed: z.boolean().nullable(), bills: listBill.array() });
 export type BillListItem = z.infer<typeof listBill>;
@@ -44,6 +44,7 @@ const billSchema = z.object({
   vat_mode: vatMode.nullable(), vat_rate_bp: z.number().int(), duplicate_acknowledged: z.boolean(), late_post_reason: z.string().nullable(),
   created_by_name: z.string().nullable(), created_at: z.string(), confirmed_by_name: z.string().nullable(), confirmed_at: z.string().nullable(),
   cutover_date: z.string().nullable(), invoice_vat_cents: money.optional(),
+  reversed_at: z.string().nullable(), reversed_by_name: z.string().nullable(), reversal_reason: z.string().nullable(), can_reverse: z.boolean(),
   lines: line.array(),
   totals: z.object({ pre_vat_cents: money, vat_cents: money, computed_vat_cents: money, invoice_vat_cents: money, difference_cents: money, total_cents: money }).nullable(),
   effects: effects.nullable(),
