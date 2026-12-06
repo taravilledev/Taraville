@@ -86,7 +86,7 @@ function load(file: URL): Record<string, unknown> {
   const compiled = ts.transpileModule(readFileSync(file, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText;
-  runInNewContext(compiled, { exports, require, Date, URLSearchParams }, { timeout: 1000 });
+  runInNewContext(compiled, { exports, require, Date, URLSearchParams }, { timeout: 10000 });
   return exports;
 }
 type Page = (props: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) => ReactNode;

@@ -10,11 +10,11 @@ const everything = Object.fromEntries(keys.map(key => [key, true]));
 const nothing = Object.fromEntries(keys.map(key => [key, false]));
 const ID = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 
-const ctxBase: TaskContext = { brand: "TARAVILLE", status: "draft", can: everything, canAssign: false, hasNetPrice: true, design: { canChange: true },
+const ctxBase: TaskContext = { brand: "TARAVILLE", status: "draft", can: everything, canAssign: false, hasNetPrice: true, isSettled: false, hasHandover: false, canComplete: false, design: { canChange: true },
   summaryCount: 0, hasPayments: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
   instalments: [], workAcceptance: [], refunds: [] };
 const stepBase: NextStepInput = { brand: "TARAVILLE", status: "draft", can: everything, hasNetPrice: true, hasSummary: false, hasBookingReceipt: false,
-  isBookingDue: true, hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false,
+  isBookingDue: true, hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
   quotations: { offered: 0, accepted: 0 }, contract: "none", instalment: null };
 const row = { id: ID(9), needsAcceptance: true, accepted: false, hasInvoice: false, canReceive: false };
 const stepRow = { id: ID(9), label: "งวดงาน 1", needsAcceptance: true, accepted: false, hasInvoice: false, outstanding: true, isCreditCovered: false };
@@ -143,3 +143,18 @@ const addendumDeniedContexts: TaskContext[] = [
 ];
 for (const denied of addendumDeniedContexts) assert.equal(findTask(availableTasks(denied), "contract-addendum", ID(15)), undefined);
 console.log("Contract addendum requires a signed BKP contract and both capabilities");
+
+// ADR 0076: record dates (Taraville, contracted, contract.sign) and close (executive, paid up, Taraville also needs a handover date).
+const has = (patch: Partial<TaskContext>, name: "record-handover" | "complete-case") => findTask(availableTasks({ ...ctxBase, ...patch }), name, undefined) !== undefined;
+assert.ok(has({ status: "contracted" }, "record-handover"));
+assert.ok(!has({ status: "contracted", can: { ...everything, "contract.sign": false } }, "record-handover"), "needs contract.sign");
+for (const status of ["draft", "reserved", "completed", "cancelled"] as const) assert.ok(!has({ status }, "record-handover"), `no dates while ${status}`);
+assert.ok(!has({ status: "contracted", brand: "BAAN_KUNAPAP" }, "record-handover"), "dates are Taraville only");
+const closable = { status: "contracted", isSettled: true, hasHandover: true, canComplete: true } as const;
+assert.ok(has(closable, "complete-case"));
+assert.ok(!has({ ...closable, canComplete: false }, "complete-case"), "executives only");
+assert.ok(!has({ ...closable, isSettled: false }, "complete-case"), "must be paid up");
+assert.ok(!has({ ...closable, hasHandover: false }, "complete-case"), "Taraville needs the handover date");
+assert.ok(has({ ...closable, hasHandover: false, brand: "BAAN_KUNAPAP" }, "complete-case"), "BKP needs no dates");
+assert.ok(!has({ ...closable, status: "completed" }, "complete-case"), "closed once");
+console.log("Handover and close tasks follow ADR 0076");

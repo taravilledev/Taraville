@@ -10,10 +10,10 @@ type Props = { caseId: string; brand: Brand; current: number; selected: CaseTab;
 /** The tab each stage opens. Taraville has no tab per stage: two stages share a tab (ADR 0065). */
 export const stageTabs: Record<Brand, readonly CaseTab[]> = {
   BAAN_KUNAPAP: bkpCaseTabs,
-  TARAVILLE: ["overview", "overview", "documents", "documents", "money"],
+  TARAVILLE: ["overview", "overview", "documents", "documents", "money", "overview"],
 };
 
-/** Stage bar: five stage tabs plus the documents utility tab. `current` is -1 when the project has no live stage (cancelled), 5 when complete. */
+/** Stage bar: one tab per stage plus the documents utility tab. `current` is -1 when the project has no live stage (cancelled), the stage count when complete. */
 export function StageBar({ caseId, brand, current, selected, designNote }: Props) {
   const steps = projectSteps(brand);
   const tabs = stageTabs[brand];

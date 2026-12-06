@@ -17,13 +17,22 @@ function load(path: string, imports: Record<string, unknown> = {}) {
     { exports, require: (name: string) => imports[name] ?? require(name) });
   return exports;
 }
-const css = { default: new Proxy({}, { get: (_target, key) => String(key) }) };
+const utils = load("../utils.ts");
+const ui = (file: string) => load(`../../components/${file}`, { "@/lib/utils": utils });
 const link = { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as ReactNode); } };
-const heading = load("../../app/sales/[id]/workspace-heading.tsx", { "next/link": link, "./workspace-section.module.css": css });
-const { ContractSection } = load("../../app/sales/[id]/contract-section.tsx", {
+const app = (file: string, imports: Record<string, unknown> = {}) => load(`../../app/sales/[id]/${file}`, imports);
+const button = ui("ui/button.tsx");
+const heading = app("workspace-heading.tsx", { "next/link": link, "./workspace-styles": app("workspace-styles.ts") });
+// Drawer shells are stubbed to name + trigger: the contract stage renders only the trigger; the sign/unlock forms have their own checks.
+const drawers = app("contract-drawers.tsx", { "next/link": link, "@/lib/sales/tasks": load("./tasks.ts"), "@/components/ui/button": button,
+  "./tasks/document-tasks": new Proxy({}, { get: () => () => null }), "@/components/drawer": { Drawer: ({ name, trigger }: { name: string; trigger: ReactNode }) => createElement("span", { "data-drawer": name }, trigger) } });
+const { ContractSection } = app("contract-section.tsx", {
   "next/link": link, "@/lib/sales/money": load("./money.ts"), "@/lib/sales/tasks": load("./tasks.ts"),
-  "@/lib/sales/bkp-workflow": load("./bkp-workflow.ts"), "./workspace-heading": heading,
-  "../sales.module.css": css, "./workspace-section.module.css": css,
+  "@/lib/sales/bkp-workflow": load("./bkp-workflow.ts"), "./workspace-heading": heading, "./workspace-styles": app("workspace-styles.ts"),
+  "./contract-readiness": app("contract-readiness.ts", { "@/lib/sales/contract-paper": load("./contract-paper.ts"), "@/lib/sales/contract-template": load("./contract-template.ts"),
+    "@/lib/errors/error-map": load("../errors/error-map.ts") }),
+  "./contract-steps": app("contract-steps.tsx", { "next/link": link, "./contract-section-styles": app("contract-section-styles.ts") }), "./contract-drawers": drawers,
+  "@/components/notice": ui("notice.tsx"), "@/components/status": ui("status.tsx"), "@/components/ui/button": button,
 }) as typeof import("../../app/sales/[id]/contract-section");
 type Document = AgreementDetail["documents"][number];
 const id = (value: number) => `00000000-0000-4000-a000-${String(value).padStart(12, "0")}`;
@@ -34,13 +43,19 @@ const task = (name: TaskName, row?: string): Task => ({ name, row, label: name, 
 const data: SummaryData = {
   sale: { id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP", lead_id: id(2), responsible_id: id(3), status: "draft",
     version: 1, customer_name: "Synthetic customer", can_finance: true, project_id: null, unit_id: null, customer_id: id(4),
-    responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, permissions: {} },
+    responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, transfer_date: null, handover_date: null, can_complete: false, permissions: {} },
   finance: { case_id: id(1), version: 1, issuer_ready: true, can_change_design: false, design_plan: null, design_bills: [],
     design_legacy_received_cents: "0", design_legacy_has_payments: false, pending: [], payments: [], documents: [] },
   agreement: { is_settled: false, documents: [], instalments: [] }, tasks: [], work: [], refunds: [], closeout: null,
 };
 const render = (documents: Document[], tasks: Task[] = [], cancelled = false) => renderToStaticMarkup(createElement(ContractSection,
   { data: { ...data, sale: { ...data.sale, status: cancelled ? "cancelled" : "draft" }, agreement: { is_settled: false, documents, instalments: [] }, tasks } }));
+const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const { buttonVariants } = button as typeof import("../../components/ui/button");
+// Class names as they appear in rendered markup (React escapes & and ').
+const classAttr = (className: string) => renderToStaticMarkup(createElement("a", { className })).match(/class="([^"]*)"/)![1];
+const primaryAction = (label: string) => new RegExp(`class="${escape(classAttr(buttonVariants({ size: "auto" })))}"[^>]*>${escape(label)}</`);
+const secondaryAction = (label: string) => new RegExp(`class="${escape(classAttr(buttonVariants({ variant: "outline", size: "auto" })))}"[^>]*>${escape(label)}</`);
 const quote = document(10, "quotation", "accepted", { price_set: true, total_cents: "120000000" });
 const draft = { ...document(20, "contract", "draft", { total_cents: "120000000", credit_cents: "1200000", schedule_input: [
   { label: "วันเซ็น", basis_points: 1000, progress_percent: null, work_description: "" },
@@ -53,17 +68,18 @@ const acceptedOptions = render([quote, document(11, "quotation", "accepted", { p
 for (const text of ["TEST-10", "TEST-11", "1,200,000.00 บาท", "1,500,000.00 บาท", "เลือกฉบับอ้างอิงอีกครั้ง"]) assert.ok(acceptedOptions.includes(text), text);
 assert.match(render([quote]), /รอผู้มีสิทธิ์จัดทำร่างสัญญา/);
 const draftHtml = render([quote, draft], [task("edit-contract", draft.id), task("lock-contract", draft.id)]);
-assert.match(draftHtml, /class="primary"[^>]*>แก้ไข \/ ตรวจร่าง<\/a>/);
-assert.match(draftHtml, /class="link"[^>]*>ตรวจความพร้อมก่อนออกเลข<\/a>/);
-for (const value of ["1,200,000.00 บาท", "12,000.00 บาท", "2 งวด", "TEST-10", "ยังไม่แปลว่าข้อมูลครบ"]) assert.ok(draftHtml.includes(value), value);
+assert.match(draftHtml, primaryAction("แก้ร่าง ›"));
+assert.match(draftHtml, secondaryAction("ตรวจความพร้อมก่อนออกเลข ›"));
+for (const value of ["1,200,000.00 บาท", "12,000.00 บาท", "2 งวด", "TEST-10", "ยังล็อกไม่ได้:", "หน้าตรวจความพร้อมจะตรวจข้อมูลที่จำเป็น"]) assert.ok(draftHtml.includes(value), value);
 assert.doesNotMatch(draftHtml, /พร้อมล็อก|พร้อมออกเลข|task=sign-contract/);
-assert.doesNotMatch(render([quote, draft]), /task=edit-contract|task=lock-contract/);
+// The readiness blocker's "fix" link is guidance to the edit page (which enforces permission); the action buttons need a task.
+assert.doesNotMatch(render([quote, draft]), /แก้ร่าง ›|ตรวจความพร้อมก่อนออกเลข ›/);
 const missing = render([quote, { ...draft, payload: {} }]);
 assert.ok(!missing.includes("1,200,000.00"), "Missing contract value never falls back to quote value");
 assert.ok((missing.match(/ยังไม่ระบุ/g) ?? []).length >= 3);
 const awaiting = { ...draft, state: "awaiting_signature", number: "CONTRACT-READY-FOR-SIGNATURE" };
 const awaitingHtml = render([quote, awaiting], [task("sign-contract", awaiting.id), task("unlock-contract", awaiting.id)]);
-assert.match(awaitingHtml, /class="primary"[^>]*>บันทึกลงนามสัญญา<\/a>/);
+assert.match(awaitingHtml, primaryAction("บันทึกลงนามสัญญา"));
 assert.match(awaitingHtml, /เก็บเลขฉบับนี้เป็นเอกสารยกเลิก/);
 assert.doesNotMatch(awaitingHtml, /task=lock-contract|task=edit-contract/);
 const signed = { ...awaiting, state: "signed" };
@@ -73,7 +89,7 @@ assert.ok(signedBeforeDraft.indexOf(signed.number) < signedBeforeDraft.indexOf("
 assert.match(signedBeforeDraft, /สัญญาที่ออกเลขแล้วซึ่งยังไม่ยกเลิก/);
 const awaitingBeforeDraft = render([quote, awaiting, { ...draft, id: id(21), revision: 2 }], [task("sign-contract", awaiting.id)]);
 assert.ok(!awaitingBeforeDraft.includes("<details"), "An awaiting-signature contract stays visible with its allowed action");
-assert.ok(awaitingBeforeDraft.includes(`task=sign-contract&amp;row=${awaiting.id}`));
+assert.ok(awaitingBeforeDraft.includes(`data-drawer="sign-${awaiting.id}"`), "Sign opens as a drawer for that exact row");
 const signedHtml = render([quote, signed, cancelled], [task("contract-addendum", signed.id), task("edit-contract", cancelled.id)]);
 assert.ok(signedHtml.indexOf(signed.number) < signedHtml.indexOf("TEST-30"), "Live contract stays featured ahead of a newer cancelled revision");
 assert.match(signedHtml, /tab=money#schedule/);
@@ -81,7 +97,7 @@ assert.match(signedHtml, /task=contract-addendum/);
 assert.match(signedHtml, /ยกเลิกแล้ว/);
 assert.ok(!signedHtml.includes(`task=edit-contract&amp;row=${cancelled.id}`), "Cancelled history remains read-only");
 const actionableHistory = render([quote, draft, { ...draft, id: id(21), revision: 2 }], [task("edit-contract", draft.id)]);
-assert.match(actionableHistory, /<details class="history" open="">/);
+assert.match(actionableHistory, /<details class="[^"]*" open="">/);
 assert.match(actionableHistory, /มีงานที่ทำได้ 1 รายการ/);
 assert.ok(actionableHistory.includes(`task=edit-contract&amp;row=${draft.id}`));
 const annex = document(40, "amendment", "issued", { contract_number: signed.number, text_addendum: { date: "2026-11-14", extra_clauses: ["Synthetic clause"], conditions: "", notes: "" } });

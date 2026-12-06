@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireStaff } from "@/lib/supabase/staff";
 import { currentMonth, monthLabel, reportFiltersSchema, reportSchema, REPORT_BRAND_LABELS, thaiDate } from "@/lib/walkin/monthly-report";
+import { maskPhone } from "@/lib/walkin/phone";
 import { PageSkeleton } from "@/app/walkin/page-skeleton";
 import { AppShell } from "@/app/walkin/app-shell";
 import { Info } from "lucide-react";
@@ -43,7 +44,7 @@ async function Report({ searchParams }: Props) {
   const filterLines = [`เดือน: ${monthLabel(month)}`, `แบรนด์: ${brandLabel}`, isSale ? "รายชื่อ: เฉพาะที่คุณดูแล" : `ผู้ดูแล: ${ownerLabel}`];
   return <AppShell staff={session.staff} wide>
     <div className={`grid gap-4 ${styles.page}`}>
-      <ReportPrint key={JSON.stringify([month, brand, owner])} leads={leads} title={title} scope={scope} preparedBy={preparedBy} brand={brand} filterLines={filterLines}>
+      <ReportPrint key={JSON.stringify([month, brand, owner])} leads={leads.map(lead => ({ ...lead, phone: maskPhone(lead.phone) }))} title={title} scope={scope} preparedBy={preparedBy} brand={brand} filterLines={filterLines}>
         <div className="flex flex-col gap-1">
           <h1 className="m-0 text-title/[1.5] font-bold">{title}</h1>
           <p className="m-0 text-sm text-muted-foreground">{scope} · จัดทำเมื่อ {preparedBy}</p>

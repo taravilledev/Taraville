@@ -5,7 +5,7 @@ import { projectSteps } from "@/lib/sales/case-progress";
 import { taskLabels, type Task, type TaskName } from "@/lib/sales/tasks";
 import type { TaskData } from "./task-data";
 import quotation from "./quotation-editor.module.css";
-import { AssignTask, EditCaseTask, ReserveTask } from "./case-tasks";
+import { AssignTask, CompleteCaseTask, EditCaseTask, RecordHandoverTask, ReserveTask } from "./case-tasks";
 import { AcceptQuotationTask, BookingSummaryTask, DesignTask, IssueQuotationTask, PrepareContractTask, SignContractTask, SignPropertyContractTask, LockContractTask, UnlockContractTask, ContractAddendumTask } from "./document-tasks";
 import { AcceptanceTask, FixReceiptTask, IssueInvoiceTask, PrepareInstalmentTask, PreparePaymentTask, WithdrawPaymentTask } from "./money-tasks";
 import { AmendTask, ChangeUnitTask, CloseTask, DecideRefundTask, PayRefundTask, ReleaseTask, RequestRefundTask } from "./exception-tasks";
@@ -17,7 +17,7 @@ import { panelClass } from "@/components/panel";
 
 const views: Record<TaskName, ComponentType<TaskData>> = {
   "issue-design-invoice": IssueDesignInvoiceTask, "prepare-design-payment": PrepareDesignPaymentTask, "cancel-design-invoice": CancelDesignInvoiceTask,
-  "edit-case": EditCaseTask, reserve: ReserveTask, assign: AssignTask,
+  "edit-case": EditCaseTask, reserve: ReserveTask, assign: AssignTask, "record-handover": RecordHandoverTask, "complete-case": CompleteCaseTask,
   design: DesignTask, "issue-quotation": IssueQuotationTask, "accept-quotation": AcceptQuotationTask, "prepare-contract": PrepareContractTask,
   "contract-addendum": ContractAddendumTask,
   "edit-contract": PrepareContractTask, "lock-contract": LockContractTask, "unlock-contract": UnlockContractTask,

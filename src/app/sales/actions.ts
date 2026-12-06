@@ -76,6 +76,28 @@ export async function assignCase(context: unknown, _state: ActionState, form: Fo
   }, "case");
 }
 
+// ADR 0076. Both dates are sent as they are in the form (a blank clears that date); the DB refuses none, future dates and bad states.
+export async function recordHandover(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
+  const session = await requireStaff(true);
+  const date = z.union([z.iso.date(), z.literal("")]).transform(value => value || null);
+  const parsed = identity.safeParse(context);
+  const dates = z.object({ transfer: date, handover: date }).safeParse({ transfer: form.get("transfer_date") ?? "", handover: form.get("handover_date") ?? "" });
+  if (!parsed.success || !dates.success) return invalid;
+  return salesMutation(session, "sales_record_handover", {
+    p_case_id: parsed.data.id, p_version: parsed.data.version, p_transfer_date: dates.data.transfer, p_handover_date: dates.data.handover,
+    p_request_id: parsed.data.requestId,
+  }, "case");
+}
+
+export async function completeCase(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
+  const session = await requireStaff(true);
+  const parsed = identity.safeParse(context);
+  if (!parsed.success || form.get("confirmed") !== "on") return { error: "ติ๊กยืนยันการปิดโครงการก่อน" };
+  return salesMutation(session, "sales_complete_case", {
+    p_case_id: parsed.data.id, p_version: parsed.data.version, p_request_id: parsed.data.requestId,
+  }, "case");
+}
+
 export async function saveDevelopment(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true);
   const parsed = catalogIdentity.safeParse(context);
