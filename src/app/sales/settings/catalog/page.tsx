@@ -8,6 +8,7 @@ import { catalogPage, matchesQuery, unitStatus } from "./catalog-list";
 import { ProjectTable, UnitTable, statusLabels } from "./catalog-tables";
 import { DevelopmentForm } from "./development-form";
 import { UnitForm } from "./unit-form";
+import { CatalogViewSwitch, HouseModelsView } from "./house-models-view";
 import { cn } from "@/lib/utils";
 import * as ui from "../settings-styles";
 import { panelClass } from "@/components/panel";
@@ -27,6 +28,7 @@ export default function CatalogPage(props: SettingsPageProps) {
 async function Catalog({ searchParams }: SettingsPageProps) {
   const { staff, workspace } = await salesBootstrap();
   const params = await searchParams;
+  if (params.view === "models") return <HouseModelsView staff={staff} workspace={workspace} params={params} />;
   const development = workspace.developments.find(item => item.id === params.project);
   const get = (key: string) => typeof params[key] === "string" ? params[key] : "";
   const q = get("q").trim().slice(0, 200);
@@ -67,6 +69,7 @@ async function Catalog({ searchParams }: SettingsPageProps) {
     </> : <Drawer name="new-project" title="เพิ่มโครงการหมู่บ้าน" trigger={<button type="button" className={primary}>เพิ่มโครงการ</button>}>
       <DevelopmentForm />
     </Drawer>)}>
+    {!development && <CatalogViewSwitch view="projects" />}
     {!canEdit && <p role="note" className={ui.noteClass}><strong>ดูได้อย่างเดียว</strong> · ขอสิทธิ์ “จัดการโครงการหมู่บ้านและบ้าน/แปลง” จากผู้บริหารเพื่อเพิ่มหรือแก้ไข</p>}
     {canEdit && development && !development.is_active && <p role="note" className={ui.noteClass}>
       <strong>โครงการนี้ปิดใช้งานอยู่</strong> · เปิดใช้งานโครงการก่อนจึงเพิ่มบ้าน/แปลงหรือเปลี่ยนสถานะรายแปลงได้ (กด “แก้ไขโครงการ”)</p>}

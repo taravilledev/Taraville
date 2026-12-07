@@ -30,6 +30,13 @@ export const caseSummarySchema = z.object({
 });
 export const unitSchema = z.object({ id: z.uuid(), code: z.string(), details: z.record(z.string(), z.unknown()), list_price_cents: money, is_active: z.boolean(), is_available: z.boolean(), version });
 export const developmentSchema = z.object({ id: z.uuid(), name: z.string(), address: z.string(), is_active: z.boolean(), version, units: unitSchema.array() });
+const measure = z.string().regex(/^\d+(?:\.\d+)?$/).nullable();
+const rooms = z.number().int().nonnegative().nullable();
+export const houseModelSchema = z.object({
+  id: z.uuid(), brand: brandSchema, code: z.string(), name: z.string(), series: z.string(), storeys: rooms, bedrooms: rooms, bathrooms: rooms, parking: rooms,
+  usable_area_m2: measure, min_land_wah2: measure, frontage_m: measure, depth_m: measure, is_active: z.boolean(), is_published: z.boolean(), version,
+});
+export type HouseModel = z.infer<typeof houseModelSchema>;
 const count = z.number().int().nonnegative();
 // Facts from private.sales_case_facts that projectProgress()/nextStep() read (ADR 0064).
 export const caseFactsSchema = z.object({
@@ -62,6 +69,8 @@ export const bootstrapSchema = z.object({
   leads: z.object({ id: z.uuid(), brand: brandSchema, full_name: z.string(), owner_id: z.uuid(), project_id: z.uuid().nullable(), project_code: z.string().nullable() }).array(),
   customers: z.object({ id: z.uuid(), brand: brandSchema, full_name: z.string(), phone: z.string() }).array(),
   developments: developmentSchema.array(),
+  // From 20261209100000; the default keeps the app working on a DB without that migration.
+  house_models: houseModelSchema.array().default([]),
   staff: z.object({ id: z.uuid(), full_name: z.string(), role: z.enum(["sale", "executive"]), job_title: z.enum(["sales", "stock", "marketing", "accounting", "other"]).nullish(), is_active: z.boolean(), capabilities: storedCapabilitiesSchema }).array(),
   can_admin: z.boolean(), can_catalog: z.boolean(), can_website: z.boolean(),
 });

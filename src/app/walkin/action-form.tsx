@@ -3,9 +3,10 @@
 import { destructiveActionClass, primaryActionClass, secondaryActionClass } from "@/components/action-link-styles";
 import { formErrorClass } from "@/components/form-feedback";
 import type { Fix } from "@/lib/errors/error-map";
-import { requiredMessage } from "./required-message";
+import { validityMessage } from "./required-message";
 import { Loader2 } from "lucide-react";
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { useConfirm } from "@/components/confirm-dialog";
 
 const actionFooterClass = "mt-4 flex items-center justify-between gap-6 pt-2 pb-3 max-[640px]:flex-col max-[640px]:items-stretch";
 const stickyActionFooterClass =
@@ -13,14 +14,17 @@ const stickyActionFooterClass =
   "max-[640px]:-mx-2 max-[640px]:px-2 [&>button[type=submit]]:w-full";
 
 export type ActionState = { error: string; field?: string; fix?: Fix };
-export function ActionForm({ action, children, label = "บันทึกข้อมูล", pendingLabel, id, sticky = false, inline = false, destructive = false, secondaryAction, next, onFieldError }: {
+// Asks before saving when the named checkbox started checked and is now unchecked (e.g. switching a record inactive).
+export type UncheckConfirm = { name: string; title: string; description: string; confirmLabel: string };
+export function ActionForm({ action, children, label = "บันทึกข้อมูล", pendingLabel, id, sticky = false, inline = false, destructive = false, secondaryAction, next, onFieldError, confirmUncheck }: {
   action: (state: ActionState, data: FormData) => Promise<ActionState>;
   children: ReactNode; label?: string; pendingLabel?: string; id?: string; sticky?: boolean; inline?: boolean; destructive?: boolean;
   secondaryAction?: { label: string; onClick: () => void } | { label: string; href: string };
   // A multi-step form: while `next` is set it replaces the submit button; onFieldError lets the form reveal the step holding the rejected field.
-  next?: { label: string; onClick: () => void }; onFieldError?: (field: string) => void;
+  next?: { label: string; onClick: () => void }; onFieldError?: (field: string) => void; confirmUncheck?: UncheckConfirm;
 }) {
   const form = useRef<HTMLFormElement>(null);
+  const { confirm, confirmDialog } = useConfirm();
   const [state, submit, isPending] = useActionState(async (previous: ActionState, data: FormData) => {
     const result = await action(previous, data);
     for (const element of Array.from(form.current?.elements ?? [])) {
@@ -45,23 +49,23 @@ export function ActionForm({ action, children, label = "บันทึกข้
       error.current?.focus();
     }
   }, [state, isPending, onFieldError]);
-  // #108: Thai text for a missing required field. `invalid` does not bubble, so listen in the capture phase;
+  // #108: Thai text for a field the browser rejects. `invalid` does not bubble, so listen in the capture phase;
   // clear only the message set here (the field may carry another component's own custom message).
   useEffect(() => {
     const node = form.current;
     if (!node) return;
     const onInvalid = (event: Event) => {
       const field = event.target as HTMLInputElement;
-      const message = requiredMessage(field);
+      const message = validityMessage(field);
       if (!message) return;
       field.setCustomValidity(message);
-      field.dataset.requiredMessage = message;
+      field.dataset.validityMessage = message;
     };
     const onEdit = (event: Event) => {
       const field = event.target as HTMLInputElement;
-      if (!field.dataset?.requiredMessage) return;
-      if (field.validationMessage === field.dataset.requiredMessage) field.setCustomValidity("");
-      delete field.dataset.requiredMessage;
+      if (!field.dataset?.validityMessage) return;
+      if (field.validationMessage === field.dataset.validityMessage) field.setCustomValidity("");
+      delete field.dataset.validityMessage;
     };
     node.addEventListener("invalid", onInvalid, true);
     node.addEventListener("input", onEdit, true);
@@ -73,7 +77,21 @@ export function ActionForm({ action, children, label = "บันทึกข้
     };
   }, []);
   // Successful actions redirect; a rejected save must not reset the entered data.
-  return <form id={id} action={submit} ref={form} className={inline ? "inline-flex flex-col items-start" : undefined} onReset={event => event.preventDefault()}>
+  // Ask in the submit event, not inside the action: an action runs as a transition, so the dialog's text would not render before it opens.
+  const isConfirmed = useRef(false);
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    const box = confirmUncheck && event.currentTarget.elements.namedItem(confirmUncheck.name);
+    if (!confirmUncheck || isConfirmed.current || !(box instanceof HTMLInputElement && box.defaultChecked && !box.checked)) {
+      isConfirmed.current = false;
+      return;
+    }
+    event.preventDefault();
+    if (await confirm({ ...confirmUncheck, cancelLabel: "ยกเลิก" })) {
+      isConfirmed.current = true;
+      form.current?.requestSubmit();
+    }
+  }
+  return <form id={id} action={submit} onSubmit={confirmUncheck ? onSubmit : undefined} ref={form} className={inline ? "inline-flex flex-col items-start" : undefined} onReset={event => event.preventDefault()}>
     <fieldset className="m-0 min-w-0 border-0 p-0" disabled={isPending}>{children}</fieldset>
     {state.error && <p ref={error} className={formErrorClass} role="alert" tabIndex={-1}>{state.error}</p>}
     {state.error && state.fix && <a className={`${secondaryActionClass} mt-2`} href={state.fix.href}>{state.fix.label}</a>}
@@ -86,5 +104,6 @@ export function ActionForm({ action, children, label = "บันทึกข้
       {isPending && pendingLabel && <Loader2 className="mr-2 animate-spin" size={18} aria-hidden />}
       {isPending ? pendingLabel ?? "กำลังดำเนินการ…" : label}
     </button>}</div>
+    {confirmUncheck && confirmDialog}
   </form>;
 }
