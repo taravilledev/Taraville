@@ -15,6 +15,7 @@ const successMessages = {
   sales_save_development: "บันทึกโครงการหมู่บ้านแล้ว",
   sales_save_unit: "บันทึกบ้าน/แปลงแล้ว",
   sales_save_house_model: "บันทึกแบบบ้านแล้ว",
+  sales_save_web_content: "บันทึกหน้าเว็บแล้ว",
   sales_set_capability: "บันทึกสิทธิ์แล้ว",
   staff_set_job_title: "บันทึกตำแหน่งแล้ว",
   sales_save_issuer: "บันทึกข้อมูลผู้ออกเอกสารแล้ว",
