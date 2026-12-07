@@ -13,7 +13,8 @@ export function HouseModelForm({ model, series, requestId }: { model?: HouseMode
   const id = useId();
   const locked = model?.is_published ?? false;
   return <ActionForm action={saveHouseModel.bind(null, { id: model?.id ?? null, version: model?.version ?? null, requestId })}
-    label={model ? "บันทึกแบบบ้าน" : "เพิ่มแบบบ้าน"}>
+    label={model ? "บันทึกแบบบ้าน" : "เพิ่มแบบบ้าน"} confirmUncheck={model && { name: "is_active", title: `ปิดใช้งานแบบบ้าน ${model.code}?`, confirmLabel: "ปิดใช้งาน",
+      description: "แบบบ้านนี้จะไม่อยู่ในตัวเลือกของแปลงและหายจากหน้าเว็บ แปลงและงานขายเดิมที่ผูกไว้ยังผูกอยู่ เปิดใช้งานกลับได้ภายหลัง ไม่มีการลบแบบบ้าน" }}>
     <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
       {locked ? <Field><FieldLabel htmlFor={`${id}-brand`}>แบรนด์</FieldLabel>
         <Input id={`${id}-brand`} readOnly value={brandLabels[model!.brand]} aria-describedby={`${id}-lock`} />
@@ -39,6 +40,5 @@ export function HouseModelForm({ model, series, requestId }: { model?: HouseMode
           defaultValue={model?.[key] ?? ""} /></Field>)}
     </div>
     <label className={checkRowClass}><input type="checkbox" name="is_active" defaultChecked={model?.is_active ?? true} />เปิดใช้งาน</label>
-    <p className="text-sm text-muted-foreground">ปิดใช้งานแล้ว แบบบ้านนี้จะไม่อยู่ในตัวเลือกของแปลงและไม่ขึ้นเว็บ แต่แปลงและงานขายเดิมยังผูกอยู่ ไม่มีการลบแบบบ้าน</p>
   </ActionForm>;
 }
