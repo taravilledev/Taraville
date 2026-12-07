@@ -60,8 +60,8 @@ async function WalkinContent({ searchParams }: WalkinProps) {
   if (staff.role === "executive" && !roster.length) return <AppShell staff={staff} focus>
     <FormHeader brand={brand} title="แบบฟอร์มรับลูกค้า" action={<ChangeBrandLink formId={LEAD_FORM_ID} />} />
     <div role="note" className={`${formCardClass} flex flex-col gap-2`}>
-      <strong>ยังไม่มีบัญชีฝ่ายขายที่ใช้งานได้</strong>
-      <span className="text-sm text-muted-foreground">บันทึกลูกค้าไม่ได้จนกว่าจะมีบัญชีฝ่ายขาย เพราะทุก Lead ต้องมีผู้ดูแล · ติดต่อผู้ดูแลระบบให้เปิดบัญชีก่อน แล้วค่อยเริ่มกรอก</span>
+      <strong>ยังไม่มีบัญชีพนักงานที่ใช้งานได้</strong>
+      <span className="text-sm text-muted-foreground">บันทึกลูกค้าไม่ได้จนกว่าจะมีบัญชีพนักงาน เพราะทุก Lead ต้องมีผู้ดูแล · ติดต่อผู้ดูแลระบบให้เปิดบัญชีก่อน แล้วค่อยเริ่มกรอก</span>
     </div>
   </AppShell>;
   return <AppShell staff={staff} focus>

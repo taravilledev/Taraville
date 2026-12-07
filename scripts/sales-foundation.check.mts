@@ -74,7 +74,20 @@ const executive = await actor("executive", "executive");
 const owner = await actor("owner", "sale");
 const other = await actor("other", "sale");
 const operator = await actor("operator", "sale");
+const fresh = await actor("fresh", "sale"); // no per-person rows: the ADR 0080 defaults
 type Actor = typeof owner;
+// ADR 0080 gave a sale every default action with scope all. This file locks the own-scope rules, so owner/other/operator
+// get per-person rows that reproduce the former defaults (own scope) and switch everything else off; `fresh` keeps none.
+sql(`delete from private.sales_capabilities where staff_id in ('${[owner, other, operator, fresh].map(user => user.id).join("','")}')`);
+sql(`insert into private.sales_capabilities(staff_id,action,enabled,scope,changed_by)
+  select s.id, a, a = any(array['financial.view','case.view','case.edit','case.create','financial.prepare','billing.issue',
+    'acceptance.record','contract.sign','financial.confirm','receipt.issue']),
+    case when a like 'stock.%' or a = 'website.manage' then 'all' else 'own' end, '${executive.id}'
+  from public.staff s, unnest(array['case.view','case.create','case.edit','financial.view','financial.prepare','financial.confirm',
+    'receipt.issue','receipt.cancel','refund.request','refund.approve','refund.pay','contract.sign','contract.amend','contract.cancel',
+    'billing.issue','acceptance.record','catalog.manage','stock.view','stock.cost_view','stock.receive','stock.issue',
+    'stock.product.maintain','stock.supplier.maintain','stock.project.maintain','website.manage']) a
+  where s.id in ('${[owner, other, operator].map(user => user.id).join("','")}')`);
 async function request(path: string, user: Actor | null, payload?: Record<string, unknown>) {
   const response = await fetch(`${local.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/${path}`, {
     method: payload ? "POST" : "GET", headers: {
@@ -128,6 +141,55 @@ const sharedLead = await request(`leads?id=eq.${leadId}&select=id`, other);
 assert.equal(sharedLead.status, 200);
 assert.equal((sharedLead.body as unknown[]).length, 1, "Plain Lead sharing remains");
 assert.equal((await request("sales_cases?select=*", owner)).status, 404, "No exposed finance table");
+// ADR 0080: a default sale (no rows) works on other people's Leads and cases; the executive-only and money-out actions stay refused.
+const freshDetail = ok(await rpc("sales_case_detail", fresh, { p_case_id: created.id }));
+assert.equal(freshDetail.can_finance, true, "default sale reads another person's case");
+assert.equal((await rpc("sales_create_case", fresh, { ...input, p_request_id: randomUUID() })).status, 409, "default sale passes the permission gate on another person's Lead (409 = case already exists, not 403)");
+assert.equal((await rpc("sales_assign_case", fresh, { p_case_id: created.id, p_expected_version: 1,
+  p_responsible_id: fresh.id, p_request_id: randomUUID() })).status, 403, "assign stays executive-only");
+assert.equal((await rpc("sales_close_case", fresh, { p_case_id: created.id, p_version: 1, p_retained_cents: "0", p_reason: "x",
+  p_agreement_text: "x", p_evidence_path: null, p_request_id: randomUUID() })).status, 403,
+  "close case stays refused without contract.cancel (removed from the default)");
+// Real money objects on a separate case (the Executive records and confirms a design-fee payment, `fresh` requests a refund), so a
+// refusal below can only come from the permission check: an unknown id would be refused for everyone, the Executive included.
+const moneyLead = randomUUID();
+sql(`insert into public.leads(id,brand,first_name,last_name,phone,owner_id,created_by,create_request_id,create_payload_hash,privacy_mode)
+values('${moneyLead}','BAAN_KUNAPAP','Synthetic Refund','HTTP','0000000000','${owner.id}','${owner.id}','${randomUUID()}',repeat('0',64),'synthetic')`);
+const moneyProject = ok(await rpc("walkin_open_project", executive, { p_lead_id: moneyLead, p_expected_version: 1, p_request_id: randomUUID() }));
+const moneyCase = ok(await rpc("sales_create_case", executive, { p_lead_id: moneyLead, p_project_id: moneyProject.id, p_unit_id: null, p_customer_id: null, p_request_id: randomUUID() }));
+const issuerVersion = Number(sql("select coalesce((select version from private.sales_issuers where brand='BAAN_KUNAPAP'),0)"));
+ok(await rpc("sales_save_issuer", executive, { p_brand: "BAAN_KUNAPAP", p_version: issuerVersion, p_request_id: randomUUID(),
+  p_input: { legal_name: "SYNTHETIC DEV ISSUER", address: "Local testing only", is_synthetic: true } }));
+sql("update private.sales_issuers set is_synthetic=true where brand='BAAN_KUNAPAP'");
+const caseVersion = async () => Number(ok(await rpc("sales_case_detail", executive, { p_case_id: moneyCase.id })).version);
+ok(await rpc("sales_save_design_plan", executive, { p_case_id: moneyCase.id, p_version: await caseVersion(), p_request_id: randomUUID(),
+  p_input: { usable_area: "100", tier: "under150" } }));
+const moneyInvoice = ok(await rpc("sales_issue_design_invoice", executive, { p_case_id: moneyCase.id, p_position: 1, p_version: await caseVersion(),
+  p_due_date: "2026-12-01", p_request_id: randomUUID() }));
+const moneyPrepared = ok(await rpc("sales_prepare_design_payment", executive, { p_invoice_id: moneyInvoice.invoice_id, p_version: await caseVersion(),
+  p_input: { method: "cash", paid_date: "2026-11-03", payer_name: "Synthetic payer", description: "Synthetic design fee" }, p_request_id: randomUUID() }));
+const moneyReceipt = ok(await rpc("sales_confirm_payment", executive, { p_payment_request_id: moneyPrepared.payment_request_id,
+  p_version: await caseVersion(), p_funds_confirmed: true, p_request_id: randomUUID() }));
+const moneyRefund = ok(await rpc("sales_request_refund", fresh, { p_root_payment_id: moneyReceipt.payment_id, p_version: await caseVersion(),
+  p_amount_cents: "100", p_reason: "Synthetic refund request", p_request_id: randomUUID() })); // refund.request is a Staff default
+const decideRefund = async (user: Actor) => rpc("sales_decide_refund", user, { p_refund_id: moneyRefund.refund_id, p_version: await caseVersion(),
+  p_decision: "approved", p_note: "Synthetic decision", p_request_id: randomUUID() });
+const correctReceipt = async (user: Actor) => rpc("sales_correct_receipt", user, { p_document_id: moneyReceipt.document_id, p_version: await caseVersion(),
+  p_reason: "Synthetic wording fix", p_description: "Synthetic corrected description", p_request_id: randomUUID() });
+const permissionDenied = (name: string, result: Awaited<ReturnType<typeof rpc>>) => {
+  assert.equal(result.status, 403, `${name}: ${JSON.stringify(result.body)}`);
+  assert.equal(object(result.body).message, "sales_permission_denied", `${name}: refused by the permission check, not by a missing object`);
+};
+permissionDenied("sales_decide_refund (default sale)", await decideRefund(fresh));
+permissionDenied("sales_correct_receipt (default sale)", await correctReceipt(fresh));
+// Executive controls on the same objects: not 403, so the refusals above are about the permission, not the ids.
+ok(await decideRefund(executive));
+ok(await correctReceipt(executive));
+// Money work the default sale does on someone else's case; the unknown parts of the input answer with the business rule, never 403.
+const feePayment = await rpc("sales_prepare_payment", fresh, { p_case_id: created.id, p_version: 1, p_request_id: randomUUID(),
+  p_input: { kind: "deposit", amount_cents: "100", method: "cash", paid_date: "2026-11-03", payer_name: "Synthetic payer", description: "Synthetic" } });
+assert.equal(feePayment.status, 400, JSON.stringify(feePayment.body));
+assert.equal(object(feePayment.body).message, "invalid_payment", "default sale passes the permission gate; the input rule answers");
 await set(other, true, "all");
 assert.equal(ok(await rpc("sales_case_detail", other, { p_case_id: created.id })).can_finance, true);
 await set(other, false, "all");
@@ -216,12 +278,12 @@ async function page(path: string, user: Actor) {
   return response.text();
 }
 const salesHome = await page("/sales", executive);
-assert.ok(salesHome.includes("งานและรายการขาย") && salesHome.includes("งานรอทำ"), "The Work Queue sits above the list");
+assert.ok(salesHome.includes("กรองตารางโครงการตามงาน") && salesHome.includes("ติดตามโครงการ"), "The Work Queue sits above the list");
 assert.ok((await page("/sales/settings", executive)).includes("/sales/settings/permissions"));
 const permissionsHtml = await page(`/sales/settings/permissions?staff=${owner.id}`, executive);
 assert.ok(!/<details(?! class="[^"]*__account)/.test(permissionsHtml), "Permissions: no form inside details");
 assert.ok((await page(`/sales/settings/permissions?staff=${owner.id}`, executive)).includes('name="staff_id"'));
-assert.ok((await page("/sales/settings/catalog", executive)).includes("ราคาทะเบียน"));
+assert.ok((await page("/sales/settings/catalog", executive)).includes("เพิ่มโครงการหมู่บ้าน"));
 assert.ok((await page(`/sales/new?lead=${tvLead}`, owner)).includes('name="lead_id"'));
 const noLead = await page("/sales/new", owner);
 assert.ok(!noLead.includes('name="lead_id"') && noLead.includes("เปิดโครงการได้จากหน้า Lead เท่านั้น"), "No form without a Lead");
@@ -243,7 +305,7 @@ assert.equal(ok(await rpc("sales_case_detail", owner, { p_case_id: tv.id })).net
 const denied = await callAction(`/sales/${tv.id}`, "src/app/sales/actions.ts", "saveCase",
   [{ id: tv.id, version: 2, requestId: randomUUID() }, { error: "" }, caseForm], await cookieHeader(owner));
 assert.equal(denied.headers.get("x-action-redirect"), null);
-assert.ok((await denied.text()).includes("คุณไม่มีสิทธิ์"));
+assert.ok((await denied.text()).includes("ยังไม่มีสิทธิ์ทำรายการนี้"));
 assert.equal(ok(await rpc("sales_case_detail", owner, { p_case_id: tv.id })).version, 2);
 const grantForm = new FormData();
 for (const [key, value] of Object.entries({ staff_id: owner.id, capability: "financial.prepare", enabled: "true", scope: "own", request_id: randomUUID() })) grantForm.set(key, value);
@@ -258,6 +320,12 @@ assert.ok(allowed.headers.get("x-action-redirect")?.startsWith(`/sales/${tv.id}`
 assert.equal(ok(await rpc("sales_case_detail", owner, { p_case_id: tv.id })).net_price_cents, "354000002");
 sql(`update public.staff set is_active=false where id='${other.id}'`);
 assert.equal((await rpc("sales_bootstrap", other)).status, 403, "Inactive user denied with existing token");
+// An account that is not active yet is listed apart and takes only a job title (capabilities need an active account).
+const inactiveList = await page("/sales/settings/permissions", executive);
+assert.ok(inactiveList.includes("ยังไม่เปิดใช้"), "Inactive accounts are listed in their own group");
+const inactiveDetail = await page(`/sales/settings/permissions?staff=${other.id}`, executive);
+assert.ok(inactiveDetail.includes('name="job_title"') && inactiveDetail.includes("บัญชีนี้ยังไม่เปิดใช้"), "An inactive account shows the job title form and a note");
+assert.ok(!inactiveDetail.includes("อนุมัติคืนเงิน"), "No capability switches for an inactive account");
 sql(`update public.staff set is_active=true where id='${other.id}'`);
 // One Lead may have concurrent BKP Projects; case creation must use the selected Project.
 const multiLead = randomUUID();

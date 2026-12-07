@@ -12,7 +12,7 @@ export function ReassignLead({ lead, owners }: { lead: Lead; owners: Staff[] }) 
     <Field>
       <FieldLabel htmlFor="lead-owner">พนักงานขายที่ดูแล<RequiredMark /></FieldLabel>
       <NativeSelect id="lead-owner" wrapperClassName="w-full" name="owner_id" defaultValue={owners.some(owner => owner.id === lead.owner_id) ? lead.owner_id : ""} required>
-        <option value="">เลือกฝ่ายขาย</option>
+        <option value="">เลือกผู้ดูแล</option>
         {owners.map(owner => <option key={owner.id} value={owner.id}>{owner.full_name}</option>)}
       </NativeSelect>
     </Field>

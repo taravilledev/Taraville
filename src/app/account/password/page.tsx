@@ -19,6 +19,6 @@ async function PasswordContent() {
     <ActionForm action={changePassword} label="ยืนยันเปลี่ยนรหัสผ่าน">
       <PasswordFields />
     </ActionForm>
-    {staff.role === "staff" ? <a href="/stock">กลับไปหน้าสต็อก</a> : <a href="/dashboard">กลับหน้าหลัก</a>}
+    <a href="/dashboard">กลับหน้าหลัก</a>
   </section></AppShell>;
 }

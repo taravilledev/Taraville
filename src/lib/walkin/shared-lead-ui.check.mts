@@ -257,7 +257,7 @@ assert.equal((await queries.saleOwners(querySession)).length, 2, "Sale owner fil
 const NewCaseForm = load(new URL("../../app/sales/new/new-case-form.tsx", import.meta.url)).NewCaseForm as
   (props: { workspace: SalesBootstrap; lead: SalesBootstrap["leads"][number]; projects: { id: string; code: string }[]; projectId: string; requestId: string; q: string; dev: string }) => ReactNode;
 const openingLead: SalesBootstrap["leads"][number] = { id: baseLead.id, brand: "TARAVILLE", full_name: "Opening fixture", owner_id: owner.id, project_id: null, project_code: null };
-const openingWorkspace: SalesBootstrap = { actor: { id: owner.id, full_name: owner.full_name, role: "sale" }, cases: [], leads: [openingLead], customers: [], developments: [], staff: [], can_admin: false, can_catalog: false };
+const openingWorkspace: SalesBootstrap = { actor: { id: owner.id, full_name: owner.full_name, role: "sale" }, cases: [], leads: [openingLead], customers: [], developments: [], staff: [], can_admin: false, can_catalog: false, can_website: false };
 async function renderOpening(workspace = openingWorkspace, brand = openingLead.brand) {
   const stream = await renderToReadableStream(createElement(NewCaseForm, { workspace, lead: { ...openingLead, brand }, projects: [{ id: "project", code: "BKP-fixture" }], projectId: "project", requestId: "request", q: "", dev: "" }));
   await stream.allReady;
