@@ -37,12 +37,19 @@ insert into auth.users(id) values
  ('9b000000-0000-4000-a000-000000000004'), ('9b000000-0000-4000-a000-000000000005'), ('9b000000-0000-4000-a000-000000000006');
 insert into public.staff(id, full_name, role, is_active) values
  ('9b000000-0000-4000-a000-000000000001', 'Legacy check Executive', 'executive', true),
- ('9b000000-0000-4000-a000-000000000002', 'Legacy check Product', 'staff', true),
- ('9b000000-0000-4000-a000-000000000003', 'Legacy check Supplier', 'staff', true),
- ('9b000000-0000-4000-a000-000000000004', 'Legacy check Product+cost', 'staff', true),
- ('9b000000-0000-4000-a000-000000000005', 'Legacy check None', 'staff', true),
- ('9b000000-0000-4000-a000-000000000006', 'Legacy check No view', 'staff', true)
+ ('9b000000-0000-4000-a000-000000000002', 'Legacy check Product', 'sale', true),
+ ('9b000000-0000-4000-a000-000000000003', 'Legacy check Supplier', 'sale', true),
+ ('9b000000-0000-4000-a000-000000000004', 'Legacy check Product+cost', 'sale', true),
+ ('9b000000-0000-4000-a000-000000000005', 'Legacy check None', 'sale', true),
+ ('9b000000-0000-4000-a000-000000000006', 'Legacy check No view', 'sale', true)
 on conflict (id) do update set full_name = excluded.full_name, role = excluded.role, is_active = excluded.is_active;
+-- ADR 0080: Staff (stored 'sale') holds every default grant. These fixtures model people with no grants: switch every action off,
+-- then each case below enables only what it tests.
+insert into private.sales_capabilities(staff_id, action, enabled, scope, changed_by)
+select s.id, a, false, 'all', s.id from public.staff s cross join unnest(array['case.view','case.create','case.edit','financial.view','financial.prepare','financial.confirm','receipt.issue','receipt.cancel','refund.request','refund.approve','refund.pay','contract.sign','contract.amend','contract.cancel','billing.issue','acceptance.record','catalog.manage','stock.view','stock.cost_view','stock.receive','stock.issue','stock.product.maintain','stock.supplier.maintain','stock.project.maintain','website.manage']) a
+where s.role = 'sale' and s.id::text like '9b000000-%'
+on conflict (staff_id, action) do update set enabled = false, scope = 'all';
+
 
 -- Fixtures (invented values). Units: one active, one inactive. P6 already exists in the catalog under its legacy id.
 insert into private.stock_units (id, label, is_active) values

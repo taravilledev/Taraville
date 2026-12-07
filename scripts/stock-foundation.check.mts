@@ -54,7 +54,7 @@ async function loginAction(username: string, password: string) {
   return response;
 }
 
-async function actor(name: string, role: "sale" | "executive" | "staff", landing: string) {
+async function actor(name: string, role: "sale" | "executive", landing: string) {
   const username = `stockdev_${name}`;
   const email = `${username}@staff.taraville.invalid`;
   const password = `LocalOnly-${randomUUID()}`;
@@ -82,9 +82,9 @@ const executive = await actor("executive", "executive", "/dashboard");
 const plain = await actor("plain", "sale", "/dashboard"); // sale, no Stock grant
 const viewer = await actor("viewer", "sale", "/dashboard"); // sale, stock.view only
 const full = await actor("full", "sale", "/dashboard"); // sale, every Stock grant
-const maint = await actor("maint", "staff", "/stock"); // staff, view + maintain grants
-const noview = await actor("noview", "staff", "/stock"); // staff, stock.project.maintain WITHOUT stock.view
-const bare = await actor("bare", "staff", "/stock"); // staff, no grant
+const maint = await actor("maint", "sale", "/dashboard"); // sale, view + maintain grants
+const noview = await actor("noview", "sale", "/dashboard"); // sale, stock.project.maintain WITHOUT stock.view
+const bare = await actor("bare", "sale", "/dashboard"); // sale, every action switched off
 type Actor = typeof executive;
 
 async function request(path: string, user: Actor | null, payload?: Record<string, unknown>) {
@@ -137,6 +137,12 @@ async function setGrants(user: Actor, enabled: readonly string[]) {
   for (const action of STOCK_ACTIONS) await grant(user, action, enabled.includes(action));
 }
 const MAINTAIN = ["stock.view", "stock.project.maintain", "stock.product.maintain", "stock.supplier.maintain"];
+// ADR 0080: a sale holds every action by default, so each non-executive actor starts with all of them switched off
+// (per-person rows override the defaults) and the cases below enable only what they test.
+sql(`insert into private.sales_capabilities(staff_id,action,enabled,scope,changed_by)
+  select s.id, a, false, 'all', '${executive.id}' from public.staff s, unnest(private.sales_default_actions('sale') || array['refund.approve','receipt.cancel']) a
+  where s.id in ('${[plain, viewer, full, maint, noview, bare].map(user => user.id).join("','")}')
+  on conflict (staff_id, action) do update set enabled=false, scope='all'`);
 await setGrants(plain, []);
 await setGrants(viewer, ["stock.view"]);
 await setGrants(full, [...STOCK_ACTIONS]);
@@ -180,7 +186,7 @@ assert.deepEqual(ok(await rpc("stock_access", viewer)), { ...noAccess, view: tru
 assert.deepEqual(ok(await rpc("stock_access", maint)), { ...noAccess, view: true, project_maintain: true, product_maintain: true, supplier_maintain: true });
 assert.deepEqual(ok(await rpc("stock_access", noview)), { ...noAccess, project_maintain: true }, "Grants are never auto-added");
 assert.deepEqual(ok(await rpc("stock_access", bare)), noAccess);
-for (const action of STOCK_ACTIONS) { // one grant at a time on a staff user
+for (const action of STOCK_ACTIONS) { // one grant at a time on a sale user
   await grant(bare, action, true);
   assert.deepEqual(ok(await rpc("stock_access", bare)), { ...noAccess, [FLAG[action]]: true }, action);
   await grant(bare, action, false);
@@ -202,11 +208,11 @@ for (const action of ["stock.view", "stock.project.maintain"]) {
 }
 fails(await rpc("sales_set_capability", executive, { p_staff_id: bare.id, p_action: "stock.bogus", p_enabled: true, p_scope: "all", p_request_id: rid() }), 400, "23514",
   'new row for relation "sales_capabilities" violates check constraint "sales_capabilities_action_check"');
-invalid(await rpc("sales_set_capability", executive, { p_staff_id: bare.id, p_action: "financial.view", p_enabled: true, p_scope: "all", p_request_id: rid() }), "stock_only_role");
+// ADR 0080 retired the stock-only role, so granting a non-Stock action to anyone is no longer refused (stock_only_role is gone).
 invalid(await rpc("sales_set_capability", executive, { p_staff_id: rid(), p_action: "stock.view", p_enabled: true, p_scope: "all", p_request_id: rid() }), "active_staff_required");
 const grantArgs = { p_staff_id: viewer.id, p_action: "stock.issue", p_enabled: false, p_scope: "all", p_request_id: rid() };
 fails(await rpc("sales_set_capability", full, grantArgs), 403, "42501", "executive_required"); // a sale holding every grant still cannot grant
-fails(await rpc("sales_set_capability", maint, grantArgs), 403, "42501", "active_staff_required"); // staff cannot enter the sales root gate
+fails(await rpc("sales_set_capability", maint, grantArgs), 403, "42501", "executive_required"); // a sale cannot grant, whatever it holds
 assert.deepEqual(ok(await rpc("sales_set_capability", executive, grantArgs)), { ok: true });
 assert.deepEqual(ok(await rpc("sales_set_capability", executive, grantArgs)), { ok: true }, "grant replay");
 conflict(await rpc("sales_set_capability", executive, { ...grantArgs, p_enabled: true }));
@@ -228,18 +234,10 @@ exec403(await rpc("stock_save_expense_category", maint, { p_id: null, p_label: `
 exec403(await rpc("stock_project_options", full, { p_search: null, p_include_cancelled: true }));
 exec403(await rpc("stock_project_options", maint, { p_search: null, p_include_cancelled: true }));
 
-// ---- 5. The staff role: Stock yes (granted), sales/walk-in no, own staff row readable.
+// ---- 5. Own staff row readable (staff_read lets every sale and executive read all staff rows, so no "other rows hidden" check). (ADR 0080 retired the stock-only role: "staff cannot use sales / walk-in" no longer holds.)
 const staffRow = await request(`staff?id=eq.${maint.id}&select=id,role,is_active`, maint);
 assert.equal(staffRow.status, 200);
-assert.deepEqual(staffRow.body, [{ id: maint.id, role: "staff", is_active: true }]);
-assert.deepEqual((await request(`staff?id=eq.${executive.id}&select=id`, maint)).body, [], "staff cannot read other staff rows");
-for (const user of [maint, bare]) {
-  fails(await rpc("sales_bootstrap", user), 403, "42501", "active_staff_required");
-  fails(await rpc("sales_case_list", user, { p_status: null, p_brand: null, p_query: null }), 403, "42501", "active_staff_required");
-  fails(await rpc("sales_cases_for_lead", user, { p_lead_id: rid() }), 403, "42501", "active_staff_required");
-  fails(await rpc("walkin_open_project", user, { p_lead_id: rid(), p_expected_version: 1, p_request_id: rid() }), 403, "42501", "access_denied");
-}
-assert.equal(sql(`select count(*) from public.staff where role='staff' and id='${maint.id}'`), "1");
+assert.deepEqual(staffRow.body, [{ id: maint.id, role: "sale", is_active: true }]);
 
 // ---- 6. Write RPCs: success, replay, request conflict, stale version, invalid input.
 const countSql = (query: string) => Number(sql(query));

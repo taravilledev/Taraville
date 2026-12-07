@@ -11,7 +11,7 @@ export const capabilityLabels = {
   "financial.confirm": "ยืนยันรับเงินจริง", "receipt.issue": "ออกใบเสร็จ", "receipt.cancel": "ยกเลิก/แก้เอกสารใบเสร็จ",
   "refund.request": "ขอคืนเงิน", "refund.approve": "อนุมัติคืนเงิน", "refund.pay": "บันทึกจ่ายคืน",
   "contract.sign": "บันทึกเซ็นสัญญา", "contract.amend": "แก้ไขข้อตกลงหลังเซ็น", "contract.cancel": "ยกเลิกสัญญา",
-  "billing.issue": "ออกใบแจ้งชำระ", "acceptance.record": "บันทึกตรวจรับงาน", "catalog.manage": "จัดการโครงการหมู่บ้านและบ้าน/แปลง",
+  "billing.issue": "ออกใบแจ้งชำระ", "acceptance.record": "บันทึกตรวจรับงาน", "catalog.manage": "จัดการโครงการหมู่บ้านและบ้าน/แปลง", "website.manage": "จัดการเนื้อหาหน้าเว็บไซต์",
   "stock.view": "ดูสินค้าและยอดคงเหลือ", "stock.cost_view": "ดูต้นทุนและยอดเงินในบิลซื้อ", "stock.receive": "ทำและยืนยันบิลซื้อ",
   "stock.issue": "เบิกสินค้า", "stock.product.maintain": "จัดการสินค้า", "stock.supplier.maintain": "จัดการผู้ขาย",
   "stock.project.maintain": "จัดการโครงการฝั่งสต็อก",
@@ -57,13 +57,13 @@ export const caseListRowSchema = caseSummarySchema.extend({
 });
 export type CaseListRow = z.infer<typeof caseListRowSchema>;
 export const bootstrapSchema = z.object({
-  actor: z.object({ id: z.uuid(), full_name: z.string(), role: z.enum(["sale", "executive", "staff"]) }),
+  actor: z.object({ id: z.uuid(), full_name: z.string(), role: z.enum(["sale", "executive"]), job_title: z.enum(["sales", "stock", "marketing", "accounting", "other"]).nullish() }),
   cases: caseSummarySchema.array(),
   leads: z.object({ id: z.uuid(), brand: brandSchema, full_name: z.string(), owner_id: z.uuid(), project_id: z.uuid().nullable(), project_code: z.string().nullable() }).array(),
   customers: z.object({ id: z.uuid(), brand: brandSchema, full_name: z.string(), phone: z.string() }).array(),
   developments: developmentSchema.array(),
-  staff: z.object({ id: z.uuid(), full_name: z.string(), role: z.enum(["sale", "executive", "staff"]), is_active: z.boolean(), capabilities: storedCapabilitiesSchema }).array(),
-  can_admin: z.boolean(), can_catalog: z.boolean(),
+  staff: z.object({ id: z.uuid(), full_name: z.string(), role: z.enum(["sale", "executive"]), job_title: z.enum(["sales", "stock", "marketing", "accounting", "other"]).nullish(), is_active: z.boolean(), capabilities: storedCapabilitiesSchema }).array(),
+  can_admin: z.boolean(), can_catalog: z.boolean(), can_website: z.boolean(),
 });
 export const caseDetailSchema = caseSummarySchema.extend({
   project_id: z.uuid().nullable(), unit_id: z.uuid().nullable(), customer_id: z.uuid(),

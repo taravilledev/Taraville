@@ -64,11 +64,17 @@ insert into public.staff(id, full_name, role, is_active) values
  ('93000000-0000-4000-a000-000000000003', 'Handover Viewer', 'sale', true),
  ('93000000-0000-4000-a000-000000000004', 'Handover Nobody', 'sale', true)
 on conflict (id) do update set full_name = excluded.full_name, role = excluded.role, is_active = excluded.is_active;
+-- ADR 0080: Staff (stored 'sale') holds every default grant, so these fixtures start with every action switched off.
+insert into private.sales_capabilities(staff_id, action, enabled, scope, changed_by)
+select s.id, a, false, 'all', s.id from public.staff s cross join unnest(array['case.view','case.create','case.edit','financial.view','financial.prepare','financial.confirm','receipt.issue','receipt.cancel','refund.request','refund.approve','refund.pay','contract.sign','contract.amend','contract.cancel','billing.issue','acceptance.record','catalog.manage','stock.view','stock.cost_view','stock.receive','stock.issue','stock.product.maintain','stock.supplier.maintain','stock.project.maintain','website.manage']) a
+where s.role = 'sale' and s.id::text like '93000000-%'
+on conflict (staff_id, action) do update set enabled = false, scope = 'all';
 -- Signer: contract.sign + financial.view on every case. Viewer: financial.view only. Nobody: nothing.
 insert into private.sales_capabilities(staff_id, action, enabled, scope, changed_by) values
  ('93000000-0000-4000-a000-000000000002', 'contract.sign', true, 'all', '93000000-0000-4000-a000-000000000001'),
  ('93000000-0000-4000-a000-000000000002', 'financial.view', true, 'all', '93000000-0000-4000-a000-000000000001'),
- ('93000000-0000-4000-a000-000000000003', 'financial.view', true, 'all', '93000000-0000-4000-a000-000000000001');
+ ('93000000-0000-4000-a000-000000000003', 'financial.view', true, 'all', '93000000-0000-4000-a000-000000000001')
+on conflict (staff_id, action) do update set enabled = excluded.enabled, scope = excluded.scope, changed_by = excluded.changed_by;
 
 create temp table fx(name text primary key, id uuid);
 insert into fx select 'tv_paid', pg_temp.mk_case('HC-TV-PAID', 'TARAVILLE', 'contracted', true);

@@ -26,13 +26,13 @@ async function LoginContent({ searchParams }: { searchParams: Promise<Query> }) 
   const supabase = await serverClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (user) {
-    const { data } = await supabase.from("staff").select("id,full_name,role,is_active").eq("id", user.id).eq("is_active", true).maybeSingle();
+    const { data } = await supabase.from("staff").select("id,full_name,role,job_title,is_active").eq("id", user.id).eq("is_active", true).maybeSingle();
     if (staffSchema.safeParse(data).success) redirect(next ?? "/dashboard");
   }
   return <AuthShell>
     <h1>เข้าสู่ระบบ</h1>
     {next && <p className={`${bannerClass} border-primary/30 bg-accent text-primary`} role="status">หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบอีกครั้ง · เข้าแล้วจะพากลับไปหน้าที่เปิดค้างไว้</p>}
-    {query.error === "staff" && <p className={formErrorClass} role="alert">บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้บริหารฝ่ายขาย</p>}
+    {query.error === "staff" && <p className={formErrorClass} role="alert">บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้บริหาร</p>}
     {query.password === "changed" && <p className={`${bannerClass} border-l-4 border-l-primary bg-muted font-semibold`} role="status">เปลี่ยนรหัสผ่านแล้ว กรุณาเข้าสู่ระบบด้วยรหัสใหม่</p>}
     <ActionForm action={login} label="เข้าสู่ระบบ" pendingLabel="กำลังเข้าสู่ระบบ…">
       {next && <input type="hidden" name="next" value={next} />}

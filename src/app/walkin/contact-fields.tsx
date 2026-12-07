@@ -34,7 +34,7 @@ export function ContactFields({ lead, staff, owners, errors = {}, isStepped = fa
     </div>
     {!lead && staff.role === "executive" ? <label data-slot="walkin-field" className={walkinFieldClass}><span>พนักงานขายที่ดูแล<RequiredMark /></span>
       <NativeSelect wrapperClassName="w-full" className="pr-9!" name="owner_id" required={!isStepped} defaultValue="" aria-invalid={errors.owner_id ? true : undefined}
-        aria-describedby={errors.owner_id ? "lead-owner-error" : undefined}><option value="">เลือกฝ่ายขาย</option>
+        aria-describedby={errors.owner_id ? "lead-owner-error" : undefined}><option value="">เลือกผู้ดูแล</option>
         {owners.map(owner => <option key={owner.id} value={owner.id}>{owner.full_name}</option>)}
       </NativeSelect>{errors.owner_id && <small id="lead-owner-error" className={errorClass}>{errors.owner_id}</small>}</label>
       : <input type="hidden" name="owner_id" value={lead?.owner_id ?? staff.id} />}

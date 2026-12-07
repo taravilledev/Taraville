@@ -35,10 +35,17 @@ insert into auth.users(id) values
 insert into public.staff(id, full_name, role, is_active) values
  ('97000000-0000-4000-a000-000000000001', 'Stock access Sale', 'sale', true),
  ('97000000-0000-4000-a000-000000000002', 'Stock access Executive', 'executive', true),
- ('97000000-0000-4000-a000-000000000003', 'Stock access Staff', 'staff', true),
- ('97000000-0000-4000-a000-000000000004', 'Stock access Inactive', 'staff', false),
+ ('97000000-0000-4000-a000-000000000003', 'Stock access Staff', 'sale', true),
+ ('97000000-0000-4000-a000-000000000004', 'Stock access Inactive', 'sale', false),
  ('97000000-0000-4000-a000-000000000005', 'Stock access Executive 2', 'executive', true)
 on conflict (id) do update set full_name = excluded.full_name, role = excluded.role, is_active = excluded.is_active;
+-- ADR 0080: Staff (stored 'sale') holds every default grant. These fixtures model people with no grants: switch every action off,
+-- then each case below enables only what it tests.
+insert into private.sales_capabilities(staff_id, action, enabled, scope, changed_by)
+select s.id, a, false, 'all', s.id from public.staff s cross join unnest(array['case.view','case.create','case.edit','financial.view','financial.prepare','financial.confirm','receipt.issue','receipt.cancel','refund.request','refund.approve','refund.pay','contract.sign','contract.amend','contract.cancel','billing.issue','acceptance.record','catalog.manage','stock.view','stock.cost_view','stock.receive','stock.issue','stock.product.maintain','stock.supplier.maintain','stock.project.maintain','website.manage']) a
+where s.role = 'sale' and s.id::text like '97000000-%'
+on conflict (staff_id, action) do update set enabled = false, scope = 'all';
+
 
 set local role authenticated;
 

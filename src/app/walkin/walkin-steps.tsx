@@ -31,7 +31,7 @@ function contactErrors(formId: string, isExecutive: boolean): ContactErrors {
   return {
     ...(text(data, "first_name") ? {} : { first_name: "กรุณากรอกชื่อผู้สนใจ" }),
     ...(dialablePhone(String(data.get("phone") ?? "")) ? {} : { phone: "เบอร์โทรไม่ถูกต้อง กรุณาตรวจเบอร์ให้ครบ" }),
-    ...(isExecutive && !text(data, "owner_id") ? { owner_id: "เลือกฝ่ายขาย" } : {}),
+    ...(isExecutive && !text(data, "owner_id") ? { owner_id: "เลือกผู้ดูแล" } : {}),
   };
 }
 

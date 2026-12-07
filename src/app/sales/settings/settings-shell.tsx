@@ -15,7 +15,7 @@ export const settingsSections = [
 
 export function visibleSettings(workspace: SalesBootstrap) {
   return settingsSections.filter(({ id }) => id === "catalog"
-    ? workspace.can_catalog || workspace.developments.length > 0 : workspace.can_admin);
+    ? workspace.can_catalog || workspace.can_website || workspace.developments.length > 0 : workspace.can_admin);
 }
 
 export type SettingsPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
