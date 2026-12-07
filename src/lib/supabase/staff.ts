@@ -5,7 +5,7 @@ import { serverClient } from "./server";
 import { REQUEST_PATH_HEADER, safeNextPath } from "./next-path";
 import { staffSchema } from "@/lib/walkin/models";
 
-/** Every active role. Only /stock/** and /account/password use it directly. */
+/** Every active account. */
 export async function requireStockStaff(isWritable = false) {
   const supabase = await serverClient(isWritable);
   const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -14,16 +14,12 @@ export async function requireStockStaff(isWritable = false) {
     redirect(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
   }
   const { data, error } = await supabase.from("staff")
-    .select("id,full_name,role,is_active").eq("id", user.id).eq("is_active", true).maybeSingle();
+    .select("id,full_name,role,job_title,is_active").eq("id", user.id).eq("is_active", true).maybeSingle();
   if (error) throw new Error("ไม่สามารถตรวจสอบสิทธิ์ได้ กรุณาลองใหม่");
   const parsed = staffSchema.safeParse(data);
   if (!parsed.success) redirect("/login?error=staff");
   return { supabase, staff: parsed.data };
 }
 
-/** Sale and Executive only; any other role is sent to Stock. */
-export async function requireStaff(isWritable = false) {
-  const session = await requireStockStaff(isWritable);
-  if (session.staff.role !== "sale" && session.staff.role !== "executive") redirect("/stock");
-  return session;
-}
+/** Every active Staff or Executive account (ADR 0080: two roles). The name is kept for the sales and walk-in pages. */
+export const requireStaff = requireStockStaff;

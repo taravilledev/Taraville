@@ -34,13 +34,20 @@ insert into auth.users(id) values
 insert into public.staff(id, full_name, role, is_active) values
  ('96000000-0000-4000-a000-000000000001', 'Stock caps Sale', 'sale', true),
  ('96000000-0000-4000-a000-000000000002', 'Stock caps Executive', 'executive', true),
- ('96000000-0000-4000-a000-000000000003', 'Stock caps Staff', 'staff', true),
+ ('96000000-0000-4000-a000-000000000003', 'Stock caps Staff', 'sale', true),
  ('96000000-0000-4000-a000-000000000004', 'Stock caps Executive 2', 'executive', true)
 on conflict (id) do update set full_name = excluded.full_name, role = excluded.role, is_active = excluded.is_active;
+-- ADR 0080: Staff (stored 'sale') holds every default grant. These fixtures model people with no grants: switch every action off,
+-- then each case below enables only what it tests.
+insert into private.sales_capabilities(staff_id, action, enabled, scope, changed_by)
+select s.id, a, false, 'all', s.id from public.staff s cross join unnest(array['case.view','case.create','case.edit','financial.view','financial.prepare','financial.confirm','receipt.issue','receipt.cancel','refund.request','refund.approve','refund.pay','contract.sign','contract.amend','contract.cancel','billing.issue','acceptance.record','catalog.manage','stock.view','stock.cost_view','stock.receive','stock.issue','stock.product.maintain','stock.supplier.maintain','stock.project.maintain','website.manage']) a
+where s.role = 'sale' and s.id::text like '96000000-%'
+on conflict (staff_id, action) do update set enabled = false, scope = 'all';
+
 
 set local role authenticated;
 
--- Set-capability rules: executive only, stock.* is scope all only, staff holds Stock grants only.
+-- Set-capability rules: executive only, stock.* is scope all only.
 select pg_temp.as_user('96000000-0000-4000-a000-000000000001');
 do $$ begin
   perform pg_temp.expect_error($q$select public.sales_set_capability('96000000-0000-4000-a000-000000000003', 'stock.view', 'all', true, gen_random_uuid())$q$,
@@ -53,8 +60,6 @@ begin
     '22023', 'stock_scope_all_only');
   perform pg_temp.expect_error($q$select public.sales_set_capability('96000000-0000-4000-a000-000000000001', 'stock.issue', 'own', true, gen_random_uuid())$q$,
     '22023', 'stock_scope_all_only');
-  perform pg_temp.expect_error($q$select public.sales_set_capability('96000000-0000-4000-a000-000000000003', 'case.view', 'all', true, gen_random_uuid())$q$,
-    '22023', 'stock_only_role');
   perform pg_temp.expect_error($q$select public.sales_set_capability('96000000-0000-4000-a000-000000000003', 'stock.nope', 'all', true, gen_random_uuid())$q$,
     '23514');
   -- All seven actions are grantable (to a staff user) with scope all.
@@ -118,7 +123,7 @@ begin
   if jsonb_array_length(public.stock_project_options('caps site', false)) <> 1 then raise exception 'Granted Staff must see the registered Project'; end if;
 end $$;
 
--- Revoking (disabling) the row takes the ability away again; deleting the row does too.
+-- Revoking (disabling) the row takes the ability away again; deleting the row returns the person to the Staff default (allowed, ADR 0080).
 select pg_temp.as_user('96000000-0000-4000-a000-000000000002');
 select public.sales_set_capability('96000000-0000-4000-a000-000000000003', 'stock.project.maintain', 'all', false, gen_random_uuid());
 select pg_temp.as_user('96000000-0000-4000-a000-000000000003');
@@ -126,11 +131,12 @@ do $$ begin
   perform pg_temp.expect_error($q$select public.stock_register_project('Caps site 2', null, gen_random_uuid())$q$, '42501', 'sales_permission_denied');
 end $$;
 reset role;
-delete from private.sales_capabilities where staff_id = '96000000-0000-4000-a000-000000000003' and action = 'stock.view';
+delete from private.sales_capabilities where staff_id = '96000000-0000-4000-a000-000000000003' and action in ('stock.view', 'stock.project.maintain');
 set local role authenticated;
 select pg_temp.as_user('96000000-0000-4000-a000-000000000003');
 do $$ begin
-  perform pg_temp.expect_error($q$select public.stock_project_options(null, false)$q$, '42501', 'sales_permission_denied');
+  perform public.stock_project_options(null, false);
+  perform public.stock_register_project('Caps site 3', null, gen_random_uuid());
 end $$;
 
 -- An Executive defaults to allowed; a disabled row overrides that default.
@@ -149,5 +155,5 @@ do $$ begin
   perform pg_temp.expect_error($q$select public.stock_register_project('Caps sale site', null, gen_random_uuid())$q$, '42501', 'sales_permission_denied');
 end $$;
 
-select 'PASS: Stock capabilities grantable with scope all only; staff acts only with enabled rows (Implies enforced); a disabled row stops an Executive; non-executives cannot grant' as result;
+select 'PASS: Stock capabilities grantable with scope all only; a disabled row stops Staff and Executive (Implies enforced); a deleted row returns to the default; non-executives cannot grant' as result;
 rollback;

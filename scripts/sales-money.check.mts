@@ -34,6 +34,20 @@ async function actor(name: string, role: string) {
   assert.ok(session.data.session); return { id, token: session.data.session.access_token, refreshToken: session.data.session.refresh_token };
 }
 const executive = await actor("executive", "executive"); const owner = await actor("owner", "sale");
+// ADR 0080 gave a sale every default action with scope all. This file locks the own-scope money rules, so a fixture sale gets
+// per-person rows that reproduce the former defaults (own scope) and switch everything else off.
+function formerDefaults(...ids: string[]) {
+  sql(`insert into private.sales_capabilities(staff_id,action,enabled,scope,changed_by)
+    select s.id, a, a = any(array['financial.view','case.view','case.edit','case.create','financial.prepare','billing.issue',
+      'acceptance.record','contract.sign','financial.confirm','receipt.issue']),
+      case when a like 'stock.%' or a = 'website.manage' then 'all' else 'own' end, '${executive.id}'
+    from public.staff s, unnest(array['case.view','case.create','case.edit','financial.view','financial.prepare','financial.confirm',
+    'receipt.issue','receipt.cancel','refund.request','refund.approve','refund.pay','contract.sign','contract.amend','contract.cancel',
+    'billing.issue','acceptance.record','catalog.manage','stock.view','stock.cost_view','stock.receive','stock.issue',
+    'stock.product.maintain','stock.supplier.maintain','stock.project.maintain','website.manage']) a where s.id in ('${ids.join("','")}')
+    on conflict (staff_id, action) do update set enabled=excluded.enabled, scope=excluded.scope`);
+}
+formerDefaults(owner.id);
 async function rpc(name: string, user: typeof owner | null, input: Record<string, unknown> = {}) {
   const response = await fetch(`${local.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/${name}`, { method: "POST",
     headers: { apikey: local.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json",
@@ -470,6 +484,8 @@ assert.equal(leadSales.can_create, true);
 assert.ok(Array.isArray(leadSales.cases) && leadSales.cases.length === 3);
 assert.deepEqual(Object.keys(leadSales.cases[0]).sort(), ["brand", "can_finance", "can_open", "code", "id", "project_id", "status"]);
 const reader = await actor("reader", "sale");
+formerDefaults(reader.id);
+sql(`update private.sales_capabilities set enabled=false where staff_id='${reader.id}'`); // reader holds nothing: "No capability, no queue"
 assert.deepEqual(ok(await rpc("sales_work_queue", reader)), [], "No capability, no queue");
 const queue = ok(await rpc("sales_work_queue", executive)) as unknown as Record<string, unknown>[];
 assert.ok(Array.isArray(queue));

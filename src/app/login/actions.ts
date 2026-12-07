@@ -16,14 +16,14 @@ export async function login(_state: ActionState, form: FormData): Promise<Action
   const supabase = await serverClient(true);
   const { data, error } = await supabase.auth.signInWithPassword({ email: usernameEmail(input.data.username), password: input.data.password });
   if (error || !data.user) return { error: error ? loginErrorMessage(error) : loginErrorMessage({}) };
-  const result = await supabase.from("staff").select("id,full_name,role,is_active")
+  const result = await supabase.from("staff").select("id,full_name,role,job_title,is_active")
     .eq("id", data.user.id).eq("is_active", true).maybeSingle();
   const staff = staffSchema.safeParse(result.data);
   if (result.error || !staff.success) {
     await supabase.auth.signOut({ scope: "local" });
-    return { error: "บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้บริหารฝ่ายขาย" };
+    return { error: "บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้บริหาร" };
   }
-  redirect(safeNextPath(form.get("next")) ?? (staff.data.role === "staff" ? "/stock" : "/dashboard"));
+  redirect(safeNextPath(form.get("next")) ?? "/dashboard");
 }
 
 export async function logout() {
