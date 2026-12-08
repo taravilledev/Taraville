@@ -1,20 +1,33 @@
 import { useId } from "react";
 import type { z } from "zod";
-import type { unitSchema } from "@/lib/sales/models";
+import type { HouseModel, unitSchema } from "@/lib/sales/models";
 import { formatMoney } from "@/lib/sales/money";
 import { ActionForm } from "@/app/walkin/action-form";
 import { saveUnit } from "../../actions";
 import { checkRowClass } from "@/components/check-row";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 
-export function UnitForm({ developmentId, unit, requestId, backHref }: { developmentId: string; unit?: z.infer<typeof unitSchema>; requestId: string; backHref?: string }) {
+export function UnitForm({ developmentId, unit, models, requestId, backHref }: {
+  developmentId: string; unit?: z.infer<typeof unitSchema>; models: HouseModel[]; requestId: string; backHref?: string;
+}) {
   const id = useId();
   const detail = (key: string) => typeof unit?.details[key] === "string" ? unit.details[key] as string : "";
+  const linked = unit?.house_model_id ?? null;
+  // Plots link only to Taraville models; an inactive model stays listed only while it is this Plot's current link (ADR 0079).
+  const options = models.filter(model => model.brand === "TARAVILLE" && (model.is_active || model.id === linked));
+  const legacy = !linked && detail("model") ? detail("model") : "";
   return <ActionForm action={saveUnit.bind(null, { id: unit?.id ?? null, version: unit?.version ?? null, developmentId, requestId })} label={unit ? "บันทึกบ้าน/แปลง" : "เพิ่มบ้าน/แปลง"} secondaryAction={backHref ? { href: backHref, label: "ยกเลิก" } : undefined}>
     <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
       <Field><FieldLabel htmlFor={`${id}-code`}>เลขบ้าน/แปลง</FieldLabel><Input id={`${id}-code`} name="code" required maxLength={80} defaultValue={unit?.code} /></Field>
-      <Field><FieldLabel htmlFor={`${id}-model`}>แบบบ้าน</FieldLabel><Input id={`${id}-model`} name="model" maxLength={200} defaultValue={detail("model")} /></Field>
+      <Field><FieldLabel htmlFor={`${id}-model`}>แบบบ้าน</FieldLabel>
+        <NativeSelect id={`${id}-model`} name="house_model" defaultValue={linked ?? (legacy ? "legacy" : "")} aria-describedby={`${id}-model-help`}>
+          <option value="">ไม่มีแบบบ้าน (ขายเฉพาะที่ดิน)</option>
+          {legacy && <option value="legacy">ข้อความเดิม: {legacy} (ยังไม่ได้ผูกกับแบบบ้าน)</option>}
+          {options.map(model => <option key={model.id} value={model.id}>{model.code} · {model.name}{model.is_active ? "" : " (ปิดใช้งาน)"}</option>)}
+        </NativeSelect>
+        <small id={`${id}-model-help`} className="text-sm text-muted-foreground">{options.length ? "เลือกจากแบบบ้านของธาราวิลล์ ใบสรุปการขายจะแสดงรหัสแบบนี้" : "ยังไม่มีแบบบ้านของธาราวิลล์ที่เปิดใช้งาน เพิ่มได้ที่แท็บ “แบบบ้าน”"}</small></Field>
       <Field><FieldLabel htmlFor={`${id}-usable_area`}>พื้นที่ใช้สอย (ตร.ม.)</FieldLabel><Input id={`${id}-usable_area`} name="usable_area" inputMode="decimal" maxLength={20} defaultValue={detail("usable_area")} /></Field>
       <Field><FieldLabel htmlFor={`${id}-land_area`}>เนื้อที่ดิน (ตร.ว.)</FieldLabel><Input id={`${id}-land_area`} name="land_area" inputMode="decimal" maxLength={20} defaultValue={detail("land_area")} /></Field>
       <Field><FieldLabel htmlFor={`${id}-layout`}>ฟังก์ชันภายใน</FieldLabel><Input id={`${id}-layout`} name="layout" maxLength={500} defaultValue={detail("layout")} /></Field>

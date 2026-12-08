@@ -243,7 +243,7 @@ assert.equal((await rpc("sales_save_development", owner, developmentInput)).stat
 const development = ok(await rpc("sales_save_development", executive, developmentInput));
 const unitInput = { p_id: null, p_expected_version: null, p_development_id: development.id,
   p_code: "B3", p_details: { model: "Synthetic house", usable_area: "195", land_area: "64.7" },
-  p_list_price_cents: "354000000", p_is_active: true, p_request_id: randomUUID() };
+  p_list_price_cents: "354000000", p_is_active: true, p_house_model_id: null, p_request_id: randomUUID() };
 const unit = ok(await rpc("sales_save_unit", executive, unitInput));
 assert.equal((await rpc("sales_save_unit", executive, { ...unitInput, p_request_id: randomUUID() })).status, 409);
 const tvLead = randomUUID();

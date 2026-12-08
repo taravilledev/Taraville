@@ -1,13 +1,16 @@
 import { Suspense } from "react";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import { salesBootstrap } from "@/lib/sales/queries";
+import { salesBootstrap, salesWebContents } from "@/lib/sales/queries";
+import { webStatuses } from "@/lib/sales/web-content";
 import { PageSkeleton } from "@/app/walkin/page-skeleton";
 import { SettingsShell, type SettingsPageProps } from "../settings-shell";
 import { catalogPage, matchesQuery, unitStatus } from "./catalog-list";
 import { ProjectTable, UnitTable, statusLabels } from "./catalog-tables";
 import { DevelopmentForm } from "./development-form";
 import { UnitForm } from "./unit-form";
+import { CatalogViewSwitch, HouseModelsView } from "./house-models-view";
+import { WebContentForm } from "./web-content-form";
 import { cn } from "@/lib/utils";
 import * as ui from "../settings-styles";
 import { panelClass } from "@/components/panel";
@@ -27,7 +30,10 @@ export default function CatalogPage(props: SettingsPageProps) {
 async function Catalog({ searchParams }: SettingsPageProps) {
   const { staff, workspace } = await salesBootstrap();
   const params = await searchParams;
+  const web = workspace.can_website ? await salesWebContents() : null;
+  if (params.view === "models") return <HouseModelsView staff={staff} workspace={workspace} params={params} web={web} />;
   const development = workspace.developments.find(item => item.id === params.project);
+  const content = development && web?.developments.find(item => item.target_id === development.id);
   const get = (key: string) => typeof params[key] === "string" ? params[key] : "";
   const q = get("q").trim().slice(0, 200);
   const project = development ? base + "?project=" + development.id : base;
@@ -54,19 +60,24 @@ async function Catalog({ searchParams }: SettingsPageProps) {
 
   return <SettingsShell staff={staff} workspace={workspace} section="catalog"
     title={development?.name ?? "ตั้งค่า"}
-    description={development ? [development.is_active ? "เปิดใช้งาน" : "ปิดใช้งาน", development.address].filter(Boolean).join(" · ")
+    description={development ? [development.is_active ? "เปิดใช้งาน" : "ปิดใช้งาน", development.address,
+      web && "หน้าเว็บ: " + (content ? webStatuses[content.status] : "ยังไม่มี")].filter(Boolean).join(" · ")
       : "ข้อมูลกลางที่ใช้ในงานขายของทั้งสองแบรนด์"}
     back={development ? { href: base, label: "โครงการหมู่บ้าน" } : undefined}
-    actions={canEdit && (development ? <>
-      <Drawer name="edit-project" title="แก้ไขโครงการหมู่บ้าน" trigger={<button type="button" className={outline}>แก้ไขโครงการ</button>}>
+    actions={development ? <>
+      {canEdit && <Drawer name="edit-project" title="แก้ไขโครงการหมู่บ้าน" trigger={<button type="button" className={outline}>แก้ไขโครงการ</button>}>
         <DevelopmentForm development={development} />
-      </Drawer>
-      {development.is_active && <Drawer name="new-unit" title="เพิ่มบ้าน/แปลง" trigger={<button type="button" className={primary}>เพิ่มบ้าน/แปลง</button>}>
-        <UnitForm developmentId={development.id} requestId={randomUUID()} />
       </Drawer>}
-    </> : <Drawer name="new-project" title="เพิ่มโครงการหมู่บ้าน" trigger={<button type="button" className={primary}>เพิ่มโครงการ</button>}>
+      {web && <Drawer name="web-project" title={"หน้าเว็บ · " + development.name} trigger={<button type="button" className={outline}>หน้าเว็บ</button>}>
+        <WebContentForm kind="development" target={development} content={content || undefined} requestId={randomUUID()} />
+      </Drawer>}
+      {canEdit && development.is_active && <Drawer name="new-unit" title="เพิ่มบ้าน/แปลง" trigger={<button type="button" className={primary}>เพิ่มบ้าน/แปลง</button>}>
+        <UnitForm developmentId={development.id} models={workspace.house_models} requestId={randomUUID()} />
+      </Drawer>}
+    </> : canEdit && <Drawer name="new-project" title="เพิ่มโครงการหมู่บ้าน" trigger={<button type="button" className={primary}>เพิ่มโครงการ</button>}>
       <DevelopmentForm />
-    </Drawer>)}>
+    </Drawer>}>
+    {!development && <CatalogViewSwitch view="projects" />}
     {!canEdit && <p role="note" className={ui.noteClass}><strong>ดูได้อย่างเดียว</strong> · ขอสิทธิ์ “จัดการโครงการหมู่บ้านและบ้าน/แปลง” จากผู้บริหารเพื่อเพิ่มหรือแก้ไข</p>}
     {canEdit && development && !development.is_active && <p role="note" className={ui.noteClass}>
       <strong>โครงการนี้ปิดใช้งานอยู่</strong> · เปิดใช้งานโครงการก่อนจึงเพิ่มบ้าน/แปลงหรือเปลี่ยนสถานะรายแปลงได้ (กด “แก้ไขโครงการ”)</p>}
@@ -81,7 +92,7 @@ async function Catalog({ searchParams }: SettingsPageProps) {
       {(q || status) && <Link href={project} className={outline} prefetch={false}>ล้างตัวกรอง</Link>}
     </form>
     {!page.rows.length ? <p className={panelClass}>{q || status ? "ไม่พบรายการตามตัวกรอง" : development ? "โครงการนี้ยังไม่มีบ้าน/แปลง" : "ยังไม่มีโครงการที่คุณดูได้"}</p>
-      : development ? <UnitTable development={development} units={unitPage.rows}
+      : development ? <UnitTable development={development} units={unitPage.rows} models={workspace.house_models}
         canEdit={canEdit} filter={{ q, status, page: page.page }} />
         : <ProjectTable developments={developmentPage.rows} base={base} />}
     <footer className={ui.footerClass}>
