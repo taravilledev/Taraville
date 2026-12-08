@@ -72,7 +72,7 @@ async function Catalog({ searchParams }: SettingsPageProps) {
         <WebContentForm kind="development" target={development} content={content || undefined} requestId={randomUUID()} />
       </Drawer>}
       {canEdit && development.is_active && <Drawer name="new-unit" title="เพิ่มบ้าน/แปลง" trigger={<button type="button" className={primary}>เพิ่มบ้าน/แปลง</button>}>
-        <UnitForm developmentId={development.id} requestId={randomUUID()} />
+        <UnitForm developmentId={development.id} models={workspace.house_models} requestId={randomUUID()} />
       </Drawer>}
     </> : canEdit && <Drawer name="new-project" title="เพิ่มโครงการหมู่บ้าน" trigger={<button type="button" className={primary}>เพิ่มโครงการ</button>}>
       <DevelopmentForm />
@@ -92,7 +92,7 @@ async function Catalog({ searchParams }: SettingsPageProps) {
       {(q || status) && <Link href={project} className={outline} prefetch={false}>ล้างตัวกรอง</Link>}
     </form>
     {!page.rows.length ? <p className={panelClass}>{q || status ? "ไม่พบรายการตามตัวกรอง" : development ? "โครงการนี้ยังไม่มีบ้าน/แปลง" : "ยังไม่มีโครงการที่คุณดูได้"}</p>
-      : development ? <UnitTable development={development} units={unitPage.rows}
+      : development ? <UnitTable development={development} units={unitPage.rows} models={workspace.house_models}
         canEdit={canEdit} filter={{ q, status, page: page.page }} />
         : <ProjectTable developments={developmentPage.rows} base={base} />}
     <footer className={ui.footerClass}>
