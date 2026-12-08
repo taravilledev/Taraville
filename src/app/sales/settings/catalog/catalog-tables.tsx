@@ -33,8 +33,8 @@ export function ProjectTable({ developments, base }: { developments: Development
   </DataTable>;
 }
 
-export function UnitTable({ development, units, canEdit, filter }: {
-  development: Development; units: Unit[]; canEdit: boolean; filter: { q: string; status: string; page: number };
+export function UnitTable({ development, units, models, canEdit, filter }: {
+  development: Development; units: Unit[]; models: SalesBootstrap["house_models"]; canEdit: boolean; filter: { q: string; status: string; page: number };
 }) {
   return <DataTable label="ทะเบียนบ้านและแปลง">
     <thead><tr><th scope="col">บ้าน/แปลง</th><th scope="col">แบบบ้าน</th><th scope="col">พื้นที่ใช้สอย · ที่ดิน</th><th scope="col">ราคาทะเบียน (บาท)</th><th scope="col">สถานะ</th>{canEdit && <th scope="col">ดำเนินการ</th>}</tr></thead>
@@ -50,7 +50,7 @@ export function UnitTable({ development, units, canEdit, filter }: {
         {canEdit && <td><Drawer name={`unit-${item.id}`} title={"แก้ไขบ้าน/แปลง " + item.code}
           trigger={<button type="button" className={cn(buttonVariants({ variant: "outline", size: "auto" }), "relative z-2")} aria-label={"แก้ไขบ้าน/แปลง " + item.code}>แก้ไข</button>}>
           <div className="grid gap-4">
-            <UnitForm developmentId={development.id} unit={item} requestId={randomUUID()} />
+            <UnitForm developmentId={development.id} unit={item} models={models} requestId={randomUUID()} />
             {development.is_active ? <ActionForm inline action={setUnitActivity.bind(null, {
               projectId: development.id, unitId: item.id, version: item.version, requestId: randomUUID(),
               active: !item.is_active, ...filter,

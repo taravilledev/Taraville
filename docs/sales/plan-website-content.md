@@ -42,6 +42,11 @@ Each phase = one issue = one PR. Everything below is local work (R1/R2). Any pro
   - a BKP model is refused;
   - a case opened from a linked Plot still shows the model on its Sales Summary;
   - browser run of the Plot form.
+- **As built (#124, migration `20261210110000_plot_house_model_link.sql`, check `scripts/plot-house-model.check.mts`):**
+  - **No backfill.** Prod had 0 Developments and 0 Plots on 2026-12-08 (select-only count, owner-approved), so there was nothing to match. A Plot left unlinked keeps its typed text, and the form offers it as "ข้อความเดิม: …" until someone picks a model.
+  - `sales_save_unit` takes a new required `p_house_model_id`, with no default, so leaving it out can never unlink a Plot. The old 8-argument function was dropped.
+  - Only a new link must be an active TARAVILLE model. A Plot keeps its link if the model is later set inactive.
+  - `sales_bootstrap` now also returns `units[].house_model_id`.
 
 ### 3. `website.manage` permission + `website-media` bucket
 - Add the `website.manage` action with `scope='all'` only, Executive by default and grantable to Sale and Staff:
@@ -88,4 +93,4 @@ Each phase = one issue = one PR. Everything below is local work (R1/R2). Any pro
   - an inactive Plot or Development is excluded.
 
 ## Open
-- Real `details.model` values must be read before the phase 2 backfill is written.
+- (Closed 2026-12-08) The phase 2 backfill was dropped: prod had no Plots.

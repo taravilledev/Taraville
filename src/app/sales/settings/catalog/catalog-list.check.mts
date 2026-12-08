@@ -17,8 +17,8 @@ assert.equal(catalogPage([], "2").page, 1);
 const unit = { id: "unit", version: 4, code: "B3", details: { model: "Example", legacy: ["keep"] },
   is_active: true, is_available: false, list_price_cents: "10000000" };
 assert.deepEqual(unitActivityFields(unit, false), {
-  p_code: "B3", p_details: { model: "Example", legacy: ["keep"] }, p_list_price_cents: "10000000", p_is_active: false,
+  p_code: "B3", p_details: { model: "Example", legacy: ["keep"] }, p_list_price_cents: "10000000", p_is_active: false, p_house_model_id: null,
 });
 assert.deepEqual(unitActivityFields({ ...unit, is_active: false, list_price_cents: null }, true), {
-  p_code: "B3", p_details: unit.details, p_list_price_cents: null, p_is_active: true,
+  p_code: "B3", p_details: unit.details, p_list_price_cents: null, p_is_active: true, p_house_model_id: null,
 });

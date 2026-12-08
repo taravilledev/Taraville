@@ -23,5 +23,6 @@ export function unitActivityFields(unit: SalesBootstrap["developments"][number][
     p_details: unit.details,
     p_list_price_cents: unit.list_price_cents,
     p_is_active: active,
+    p_house_model_id: unit.house_model_id ?? null,
   };
 }

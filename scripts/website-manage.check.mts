@@ -76,7 +76,7 @@ insert into private.sales_units(id,development_id,code,created_by) values('${uni
 refused(await rpc("sales_save_development", web, { p_id: development, p_expected_version: 1, p_name: "Renamed", p_address: "", p_is_active: true, p_request_id: randomUUID() }),
   403, "sales_permission_denied", "development save");
 refused(await rpc("sales_save_unit", web, { p_id: unit, p_expected_version: 1, p_development_id: development, p_code: "W1", p_details: {},
-  p_list_price_cents: "1", p_is_active: true, p_request_id: randomUUID() }), 403, "sales_permission_denied", "unit save");
+  p_list_price_cents: "1", p_is_active: true, p_house_model_id: null, p_request_id: randomUUID() }), 403, "sales_permission_denied", "unit save");
 assert.equal(sql(`select name from private.sales_developments where id='${development}'`), "Synthetic website development");
 
 // ---- Bucket: public read by URL, writes only by holders, no listing, no replace or delete.
