@@ -91,6 +91,13 @@ Each phase = one issue = one PR. Everything below is local work (R1/R2). Any pro
   - no list price per Plot, customer field or internal id appears;
   - the status mapping is correct for each case state, including cancelled-but-unreleased (`reserved`) and draft without a Reservation (`available`);
   - an inactive Plot or Development is excluded.
+- **As built (#128, migration `20261210120000_web_development_rpcs.sql`, check `scripts/web-developments.check.mts`):**
+  - `web_developments()` → array ordered by name. Each card has `slug, name, address, tagline, starting_price, hero {path, alt, caption}`.
+  - `web_development(p_slug)` → the card plus `description, highlights[], facilities[], map_url, images[] {path, kind, alt, caption}, plots[]`. It returns `null` when the Development is missing or not visible. The slug match ignores case and outer spaces.
+  - `plots[]` = active Plots ordered by code, each `{code, status, house_model_slug}`. `house_model_slug` is present only while that House Model is itself visible, so the site never links to a 404.
+  - `starting_price` = min list price of active `available` Plots, in baht with 2 decimals, and left out when there is none. Null fields are left out.
+  - `address` is the Development's address from the catalog. It is shown because a project location is public anyway (there is also `map_url`).
+  - The check opens real cases through `sales_create_case`, then sets case status and Reservations in SQL, because walking the contract flow is not what it tests.
 
 ## Open
 - (Closed 2026-12-08) The phase 2 backfill was dropped: prod had no Plots.
