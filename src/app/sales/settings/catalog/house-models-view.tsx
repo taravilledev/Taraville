@@ -16,6 +16,8 @@ import { SettingsShell } from "../settings-shell";
 import * as ui from "../settings-styles";
 import { catalogPage, matchesQuery } from "./catalog-list";
 import { HouseModelForm } from "./house-model-form";
+import { WebContentForm } from "./web-content-form";
+import { webStatuses, type WebContents } from "@/lib/sales/web-content";
 
 const base = "/sales/settings/catalog";
 const statuses = { active: "เปิดใช้งาน", inactive: "ปิดใช้งาน" };
@@ -33,8 +35,8 @@ const rooms = (model: HouseModel) => join([model.bedrooms != null && `${model.be
   model.parking != null && `${model.parking} คัน`]);
 const areas = (model: HouseModel) => `${model.usable_area_m2 ?? "—"} ตร.ม. · ${model.min_land_wah2 ?? "—"} ตร.ว.`;
 
-export function HouseModelsView({ staff, workspace, params }: {
-  staff: ComponentProps<typeof SettingsShell>["staff"]; workspace: SalesBootstrap; params: Record<string, string | string[] | undefined>;
+export function HouseModelsView({ staff, workspace, params, web }: {
+  staff: ComponentProps<typeof SettingsShell>["staff"]; workspace: SalesBootstrap; params: Record<string, string | string[] | undefined>; web: WebContents | null;
 }) {
   const get = (key: string) => typeof params[key] === "string" ? params[key] : "";
   const q = get("q").trim().slice(0, 200);
@@ -81,19 +83,26 @@ export function HouseModelsView({ staff, workspace, params }: {
       : canEdit ? "ยังไม่มีแบบบ้าน · เพิ่มแบบบ้านก่อน แล้วจึงผูกกับแปลงและทำหน้าเว็บได้" : "ยังไม่มีแบบบ้าน · ติดต่อผู้บริหารให้เพิ่มแบบบ้าน"}</p>
       : <DataTable label="รายการแบบบ้าน">
         <thead><tr><th scope="col">แบบบ้าน</th><th scope="col">แบรนด์</th><th scope="col">ซีรีส์</th><th scope="col">ห้อง · จอดรถ</th>
-          <th scope="col">พื้นที่ใช้สอย · ที่ดินขั้นต่ำ</th><th scope="col">สถานะ</th>{canEdit && <th scope="col">ดำเนินการ</th>}</tr></thead>
-        <tbody>{page.rows.map(model => <DataRow key={model.id}>
+          <th scope="col">พื้นที่ใช้สอย · ที่ดินขั้นต่ำ</th><th scope="col">สถานะ</th>{web && <th scope="col">หน้าเว็บ</th>}{(canEdit || web) && <th scope="col">ดำเนินการ</th>}</tr></thead>
+        <tbody>{page.rows.map(model => { const content = web?.house_models.find(item => item.target_id === model.id); return <DataRow key={model.id}>
           <td><span className="font-bold">{model.code}</span><small className="block text-muted-foreground">{model.name}</small></td>
           <td><BrandTag brand={model.brand} /></td>
           <td>{model.series || "—"}</td>
           <td>{rooms(model)}</td>
           <td>{areas(model)}</td>
           <td><Status tone={model.is_active ? "success" : "inactive"}>{model.is_active ? "เปิดใช้งาน" : "ปิดใช้งาน"}</Status></td>
-          {canEdit && <td><Drawer name={`model-${model.id}`} title={"แก้ไขแบบบ้าน " + model.code}
-            trigger={<button type="button" className={cn(outline, "relative z-2")} aria-label={"แก้ไขแบบบ้าน " + model.code}>แก้ไข</button>}>
-            <HouseModelForm model={model} series={series} requestId={randomUUID()} />
-          </Drawer></td>}
-        </DataRow>)}</tbody>
+          {web && <td>{content ? webStatuses[content.status] : "ยังไม่มี"}</td>}
+          {(canEdit || web) && <td><div className="flex flex-wrap gap-2">
+            {canEdit && <Drawer name={`model-${model.id}`} title={"แก้ไขแบบบ้าน " + model.code}
+              trigger={<button type="button" className={cn(outline, "relative z-2")} aria-label={"แก้ไขแบบบ้าน " + model.code}>แก้ไข</button>}>
+              <HouseModelForm model={model} series={series} requestId={randomUUID()} />
+            </Drawer>}
+            {web && <Drawer name={`model-web-${model.id}`} title={"หน้าเว็บแบบบ้าน " + model.code}
+              trigger={<button type="button" className={cn(outline, "relative z-2")} aria-label={"หน้าเว็บแบบบ้าน " + model.code}>หน้าเว็บ</button>}>
+              <WebContentForm kind="house_model" target={{ id: model.id, name: model.name }} content={content} requestId={randomUUID()} />
+            </Drawer>}
+          </div></td>}
+        </DataRow>; })}</tbody>
       </DataTable>}
     <footer className={ui.footerClass}>
       <p className="text-sm text-muted-foreground">{models.length} รายการ{page.pages > 1 && ` · หน้า ${page.page} จาก ${page.pages}`}</p>

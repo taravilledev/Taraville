@@ -4,12 +4,21 @@ import { z } from "zod";
 import { requireStaff } from "@/lib/supabase/staff";
 import { caseWork } from "./case-work";
 import { bootstrapSchema, caseDetailSchema, caseListRowSchema, workQueueSchema } from "./models";
+import { webContentsSchema } from "./web-content";
 
 export async function salesBootstrap() {
   const session = await requireStaff();
   const { data, error } = await session.supabase.rpc("sales_bootstrap");
   if (error) throw new Error("โหลดรายการงานไม่ได้ กรุณาลองใหม่");
   return { ...session, workspace: bootstrapSchema.parse(data) };
+}
+
+// Draft web content for website.manage holders; call only when workspace.can_website is true.
+export async function salesWebContents() {
+  const session = await requireStaff();
+  const { data, error } = await session.supabase.rpc("sales_web_contents");
+  if (error) throw new Error("โหลดข้อมูลหน้าเว็บไม่ได้ กรุณาลองใหม่");
+  return webContentsSchema.parse(data);
 }
 
 export async function salesCase(id: string) {

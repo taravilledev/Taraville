@@ -61,6 +61,13 @@ Each phase = one issue = one PR. Everything below is local work (R1/R2). Any pro
 - **UI:** "หน้าเว็บ" section on the Development and House Model forms, shown only to `website.manage` holders. It has image upload (pattern from `src/app/sales/evidence-upload.tsx`, public bucket), status buttons, a warning when editing a published slug, and default alt text "<name> <caption>".
 - **First publication** of a House Model marks it as published-once, which locks its code (phase 1).
 - **Checks:** a `catalog.manage`-only user cannot save content; a `website.manage`-only user cannot edit core fields; after publishing, editing the model code is refused; browser run of upload, publish and hide.
+- **As built (#126, migration `20261209110000_web_content.sql`):**
+  - Tables `private.sales_web_house_models` and `private.sales_web_developments`, one row per item, keyed by the item id. Starting price is stored in cents.
+  - The site plan is an image with kind `site_plan` (Developments only) instead of its own column, so one image list handles every picture. Plans (`kind = plan`) are House Models only.
+  - The RPC checks each image path is `house-models|developments/<item id>/<uuid>.(jpg|png|webp)` and exists in `website-media`. It fills a blank alt with "<name> <caption>" at save time.
+  - Drafts are read through `sales_web_contents()` (website.manage only), not `sales_bootstrap`, so sales pages do not carry them.
+  - "หน้าเว็บ" is its own drawer next to "แก้ไข", not a section inside the catalog form, because the two saves have different permissions and versions. A website-only holder sees only this button.
+  - Not built: no image reorder beyond "move up", and no delete from the bucket (ADR 0078 §7).
 
 ### 5a. Public RPCs: House Models (unblocks the BKP site)
 - `public.web_house_models(brand)` and `public.web_house_model(brand, slug)`: SECURITY DEFINER, `grant execute to anon`, whitelisted JSON only.
