@@ -73,6 +73,11 @@ Each phase = one issue = one PR. Everything below is local work (R1/R2). Any pro
 - `public.web_house_models(brand)` and `public.web_house_model(brand, slug)`: SECURITY DEFINER, `grant execute to anon`, whitelisted JSON only.
 - Depends on phases 1, 3 and 4. Phase 2 is not needed.
 - **Check (HTTP, anon key only):** no internal id appears, and no draft, hidden or inactive model appears.
+- **As built (#127, migration `20261210100000_web_house_model_rpcs.sql`, check `scripts/web-house-models.check.mts`):**
+  - `web_house_models(p_brand)` → array ordered by series, code. Each card has `slug, code, brand, name, series, storeys, bedrooms, bathrooms, parking, usable_area_m2, min_land_wah2, tagline, starting_price, hero {path, alt, caption}`.
+  - `web_house_model(p_brand, p_slug)` → the card plus `frontage_m, depth_m, description, highlights[], images[] {path, kind, alt, caption, floor}`. It returns `null` when the model is missing or not visible. The slug match ignores case and outer spaces.
+  - Null fields are left out. `starting_price` is in baht with 2 decimals.
+  - An image `path` is a `website-media` object name. The site builds `<supabase url>/storage/v1/object/public/website-media/<path>`. Paths contain the House Model uuid folder from phase 4, so no id *field* is returned, but the uuid shows in image URLs.
 
 ### 5b. Public RPCs: Developments and Plots (Taraville)
 - `public.web_developments()` and `public.web_development(slug)`. Plot rows are `{code, house_model_slug | null, status}`, plus the starting price.
