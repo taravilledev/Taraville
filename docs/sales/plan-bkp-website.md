@@ -85,8 +85,9 @@ Decisions: ADR 0081 (hosting, domains, caching, images, URLs, SEO, port, contact
   - `minimumCacheTTL` 31 days;
   - alt text from the RPC.
 - **Checks:**
-  - unknown slug returns 404 with noindex;
-  - a hidden or draft model returns 404;
+  - unknown slug, and a hidden or draft model, show the site's not-found page with noindex.
+  - Under Cache Components that response is a soft 404 (HTTP 200), because the shell is sent before `notFound()` runs (Next docs `03-file-conventions/loading.md` § Status codes). Accepted: noindex keeps it out of search. A real 404 would need a slug check in Proxy.
+  - URLs that match no route still return a real 404 through `global-not-found`;
   - browser check of the C and M layouts;
   - image requests go through `/_next/image`.
 
