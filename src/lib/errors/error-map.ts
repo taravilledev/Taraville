@@ -212,6 +212,7 @@ const groups: Group[] = [
   { codes: ["invalid_handover_date"], message: "กรอกวันโอนหรือวันส่งมอบอย่างน้อยหนึ่งวัน และต้องไม่เป็นวันในอนาคต" },
   { codes: ["case_not_completable"], message: "ปิดโครงการไม่ได้ ต้องรับชำระครบทุกงวดก่อน และโครงการธาราวิลล์ต้องบันทึกวันส่งมอบแล้ว กรุณาเปิดหน้าใหม่เพื่อดูสถานะล่าสุด" },
   { codes: ["invalid_house_brief"], message: "ตรวจข้อมูลความต้องการบ้านก่อนบันทึก" },
+  { codes: ["house_brief_model_invalid"], message: "แบบบ้านที่เลือกใช้ไม่ได้ ต้องเป็นแบบบ้านของบ้านคุณภาพที่เปิดใช้งานอยู่ กรุณาเลือกใหม่" },
 ];
 
 const table = new Map(groups.flatMap(group => group.codes.map(code => [code, group] as const)));

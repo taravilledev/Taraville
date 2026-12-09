@@ -32,7 +32,7 @@ begin
   returning id, house_brief into v_other, v_before;
   select * into strict v_lead from public.leads where id = v_lead.id;
 
-  if has_function_privilege('anon','public.sales_save_house_brief(uuid,bigint,jsonb,uuid)','EXECUTE') then
+  if has_function_privilege('anon','public.sales_save_house_brief(uuid,bigint,jsonb,uuid,uuid)','EXECUTE') then
     raise exception 'Anonymous callers can execute the save endpoint';
   end if;
   perform set_config('request.jwt.claim.sub',v_actor::text,true);
@@ -46,23 +46,23 @@ begin
     raise exception 'BKP case did not seed the expected Lead preferences';
   end if;
   select details into strict v_details from private.sales_cases where id = v_case;
-  v_result := public.sales_save_house_brief(v_case,1,'{"model":"แบบทดสอบ","usable_area":"175.5","roof":"ทรงจั่ว"}',v_request);
+  v_result := public.sales_save_house_brief(v_case,1,'{"model":"แบบทดสอบ","usable_area":"175.5","roof":"ทรงจั่ว"}',null,v_request);
   if (public.sales_case_detail(v_case)->'house_brief'->>'usable_area') is distinct from '175.5'
     or (select house_brief from private.sales_cases where id = v_other) is distinct from v_before
     or (select details from private.sales_cases where id = v_case) is distinct from v_details
     or (select survey->>'house_type' from public.leads where id = v_lead.id) is distinct from 'บ้านเดี่ยว 2 ชั้น' then
     raise exception 'Saving the brief changed a different record or did not persist the edit';
   end if;
-  if public.sales_save_house_brief(v_case,1,'{"model":"แบบทดสอบ","usable_area":"175.5","roof":"ทรงจั่ว"}',v_request) is distinct from v_result then
+  if public.sales_save_house_brief(v_case,1,'{"model":"แบบทดสอบ","usable_area":"175.5","roof":"ทรงจั่ว"}',null,v_request) is distinct from v_result then
     raise exception 'A retry did not replay the first result';
   end if;
   begin
-    perform public.sales_save_house_brief(v_case,1,'{"usable_area":"200"}',gen_random_uuid());
+    perform public.sales_save_house_brief(v_case,1,'{"usable_area":"200"}',null,gen_random_uuid());
     raise exception 'Stale write was accepted';
   exception when sqlstate 'PT409' then null;
   end;
   begin
-    perform public.sales_save_house_brief(v_case,2,'{"net_price_cents":"1"}',gen_random_uuid());
+    perform public.sales_save_house_brief(v_case,2,'{"net_price_cents":"1"}',null,gen_random_uuid());
     raise exception 'Unknown key was accepted';
   exception when sqlstate '22023' then null;
   end;

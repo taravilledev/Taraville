@@ -38,6 +38,8 @@ export const houseModelSchema = z.object({
   usable_area_m2: measure, min_land_wah2: measure, frontage_m: measure, depth_m: measure, is_active: z.boolean(), is_published: z.boolean(), version,
 });
 export type HouseModel = z.infer<typeof houseModelSchema>;
+export const houseModelOptionSchema = houseModelSchema.pick({ id: true, code: true, name: true, storeys: true, bedrooms: true, bathrooms: true, usable_area_m2: true, is_active: true });
+export type HouseModelOption = z.infer<typeof houseModelOptionSchema>;
 const count = z.number().int().nonnegative();
 // Facts from private.sales_case_facts that projectProgress()/nextStep() read (ADR 0064).
 export const caseFactsSchema = z.object({
@@ -85,6 +87,8 @@ export const caseDetailSchema = caseSummarySchema.extend({
   // ADR 0076: Taraville transfer/handover dates (always null for BKP); can_complete = the viewer is an executive.
   transfer_date: z.iso.date().nullable().default(null), handover_date: z.iso.date().nullable().default(null), can_complete: z.boolean().default(false),
   house_brief: z.record(z.string(), z.string()).nullish(),
+  // ADR 0082: BKP only, with financial.view; options = active BKP models plus the current link.
+  house_model_id: z.uuid().nullish(), house_model_options: houseModelOptionSchema.array().nullish(),
 });
 export type SalesBootstrap = z.infer<typeof bootstrapSchema>;
 export type SalesCase = z.infer<typeof caseDetailSchema>;

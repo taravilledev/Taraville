@@ -13,7 +13,7 @@ export function HouseBriefEditor({ label, summary, children }: {
   const toggle = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (isEditing) content.current?.querySelector("input")?.focus();
+    if (isEditing) content.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
   }, [isEditing]);
 
   return <>
