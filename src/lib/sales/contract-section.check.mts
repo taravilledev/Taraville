@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
-import type { SummaryData } from "../../app/sales/[id]/summary-sections";
+import type { SummaryData } from "../../app/(backoffice)/sales/[id]/summary-sections";
 import type { AgreementDetail } from "./agreement-models";
 import type { Task, TaskName } from "./tasks";
 
@@ -20,7 +20,7 @@ function load(path: string, imports: Record<string, unknown> = {}) {
 const utils = load("../utils.ts");
 const ui = (file: string) => load(`../../components/${file}`, { "@/lib/utils": utils });
 const link = { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as ReactNode); } };
-const app = (file: string, imports: Record<string, unknown> = {}) => load(`../../app/sales/[id]/${file}`, imports);
+const app = (file: string, imports: Record<string, unknown> = {}) => load(`../../app/(backoffice)/sales/[id]/${file}`, imports);
 const button = ui("ui/button.tsx");
 const heading = app("workspace-heading.tsx", { "next/link": link, "./workspace-styles": app("workspace-styles.ts") });
 // Drawer shells are stubbed to name + trigger: the contract stage renders only the trigger; the sign/unlock forms have their own checks.
@@ -33,7 +33,7 @@ const { ContractSection } = app("contract-section.tsx", {
     "@/lib/errors/error-map": load("../errors/error-map.ts") }),
   "./contract-steps": app("contract-steps.tsx", { "next/link": link, "./contract-section-styles": app("contract-section-styles.ts") }), "./contract-drawers": drawers,
   "@/components/notice": ui("notice.tsx"), "@/components/status": ui("status.tsx"), "@/components/ui/button": button,
-}) as typeof import("../../app/sales/[id]/contract-section");
+}) as typeof import("../../app/(backoffice)/sales/[id]/contract-section");
 type Document = AgreementDetail["documents"][number];
 const id = (value: number) => `00000000-0000-4000-a000-${String(value).padStart(12, "0")}`;
 const document = (value: number, kind: string, state: string, payload: Document["payload"] = {}, revision = 1): Document => ({

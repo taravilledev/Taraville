@@ -64,7 +64,7 @@ async function actor(name: string, role: "sale" | "executive") {
   assert.ok(session.data.session);
   const login = new FormData();
   login.set("username", `salesdev_${name}`); login.set("password", password);
-  const loginResponse = await callAction("/login", "src/app/login/actions.ts", "login", [{ error: "" }, login]);
+  const loginResponse = await callAction("/login", "src/app/(backoffice)/login/actions.ts", "login", [{ error: "" }, login]);
   await loginResponse.text();
   assert.ok(loginResponse.headers.get("x-action-redirect")?.startsWith("/dashboard"), "Actual username Login action must succeed");
   assert.ok(loginResponse.headers.getSetCookie().some(value => value.startsWith("sb-")), "Login must persist the local session");
@@ -297,23 +297,23 @@ const tvDetail = ok(await rpc("sales_case_detail", owner, { p_case_id: tv.id }))
 for (const [key, value] of Object.entries(object(tvDetail.customer_snapshot))) caseForm.set(key, String(value));
 for (const [key, value] of Object.entries({ model: "Synthetic house", stories: "2", bedrooms: "3", bathrooms: "3",
   usable_area: "195", land_area: "64.7", notes: "Saved through actual Next action", list_price: "3540000.01", promotion_price: "", discount: "0" })) caseForm.set(key, value);
-const submitted = await callAction(`/sales/${tv.id}`, "src/app/sales/actions.ts", "saveCase",
+const submitted = await callAction(`/sales/${tv.id}`, "src/app/(backoffice)/sales/actions.ts", "saveCase",
   [{ id: tv.id, version: 1, requestId: randomUUID() }, { error: "" }, caseForm], await cookieHeader(executive));
 await submitted.text();
 assert.ok(submitted.headers.get("x-action-redirect")?.startsWith(`/sales/${tv.id}`));
 assert.equal(ok(await rpc("sales_case_detail", owner, { p_case_id: tv.id })).net_price_cents, "354000001");
-const denied = await callAction(`/sales/${tv.id}`, "src/app/sales/actions.ts", "saveCase",
+const denied = await callAction(`/sales/${tv.id}`, "src/app/(backoffice)/sales/actions.ts", "saveCase",
   [{ id: tv.id, version: 2, requestId: randomUUID() }, { error: "" }, caseForm], await cookieHeader(owner));
 assert.equal(denied.headers.get("x-action-redirect"), null);
 assert.ok((await denied.text()).includes("ยังไม่มีสิทธิ์ทำรายการนี้"));
 assert.equal(ok(await rpc("sales_case_detail", owner, { p_case_id: tv.id })).version, 2);
 const grantForm = new FormData();
 for (const [key, value] of Object.entries({ staff_id: owner.id, capability: "financial.prepare", enabled: "true", scope: "own", request_id: randomUUID() })) grantForm.set(key, value);
-const granted = await callAction("/sales/settings/permissions", "src/app/sales/actions.ts", "setCapability", [{ error: "" }, grantForm], await cookieHeader(executive));
+const granted = await callAction("/sales/settings/permissions", "src/app/(backoffice)/sales/actions.ts", "setCapability", [{ error: "" }, grantForm], await cookieHeader(executive));
 await granted.text();
 assert.ok(granted.headers.get("x-action-redirect")?.startsWith("/sales/settings/permissions"));
 caseForm.set("list_price", "3540000.02");
-const allowed = await callAction(`/sales/${tv.id}`, "src/app/sales/actions.ts", "saveCase",
+const allowed = await callAction(`/sales/${tv.id}`, "src/app/(backoffice)/sales/actions.ts", "saveCase",
   [{ id: tv.id, version: 2, requestId: randomUUID() }, { error: "" }, caseForm], await cookieHeader(owner));
 await allowed.text();
 assert.ok(allowed.headers.get("x-action-redirect")?.startsWith(`/sales/${tv.id}`));
@@ -342,7 +342,7 @@ assert.equal((await rpc("walkin_open_project", other, { ...multiOpen, p_expected
 const multiPath = `/sales/new?lead=${multiLead}&project=${multiSecond.id}`;
 const multiForm = new FormData();
 for (const [key, value] of Object.entries({ lead_id: multiLead, project_id: String(multiSecond.id), unit_id: "", customer_id: "", request_id: randomUUID() })) multiForm.set(key, value);
-const multiSubmit = await callAction(multiPath, "src/app/sales/actions.ts", "createCase", [{ error: "" }, multiForm], await cookieHeader(owner));
+const multiSubmit = await callAction(multiPath, "src/app/(backoffice)/sales/actions.ts", "createCase", [{ error: "" }, multiForm], await cookieHeader(owner));
 await multiSubmit.text();
 assert.ok(multiSubmit.headers.get("x-action-redirect")?.startsWith("/sales/"), "Selected-Project case creation must succeed through the actual action");
 assert.equal(sql(`select project_id from private.sales_cases where lead_id='${multiLead}'`), String(multiSecond.id), "The action must not silently choose the first active Project");
@@ -352,7 +352,7 @@ assert.ok(new RegExp(`<option(?=[^>]*value="${multiFirst.id}")(?=[^>]*selected)[
 const foreignProjectPage = await page(`/sales/new?lead=${multiLead}&project=${opened.id}`, owner);
 assert.ok(!foreignProjectPage.includes('name="lead_id"'), "A Project from another Lead must not expose a create form");
 multiForm.set("project_id", String(opened.id)); multiForm.set("request_id", randomUUID());
-const foreignProjectSubmit = await callAction(multiPath, "src/app/sales/actions.ts", "createCase", [{ error: "" }, multiForm], await cookieHeader(owner));
+const foreignProjectSubmit = await callAction(multiPath, "src/app/(backoffice)/sales/actions.ts", "createCase", [{ error: "" }, multiForm], await cookieHeader(owner));
 await foreignProjectSubmit.text();
 assert.equal(foreignProjectSubmit.headers.get("x-action-redirect"), null, "A forged cross-Lead Project must be rejected by the action");
 assert.equal(sql(`select count(*) from private.sales_cases where lead_id='${multiLead}'`), "1", "Rejected Project selection must not create an accidental case");

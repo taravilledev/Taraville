@@ -20,11 +20,11 @@ for (const value of [0, 15, 31, "30", null]) assert.equal(paper.contractPaperSch
 assert.ok(paper.contractPaperMissing({ ...old, extra_clauses: ["Synthetic clause — รอตรวจต้นฉบับ"] }).includes("ข้อสัญญาเพิ่มเติมที่รอตรวจต้นฉบับ"));
 assert.ok(!paper.contractPaperMissing({ ...old, extra_clauses: ["Synthetic clause — รอตรวจต้นฉบับ"] }, true).includes("ข้อสัญญาเพิ่มเติมที่รอตรวจต้นฉบับ"));
 const calls: { name: string; input: Record<string, unknown> }[] = [];
-const { recordAcceptance } = load("../../app/sales/agreement-actions.ts", {
+const { recordAcceptance } = load("../../app/(backoffice)/sales/agreement-actions.ts", {
   "@/lib/sales/contract-paper": paper, "@/lib/sales/agreement-inputs": {},
   "@/lib/supabase/staff": { requireStaff: async () => ({}) },
   "@/lib/sales/mutations": { salesMutation: async (_session: unknown, name: string, input: Record<string, unknown>) => { calls.push({ name, input }); return { error: "" }; } },
-}) as typeof import("../../app/sales/agreement-actions");
+}) as typeof import("../../app/(backoffice)/sales/agreement-actions");
 const identity = { id: "00000000-0000-4000-a000-000000000001", version: 1, requestId: "00000000-0000-4000-a000-000000000002" };
 function form(date?: string) {
   const result = new FormData();

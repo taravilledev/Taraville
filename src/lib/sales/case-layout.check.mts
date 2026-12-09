@@ -25,44 +25,44 @@ const ui = (file: string, imports: Record<string, unknown> = {}) => load(`../../
 const drawerStubs = { "@/components/drawer": { Drawer: ({ trigger }: { trigger: unknown }) => trigger }, "@/components/ui/button": ui("ui/button.tsx") };
 const taskStubs = new Proxy({}, { get: () => () => null });
 const components = { "@/components/facts": ui("facts.tsx"), "@/components/panel": ui("panel.tsx"), "@/components/notice": ui("notice.tsx"), "@/lib/utils": utils,
-  "./money-drawers": load("../../app/sales/[id]/money-drawers.tsx", { ...drawerStubs, "@/lib/sales/tasks": tasks, "./tasks/money-tasks": taskStubs, "./tasks/confirm-payment-task": taskStubs, "./tasks/exception-tasks": taskStubs }),
+  "./money-drawers": load("../../app/(backoffice)/sales/[id]/money-drawers.tsx", { ...drawerStubs, "@/lib/sales/tasks": tasks, "./tasks/money-tasks": taskStubs, "./tasks/confirm-payment-task": taskStubs, "./tasks/exception-tasks": taskStubs }),
   "@/components/page-header": ui("page-header.tsx"), "@/components/status": ui("status.tsx"), "@/components/ui/button": ui("ui/button.tsx"),
   "@/components/stat-cards": ui("stat-cards.ts") };
 const fields = { "@/components/ui/field": ui("ui/field.tsx", { "@/components/ui/label": ui("ui/label.tsx"), "@/components/ui/separator": ui("ui/separator.tsx") }), "@/components/ui/input": ui("ui/input.tsx"), "@/components/ui/textarea": ui("ui/textarea.tsx"),
   "@/components/ui/native-select": ui("ui/native-select.tsx"), "@/components/check-row": ui("check-row.tsx") };
-const styles = { "./workspace-styles": load("../../app/sales/[id]/workspace-styles.ts"), "./finance-collection-styles": load("../../app/sales/[id]/finance-collection-styles.ts") };
+const styles = { "./workspace-styles": load("../../app/(backoffice)/sales/[id]/workspace-styles.ts"), "./finance-collection-styles": load("../../app/(backoffice)/sales/[id]/finance-collection-styles.ts") };
 const link = { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } };
-const { CaseHeader } = load("../../app/sales/[id]/case-header.tsx", {
+const { CaseHeader } = load("../../app/(backoffice)/sales/[id]/case-header.tsx", {
   "next/link": link, "@/lib/sales/models": models, "@/lib/sales/tasks": tasks,
   "@/lib/sales/money": money, "../sales.module.css": css, ...components,
-}) as typeof import("../../app/sales/[id]/case-header");
+}) as typeof import("../../app/(backoffice)/sales/[id]/case-header");
 const moneyWorkspaceImports = { "next/link": link, "@/lib/sales/models": models, "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
   "@/lib/sales/financial-models": load("./financial-models.ts", { "./models": models }), "../sales.module.css": css,
   "./workspace-section.module.css": css, "./finance-collection.module.css": css, ...components, ...styles };
-const moneyWorkspaceHeading = load("../../app/sales/[id]/workspace-heading.tsx", moneyWorkspaceImports);
-const moneyPendingPayments = load("../../app/sales/[id]/pending-payments.tsx", moneyWorkspaceImports);
+const moneyWorkspaceHeading = load("../../app/(backoffice)/sales/[id]/workspace-heading.tsx", moneyWorkspaceImports);
+const moneyPendingPayments = load("../../app/(backoffice)/sales/[id]/pending-payments.tsx", moneyWorkspaceImports);
 const collectionModel = load("./finance-collection.ts", { "./tasks": tasks, "./money": money, "./date": dates });
-const financeCollection = load("../../app/sales/[id]/finance-collection.tsx", moneyWorkspaceImports);
-const { BkpMoneySection } = load("../../app/sales/[id]/bkp-money-section.tsx", { ...moneyWorkspaceImports,
+const financeCollection = load("../../app/(backoffice)/sales/[id]/finance-collection.tsx", moneyWorkspaceImports);
+const { BkpMoneySection } = load("../../app/(backoffice)/sales/[id]/bkp-money-section.tsx", { ...moneyWorkspaceImports,
   "./workspace-heading": moneyWorkspaceHeading, "./pending-payments": moneyPendingPayments,
-  "@/lib/sales/finance-collection": collectionModel, "./finance-collection": financeCollection }) as typeof import("../../app/sales/[id]/bkp-money-section");
-const { OverviewSection, PendingPayments } = load("../../app/sales/[id]/summary-sections.tsx", {
+  "@/lib/sales/finance-collection": collectionModel, "./finance-collection": financeCollection }) as typeof import("../../app/(backoffice)/sales/[id]/bkp-money-section");
+const { OverviewSection, PendingPayments } = load("../../app/(backoffice)/sales/[id]/summary-sections.tsx", {
   "next/link": link, "@/lib/sales/financial-models": load("./financial-models.ts", { "./models": models }),
   "@/lib/sales/models": models,
   "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
-  "@/app/walkin/action-form": { ActionForm: ({ children }: { children: unknown }) => createElement("form", null, children as string) },
+  "@/app/(backoffice)/walkin/action-form": { ActionForm: ({ children }: { children: unknown }) => createElement("form", null, children as string) },
   "../money-actions": { confirmPayment: () => {} }, "./bkp-documents": { BkpDocuments: () => null }, "../sales.module.css": css,
   "./pending-payments": moneyPendingPayments, "./workspace-section.module.css": css, ...components, ...styles,
-}) as typeof import("../../app/sales/[id]/summary-sections");
+}) as typeof import("../../app/(backoffice)/sales/[id]/summary-sections");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const sale = { id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP" as const, lead_id: id(2), responsible_id: id(3), status: "draft" as const,
   version: 1, customer_name: "Synthetic customer", can_finance: true, project_id: null, unit_id: null, customer_id: id(4),
   responsible_name: "Synthetic owner", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, transfer_date: null, handover_date: null, can_complete: false, permissions: {} };
-const { TaskHeader, focusedDocumentTasks, usesFocusedTaskHeader } = load("../../app/sales/[id]/tasks/task-header.tsx", {
+const { TaskHeader, focusedDocumentTasks, usesFocusedTaskHeader } = load("../../app/(backoffice)/sales/[id]/tasks/task-header.tsx", {
   "next/link": link, "../../sales.module.css": css, "./task-header.module.css": css, ...components,
   "@/lib/sales/models": models, "@/lib/sales/tasks": tasks, "@/lib/sales/case-progress": load("./case-progress.ts"),
-  "./task-header-styles": load("../../app/sales/[id]/tasks/task-header-styles.ts"),
-}) as typeof import("../../app/sales/[id]/tasks/task-header");
+  "./task-header-styles": load("../../app/(backoffice)/sales/[id]/tasks/task-header-styles.ts"),
+}) as typeof import("../../app/(backoffice)/sales/[id]/tasks/task-header");
 const taskHeader = renderToStaticMarkup(createElement(TaskHeader, { sale, title: "ออกใบแจ้งชำระ", backTab: "money", backLabel: "กลับการเงิน" }));
 assert.equal((taskHeader.match(/<h1/g) ?? []).length, 1);
 assert.ok(taskHeader.includes("BKP-TEST · Synthetic customer") && taskHeader.includes("?tab=money") && taskHeader.includes("?tab=overview"));
@@ -120,12 +120,12 @@ assert.match(management, /id="manage".*\?task=assign.*\?task=close/);
 assert.doesNotMatch(management, /task=request-refund|task=amend/);
 console.log("PASS: tabs precede workflow, focused header, pending-first money, collapsed history and overview isolation");
 
-const { QuotationSection } = load("../../app/sales/[id]/quotation-section.tsx", {
+const { QuotationSection } = load("../../app/(backoffice)/sales/[id]/quotation-section.tsx", {
   "next/link": link, "@/lib/sales/money": money, "@/lib/sales/tasks": tasks, ...components,
-  "./quotation-section-styles": load("../../app/sales/[id]/quotation-section-styles.ts"),
-  "./quotation-accept-drawer": load("../../app/sales/[id]/quotation-accept-drawer.tsx", { ...drawerStubs, "./tasks/document-tasks": taskStubs }),
+  "./quotation-section-styles": load("../../app/(backoffice)/sales/[id]/quotation-section-styles.ts"),
+  "./quotation-accept-drawer": load("../../app/(backoffice)/sales/[id]/quotation-accept-drawer.tsx", { ...drawerStubs, "./tasks/document-tasks": taskStubs }),
   "./workspace-heading": moneyWorkspaceHeading,
-}) as typeof import("../../app/sales/[id]/quotation-section");
+}) as typeof import("../../app/(backoffice)/sales/[id]/quotation-section");
 type AgreementDocument = import("./agreement-models").AgreementDetail["documents"][number];
 const quote = (revision: number, state = "offered", priced = true): AgreementDocument => ({
   id: id(100 + revision), kind: "quotation", revision, state, version: 1, number: `TEST-Q${revision}`, evidence_path: null,
@@ -156,11 +156,11 @@ console.log("PASS: latest quotation, visible accepted revision, collapsed action
 
 function uploadStatus(path: string, pending: boolean, grouped = false) {
   const state: unknown[] = [{ name: "test.pdf" }, path, "", pending];
-  const { EvidenceUpload } = load("../../app/sales/evidence-upload.tsx", {
+  const { EvidenceUpload } = load("../../app/(backoffice)/sales/evidence-upload.tsx", {
     react: { ...require("react"), useState: () => [state.shift(), () => {}] },
     "@supabase/ssr": { createBrowserClient: () => { throw new Error("No upload in render checks"); } },
     "@/lib/supabase/config": {}, ...components, ...fields,
-  }) as typeof import("../../app/sales/evidence-upload");
+  }) as typeof import("../../app/(backoffice)/sales/evidence-upload");
   return renderToStaticMarkup(createElement(EvidenceUpload, { caseId: sale.id, className: grouped ? "custom-evidence" : undefined }));
 }
 assert.match(uploadStatus("", false), /ยังไม่ได้อัปโหลด/);
@@ -180,11 +180,11 @@ assert.doesNotMatch(uploadedEvidence, /<button/);
 assert.match(uploadedEvidence, /test.pdf/);
 console.log("PASS: selected, uploading and uploaded evidence statuses are distinct");
 
-const { BkpOverview } = load("../../app/sales/[id]/bkp-workflow.tsx", {
+const { BkpOverview } = load("../../app/(backoffice)/sales/[id]/bkp-workflow.tsx", {
   "next/link": link, "@/lib/sales/bkp-workflow": load("./bkp-workflow.ts"), "@/lib/sales/tasks": tasks, "@/lib/sales/money": money,
   "./workspace-heading": moneyWorkspaceHeading, "./quotation-section": { QuotationSection }, "./contract-section": { ContractSection: () => null },
   ...components, ...styles,
-}) as typeof import("../../app/sales/[id]/bkp-workflow");
+}) as typeof import("../../app/(backoffice)/sales/[id]/bkp-workflow");
 const overviewWorkspace = renderToStaticMarkup(createElement(BkpOverview, { data }));
 assert.ok(overviewWorkspace.indexOf("ภาพรวมโครงการ</h2>") < overviewWorkspace.indexOf("มูลค่าโครงการ"), "Overview facts follow the section heading");
 assert.ok(overviewWorkspace.includes("3,500.00 บาท"));
@@ -201,19 +201,19 @@ assert.match(separateOverview, /ค้างชำระค่าก่อสร
 assert.match(separateOverview, /รับแล้วหลังหักคืนเงิน<\/dt><dd>3,500\.00 บาท/);
 console.log("PASS: overview hierarchy and exact financial summary");
 
-const signingEvidence = load("../../app/sales/evidence-upload.tsx", {
+const signingEvidence = load("../../app/(backoffice)/sales/evidence-upload.tsx", {
   "@supabase/ssr": { createBrowserClient: () => { throw new Error("No upload in render checks"); } },
   "@/lib/supabase/config": {}, ...components, ...fields,
 });
-const { SignContractTask } = load("../../app/sales/[id]/tasks/document-tasks.tsx", {
+const { SignContractTask } = load("../../app/(backoffice)/sales/[id]/tasks/document-tasks.tsx", {
   "next/link": link, "@/lib/sales/money": money, "@/lib/sales/contract-paper": {},
-  "@/app/walkin/action-form": { ActionForm: ({ children, label }: { children: unknown; label: string }) => createElement("form", null, children as string, createElement("button", { type: "submit" }, label)) },
+  "@/app/(backoffice)/walkin/action-form": { ActionForm: ({ children, label }: { children: unknown; label: string }) => createElement("form", null, children as string, createElement("button", { type: "submit" }, label)) },
   "../../agreement-actions": { signContract: () => {} }, "../../adjustment-actions": {}, "../../money-actions": {},
   "../../evidence-upload": signingEvidence, "./contract-addendum-form": {}, "./quotation-editor": {}, "./contract-wizard": {},
   "../../documents/[id]/agreement-content": {}, "./task-data": { idOf: () => ({}) }, "./design-packages": {},
   ...components, ...fields, "../contract-lock-view": {},
-  "./quotation-acceptance-styles": load("../../app/sales/[id]/tasks/quotation-acceptance-styles.ts"),
-}) as typeof import("../../app/sales/[id]/tasks/document-tasks");
+  "./quotation-acceptance-styles": load("../../app/(backoffice)/sales/[id]/tasks/quotation-acceptance-styles.ts"),
+}) as typeof import("../../app/(backoffice)/sales/[id]/tasks/document-tasks");
 const signingDocument: AgreementDocument = { ...quote(3), id: id(303), kind: "contract", state: "awaiting_signature", number: "TEST-C3",
   payload: { total_cents: "123456789", customer: { full_name: "Contract snapshot signer", phone: "0000000000", site_address: "Test site" },
     schedule_input: [{ label: "Deposit", basis_points: 1000, progress_percent: null, work_description: "" },

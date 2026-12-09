@@ -38,10 +38,10 @@ function load(file: string) {
 // Real style-constant modules and the real consent / step components; everything else above is an inert stand-in.
 imports["@/components/form-card"] = load("../../components/form-card.ts");
 imports["@/components/action-link-styles"] = load("../../components/action-link-styles.ts");
-imports["./walkin-form-styles"] = load("../../app/walkin/walkin-form-styles.ts");
-imports["./consent-fields"] = load("../../app/walkin/consent-fields.tsx");
-imports["./walkin-steps"] = load("../../app/walkin/walkin-steps.tsx");
-const { LeadForm } = load("../../app/walkin/lead-form.tsx") as typeof import("../../app/walkin/lead-form");
+imports["./walkin-form-styles"] = load("../../app/(backoffice)/walkin/walkin-form-styles.ts");
+imports["./consent-fields"] = load("../../app/(backoffice)/walkin/consent-fields.tsx");
+imports["./walkin-steps"] = load("../../app/(backoffice)/walkin/walkin-steps.tsx");
+const { LeadForm } = load("../../app/(backoffice)/walkin/lead-form.tsx") as typeof import("../../app/(backoffice)/walkin/lead-form");
 const staff = { role: "sale", id: "staff" } as Parameters<typeof LeadForm>[0]["staff"];
 for (const brand of ["BAAN_KUNAPAP", "TARAVILLE"] as const) {
   const props = { brand, staff, owners: [], requestId: "test" };

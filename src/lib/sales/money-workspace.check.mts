@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
-import type { SummaryData } from "../../app/sales/[id]/summary-sections";
+import type { SummaryData } from "../../app/(backoffice)/sales/[id]/summary-sections";
 
 const require = createRequire(import.meta.url);
 function load(path: string, imports: Record<string, unknown> = {}) {
@@ -19,7 +19,7 @@ const models = load("./models.ts") as typeof import("./models");
 const financial = load("./financial-models.ts", { "./models": models }) as typeof import("./financial-models");
 const utils = load("../utils.ts");
 const ui = (file: string) => load(`../../components/${file}`, { "@/lib/utils": utils });
-const app = (file: string) => load(`../../app/sales/[id]/${file}`);
+const app = (file: string) => load(`../../app/(backoffice)/sales/[id]/${file}`);
 const tasks = load("./tasks.ts");
 const taskStubs = new Proxy({}, { get: () => () => null });
 const button = ui("ui/button.tsx");
@@ -28,18 +28,18 @@ const drawerStubs = { "@/components/drawer": { Drawer: ({ name, trigger }: { nam
 const common = {
   "@/lib/utils": utils, "@/lib/sales/models": models, "./workspace-styles": app("workspace-styles.ts"), "./finance-collection-styles": app("finance-collection-styles.ts"),
   "@/components/notice": ui("notice.tsx"), "@/components/status": ui("status.tsx"), "@/components/panel": ui("panel.tsx"), "@/components/facts": ui("facts.tsx"), "@/components/ui/button": button,
-  "./money-drawers": load("../../app/sales/[id]/money-drawers.tsx", { ...drawerStubs, "@/lib/sales/tasks": tasks, "./tasks/money-tasks": taskStubs, "./tasks/confirm-payment-task": taskStubs, "./tasks/exception-tasks": taskStubs }),
+  "./money-drawers": load("../../app/(backoffice)/sales/[id]/money-drawers.tsx", { ...drawerStubs, "@/lib/sales/tasks": tasks, "./tasks/money-tasks": taskStubs, "./tasks/confirm-payment-task": taskStubs, "./tasks/exception-tasks": taskStubs }),
   "next/link": { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } },
   "@/lib/sales/money": load("./money.ts"), "@/lib/sales/date": load("./date.ts"), "@/lib/sales/tasks": load("./tasks.ts"),
   "@/lib/sales/financial-models": financial,
 };
-const heading = load("../../app/sales/[id]/workspace-heading.tsx", common);
-const pending = load("../../app/sales/[id]/pending-payments.tsx", common) as typeof import("../../app/sales/[id]/pending-payments");
+const heading = load("../../app/(backoffice)/sales/[id]/workspace-heading.tsx", common);
+const pending = load("../../app/(backoffice)/sales/[id]/pending-payments.tsx", common) as typeof import("../../app/(backoffice)/sales/[id]/pending-payments");
 const collectionModel = load("./finance-collection.ts", { "./tasks": common["@/lib/sales/tasks"], "./money": common["@/lib/sales/money"], "./date": common["@/lib/sales/date"] });
-const collectionView = load("../../app/sales/[id]/finance-collection.tsx", common);
-const { BkpMoneySection } = load("../../app/sales/[id]/bkp-money-section.tsx", { ...common,
+const collectionView = load("../../app/(backoffice)/sales/[id]/finance-collection.tsx", common);
+const { BkpMoneySection } = load("../../app/(backoffice)/sales/[id]/bkp-money-section.tsx", { ...common,
   "./workspace-heading": heading, "./pending-payments": pending, "./finance-collection": collectionView, "@/lib/sales/finance-collection": collectionModel,
-}) as typeof import("../../app/sales/[id]/bkp-money-section");
+}) as typeof import("../../app/(backoffice)/sales/[id]/bkp-money-section");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const sale = models.caseDetailSchema.parse({ id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP", lead_id: id(2), responsible_id: id(3), status: "contracted",
   version: 1, customer_name: "Synthetic", can_finance: true, project_id: null, unit_id: null, customer_id: id(4), responsible_name: "Synthetic", lead_owner_name: "Synthetic",
@@ -132,9 +132,9 @@ assert.match(render({ ...closedData, finance: { ...closedData.finance!, pending:
 const legacy = renderToStaticMarkup(createElement(pending.PendingPayments, { data: { ...paymentData, sale: { ...sale, brand: "TARAVILLE" } }, payments: [payment] }));
 assert.match(legacy, /^<section class="[^"]*" id="pending">/);
 assert.match(legacy, /Synthetic payer/);
-const summarySections = load("../../app/sales/[id]/summary-sections.tsx", { ...common,
+const summarySections = load("../../app/(backoffice)/sales/[id]/summary-sections.tsx", { ...common,
   "./bkp-money-section": { BkpMoneySection }, "./pending-payments": pending, "./bkp-documents": { BkpDocuments: () => null },
-}) as typeof import("../../app/sales/[id]/summary-sections");
+}) as typeof import("../../app/(backoffice)/sales/[id]/summary-sections");
 const legacyMoney = renderToStaticMarkup(createElement(summarySections.MoneySection, { data: { ...paymentData, sale: { ...sale, brand: "TARAVILLE" } } }));
 assert.match(legacyMoney, /^<section class="[^"]*" id="pending">/);
 assert.match(legacyMoney, /id="schedule"/);

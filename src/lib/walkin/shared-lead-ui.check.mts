@@ -52,11 +52,11 @@ const mocks: Record<string, unknown> = {
   "@/lib/walkin/queries": pageQueries,
   "@/lib/sales/lead-work": { leadWork: async () => work, leadTags: async () => new Map() },
   "@/lib/supabase/staff": { requireStaff: async () => session() },
-  "@/app/walkin/app-shell": { AppShell: passthrough },
-  "@/app/walkin/page-skeleton": { PageSkeleton: () => createElement("p", null, "Loading fixture") },
-  "@/app/walkin/retention-review": { RetentionReview: () => null },
-  "@/app/walkin/form-header": { FormHeader: () => null },
-  "@/app/walkin/lead-form": { LeadForm: () => createElement("form", { "data-edit-form": "true" }) },
+  "@/app/(backoffice)/walkin/app-shell": { AppShell: passthrough },
+  "@/app/(backoffice)/walkin/page-skeleton": { PageSkeleton: () => createElement("p", null, "Loading fixture") },
+  "@/app/(backoffice)/walkin/retention-review": { RetentionReview: () => null },
+  "@/app/(backoffice)/walkin/form-header": { FormHeader: () => null },
+  "@/app/(backoffice)/walkin/lead-form": { LeadForm: () => createElement("form", { "data-edit-form": "true" }) },
 };
 const cache = new Map<string, Record<string, unknown>>();
 function load(file: URL): Record<string, unknown> {
@@ -90,13 +90,13 @@ function load(file: URL): Record<string, unknown> {
   return exports;
 }
 type Page = (props: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) => ReactNode;
-const DetailPage = load(new URL("../../app/leads/[id]/page.tsx", import.meta.url)).default as Page;
-const EditPage = load(new URL("../../app/leads/[id]/edit/page.tsx", import.meta.url)).default as Page;
-const ManagePage = load(new URL("../../app/leads/[id]/manage/page.tsx", import.meta.url)).default as Page;
-const HistoryPage = load(new URL("../../app/leads/[id]/history/page.tsx", import.meta.url)).default as Page;
-const CancelProjectSection = load(new URL("../../app/walkin/cancel-project-section.tsx", import.meta.url)).CancelProjectSection as
+const DetailPage = load(new URL("../../app/(backoffice)/leads/[id]/page.tsx", import.meta.url)).default as Page;
+const EditPage = load(new URL("../../app/(backoffice)/leads/[id]/edit/page.tsx", import.meta.url)).default as Page;
+const ManagePage = load(new URL("../../app/(backoffice)/leads/[id]/manage/page.tsx", import.meta.url)).default as Page;
+const HistoryPage = load(new URL("../../app/(backoffice)/leads/[id]/history/page.tsx", import.meta.url)).default as Page;
+const CancelProjectSection = load(new URL("../../app/(backoffice)/walkin/cancel-project-section.tsx", import.meta.url)).CancelProjectSection as
   (props: { supabase: unknown; sale: { project_id: string | null; lead_id: string; id: string; status: string } }) => Promise<ReactNode>;
-const ListPage = load(new URL("../../app/leads/page.tsx", import.meta.url)).default as Page;
+const ListPage = load(new URL("../../app/(backoffice)/leads/page.tsx", import.meta.url)).default as Page;
 async function render(Page: Page) {
   const errors: unknown[] = [];
   const stream = await renderToReadableStream(createElement(Page, {
@@ -254,7 +254,7 @@ const querySession = { staff: reader, supabase: { from: () => request } } as unk
 queries.filteredLeads(querySession, { owner: owner.id, dir: "desc", page: 1 });
 assert.deepEqual(calls.find(([column]) => column === "owner_id"), ["owner_id", owner.id], "A Sale can filter another owner");
 assert.equal((await queries.saleOwners(querySession)).length, 2, "Sale owner filter roster cannot be restricted to Executive");
-const NewCaseForm = load(new URL("../../app/sales/new/new-case-form.tsx", import.meta.url)).NewCaseForm as
+const NewCaseForm = load(new URL("../../app/(backoffice)/sales/new/new-case-form.tsx", import.meta.url)).NewCaseForm as
   (props: { workspace: SalesBootstrap; lead: SalesBootstrap["leads"][number]; projects: { id: string; code: string }[]; projectId: string; requestId: string; q: string; dev: string }) => ReactNode;
 const openingLead: SalesBootstrap["leads"][number] = { id: baseLead.id, brand: "TARAVILLE", full_name: "Opening fixture", owner_id: owner.id, project_id: null, project_code: null };
 const openingWorkspace: SalesBootstrap = { actor: { id: owner.id, full_name: owner.full_name, role: "sale" }, cases: [], leads: [openingLead], customers: [], developments: [], house_models: [], staff: [], can_admin: false, can_catalog: false, can_website: false };
@@ -281,7 +281,7 @@ const bkpOpening = await renderOpening(openingWorkspace, "BAAN_KUNAPAP");
 assert.ok(bkpOpening.includes('name="project_id"') && bkpOpening.includes("BKP-fixture"));
 assert.ok(!bkpOpening.includes('name="unit_id"'), "BKP does not require a property unit");
 // Real PlotTable filtering (URL params q/dev) and drawer form bindings.
-const PlotTable = load(new URL("../../app/sales/new/plot-table.tsx", import.meta.url)).PlotTable as
+const PlotTable = load(new URL("../../app/(backoffice)/sales/new/plot-table.tsx", import.meta.url)).PlotTable as
   (props: { plots: typeof fieldUnits; leadId: string; requestId: string; q: string; dev: string; baseHref: string }) => ReactNode;
 const fieldUnits = [
   { id: "u1", developmentId: "d1", code: "A1", location: "Project 1", address: "Address one", details: { model: "Model one" }, price: "10000" },
@@ -303,7 +303,7 @@ const none = await renderBrowser("not-a-plot");
 assert.ok(none.includes("ไม่พบแปลงที่ตรงกับเงื่อนไข") && none.includes('href="/sales/new?lead=origin-lead"'), "No match offers clearing the filter");
 for (const text of ['name="unit_id" value="u2"', 'name="lead_id" value="origin-lead"', 'name="request_id" value="origin-request"', 'name="customer_id" value=""', "Address two", "เปิดโครงการด้วยแปลงนี้", "ยังไม่จองหรือกันแปลง", "ยังไม่ระบุ"]) assert.ok(allUnits.includes(text), `Drawer missing ${text}`);
 assert.ok(!/<form[^>]*>(?:(?!<\/form>)[\s\S])*<form/.test(allUnits), "Drawer forms are never nested in the search form");
-const DesignPackages = load(new URL("../../app/sales/[id]/tasks/design-packages.tsx", import.meta.url)).DesignPackages as
+const DesignPackages = load(new URL("../../app/(backoffice)/sales/[id]/tasks/design-packages.tsx", import.meta.url)).DesignPackages as
   (props: { initialArea: string; plan?: { tier: string; instalments: string[]; note: string } }) => ReactNode;
 async function renderDesign(initialArea: string, plan?: { tier: string; instalments: string[]; note: string }) {
   const stream = await renderToReadableStream(createElement(DesignPackages, { initialArea, plan }));
