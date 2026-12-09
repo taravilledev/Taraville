@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import type { SalesCase } from "./models";
-import type { ActionState } from "../../app/walkin/action-form";
+import type { ActionState } from "../../app/(backoffice)/walkin/action-form";
 
 const require = createRequire(import.meta.url);
 function load(path: string, imports: Record<string, unknown> = {}) {
@@ -30,7 +30,7 @@ const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")
 const sale: SalesCase = { id: id(1), version: 1, code: "BKP-TEST", brand: "BAAN_KUNAPAP", status: "draft",
   lead_id: id(2), responsible_id: id(3), customer_name: "Synthetic", can_finance: true, project_id: null, unit_id: null, customer_id: id(4),
   responsible_name: "Synthetic", lead_owner_name: "Synthetic", can_edit: true, can_assign: false, transfer_date: null, handover_date: null, can_complete: false, permissions: {} };
-const { idOf } = load("../../app/sales/[id]/tasks/task-data.ts") as typeof import("../../app/sales/[id]/tasks/task-data");
+const { idOf } = load("../../app/(backoffice)/sales/[id]/tasks/task-data.ts") as typeof import("../../app/(backoffice)/sales/[id]/tasks/task-data");
 const bkp = idOf(sale);
 const legacy = idOf({ ...sale, brand: "TARAVILLE" });
 assert.equal(bkp.returnTab, "money");
@@ -53,10 +53,10 @@ const mutations = load("./mutations.ts", {
 const common = { "@/lib/supabase/staff": { requireStaff: async () => session }, "@/lib/sales/mutations": mutations,
   "@/lib/sales/money": load("./money.ts"), "@/lib/sales/design-fees": load("./design-fees.ts"),
   "@/lib/sales/financial-models": {}, "@/lib/sales/agreement-inputs": {}, "@/lib/sales/contract-paper": {} };
-const money = load("../../app/sales/money-actions.ts", common) as typeof import("../../app/sales/money-actions");
-const design = load("../../app/sales/design-billing-actions.ts", common) as typeof import("../../app/sales/design-billing-actions");
-const refunds = load("../../app/sales/refund-actions.ts", common) as typeof import("../../app/sales/refund-actions");
-const agreements = load("../../app/sales/agreement-actions.ts", common) as typeof import("../../app/sales/agreement-actions");
+const money = load("../../app/(backoffice)/sales/money-actions.ts", common) as typeof import("../../app/(backoffice)/sales/money-actions");
+const design = load("../../app/(backoffice)/sales/design-billing-actions.ts", common) as typeof import("../../app/(backoffice)/sales/design-billing-actions");
+const refunds = load("../../app/(backoffice)/sales/refund-actions.ts", common) as typeof import("../../app/(backoffice)/sales/refund-actions");
+const agreements = load("../../app/(backoffice)/sales/agreement-actions.ts", common) as typeof import("../../app/(backoffice)/sales/agreement-actions");
 type Action = (context: unknown, state: ActionState, form: FormData) => Promise<ActionState>;
 function feedbackHref(href: string, code: string) {
   const url = new URL(href, "http://example.test");
@@ -99,14 +99,14 @@ await invoke(refunds.payRefund, { method: "transfer", paid_date: "2026-11-01", p
 await invoke(agreements.recordAcceptance, { note: "Synthetic acceptance", proof_path: "test/acceptance.pdf", inspected: "on", customer_accepted: "on" });
 await invoke(agreements.issueInvoice, { due_date: "2026-12-01" });
 
-const moneyTasks = load("../../app/sales/[id]/tasks/money-tasks.tsx", {
-  "@/app/walkin/action-form": { ActionForm: () => null }, "../../agreement-actions": agreements, "../../money-actions": money,
+const moneyTasks = load("../../app/(backoffice)/sales/[id]/tasks/money-tasks.tsx", {
+  "@/app/(backoffice)/walkin/action-form": { ActionForm: () => null }, "../../agreement-actions": agreements, "../../money-actions": money,
   "../../evidence-upload": {}, "./payment-paper": {}, "../acceptance-form": {}, "../../sales.module.css": { default: {} },
   "./task-data": { idOf },
   react: { ...require("react"), useId: () => "test-id" }, // the task view is called directly, outside a renderer
   // Presentational components are inert here: only the bound server actions are exercised.
   ...Object.fromEntries(["check-row", "notice", "status", "ui/field", "ui/input", "ui/textarea"].map(name => [`@/components/${name}`, new Proxy({}, { get: () => () => null })])),
-}) as typeof import("../../app/sales/[id]/tasks/money-tasks");
+}) as typeof import("../../app/(backoffice)/sales/[id]/tasks/money-tasks");
 const financialModels = load("./financial-models.ts", { "./models": load("./models.ts") }) as typeof import("./financial-models");
 const taskData = { sale, staffId: id(3), row: id(8), agreement: null, reservation: null, refunds: [], owners: [],
   finance: financialModels.financialSchema.parse({ case_id: sale.id, version: 7, issuer_ready: true, can_change_design: false,

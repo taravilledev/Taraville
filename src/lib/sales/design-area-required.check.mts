@@ -13,7 +13,7 @@ function load(path: string, imports: Record<string, unknown> = {}) {
   return exports;
 }
 const writes: Record<string, unknown>[] = [];
-const { saveDesign } = load("../../app/sales/money-actions.ts", {
+const { saveDesign } = load("../../app/(backoffice)/sales/money-actions.ts", {
   "@/lib/supabase/staff": { requireStaff: async () => ({}) },
   "@/lib/sales/money": load("./money.ts"),
   "@/lib/sales/design-fees": load("./design-fees.ts"),
@@ -21,7 +21,7 @@ const { saveDesign } = load("../../app/sales/money-actions.ts", {
   "@/lib/sales/mutations": { salesMutation: async (_session: unknown, name: string, args: Record<string, unknown>) => {
     assert.equal(name, "sales_save_design_plan"); writes.push(args); return { error: "" };
   } },
-}) as typeof import("../../app/sales/money-actions");
+}) as typeof import("../../app/(backoffice)/sales/money-actions");
 const identity = { id: "00000000-0000-4000-a000-000000000001", version: 1, requestId: "00000000-0000-4000-a000-000000000002" };
 for (const area of [undefined, "", "0", "0.000", "-1", "abc", "1.0001", "1000000000"]) {
   const form = new FormData(); form.set("tier", "under150");

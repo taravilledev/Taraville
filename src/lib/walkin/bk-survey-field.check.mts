@@ -18,9 +18,9 @@ function load(path: string, imports: Record<string, unknown> = {}) {
   return exports;
 }
 const catalog = load("./survey-questions.ts") as typeof import("./survey-questions");
-const { SurveyField } = load("../../app/walkin/survey-field.tsx", {
-  "@/lib/walkin/survey-questions": catalog, "./walkin-form-styles": load("../../app/walkin/walkin-form-styles.ts"),
-}) as typeof import("../../app/walkin/survey-field");
+const { SurveyField } = load("../../app/(backoffice)/walkin/survey-field.tsx", {
+  "@/lib/walkin/survey-questions": catalog, "./walkin-form-styles": load("../../app/(backoffice)/walkin/walkin-form-styles.ts"),
+}) as typeof import("../../app/(backoffice)/walkin/survey-field");
 const question = (key: string): SurveyQuestion => {
   const result = catalog.SURVEY_QUESTIONS.BAAN_KUNAPAP.find(item => item.key === key);
   assert.ok(result, `Missing BK question: ${key}`);

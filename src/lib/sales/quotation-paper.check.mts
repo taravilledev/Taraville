@@ -26,9 +26,9 @@ const input = { house, total_cents: "12345", spec_rows: [], exclusions: [] };
 assert.equal(quotationInputSchema.safeParse(input).success, true, "Old no-paper input remains valid");
 assert.equal(quotationInputSchema.parse({ ...input, paper }).paper?.site_address, paper.site_address);
 const money = load("./money.ts");
-const { QuotationContent } = load("../../app/sales/documents/[id]/quotation-content.tsx", {
+const { QuotationContent } = load("../../app/(backoffice)/sales/documents/[id]/quotation-content.tsx", {
   "@/lib/sales/money": money, "./document.module.css": { default: {} },
-}) as typeof import("../../app/sales/documents/[id]/quotation-content");
+}) as typeof import("../../app/(backoffice)/sales/documents/[id]/quotation-content");
 const payload = quotationInputSchema.parse({ ...input, paper, spec_rows: [{ item: "<script>", detail: "Synthetic scope", note: "" }], exclusions: ["Synthetic condition"] });
 const html = renderToStaticMarkup(createElement(QuotationContent, { payload: { ...payload, total_cents: "12345" }, date: "2026-11-08" }));
 for (const text of ["ประเภทงาน", "รับสร้างบ้าน", "แบบบ้าน", "123.45", "Synthetic salesperson", "ผู้จัดการ", "ผู้เสนอราคา", "Synthetic note", "Synthetic condition"]) assert.ok(html.includes(text), text);
@@ -39,22 +39,22 @@ console.log("PASS: paper validation, legacy compatibility, quotation fields/sign
 
 const css = { default: {} };
 const content = { QuotationContent };
-const pages = load("../../app/sales/documents/[id]/quotation-pages.tsx", {
+const pages = load("../../app/(backoffice)/sales/documents/[id]/quotation-pages.tsx", {
   "next/image": { default: (props: Record<string, unknown>) => createElement("img", props) },
   "./quotation-content": content, "./document.module.css": css,
-}) as typeof import("../../app/sales/documents/[id]/quotation-pages");
-const sheet = load("../../app/sales/[id]/tasks/quotation-sheet.tsx", {
+}) as typeof import("../../app/(backoffice)/sales/documents/[id]/quotation-pages");
+const sheet = load("../../app/(backoffice)/sales/[id]/tasks/quotation-sheet.tsx", {
   "next/image": { default: (props: Record<string, unknown>) => createElement("img", props) },
   "../../documents/[id]/quotation-content": content, "../../documents/[id]/quotation-pages": pages,
   "../../documents/[id]/document.module.css": css, "./quotation-editor.module.css": css,
-}) as typeof import("../../app/sales/[id]/tasks/quotation-sheet");
-const fields = load("../../app/sales/[id]/tasks/quotation-paper-fields.tsx", { "./quotation-editor.module.css": css,
+}) as typeof import("../../app/(backoffice)/sales/[id]/tasks/quotation-sheet");
+const fields = load("../../app/(backoffice)/sales/[id]/tasks/quotation-paper-fields.tsx", { "./quotation-editor.module.css": css,
   "@/components/ui/native-select": load("../../components/ui/native-select.tsx", { "@/lib/utils": load("../utils.ts") }) });
-const { ActionForm } = load("../../app/walkin/action-form.tsx", {
+const { ActionForm } = load("../../app/(backoffice)/walkin/action-form.tsx", {
   "@/components/form-feedback": load("../../components/form-feedback.ts"),
   "@/components/action-link-styles": load("../../components/action-link-styles.ts"),
-  "./required-message": load("../../app/walkin/required-message.ts"),
-}) as typeof import("../../app/walkin/action-form");
+  "./required-message": load("../../app/(backoffice)/walkin/required-message.ts"),
+}) as typeof import("../../app/(backoffice)/walkin/action-form");
 const reviewActionProps = { action: async () => ({ error: "" }), children: "Preview",
   label: "บันทึกเป็นฉบับใหม่", secondaryAction: { label: "กลับไปแก้บนเอกสาร", onClick: () => {} } };
 const reviewActions = renderToStaticMarkup(createElement(ActionForm, reviewActionProps));
@@ -65,18 +65,18 @@ const lockActions = renderToStaticMarkup(createElement(ActionForm, { ...reviewAc
 assert.match(lockActions, /<div[^>]*><a[^>]*href="\/sales\/case\?task=edit-contract&amp;row=draft"[^>]*>กลับไปแก้ร่าง<\/a><button[^>]*type="submit"[^>]*>ล็อกและออกเลขสัญญา<\/button><\/div>/,
   "Draft navigation is a link in the same footer as the lock submit");
 const button = load("../../components/ui/button.tsx", { "@/lib/utils": load("../utils.ts") });
-const taskHeader = load("../../app/sales/[id]/tasks/task-header.tsx", {
+const taskHeader = load("../../app/(backoffice)/sales/[id]/tasks/task-header.tsx", {
   "@/lib/utils": load("../utils.ts"), "@/lib/sales/models": load("./models.ts"), "@/lib/sales/case-progress": load("./case-progress.ts"), "@/lib/sales/tasks": load("./tasks.ts"),
-  "./task-header-styles": load("../../app/sales/[id]/tasks/task-header-styles.ts"), "@/components/ui/button": button,
+  "./task-header-styles": load("../../app/(backoffice)/sales/[id]/tasks/task-header-styles.ts"), "@/components/ui/button": button,
 });
-const { QuotationEditor } = load("../../app/sales/[id]/tasks/quotation-editor.tsx", {
-  "@/app/walkin/action-form": { ActionForm: () => null }, "@/lib/sales/money": money,
+const { QuotationEditor } = load("../../app/(backoffice)/sales/[id]/tasks/quotation-editor.tsx", {
+  "@/app/(backoffice)/walkin/action-form": { ActionForm: () => null }, "@/lib/sales/money": money,
   "@/components/ui/button": button, "@/components/check-row": load("../../components/check-row.tsx"),
   "./task-header": taskHeader,
   "./quotation-editor.module.css": css, "@/lib/sales/models": load("./models.ts"),
   "@/components/confirm-dialog": { useConfirm: () => ({ confirm: async () => true, confirmDialog: null }) },
   "@/lib/sales/agreement-inputs": { quotationPaperSchema }, "./quotation-paper-fields": fields, "./quotation-sheet": sheet,
-}) as typeof import("../../app/sales/[id]/tasks/quotation-editor");
+}) as typeof import("../../app/(backoffice)/sales/[id]/tasks/quotation-editor");
 const sale = { id: "case", code: "BKP-TEST", brand: "BAAN_KUNAPAP" as const, lead_id: "lead", responsible_id: "staff", status: "draft" as const,
   version: 1, customer_name: "Synthetic customer", can_finance: true, project_id: null, unit_id: null, customer_id: "customer",
   responsible_name: "Synthetic proposer", lead_owner_name: "Synthetic owner", can_edit: true, can_assign: false, transfer_date: null, handover_date: null, can_complete: false, permissions: {},

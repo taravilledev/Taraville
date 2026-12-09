@@ -1,0 +1,15 @@
+/* BKP values for the site's design tokens. Names carry no brand, so the Taraville site can supply its own values (ADR 0081 §9). */
+:root {
+  --color-primary: #2b3e50;
+  --color-accent: #b9372c;
+  --color-highlight: #e79319;
+  --color-surface: #fff;
+  --color-surface-alt: #f4f6f7;
+  --color-text-muted: #586570;
+  --color-line: #d6dfe3;
+  --color-tint: #e8eee9;
+  --shadow-card: 0 12px 32px #1c304018;
+  --font-body: var(--font-sarabun), 'Thonburi', 'Tahoma', sans-serif;
+  --font-utility: 'Avenir Next', 'Trebuchet MS', sans-serif;
+  --radius-pill: 999px;
+}
