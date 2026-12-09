@@ -1,12 +1,23 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { getHouseModels } from "@/lib/site/house-models";
+import { siteOrigin } from "@/lib/site/seo";
 import { sitePath } from "@/lib/site/site-path";
 import { BKP_CONTACT } from "@/lib/walkin/bkp-contact";
 import { COMPANIES } from "@/lib/walkin/companies";
 import { ContactActions } from "./_components/contact-actions";
 import { EmptyModels } from "./_components/empty-models";
 import { HouseModelCardView } from "./_components/house-model-card";
+
+const description = "บ้านคุณภาพ เพชรบูรณ์ ออกแบบและสร้างบ้านโดยสถาปนิก วิศวกร และผู้ควบคุมงานมืออาชีพ ดูแบบบ้านและปรึกษาทีมงานได้ทันที";
+const origin = siteOrigin();
+export const metadata: Metadata = {
+  description,
+  ...(origin && { alternates: { canonical: sitePath("/") } }),
+  // The public file is /bkp/hero-real-home.jpg on every host (the rewrite leaves it alone).
+  openGraph: { title: COMPANIES.BAAN_KUNAPAP.brandName, description, type: "website", locale: "th_TH", ...(origin && { images: [`${origin}/bkp/hero-real-home.jpg`] }) },
+};
 
 const WHY = [
   { image: "/bkp/why-expertise.jpg", title: "Expertise", text: "สถาปนิกออกแบบบ้านจากประสบการณ์ใช้งานจริง โดยมีวิศวกรและผู้ควบคุมงานมืออาชีพดูแลการก่อสร้าง" },
