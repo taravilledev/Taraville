@@ -56,15 +56,15 @@ insert into private.stock_units (id, label, is_active) values
  ('9b200000-0000-4000-a000-000000000001', 'ZZLEG Bag', true), ('9b200000-0000-4000-a000-000000000002', 'ZZLEG Off', false);
 insert into private.stock_products (id, name, unit_id, created_by, legacy_id) values
  ('9b300000-0000-4000-a000-000000000006', 'ZZLEG existing', '9b200000-0000-4000-a000-000000000001', '9b000000-0000-4000-a000-000000000001', 'ZZLEG-P6');
-insert into private.stock_legacy_items (id, kind, legacy_id, name, business, unit_label, times_bought, last_bought, last_price_centi, dup_group) values
- ('9b100000-0000-4000-a000-000000000001', 'product', 'ZZLEG-P1', 'ZZLEG alpha', 'b1', 'ZZLEG Bag', 10, '2026-01-10', 123450, null),
- ('9b100000-0000-4000-a000-000000000002', 'product', 'ZZLEG-P2', 'ZZLEG beta', 'b1', '  zzleg bag ', 7, '2026-02-01', 5000, null),
- ('9b100000-0000-4000-a000-000000000003', 'product', 'ZZLEG-P3', 'ZZLEG gamma', 'b2', 'ZZLEG NewUnit', 5, '2026-03-01', null, null),
- ('9b100000-0000-4000-a000-000000000004', 'product', 'ZZLEG-P4', 'ZZLEG dup one', 'b1', 'ZZLEG Bag', 3, '2026-01-05', 100, 'ZZLEG-G1'),
- ('9b100000-0000-4000-a000-000000000005', 'product', 'ZZLEG-P5', 'ZZLEG dup two', 'b2', 'ZZLEG Bag', 2, '2026-01-06', 200, 'ZZLEG-G1'),
- ('9b100000-0000-4000-a000-000000000006', 'product', 'ZZLEG-P6', 'ZZLEG linked', 'b1', 'ZZLEG Bag', 1, null, null, null),
- ('9b100000-0000-4000-a000-000000000007', 'product', 'ZZLEG-P7', 'ZZLEG inactive unit', 'b1', 'ZZLEG Off', 1, null, null, null),
- ('9b100000-0000-4000-a000-000000000008', 'product', 'ZZLEG-P8', 'ZZLEG skipme', 'b1', 'ZZLEG Bag', 0, null, null, null);
+insert into private.stock_legacy_items (id, kind, legacy_id, name, business, unit_label, times_bought, last_bought, last_price_centi, dup_group, legacy_balance, last_supplier) values
+ ('9b100000-0000-4000-a000-000000000001', 'product', 'ZZLEG-P1', 'ZZLEG alpha', 'b1', 'ZZLEG Bag', 10, '2026-01-10', 123450, null, 12.5, 'ZZLEG Supplier A'),
+ ('9b100000-0000-4000-a000-000000000002', 'product', 'ZZLEG-P2', 'ZZLEG beta', 'b1', '  zzleg bag ', 7, '2026-02-01', 5000, null, -3, null),
+ ('9b100000-0000-4000-a000-000000000003', 'product', 'ZZLEG-P3', 'ZZLEG gamma', 'b2', 'ZZLEG NewUnit', 5, '2026-03-01', null, null, 0, 'ZZLEG Supplier B'),
+ ('9b100000-0000-4000-a000-000000000004', 'product', 'ZZLEG-P4', 'ZZLEG dup one', 'b1', 'ZZLEG Bag', 3, '2026-01-05', 100, 'ZZLEG-G1', null, null),
+ ('9b100000-0000-4000-a000-000000000005', 'product', 'ZZLEG-P5', 'ZZLEG dup two', 'b2', 'ZZLEG Bag', 2, '2026-01-06', 200, 'ZZLEG-G1', null, null),
+ ('9b100000-0000-4000-a000-000000000006', 'product', 'ZZLEG-P6', 'ZZLEG linked', 'b1', 'ZZLEG Bag', 1, null, null, null, null, null),
+ ('9b100000-0000-4000-a000-000000000007', 'product', 'ZZLEG-P7', 'ZZLEG inactive unit', 'b1', 'ZZLEG Off', 1, null, null, null, null, null),
+ ('9b100000-0000-4000-a000-000000000008', 'product', 'ZZLEG-P8', 'ZZLEG skipme', 'b1', 'ZZLEG Bag', 0, null, null, null, null, null);
 insert into private.stock_legacy_items (id, kind, legacy_id, name, times_bought, last_bought, total_cents, tax_id, contact, phone, address) values
  ('9b110000-0000-4000-a000-000000000001', 'supplier', 'ZZLEG-S1', 'ZZLEG Supplier A', 4, '2026-02-02', 500000, 'ZZLEGTAX0001', 'Invented Contact', '0800000001', 'Invented address 1'),
  ('9b110000-0000-4000-a000-000000000002', 'supplier', 'ZZLEG-S2', 'ZZLEG Supplier B', 9, null, 700, null, null, null, null);
@@ -72,7 +72,7 @@ insert into private.stock_legacy_items (id, kind, legacy_id, name, times_bought,
 -- Shape and privileges.
 do $$ declare v_sig text;
 begin
-  foreach v_sig in array array['stock_legacy_items(text,text,text,text,integer,integer)', 'stock_legacy_import(text,uuid[],uuid)', 'stock_legacy_skip(text,uuid[],boolean,uuid)'] loop
+  foreach v_sig in array array['stock_legacy_items(text,text,text,text,integer,integer,boolean)', 'stock_legacy_import(text,uuid[],uuid)', 'stock_legacy_skip(text,uuid[],boolean,uuid)'] loop
     if has_function_privilege('anon', 'public.' || v_sig, 'EXECUTE') or has_function_privilege('public', 'public.' || v_sig, 'EXECUTE')
       or has_function_privilege('anon', 'private.' || v_sig, 'EXECUTE') or has_function_privilege('public', 'private.' || v_sig, 'EXECUTE') then
       raise exception '% must not be executable by anon or public', v_sig;
@@ -137,6 +137,18 @@ begin
   if v_row->>'unit_label' <> 'ZZLEG Bag' or (v_row->>'times_bought')::int <> 10 or v_row->>'last_bought' <> '2026-01-10' or v_row->>'group_size' <> '1' or v_row->>'decision' is not null then
     raise exception 'Row shape: %', v_row;
   end if;
+  -- B16b: the old-system hint. A positive balance is sent as text, a zero or negative one as null; suppliers carry neither key.
+  v := public.stock_legacy_items('product', 'zzleg', 'all', 'name', null, null);
+  if (select jsonb_agg(jsonb_build_array(r->>'legacy_id', r->>'legacy_balance', r->>'last_supplier') order by r->>'legacy_id')
+      from jsonb_array_elements(v->'rows') r where r->>'legacy_id' in ('ZZLEG-P1', 'ZZLEG-P2', 'ZZLEG-P3'))
+      <> '[["ZZLEG-P1", "12.500", "ZZLEG Supplier A"], ["ZZLEG-P2", null, null], ["ZZLEG-P3", null, "ZZLEG Supplier B"]]'::jsonb then
+    raise exception 'Old-system hint per row: %', v;
+  end if;
+  v := public.stock_legacy_items('product', 'zzleg', null, null, null, null, true);
+  if pg_temp.page('product', 'zzleg', 'all', null, 50, 0) = array['ZZLEG-P1'] or v->>'total_count' <> '1' or v->'rows'->0->>'legacy_id' <> 'ZZLEG-P1'
+    or v->'counts' <> '{"undecided": 1, "imported": 0, "skipped": 0, "left": 1}'::jsonb then
+    raise exception 'Left filter keeps only a positive balance and its counts follow it: %', v;
+  end if;
   perform pg_temp.as_user('9b000000-0000-4000-a000-000000000004');
   v_row := public.stock_legacy_items('product', 'zzleg alpha', 'all', null, null, null)->'rows'->0;
   if v_row->>'last_price_centi' <> '123450' then raise exception 'cost_view user sees the last price: %', v_row; end if;
@@ -153,7 +165,7 @@ begin
 
   perform pg_temp.as_user('9b000000-0000-4000-a000-000000000002');
   v := public.stock_legacy_items('product', 'zzleg', null, null, null, null);
-  if v->'counts' <> '{"undecided": 8, "imported": 0, "skipped": 0}'::jsonb or v->>'total_count' <> '8' then raise exception 'Initial counts: %', v; end if;
+  if v->'counts' <> '{"undecided": 8, "imported": 0, "skipped": 0, "left": 1}'::jsonb or v->>'total_count' <> '8' then raise exception 'Initial counts: %', v; end if;
   if pg_temp.page('product', 'zzleg', 'all', 'most_bought', 50, 0) <> array['ZZLEG-P1','ZZLEG-P2','ZZLEG-P3','ZZLEG-P4','ZZLEG-P5','ZZLEG-P7','ZZLEG-P6','ZZLEG-P8'] then
     raise exception 'most_bought order: %', pg_temp.page('product', 'zzleg', 'all', 'most_bought', 50, 0);
   end if;
@@ -239,7 +251,7 @@ begin
 
   -- the list after importing: P5 folds away behind P4, counts follow
   v_all := public.stock_legacy_items('product', 'zzleg', null, null, null, null);
-  if v_all->'counts' <> '{"undecided": 2, "imported": 5, "skipped": 0}'::jsonb or v_all->>'total_count' <> '2' then raise exception 'Counts after import: %', v_all; end if;
+  if v_all->'counts' <> '{"undecided": 2, "imported": 5, "skipped": 0, "left": 1}'::jsonb or v_all->>'total_count' <> '2' then raise exception 'Counts after import: %', v_all; end if;
   if pg_temp.page('product', 'zzleg', 'undecided', 'name', 50, 0) <> array['ZZLEG-P7','ZZLEG-P8'] then
     raise exception 'A duplicate of an imported row folds away from the undecided list: %', pg_temp.page('product', 'zzleg', 'undecided', 'name', 50, 0);
   end if;
@@ -254,7 +266,7 @@ begin
   if (v_r->>'changed')::int <> 1 then raise exception 'Skip P8: %', v_r; end if;
   if public.stock_legacy_skip('product', array[p8], true, v_req2) is distinct from v_r then raise exception 'Skip replay'; end if;
   if pg_temp.page('product', 'zzleg', 'skipped', null, 50, 0) <> array['ZZLEG-P8'] then raise exception 'Skipped list'; end if;
-  if public.stock_legacy_items('product', 'zzleg', null, null, null, null)->'counts' <> '{"undecided": 1, "imported": 5, "skipped": 1}'::jsonb then raise exception 'Counts after skip'; end if;
+  if public.stock_legacy_items('product', 'zzleg', null, null, null, null)->'counts' <> '{"undecided": 1, "imported": 5, "skipped": 1, "left": 1}'::jsonb then raise exception 'Counts after skip'; end if;
   v_r := public.stock_legacy_skip('product', array[p8], true, gen_random_uuid()); -- skipping a skipped row changes nothing
   if (v_r->>'changed')::int <> 0 then raise exception 'Skip of a skipped row is a no-op: %', v_r; end if;
   perform pg_temp.expect_error(format($q$select public.stock_legacy_skip('product', array[%L]::uuid[], true, gen_random_uuid())$q$, p1), '22023', 'legacy_already_imported');
@@ -293,7 +305,7 @@ begin
   if exists (select 1 from private.sales_events where action like 'stock.legacy.%' and detail::text like '%Invented%') then raise exception 'Audit must not hold contact details'; end if;
   set local role authenticated;
   perform pg_temp.as_user('9b000000-0000-4000-a000-000000000003');
-  if public.stock_legacy_items('supplier', 'zzleg supplier', null, null, null, null)->'counts' <> '{"undecided": 0, "imported": 2, "skipped": 0}'::jsonb then raise exception 'Supplier counts'; end if;
+  if public.stock_legacy_items('supplier', 'zzleg supplier', null, null, null, null)->'counts' <> '{"undecided": 0, "imported": 2, "skipped": 0, "left": 0}'::jsonb then raise exception 'Supplier counts'; end if;
   perform pg_temp.expect_error(format($q$select public.stock_legacy_skip('supplier', array[%L]::uuid[], true, gen_random_uuid())$q$, s1), '22023', 'legacy_already_imported');
   -- the Executive may do either kind
   perform pg_temp.as_user('9b000000-0000-4000-a000-000000000001');

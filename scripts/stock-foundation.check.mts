@@ -819,7 +819,7 @@ assert.equal(ok(await legImport(maint, "product", [legA])).imported, 0, "importi
 assert.equal(ok(await legImport(maint, "product", [legD1])).imported, 1);
 invalid(await legImport(maint, "product", [legD2]), "group_already_imported");
 const afterImport = ok(await legList(maint, "product"));
-assert.deepEqual(afterImport.counts, { undecided: 1, imported: 3, skipped: 0 }, "D2 folds away behind D1");
+assert.deepEqual(afterImport.counts, { undecided: 1, imported: 3, skipped: 0, left: 0 }, "D2 folds away behind D1");
 assert.deepEqual(list(ok(await legList(maint, "product", { p_status: "undecided" })).rows).map(r => r.legacy_id), [`${legKey}-C`]);
 const catalogNow = object(ok(await rpc("stock_catalog", executive)));
 const newUnits = list(catalogNow.units).filter(unit => String(unit.label).toLowerCase() === `legacy unit ${run}`);
@@ -833,7 +833,9 @@ assert.equal(ok(await legSkip(maint, "product", [legC], true)).changed, 1);
 assert.equal(ok(await legSkip(maint, "product", [legC], true)).changed, 0);
 assert.deepEqual(list(ok(await legList(maint, "product", { p_status: "skipped" })).rows).map(r => r.legacy_id), [`${legKey}-C`]);
 assert.equal(ok(await legSkip(maint, "product", [legC], false)).changed, 1);
-assert.deepEqual(ok(await legList(maint, "product")).counts, { undecided: 1, imported: 3, skipped: 0 });
+assert.deepEqual(ok(await legList(maint, "product")).counts, { undecided: 1, imported: 3, skipped: 0, left: 0 });
+// p_left over PostgREST: none of these fixtures has an old-system balance, so the filter empties the list (B16b).
+assert.equal(ok(await legList(maint, "product", { p_left: true })).total_count, 0);
 invalid(await legSkip(maint, "product", [legA], true), "legacy_already_imported");
 invalid(await legSkip(maint, "product", [legA], false), "legacy_already_imported");
 invalid(await legSkip(maint, "product", [rid()], true), "legacy_item_unavailable");
@@ -845,7 +847,7 @@ assert.equal(ok(await legImport(maint, "supplier", [legS])).imported, 1);
 const catalogAfter = object(ok(await rpc("stock_catalog", executive)));
 const importedSupplier = list(catalogAfter.suppliers).find(supplier => supplier.name === `Legacy check ${run} supplier`);
 assert.ok(importedSupplier && importedSupplier.phone === "0800000000" && typeof importedSupplier.tax_id === "string", "supplier and its contact details are in the catalog");
-assert.deepEqual(ok(await legList(maint, "supplier")).counts, { undecided: 0, imported: 1, skipped: 0 });
+assert.deepEqual(ok(await legList(maint, "supplier")).counts, { undecided: 0, imported: 1, skipped: 0, left: 0 });
 invalid(await legSkip(maint, "supplier", [legS], true), "legacy_already_imported");
 assert.ok(Number(sql(`select count(*) from private.sales_events where action = 'stock.legacy.import' and actor_id = '${maint.id}'`)) >= 3, "imports are audited");
 
