@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getHouseModel, getHouseModels } from "@/lib/site/house-models";
 import { mediaUrl } from "@/lib/site/media";
+import { describe, siteOrigin } from "@/lib/site/seo";
 import { sitePath } from "@/lib/site/site-path";
 import { ContactActions } from "../../_components/contact-actions";
 import { ModelPlans } from "../../_components/model-plans";
@@ -23,7 +24,13 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const model = await getHouseModel((await params).slug);
-  return model ? { title: model.name } : {};
+  if (!model) return {};
+  const description = model.tagline || (model.description ? describe(model.description) : undefined);
+  return {
+    title: model.name, description,
+    ...(siteOrigin() && { alternates: { canonical: sitePath(`/models/${model.slug}`) } }),
+    openGraph: { title: model.name, description, type: "website", locale: "th_TH", ...(model.hero && { images: [mediaUrl(model.hero.path)] }) },
+  };
 }
 
 export default async function ModelPage({ params }: Props) {
