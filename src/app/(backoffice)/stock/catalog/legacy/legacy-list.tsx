@@ -77,6 +77,10 @@ function Row({ kind, row, checked, onToggle, onImport }: { kind: LegacyKind; row
     <div className="min-w-0 flex-1 basis-60">
       <p className="m-0 font-bold break-words">{row.name}</p>
       <p className="m-0 text-sm text-muted-foreground">{details.filter(Boolean).join(" · ")}</p>
+      {kind === "product" && (row.last_supplier || row.legacy_balance) && <p className="m-0 text-sm text-muted-foreground break-words">
+        {[row.last_supplier && `ผู้ขายล่าสุด ${row.last_supplier}`,
+          row.legacy_balance && `ระบบเก่าบันทึกว่าเหลือ ${Number(row.legacy_balance).toLocaleString("th-TH", { maximumFractionDigits: 3 })}${row.unit_label ? ` ${row.unit_label}` : ""}`,
+        ].filter(Boolean).join(" · ")}</p>}
       {contact.some(Boolean) && <p className="m-0 text-sm text-muted-foreground break-words">{contact.filter(Boolean).join(" · ")}</p>}
       {kind === "supplier" && row.address && <p className="m-0 text-sm text-muted-foreground break-words">{row.address}</p>}
       {row.group_size > 1 && <details className="mt-1 text-sm">
