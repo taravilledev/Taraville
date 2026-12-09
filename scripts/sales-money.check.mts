@@ -97,9 +97,20 @@ assert.equal(sql(`select total_cents from private.sales_design_plans where case_
 const paymentInput = { kind: "design_fee", amount_cents: "350001", method: "cash", paid_date: "2026-11-03",
   payer_name: "Synthetic payer", description: "Synthetic design fee" };
 const prepare = { p_case_id: sale.id, p_version: sale.version, p_input: paymentInput, p_request_id: randomUUID() };
-assert.equal((await rpc("sales_prepare_payment", owner, { ...prepare, p_input: { ...paymentInput, amount_cents: 350001 } })).status, 400);
-const prepared = ok(await rpc("sales_prepare_payment", owner, prepare));
-assert.deepEqual(ok(await rpc("sales_prepare_payment", owner, prepare)), prepared);
+// A design fee is collected only against an issued design invoice (20261116101237); the direct path is refused.
+const direct = await rpc("sales_prepare_payment", owner, prepare);
+assert.equal(direct.status, 400); assert.equal(direct.body.message, "design_invoice_required");
+assert.equal((await rpc("sales_prepare_payment", owner, { ...prepare,
+  p_input: { ...paymentInput, kind: "unallocated", amount_cents: 350001 } })).status, 400, "Money is a string, never a JSON number");
+// A custom first instalment keeps the satang-exact amount that the rest of this file follows.
+sale = ok(await rpc("sales_save_design_plan", owner, { p_case_id: sale.id, p_version: sale.version,
+  p_input: { usable_area: "180", tier: "under150", instalments: ["350001", "750000", "1000000"] }, p_request_id: randomUUID() }));
+const designBill = ok(await rpc("sales_issue_design_invoice", owner, { p_case_id: sale.id, p_position: 1, p_version: sale.version,
+  p_due_date: "2026-11-30", p_request_id: randomUUID() }));
+const designPayment = { p_invoice_id: designBill.invoice_id, p_version: designBill.version, p_request_id: randomUUID(),
+  p_input: { method: "cash", paid_date: "2026-11-03", payer_name: "Synthetic payer", description: "Synthetic design fee" } };
+const prepared = ok(await rpc("sales_prepare_design_payment", owner, designPayment));
+assert.deepEqual(ok(await rpc("sales_prepare_design_payment", owner, designPayment)), prepared);
 const confirm = { p_payment_request_id: prepared.payment_request_id, p_version: prepared.version,
   p_funds_confirmed: true, p_request_id: randomUUID() };
 assert.equal((await rpc("sales_confirm_payment", owner, confirm)).status, 403, "Both independent grants required");
@@ -117,10 +128,12 @@ await grant("receipt.issue", false);
 assert.equal((await rpc("sales_confirm_payment", owner, confirm)).status, 403, "Replay rechecks current permission");
 assert.equal((await rpc("sales_save_design_plan", owner, { p_case_id: sale.id, p_version: received.version,
   p_input: { tier: "under150" }, p_request_id: randomUUID() })).status, 400, "Money freezes the plan until evidenced amendment");
+const paidAgain = await rpc("sales_prepare_design_payment", owner, { ...designPayment, p_request_id: randomUUID(),
+  p_version: ok(await rpc("sales_case_detail", owner, { p_case_id: sale.id })).version });
+assert.equal(paidAgain.status, 409, "A paid design invoice cannot be collected again");
+assert.equal(paidAgain.body.message, "design_invoice_already_paid");
 assert.equal((await rpc("sales_prepare_payment", owner, { ...prepare, p_version: received.version, p_request_id: randomUUID(),
-  p_input: { ...paymentInput, amount_cents: "2500000" } })).status, 400, "Cannot overcollect agreed fees");
-assert.equal((await rpc("sales_prepare_payment", owner, { ...prepare, p_version: received.version, p_request_id: randomUUID(),
-  p_input: { ...paymentInput, method: "transfer" } })).status, 400, "Transfer needs actual private evidence");
+  p_input: { ...paymentInput, kind: "unallocated", method: "transfer" } })).status, 400, "Transfer needs actual private evidence");
 assert.ok([401, 403].includes((await rpc("sales_confirm_payment", null, confirm)).status));
 const detail = ok(await rpc("sales_document_detail", owner, { p_document_id: received.document_id }));
 assert.equal((detail.payload as Record<string, unknown>).amount_cents, "350001");
@@ -152,7 +165,7 @@ const manifest = JSON.parse(readFileSync(new URL("../.next/dev/server/server-ref
 const action = Object.entries(manifest.node).find(([, value]) => value.filename === "src/app/sales/money-actions.ts" && value.exportedName === "preparePayment");
 assert.ok(action);
 const form = new FormData();
-Object.entries({ kind: "design_fee", amount: "10.01", method: "cash", paid_date: "2026-11-03",
+Object.entries({ kind: "unallocated", amount: "10.01", method: "cash", paid_date: "2026-11-03",
   payer_name: "Synthetic action payer", description: "Synthetic action fee" }).forEach(([key, value]) => form.set(key, value));
 const actionResponse = await fetch(`http://127.0.0.1:3000/sales/${sale.id}`, { method: "POST", redirect: "manual",
   headers: { Cookie: cookie, Origin: "http://127.0.0.1:3000", Accept: "text/x-component", "Next-Action": action[0] },
@@ -186,6 +199,16 @@ current = ok(await rpc("sales_save_case", owner, { p_case_id: sale.id, p_expecte
     list_price_cents: "1000001", promotion_price_cents: null, discount_cents: "0" } }));
 const quote = ok(await rpc("sales_issue_quotation", owner, { p_case_id: sale.id, p_version: current.version,
   p_input: { ...quoteInput("1000001"), description: "Synthetic test construction" }, p_request_id: randomUUID() }));
+// Since 20261116101237 every new quotation collects the design fee separately, so its contract credits nothing.
+// The credit rules below still apply to contracts from older quotations, which carry no flag: this fixture is one of those.
+const designCredit = () => sql(`select private.sales_contract_design_credit('${sale.id}',payload) from private.sales_documents where id='${quote.document_id}'`);
+assert.equal(sql(`select payload->>'design_fee_separate' from private.sales_documents where id='${quote.document_id}'`), "true");
+assert.equal(designCredit(), "0", "A new quotation credits no design fee");
+// Issued documents are immutable (trigger), so this local-only fixture bypasses triggers for its one statement.
+const legacyQuotation = (id: string) => sql(`set session_replication_role=replica;
+update private.sales_documents set payload=payload-'design_fee_separate' where id='${id}'; set session_replication_role=origin`);
+legacyQuotation(String(quote.document_id));
+assert.equal(designCredit(), "350001", "An older quotation credits the design fee paid");
 const schedule = [1000, 1800, 1800, 1800, 1800, 1800].map((basis_points, index) => ({
   basis_points, label: `Synthetic instalment ${index}`, progress_percent: index === 0 ? null : index * 20,
 }));
@@ -206,7 +229,10 @@ assert.equal(contractRows[5].gross_cents, "180001", "Final gross carries arithme
 assert.equal(contractRows[5].net_cents, "0"); assert.equal(contractRows[4].net_cents, "10000", "Credit spills backward");
 const signedInput = { p_document_id: contract.document_id, p_version: contract.version,
   p_evidence_path: agreementProof, p_request_id: randomUUID() };
+// contract.sign has been a sale default since 20261121120000; without the grant, signing is refused.
+await grant("contract.sign", false);
 assert.equal((await rpc("sales_sign_contract", owner, signedInput)).status, 403);
+await grant("contract.sign", true);
 const signed = ok(await rpc("sales_sign_contract", executive, signedInput));
 const legacyCancel = { p_project_id: project.id, p_expected_version: project.version,
   p_request_id: randomUUID(), p_reason: "Synthetic legacy cancellation attempt" };
@@ -234,7 +260,9 @@ assert.equal((await rpc("sales_financial_detail", owner, { p_case_id: sale.id })
 const workView = await rpc("sales_acceptance_detail", owner, { p_case_id: sale.id });
 assert.equal(workView.status, 200);
 assert.ok(Array.isArray(workView.body) && workView.body.length > 0);
-assert.deepEqual(Object.keys(workView.body[0]).sort(), ["accepted", "id", "position", "progress_percent"]);
+// Dates joined the work view in 20261113163034; it still carries no money.
+assert.deepEqual(Object.keys(workView.body[0]).sort(), ["acceptance_date", "accepted", "due_date", "id", "position", "progress_percent",
+  "requires_acceptance_date"]);
 assert.ok((await page(`/sales/${sale.id}`)).includes("ตรวจรับงานก่อสร้าง"));
 const workAccepted = ok(await rpc("sales_record_acceptance", owner, acceptanceInput));
 await grant("financial.view", true);
@@ -256,7 +284,7 @@ part = ok(await rpc("sales_prepare_payment", owner, { p_case_id: sale.id, p_vers
 ok(await rpc("sales_confirm_payment", owner, { p_payment_request_id: part.payment_request_id, p_version: part.version,
   p_funds_confirmed: true, p_request_id: randomUUID() }));
 assert.equal(sql(`select sum(amount_cents) from private.sales_allocations where invoice_id='${depositBill.invoice_id}'`), "100000");
-assert.ok((await page(`/sales/${sale.id}?tab=money`)).includes("งวดชำระตามสัญญา"));
+assert.ok((await page(`/sales/${sale.id}?tab=money`)).includes("งวดตามสัญญา"), "BKP money tab lists the contract instalments");
 assert.ok((await page(`/sales/documents/${contract.document_id}`)).includes("SYNTHETIC DEV CONTRACT"));
 assert.ok((await page(`/sales/documents/${quote.document_id}`)).includes("Synthetic test construction"));
 assert.ok((await page(`/sales/documents/${zeroBill.document_id}`)).includes("ไม่มีการรับเงินใหม่"));
@@ -265,8 +293,10 @@ current = ok(await rpc("sales_case_detail", owner, { p_case_id: sale.id }));
 const allocatedRoot = sql(`select id from private.sales_payments where case_id='${sale.id}' and amount_cents=40000`);
 const refund = ok(await rpc("sales_request_refund", owner, { p_root_payment_id: allocatedRoot, p_version: current.version,
   p_amount_cents: "10000", p_reason: "Synthetic agreed refund", p_request_id: randomUUID() }));
-assert.equal((await rpc("sales_request_refund", owner, { p_root_payment_id: allocatedRoot, p_version: refund.version,
-  p_amount_cents: "40000", p_reason: "Would overcommit actual money", p_request_id: randomUUID() })).status, 400);
+// Refunds reserved on one payment never total more than it received: 100.00 of 400.00 is reserved, so 300.01 is one satang over.
+const overReserved = await rpc("sales_request_refund", owner, { p_root_payment_id: allocatedRoot, p_version: refund.version,
+  p_amount_cents: "30001", p_reason: "Would overcommit actual money", p_request_id: randomUUID() });
+assert.equal(overReserved.status, 400); assert.equal(overReserved.body.message, "refund_exceeds_available_money");
 const decision = { p_refund_id: refund.refund_id, p_version: refund.version, p_decision: "approved",
   p_note: "Synthetic independent approval", p_request_id: randomUUID() };
 assert.equal((await rpc("sales_decide_refund", owner, decision)).status, 403, "Requestor cannot self-approve even with the grant");
@@ -489,7 +519,9 @@ sql(`update private.sales_capabilities set enabled=false where staff_id='${reade
 assert.deepEqual(ok(await rpc("sales_work_queue", reader)), [], "No capability, no queue");
 const queue = ok(await rpc("sales_work_queue", executive)) as unknown as Record<string, unknown>[];
 assert.ok(Array.isArray(queue));
-for (const item of queue) assert.deepEqual(Object.keys(item).sort(), ["brand", "case_id", "code", "count", "customer_name", "kind", "since"], "Queue rows carry no amounts");
+// 'overdue' (20261121090100) is a count of past-due items, not an amount.
+for (const item of queue) assert.deepEqual(Object.keys(item).sort(), ["brand", "case_id", "code", "count", "customer_name", "kind", "overdue", "since"],
+  "Queue rows carry no amounts");
 const readerSales = ok(await rpc("sales_cases_for_lead", reader, { p_lead_id: tvLead })) as { cases: Record<string, unknown>[]; can_create: boolean };
 assert.equal(readerSales.cases.length, 3);
 for (const row of readerSales.cases) {
@@ -552,9 +584,11 @@ values('${creditLead}','BAAN_KUNAPAP','Synthetic Credit','Boundary','0000000000'
     p_unit_id: null, p_customer_id: null, p_request_id: randomUUID() }));
   const caseId = job.id;
   job = ok(await rpc("sales_save_design_plan", owner, { p_case_id: caseId, p_version: job.version,
-    p_input: { usable_area: "180", tier: "under150" }, p_request_id: randomUUID() }));
-  job = ok(await rpc("sales_prepare_payment", owner, { p_case_id: caseId, p_version: job.version,
-    p_input: { ...paymentInput, amount_cents: credit }, p_request_id: randomUUID() }));
+    p_input: { usable_area: "180", tier: "under150", instalments: [credit, "750000", "1000000"] }, p_request_id: randomUUID() }));
+  const creditBill = ok(await rpc("sales_issue_design_invoice", owner, { p_case_id: caseId, p_position: 1, p_version: job.version,
+    p_due_date: "2026-11-30", p_request_id: randomUUID() }));
+  job = ok(await rpc("sales_prepare_design_payment", owner, { ...designPayment, p_invoice_id: creditBill.invoice_id,
+    p_version: creditBill.version, p_request_id: randomUUID() }));
   job = ok(await rpc("sales_confirm_payment", owner, { p_payment_request_id: job.payment_request_id, p_version: job.version,
     p_funds_confirmed: true, p_request_id: randomUUID() }));
   const snapshot = ok(await rpc("sales_case_detail", owner, { p_case_id: caseId }));
@@ -563,6 +597,7 @@ values('${creditLead}','BAAN_KUNAPAP','Synthetic Credit','Boundary','0000000000'
       list_price_cents: "1000000", promotion_price_cents: null, discount_cents: "0" } }));
   const offer = ok(await rpc("sales_issue_quotation", owner, { p_case_id: caseId, p_version: job.version,
     p_input: { ...quoteInput("1000000"), description: "Synthetic credit boundary" }, p_request_id: randomUUID() }));
+  legacyQuotation(String(offer.document_id));
   const proof = `${caseId}/agreement/${randomUUID()}.png`;
   assert.equal((await storage("POST", `sales-evidence/${proof}`, png)).status, 200);
   job = ok(await rpc("sales_accept_quotation", owner, { p_document_id: offer.document_id, p_version: offer.version,
