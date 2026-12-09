@@ -60,6 +60,10 @@ Decision: ADR 0083 (`docs/adr/0083-web-enquiries-inbox-before-leads.md`). Status
    - "ขอให้ติดต่อกลับ" links in the header, model page and mobile bar.
    - Env: `WEB_ENQUIRY_GATE`, `WEB_ENQUIRY_IP_SALT` (local `.env.local` values; prod is R0).
    - `DECISION PENDING` Vercel Preview: recommended **no gate on Preview**. The form then shows "ทดสอบส่งไม่ได้บน preview" with phone and LINE, so test submissions never reach the real inbox.
+   - **As built (local only):** `/bkp/contact`, `/bkp/privacy` (both static, `cacheLife('hours')`), `src/lib/site/enquiry.ts` (+ `.check.mts`), `src/lib/site/web-notice.ts`, migration `20261213110000_web_privacy_notice_public.sql` (`public.web_privacy_notice_current(p_brand)` for anon; the current version is the constant in `private.web_privacy_notice_current_version()`).
+     - The form sends the notice version it displayed (hidden field), so the stored evidence matches what the visitor read.
+     - Missing `WEB_ENQUIRY_GATE` or `WEB_ENQUIRY_IP_SALT` → "ตอนนี้ส่งแบบฟอร์มไม่ได้" with phone and LINE.
+     - Known gap: at 741–1100 px the header has no contact links at all (`.header-cta` hidden, mobile menu not shown yet); pre-existing layout.
 3. **Back-office inbox**:
    - Page under walk-in with list, claim, reassign, duplicate close, delete with a confirm step, and convert (reusing the walk-in contact fields; owner picker for executives).
    - New-count badge in the nav.
