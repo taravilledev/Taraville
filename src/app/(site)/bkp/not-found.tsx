@@ -9,6 +9,7 @@ export default function SiteNotFound() {
       <div className="wrap empty-results">
         <h1 className="catalog-title">ไม่พบหน้านี้</h1>
         <p>แบบบ้านนี้อาจไม่ได้เปิดแสดงแล้ว หรือลิงก์ไม่ถูกต้อง</p>
+        <p><Link className="button" href={sitePath("/")}>กลับหน้าหลัก</Link></p>
         <p className="catalog-footer"><Link href={sitePath("/models")}>ดูแบบบ้านทั้งหมด</Link></p>
         <ContactActions />
       </div>
