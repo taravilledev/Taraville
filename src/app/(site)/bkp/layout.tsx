@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { COMPANIES } from "@/lib/walkin/companies";
+import { MobileContactBar } from "./_components/mobile-contact-bar";
+import { SiteFooter } from "./_components/site-footer";
+import { SiteHeader } from "./_components/site-header";
 import "./tokens.css";
 import "./site.css";
 
@@ -24,7 +27,13 @@ export const metadata: Metadata = {
 export default function BkpLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="th" className={sarabun.variable}>
-      <body>{children}</body>
+      <body>
+        <a className="skip-link" href="#main">ข้ามไปเนื้อหา</a>
+        <SiteHeader />
+        <main id="main">{children}</main>
+        <SiteFooter />
+        <MobileContactBar />
+      </body>
     </html>
   );
 }
