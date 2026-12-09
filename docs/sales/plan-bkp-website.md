@@ -108,6 +108,7 @@ Decisions: ADR 0081 (hosting, domains, caching, images, URLs, SEO, port, contact
   - real photos replace the AI images.
 - Add the domain to the Vercel project, set DNS, and set apex canonical with `www` redirecting to apex.
 - Set the domain env var and remove `noindex`.
+- `src/app/global-not-found.tsx` (real 404 for unmatched URLs such as `/xyz/abc`) gets "ไม่พบหน้านี้" and one link to `/`. On its own domain `/` is the site home, and on the back-office domain it is the back office, so one link fits both (owner, 2026-12-09). It stays as it is until then.
 - **Checks:** prod pages load on the domain, the back-office domain is unaffected, and `/login` on the site domain returns 404.
 
 ## DECISION PENDING
