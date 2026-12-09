@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { errorState } from "@/lib/errors/error-map";
 import type { requireStaff } from "@/lib/supabase/staff";
-import type { ActionState } from "@/app/walkin/action-form";
+import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
 
 const text = (value: unknown) => typeof value === "string" ? value : undefined;
 type Staff = Awaited<ReturnType<typeof requireStaff>>["staff"];

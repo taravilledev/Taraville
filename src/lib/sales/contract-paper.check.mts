@@ -18,29 +18,29 @@ const money = load("./money.ts");
 const contractPaper = load("./contract-paper.ts") as typeof import("./contract-paper");
 const schema = load("./agreement-inputs.ts", { "./contract-paper": contractPaper }) as typeof import("./agreement-inputs");
 const css = { default: {} };
-const moneyText = load("../../app/sales/documents/[id]/contract-money-text.ts") as typeof import("../../app/sales/documents/[id]/contract-money-text");
-const photoContent = load("../../app/sales/documents/[id]/photo-contract-content.tsx", {
+const moneyText = load("../../app/(backoffice)/sales/documents/[id]/contract-money-text.ts") as typeof import("../../app/(backoffice)/sales/documents/[id]/contract-money-text");
+const photoContent = load("../../app/(backoffice)/sales/documents/[id]/photo-contract-content.tsx", {
   "@/lib/sales/money": money, "@/lib/sales/contract-paper": contractPaper, "../../[id]/tasks/contract-paper.module.css": css, "./contract-money-text": moneyText,
-}) as typeof import("../../app/sales/documents/[id]/photo-contract-content");
-const partyFields = load("../../app/sales/[id]/tasks/contract-party-fields.tsx", { "./contract-paper.module.css": css });
-const agreementContent = load("../../app/sales/documents/[id]/agreement-content.tsx", {
+}) as typeof import("../../app/(backoffice)/sales/documents/[id]/photo-contract-content");
+const partyFields = load("../../app/(backoffice)/sales/[id]/tasks/contract-party-fields.tsx", { "./contract-paper.module.css": css });
+const agreementContent = load("../../app/(backoffice)/sales/documents/[id]/agreement-content.tsx", {
   "@/lib/sales/money": money, "./document.module.css": css, "./photo-contract-content": photoContent, "../../[id]/tasks/contract-paper.module.css": css,
-}) as typeof import("../../app/sales/documents/[id]/agreement-content");
+}) as typeof import("../../app/(backoffice)/sales/documents/[id]/agreement-content");
 const utils = load("../utils.ts");
 const ui = (file: string) => load(`../../components/${file}`, { "@/lib/utils": utils });
-const taskHeader = load("../../app/sales/[id]/tasks/task-header.tsx", {
+const taskHeader = load("../../app/(backoffice)/sales/[id]/tasks/task-header.tsx", {
   "@/lib/utils": utils, "@/lib/sales/models": load("./models.ts"), "@/lib/sales/case-progress": load("./case-progress.ts"), "@/lib/sales/tasks": load("./tasks.ts"),
-  "./task-header-styles": load("../../app/sales/[id]/tasks/task-header-styles.ts"), "@/components/ui/button": ui("ui/button.tsx"),
+  "./task-header-styles": load("../../app/(backoffice)/sales/[id]/tasks/task-header-styles.ts"), "@/components/ui/button": ui("ui/button.tsx"),
 });
-const { ContractWizard } = load("../../app/sales/[id]/tasks/contract-wizard.tsx", {
+const { ContractWizard } = load("../../app/(backoffice)/sales/[id]/tasks/contract-wizard.tsx", {
   "next/link": { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } },
-  "@/app/walkin/action-form": { ActionForm: () => null }, "@/lib/sales/money": money, "@/lib/sales/models": load("./models.ts"),
+  "@/app/(backoffice)/walkin/action-form": { ActionForm: () => null }, "@/lib/sales/money": money, "@/lib/sales/models": load("./models.ts"),
   "@/components/ui/button": ui("ui/button.tsx"), "@/components/ui/native-select": ui("ui/native-select.tsx"), "@/components/confirm-dialog": { useConfirm: () => ({ confirm: async () => true, confirmDialog: null }) },
   "@/lib/sales/agreement-inputs": schema, "@/lib/sales/contract-paper": contractPaper, "./contract-party-fields": partyFields,
   "../../documents/[id]/photo-contract-content": photoContent, "../../documents/[id]/agreement-content": agreementContent,
   "../../sales.module.css": css, "./contract-paper.module.css": css,
   "./task-header": taskHeader,
-}) as typeof import("../../app/sales/[id]/tasks/contract-wizard");
+}) as typeof import("../../app/(backoffice)/sales/[id]/tasks/contract-wizard");
 const { financialSchema } = load("./financial-models.ts", { "./models": load("./models.ts") }) as typeof import("./financial-models");
 const { bkpWorkflow } = load("./bkp-workflow.ts") as typeof import("./bkp-workflow");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;

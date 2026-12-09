@@ -162,7 +162,7 @@ const { encodeReply } = require("next/dist/compiled/react-server-dom-webpack/cli
 const manifest = JSON.parse(readFileSync(new URL("../.next/dev/server/server-reference-manifest.json", import.meta.url), "utf8")) as {
   node: Record<string, { filename: string; exportedName: string }>;
 };
-const action = Object.entries(manifest.node).find(([, value]) => value.filename === "src/app/sales/money-actions.ts" && value.exportedName === "preparePayment");
+const action = Object.entries(manifest.node).find(([, value]) => value.filename === "src/app/(backoffice)/sales/money-actions.ts" && value.exportedName === "preparePayment");
 assert.ok(action);
 const form = new FormData();
 Object.entries({ kind: "unallocated", amount: "10.01", method: "cash", paid_date: "2026-11-03",

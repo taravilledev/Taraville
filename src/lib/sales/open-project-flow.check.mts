@@ -39,8 +39,8 @@ function load(file: URL): Record<string, unknown> {
   runInNewContext(compiled, { exports, require, URL }, { timeout: 1000 });
   return exports;
 }
-const { openProject } = load(new URL("app/walkin/project-actions.ts", root)) as typeof import("../../app/walkin/project-actions");
-const { createCase } = load(new URL("app/sales/actions.ts", root)) as typeof import("../../app/sales/actions");
+const { openProject } = load(new URL("app/(backoffice)/walkin/project-actions.ts", root)) as typeof import("../../app/(backoffice)/walkin/project-actions");
+const { createCase } = load(new URL("app/(backoffice)/sales/actions.ts", root)) as typeof import("../../app/(backoffice)/sales/actions");
 const confirmation = new FormData();
 const context = { id: leadId, version: 1, requestId };
 assert.ok((await openProject(context, { error: "" }, confirmation)).error);
