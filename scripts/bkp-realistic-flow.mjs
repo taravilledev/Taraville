@@ -54,7 +54,7 @@ assert.match(original.customer_snapshot.full_name, /ทดสอบ/);
 await step('customer-address', 'sales_save_case', { p_case_id: id, p_expected_version: original.version,
   p_input: { customer_snapshot: { ...fixture.customer, salesperson: 'พิมพ์ชนก ผู้ดูแลโครงการ (ทดสอบ)' },
     details: { ...original.details, site_address: fixture.site }, list_price_cents: null, promotion_price_cents: null, discount_cents: '0' } });
-await step('house-requirements', 'sales_save_house_brief', { p_case_id: id, p_version: await version(), p_brief: fixture.brief });
+await step('house-requirements', 'sales_save_house_brief', { p_case_id: id, p_version: await version(), p_brief: fixture.brief, p_house_model_id: null });
 await step('design-package', 'sales_save_design_plan', { p_case_id: id, p_version: await version(),
   p_input: { tier: 'under150', usable_area: '120', note: 'แพ็กเกจ 120 ตร.ม. รวม 12,000 บาท แบ่ง 3 งวด — ข้อมูลทดสอบ' } });
 async function proof(key, category, title) {
