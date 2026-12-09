@@ -78,7 +78,7 @@ function harness(overrides: Overrides = {}) {
       return reply(overrides.signedOut ?? { error: null });
     },
   };
-  const actionModule = load("../../app/account/password/actions.ts", {
+  const actionModule = load("../../app/(backoffice)/account/password/actions.ts", {
     "@/lib/supabase/password": passwordModule,
     "@/lib/supabase/staff": { requireStockStaff: async (value: unknown) => {
       calls.push({ name: "requireStockStaff", value });
@@ -89,7 +89,7 @@ function harness(overrides: Overrides = {}) {
       calls.push({ name: "redirect", value });
       throw redirectSignal;
     } },
-  }) as typeof import("../../app/account/password/actions");
+  }) as typeof import("../../app/(backoffice)/account/password/actions");
   return { change: actionModule.changePassword, calls, redirectSignal };
 }
 function form() {

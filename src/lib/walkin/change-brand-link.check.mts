@@ -17,8 +17,8 @@ const form = new IntakeForm();
 let asked = false;
 let shouldLeave = false;
 let navigatedTo = "";
-const exports = {} as typeof import("../../app/walkin/change-brand-link");
-const draft = {} as typeof import("../../app/walkin/form-draft");
+const exports = {} as typeof import("../../app/(backoffice)/walkin/change-brand-link");
+const draft = {} as typeof import("../../app/(backoffice)/walkin/form-draft");
 const compile = (path: string) => ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
 }).outputText;
@@ -35,8 +35,8 @@ const sandbox = {
   document: { getElementById: () => form },
   window: { location: { assign: (href: string) => { navigatedTo = href; } } },
 };
-runInNewContext(compile("../../app/walkin/form-draft.ts"), { ...sandbox, exports: draft }, { timeout: 1000 });
-runInNewContext(compile("../../app/walkin/change-brand-link.tsx"), { ...sandbox, exports }, { timeout: 1000 });
+runInNewContext(compile("../../app/(backoffice)/walkin/form-draft.ts"), { ...sandbox, exports: draft }, { timeout: 1000 });
+runInNewContext(compile("../../app/(backoffice)/walkin/change-brand-link.tsx"), { ...sandbox, exports }, { timeout: 1000 });
 
 async function click(entries: [string, string][], hasOwnerSelect = false) {
   asked = false;

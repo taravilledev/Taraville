@@ -41,7 +41,7 @@ async function loginAction(username: string, password: string) {
   const manifest = JSON.parse(readFileSync(new URL("../.next/dev/server/server-reference-manifest.json", import.meta.url), "utf8")) as {
     node: Record<string, { filename: string; exportedName: string }>;
   };
-  const action = Object.entries(manifest.node).find(([, e]) => e.filename === "src/app/login/actions.ts" && e.exportedName === "login");
+  const action = Object.entries(manifest.node).find(([, e]) => e.filename === "src/app/(backoffice)/login/actions.ts" && e.exportedName === "login");
   assert.ok(action, "The actual dev Server Action must be compiled");
   const form = new FormData();
   form.set("username", username); form.set("password", password);
