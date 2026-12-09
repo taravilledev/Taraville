@@ -1,9 +1,8 @@
-// ponytail: placeholder until the owner supplies real contact details — replace before go-live (plan phase 5)
+// Contact details for the Baan Kunapap site, from the owner (2026-12-09).
 export const BKP_CONTACT = {
-  isPlaceholder: true,
-  phoneDisplay: "0X-XXXX-XXXX",
-  phoneHref: "tel:+66000000000",
-  lineId: "@line-id",
-  lineUrl: "#line-placeholder", // a made-up line.me handle could belong to a real account
-  address: "ที่อยู่ (ตัวอย่าง) — รอข้อมูลจริงจากเจ้าของ",
+  phoneDisplay: "099-351-8362",
+  phoneHref: "tel:+66993518362",
+  lineId: "@taraville",
+  lineUrl: "https://line.me/R/ti/p/@taraville", // LINE Official Account
+  address: "โครงการ The Ricchezza Urbano 555/23 ต.สะเดียง อ.เมืองเพชรบูรณ์ จ.เพชรบูรณ์ 67000",
 } as const;
