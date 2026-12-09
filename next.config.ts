@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
     if (!bkpSiteHost) return [];
     return {
       // beforeFiles also catches /_next assets and public files, so those are left out of the match.
-      beforeFiles: [{ source: "/:path((?!_next/|brand/|icon\\.png|favicon\\.ico).*)", has: [{ type: "host", value: bkpSiteHost }], destination: "/bkp/:path" }],
+      beforeFiles: [{ source: "/:path((?!_next/|brand/|bkp/[^/]+\\.jpg|icon\\.png|favicon\\.ico).*)", has: [{ type: "host", value: bkpSiteHost }], destination: "/bkp/:path" }],
       afterFiles: [],
       fallback: [],
     };

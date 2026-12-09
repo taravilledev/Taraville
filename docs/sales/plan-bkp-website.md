@@ -85,8 +85,9 @@ Decisions: ADR 0081 (hosting, domains, caching, images, URLs, SEO, port, contact
   - `minimumCacheTTL` 31 days;
   - alt text from the RPC.
 - **Checks:**
-  - unknown slug returns 404 with noindex;
-  - a hidden or draft model returns 404;
+  - unknown slug, and a hidden or draft model, show the site's not-found page with noindex.
+  - Under Cache Components that response is a soft 404 (HTTP 200), because the shell is sent before `notFound()` runs (Next docs `03-file-conventions/loading.md` § Status codes). Accepted: noindex keeps it out of search. A real 404 would need a slug check in Proxy.
+  - URLs that match no route still return a real 404 through `global-not-found`;
   - browser check of the C and M layouts;
   - image requests go through `/_next/image`.
 
@@ -107,6 +108,7 @@ Decisions: ADR 0081 (hosting, domains, caching, images, URLs, SEO, port, contact
   - real photos replace the AI images.
 - Add the domain to the Vercel project, set DNS, and set apex canonical with `www` redirecting to apex.
 - Set the domain env var and remove `noindex`.
+- `src/app/global-not-found.tsx` (real 404 for unmatched URLs such as `/xyz/abc`) gets "ไม่พบหน้านี้" and one link to `/`. On its own domain `/` is the site home, and on the back-office domain it is the back office, so one link fits both (owner, 2026-12-09). It stays as it is until then.
 - **Checks:** prod pages load on the domain, the back-office domain is unaffected, and `/login` on the site domain returns 404.
 
 ## DECISION PENDING

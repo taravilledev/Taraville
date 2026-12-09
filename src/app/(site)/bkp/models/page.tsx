@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getHouseModels } from "@/lib/site/house-models";
+import { siteOrigin } from "@/lib/site/seo";
 import { sitePath } from "@/lib/site/site-path";
 import { EmptyModels } from "../_components/empty-models";
 import { HouseModelCardView } from "../_components/house-model-card";
 import { ModelsCatalog } from "../_components/models-catalog";
 
-export const metadata: Metadata = { title: "แบบบ้าน" };
+const description = "รวมแบบบ้านจากบ้านคุณภาพ เพชรบูรณ์ เลือกดูแบบบ้าน จำนวนห้อง และขนาดที่ดินที่เหมาะกับคุณ";
+export const metadata: Metadata = {
+  title: "แบบบ้าน", description,
+  // shortcut: canonical is emitted only when BKP_SITE_HOST is set; a relative one on a /bkp preview would resolve against localhost
+  ...(siteOrigin() && { alternates: { canonical: sitePath("/models") } }),
+  openGraph: { title: "แบบบ้าน", description, type: "website", locale: "th_TH" },
+};
 
 export default async function ModelsPage() {
   const models = await getHouseModels();

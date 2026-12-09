@@ -20,3 +20,22 @@ export const houseModelCardSchema = z.object({
 
 export const houseModelCardsSchema = z.array(houseModelCardSchema);
 export type HouseModelCard = z.infer<typeof houseModelCardSchema>;
+
+const houseModelImageSchema = z.object({
+  path: z.string().min(1),
+  kind: z.enum(["hero", "gallery", "plan"]),
+  alt: z.string().optional(),
+  caption: z.string().optional(),
+  floor: z.number().int().optional(), // plans only
+});
+
+// Detail contract of public.web_house_model: the card plus the fields below; `null` (unknown or not visible) is handled by the caller.
+export const houseModelDetailSchema = houseModelCardSchema.extend({
+  frontage_m: z.number().optional(),
+  depth_m: z.number().optional(),
+  description: z.string().optional(),
+  highlights: z.array(z.string()).optional(),
+  images: z.array(houseModelImageSchema).optional(),
+});
+export type HouseModelImage = z.infer<typeof houseModelImageSchema>;
+export type HouseModelDetail = z.infer<typeof houseModelDetailSchema>;
