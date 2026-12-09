@@ -13,10 +13,11 @@ const row = z.object({
     id: z.uuid(), name: z.string(), unit_label: z.string().nullable(), times_bought: z.number().int(), last_bought: z.string().nullable(), decision,
   }).array(),
   tax_id: z.string().nullable().optional(), contact: z.string().nullable().optional(), phone: z.string().nullable().optional(),
-  address: z.string().nullable().optional(), last_price_centi: z.string().nullable().optional(), total_cents: z.string().nullable().optional(),
+  address: z.string().nullable().optional(), last_supplier: z.string().nullable().optional(), legacy_balance: z.string().nullable().optional(),
+  last_price_centi: z.string().nullable().optional(), total_cents: z.string().nullable().optional(),
 });
 const pageSchema = z.object({
-  total_count: z.number().int(), counts: z.object({ undecided: z.number().int(), imported: z.number().int(), skipped: z.number().int() }), rows: row.array(),
+  total_count: z.number().int(), counts: z.object({ undecided: z.number().int(), imported: z.number().int(), skipped: z.number().int(), left: z.number().int() }), rows: row.array(),
 });
 export type LegacyPage = z.infer<typeof pageSchema>;
 export type LegacyRow = LegacyPage["rows"][number];
@@ -26,7 +27,7 @@ export const LEGACY_PAGE_SIZE = 50;
 export async function stockLegacyItems(supabase: Awaited<ReturnType<typeof requireStockStaff>>["supabase"], params: LegacyParams): Promise<LegacyPage | null> {
   const { data, error } = await supabase.rpc("stock_legacy_items", {
     p_kind: params.kind, p_search: params.search || null, p_status: params.status, p_sort: params.sort,
-    p_limit: LEGACY_PAGE_SIZE, p_offset: (params.page - 1) * LEGACY_PAGE_SIZE,
+    p_limit: LEGACY_PAGE_SIZE, p_offset: (params.page - 1) * LEGACY_PAGE_SIZE, p_left: params.left,
   });
   if (error?.code === "42501") return null;
   const parsed = error ? null : pageSchema.safeParse(data);

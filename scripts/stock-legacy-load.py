@@ -3,14 +3,16 @@
 
     python3 scripts/stock-legacy-load.py --dir .docs/legacy-master-data --out .docs/legacy-master-data/legacy-picker-load.sql
 
+--dir also holds hq.db (the legacy dump as SQLite), read for each product's old-system balance and latest supplier (B16b).
 The output holds real supplier tax ids and phones, so --out must be git-ignored (refused otherwise). This script holds no data and prints counts only.
-Rerunnable: the SQL is `on conflict (kind, legacy_id) do nothing`, so decisions already made are never touched.
+Rerunnable: on conflict (kind, legacy_id) the SQL refreshes only legacy_balance and last_supplier, so decisions already made are never touched.
 Running the output on production is a separate R0 step.
 """
 import argparse
 import csv
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import unicodedata
@@ -79,13 +81,28 @@ def count(row, column, number):
 def literal(value):
     if value is None:
         return "null"
-    if isinstance(value, int):
+    if isinstance(value, (int, Decimal)):
         return str(value)
     return "'" + value.replace("'", "''") + "'"
 
 
 COLUMNS = ("kind", "legacy_id", "name", "business", "unit_label", "times_bought", "last_bought", "last_price_centi",
-           "total_cents", "dup_group", "tax_id", "contact", "phone", "address")
+           "total_cents", "dup_group", "tax_id", "contact", "phone", "address", "legacy_balance", "last_supplier")
+
+
+def stock_hints(path):
+    """Per legacy product id: (quantity bought − quantity issued, supplier name on the latest purchase). The old system issued almost every
+    purchase straight to a job, so most balances are 0 and some are negative; the picker shows only a positive one, as a hint for the count."""
+    if not os.path.isfile(path):
+        fail(f"{path} is missing")
+    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    balance = {pid: Decimal(str(round(qty, 3))) for pid, qty in db.execute(
+        "select productId, sum(case when status = 'IN' then amount else -amount end) from txProduct group by productId")}
+    supplier = dict(db.execute("""select productId, name from (
+        select t.productId, s.name, row_number() over (partition by t.productId order by p.orderedAt desc, p.createdAt desc, p.id) n
+        from txProduct t join purchaseOrder p on p.id = t.purchaseOrderId join supplier s on s.id = p.supplierId) where n = 1"""))
+    db.close()
+    return balance, supplier
 
 
 def products(path):
@@ -140,6 +157,11 @@ def main():
     if subprocess.run(["git", "check-ignore", "-q", os.path.abspath(args.out)], cwd=out_dir).returncode != 0:
         fail("--out is not git-ignored; the file holds real supplier data and must never be committed")
     product_rows, nulled = products(os.path.join(args.dir, "products.csv"))
+    balance, supplier = stock_hints(os.path.join(args.dir, "hq.db"))
+    for row in product_rows:
+        row["legacy_balance"] = balance.get(row["legacy_id"])
+        name = (supplier.get(row["legacy_id"]) or "").strip()
+        row["last_supplier"] = name[:200] or None
     supplier_rows = suppliers(os.path.join(args.dir, "suppliers.csv"))
     rows = product_rows + supplier_rows
     for kind in ("product", "supplier"):
@@ -153,7 +175,8 @@ def main():
     lines = ["begin;"]
     for start in range(0, len(rows), 200):
         values = ",\n".join("(" + ", ".join(literal(r.get(c)) for c in COLUMNS) + ")" for r in rows[start:start + 200])
-        lines.append(f"insert into private.stock_legacy_items ({', '.join(COLUMNS)}) values\n{values}\non conflict (kind, legacy_id) do nothing;")
+        lines.append(f"insert into private.stock_legacy_items ({', '.join(COLUMNS)}) values\n{values}\non conflict (kind, legacy_id) do update "
+                     "set legacy_balance = excluded.legacy_balance, last_supplier = excluded.last_supplier;")
     lines.append("commit;")
     fd = os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
@@ -162,6 +185,9 @@ def main():
     print(f"products {len(product_rows)} (in {len(groups)} duplicate-name groups, {sum(1 for r in product_rows if r['dup_group'])} rows), "
           f"no price {sum(1 for r in product_rows if r['last_price_centi'] is None)} (of which negative, set empty: {nulled}), "
           f"no date {sum(1 for r in product_rows if r['last_bought'] is None)}")
+    print(f"old-system balance: positive {sum(1 for r in product_rows if (r['legacy_balance'] or 0) > 0)}, "
+          f"negative {sum(1 for r in product_rows if (r['legacy_balance'] or 0) < 0)}; "
+          f"with a last supplier {sum(1 for r in product_rows if r['last_supplier'])}")
     print(f"suppliers {len(supplier_rows)}, no date {sum(1 for r in supplier_rows if r['last_bought'] is None)}")
     print(f"amounts rounded to the column's precision: {ROUNDED[0]}")
     print(f"wrote {len(rows)} rows to {args.out}")
