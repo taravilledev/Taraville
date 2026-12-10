@@ -8,6 +8,8 @@ import { primaryAction, workRows } from "@/lib/walkin/lead-page";
 import { STAGE_GROUP_LABELS, STAGE_GROUP_TONES } from "@/lib/walkin/lead-stage";
 import { staffSchema } from "@/lib/walkin/models";
 import { surveyChoice } from "@/lib/walkin/privacy";
+import { formatEnquiryTime } from "@/lib/walkin/enquiry";
+import { webEnquiryForLead } from "@/lib/walkin/enquiry-queries";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
 import { EvidenceHistory, SurveyChoice, SurveyChoiceStatus, formatDate } from "@/app/(backoffice)/walkin/privacy-controls";
@@ -42,9 +44,9 @@ async function Detail({ params, searchParams }: Props) {
   const { lead, staff, events } = session;
   const canEdit = staff.role === "executive" || lead.owner_id === staff.id;
   const isExecutive = staff.role === "executive";
-  const [work, { projects, names }, group, info, actors, owners] = await Promise.all([
+  const [work, { projects, names }, group, info, actors, owners, fromWeb] = await Promise.all([
     leadWork(session.supabase, lead.id), leadProjects(session), leadStageGroup(session), closeInfo(session), evidenceActors(session),
-    isExecutive ? saleOwners(session) : Promise.resolve([])]);
+    isExecutive ? saleOwners(session) : Promise.resolve([]), webEnquiryForLead(session.supabase, lead.id)]);
   const rows = work && workRows(lead.id, lead.brand, projects, work);
   const live = rows?.filter(row => !row.isFinished) ?? [];
   const isClosed = Boolean(lead.closed_at);
@@ -102,6 +104,14 @@ async function Detail({ params, searchParams }: Props) {
         </Drawer>
       </section>
     </div>
+    {fromWeb && <section className={formCardClass} aria-labelledby="from-web-title">
+      <h2 id="from-web-title">{fromWeb.status === "converted" ? "มาจากเว็บไซต์" : "มีเรื่องซ้ำจากเว็บไซต์"}</h2>
+      <dl className={cn(listClass, "grid-cols-[minmax(0,max-content)_minmax(0,1fr)]")}>
+        <dt>ส่งเมื่อ</dt><dd>{formatEnquiryTime(fromWeb.submitted_at)}</dd>
+        <dt>แบบบ้านที่สนใจ</dt><dd>{fromWeb.model_code || "ไม่ได้ระบุ"}</dd>
+        <dt>ข้อความ</dt><dd className="whitespace-pre-wrap">{fromWeb.message || "ไม่มีข้อความ"}</dd>
+      </dl>
+    </section>}
     <section className={formCardClass}>
       <h2>ความต้องการของลูกค้า</h2>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted px-3 py-2">

@@ -7,7 +7,7 @@ export const mutationContextSchema = z.object({
   id: z.uuid().optional(), version: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
 }).refine(value => Boolean(value.id) === Boolean(value.version));
 export type MutationContext = z.infer<typeof mutationContextSchema>;
-const contactSchema = z.object({
+export const contactSchema = z.object({
   name_title: z.string().max(200), first_name: z.string().trim().min(1).max(200),
   last_name: z.string().max(200), phone: z.string().trim().min(1).max(80), line_id: z.string().max(200),
 });

@@ -1,12 +1,13 @@
 import type { StockAccess } from "@/lib/stock/access"
 
-export type NavIcon = "home" | "overview" | "walkin" | "leads" | "projects" | "finance" | "report" | "settings" | "stock"
+export type NavIcon = "home" | "overview" | "walkin" | "enquiries" | "leads" | "projects" | "finance" | "report" | "settings" | "stock"
 // children: sub-links the sidebar shows only while the path is under the item.
 export type NavItem = { href: string; label: string; icon: NavIcon; children?: { href: string; label: string }[] }
 
 const EXECUTIVE: NavItem[] = [
   { href: "/dashboard", label: "ภาพรวม", icon: "overview" },
   { href: "/walkin", label: "รับลูกค้า", icon: "walkin" },
+  { href: "/walkin/enquiries", label: "เรื่องจากเว็บไซต์", icon: "enquiries" },
   { href: "/leads", label: "ลูกค้า (Lead)", icon: "leads" },
   { href: "/sales", label: "โครงการ", icon: "projects" },
   { href: "/summary", label: "การเงินบ้านคุณภาพ", icon: "finance" },
@@ -17,6 +18,7 @@ const EXECUTIVE: NavItem[] = [
 const FIELD: NavItem[] = [
   { href: "/dashboard", label: "หน้าหลัก", icon: "home" },
   { href: "/walkin", label: "รับลูกค้า", icon: "walkin" },
+  { href: "/walkin/enquiries", label: "เรื่องจากเว็บไซต์", icon: "enquiries" },
   { href: "/leads", label: "ลูกค้า (Lead)", icon: "leads" },
   { href: "/sales", label: "โครงการ", icon: "projects" },
   { href: "/leads/report", label: "รายงาน Lead", icon: "report" },

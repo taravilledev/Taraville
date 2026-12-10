@@ -19,7 +19,7 @@ assert.equal(enquirySchema.safeParse({ ...ok, followup: undefined }).success, fa
 assert.equal(enquirySchema.safeParse({ ...ok, request_id: "nope" }).success, false);
 assert.equal(enquirySchema.safeParse({ ...ok, notice_version: "" }).success, false);
 // the form has no model_code input without ?model=, and line/message may be missing too
-const { model_code: _m, line_id: _l, message: _x, ...bare } = ok;
+const bare = { name: ok.name, phone: ok.phone, followup: ok.followup, request_id: ok.request_id, notice_version: ok.notice_version };
 const parsedBare = enquirySchema.safeParse(bare);
 assert.equal(parsedBare.success, true);
 assert.deepEqual(parsedBare.success && [parsedBare.data.model_code, parsedBare.data.line_id, parsedBare.data.message], ["", "", ""]);
