@@ -274,7 +274,8 @@ begin
     or exists (select 1 from jsonb_array_elements(v_o) e, jsonb_array_elements(e->'plots') pl, jsonb_object_keys(pl) k where k not in ('id', 'name', 'is_active')) then
     raise exception 'Options expose a field outside the allowed set: %', v_o;
   end if;
-  if v_o::text like '%Stockproj%' or v_o::text like '%lead_id%' or v_o::text like '%0000000000%' then raise exception 'Options leak Lead data: %', v_o; end if;
+  -- Drop the UUIDs first: the zeros in a fixture id look like the fixture phone.
+  if regexp_replace(v_o::text, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') ~ 'Stockproj|lead_id|0000000000' then raise exception 'Options leak Lead data: %', v_o; end if;
   if jsonb_array_length(public.stock_project_options('plot site', false)) <> 1 or jsonb_array_length(public.stock_project_options(upper(current_setting('sp.lead_code')), false)) <> 1
     or jsonb_array_length(public.stock_project_options('no-such-site', false)) <> 0 or jsonb_array_length(public.stock_project_options('%', false)) <> 0 then
     raise exception 'Search must match code or site name, case-insensitively, and treat %% literally';
