@@ -15,13 +15,15 @@ const stickyActionFooterClass =
 
 export type ActionState = { error: string; field?: string; fix?: Fix };
 // Asks before saving when the named checkbox started checked and is now unchecked (e.g. switching a record inactive).
-export type UncheckConfirm = { name: string; title: string; description: string; confirmLabel: string };
-export function ActionForm({ action, children, label = "บันทึกข้อมูล", pendingLabel, id, sticky = false, inline = false, destructive = false, secondaryAction, next, onFieldError, confirmUncheck }: {
+type ConfirmText = { title: string; description: string; confirmLabel: string };
+export type UncheckConfirm = ConfirmText & { name: string };
+export function ActionForm({ action, children, label = "บันทึกข้อมูล", pendingLabel, id, sticky = false, inline = false, destructive = false, secondaryAction, next, onFieldError, confirmUncheck, confirmSubmit }: {
   action: (state: ActionState, data: FormData) => Promise<ActionState>;
   children: ReactNode; label?: string; pendingLabel?: string; id?: string; sticky?: boolean; inline?: boolean; destructive?: boolean;
   secondaryAction?: { label: string; onClick: () => void } | { label: string; href: string };
   // A multi-step form: while `next` is set it replaces the submit button; onFieldError lets the form reveal the step holding the rejected field.
   next?: { label: string; onClick: () => void }; onFieldError?: (field: string) => void; confirmUncheck?: UncheckConfirm;
+  confirmSubmit?: ConfirmText; // asks before every submit (e.g. a delete)
 }) {
   const form = useRef<HTMLFormElement>(null);
   const { confirm, confirmDialog } = useConfirm();
@@ -81,17 +83,18 @@ export function ActionForm({ action, children, label = "บันทึกข้
   const isConfirmed = useRef(false);
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     const box = confirmUncheck && event.currentTarget.elements.namedItem(confirmUncheck.name);
-    if (!confirmUncheck || isConfirmed.current || !(box instanceof HTMLInputElement && box.defaultChecked && !box.checked)) {
+    const question = confirmSubmit ?? (box instanceof HTMLInputElement && box.defaultChecked && !box.checked ? confirmUncheck : undefined);
+    if (!question || isConfirmed.current) {
       isConfirmed.current = false;
       return;
     }
     event.preventDefault();
-    if (await confirm({ ...confirmUncheck, cancelLabel: "ยกเลิก" })) {
+    if (await confirm({ ...question, cancelLabel: "ยกเลิก" })) {
       isConfirmed.current = true;
       form.current?.requestSubmit();
     }
   }
-  return <form id={id} action={submit} onSubmit={confirmUncheck ? onSubmit : undefined} ref={form} className={inline ? "inline-flex flex-col items-start" : undefined} onReset={event => event.preventDefault()}>
+  return <form id={id} action={submit} onSubmit={confirmUncheck || confirmSubmit ? onSubmit : undefined} ref={form} className={inline ? "inline-flex flex-col items-start" : undefined} onReset={event => event.preventDefault()}>
     <fieldset className="m-0 min-w-0 border-0 p-0" disabled={isPending}>{children}</fieldset>
     {state.error && <p ref={error} className={formErrorClass} role="alert" tabIndex={-1}>{state.error}</p>}
     {state.error && state.fix && <a className={`${secondaryActionClass} mt-2`} href={state.fix.href}>{state.fix.label}</a>}
@@ -104,6 +107,6 @@ export function ActionForm({ action, children, label = "บันทึกข้
       {isPending && pendingLabel && <Loader2 className="mr-2 animate-spin" size={18} aria-hidden />}
       {isPending ? pendingLabel ?? "กำลังดำเนินการ…" : label}
     </button>}</div>
-    {confirmUncheck && confirmDialog}
+    {(confirmUncheck || confirmSubmit) && confirmDialog}
   </form>;
 }

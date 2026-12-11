@@ -18,3 +18,14 @@ export async function saveHouseModel(context: unknown, _state: ActionState, form
     p_id: parsed.data.id, p_expected_version: parsed.data.version, p_request_id: parsed.data.requestId, ...args,
   }, "/sales/settings/catalog?view=models", undefined, expireHouseModels);
 }
+
+const deletion = z.object({ id: z.uuid(), version: z.number().int().positive().max(Number.MAX_SAFE_INTEGER), requestId: z.uuid() });
+
+export async function deleteHouseModel(context: unknown): Promise<ActionState> {
+  const session = await requireStaff(true);
+  const parsed = deletion.safeParse(context);
+  if (!parsed.success) return { error: "ลบไม่ได้ กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง" };
+  return salesMutation(session, "sales_delete_house_model", {
+    p_id: parsed.data.id, p_expected_version: parsed.data.version, p_request_id: parsed.data.requestId,
+  }, "/sales/settings/catalog?view=models", undefined, expireHouseModels);
+}

@@ -66,7 +66,9 @@ const groups: Group[] = [
   { codes: ["invalid_web_slug"], message: "ลิงก์ (slug) ใช้ได้เฉพาะตัวอักษรอังกฤษพิมพ์เล็ก ตัวเลข และ - คั่นคำ ไม่เกิน 80 ตัวอักษร" },
   { codes: ["duplicate_web_slug"], message: "ลิงก์ (slug) นี้มีโครงการอื่นใช้แล้ว กรุณาตั้งใหม่" },
   { codes: ["invalid_web_image"], message: "รูปภาพบางรูปใช้ไม่ได้ (ยังอัปโหลดไม่เสร็จ ประเภทไม่ถูกต้อง หรือเกิน 40 รูป) กรุณาเอาออกแล้วอัปโหลดใหม่" },
-  { codes: ["house_model_code_locked"], message: "แบรนด์และรหัสแบบบ้านแก้ไม่ได้แล้ว เพราะเคยเผยแพร่บนเว็บ ถ้าลงผิดให้ปิดใช้งานแบบนี้แล้วสร้างแบบบ้านใหม่" },
+  { codes: ["house_model_code_locked"], message: "แบรนด์และรหัสแบบบ้านแก้ไม่ได้แล้ว เพราะเคยเผยแพร่บนเว็บ ถ้าลงผิดให้ลบหรือปิดใช้งานแบบนี้แล้วสร้างแบบบ้านใหม่" },
+  { codes: ["house_model_in_use"], message: "ลบไม่ได้ เพราะมีบ้าน/แปลงหรืองานขายใช้แบบบ้านนี้อยู่ กรุณาเอาออกจากรายการเหล่านั้นก่อน หรือปิดใช้งานแบบบ้านแทน" },
+  { codes: ["house_model_has_web_page"], message: "ลบไม่ได้ เพราะแบบบ้านนี้มีหน้าเว็บแล้ว กรุณาให้ผู้ที่มีสิทธิ์จัดการเว็บไซต์เป็นคนลบ" },
   { codes: ["duplicate_plot_name"], message: "โครงการนี้มีแปลงชื่อนี้อยู่แล้ว (ไม่สนตัวพิมพ์ใหญ่เล็กและช่องว่าง) กรุณาใช้ชื่ออื่น" },
   { codes: ["invalid_product"], message: "กรุณาระบุชื่อสินค้า (ไม่เกิน 200 ตัวอักษร) แล้วบันทึกอีกครั้ง" },
   { codes: ["invalid_qty_decimals"], message: "ทศนิยมของจำนวนต้องเป็น 0 ถึง 3 ตำแหน่ง กรุณาตรวจแล้วบันทึกอีกครั้ง" },
@@ -212,6 +214,17 @@ const groups: Group[] = [
   { codes: ["invalid_handover_date"], message: "กรอกวันโอนหรือวันส่งมอบอย่างน้อยหนึ่งวัน และต้องไม่เป็นวันในอนาคต" },
   { codes: ["case_not_completable"], message: "ปิดโครงการไม่ได้ ต้องรับชำระครบทุกงวดก่อน และโครงการธาราวิลล์ต้องบันทึกวันส่งมอบแล้ว กรุณาเปิดหน้าใหม่เพื่อดูสถานะล่าสุด" },
   { codes: ["invalid_house_brief"], message: "ตรวจข้อมูลความต้องการบ้านก่อนบันทึก" },
+  { codes: ["house_brief_model_invalid"], message: "แบบบ้านที่เลือกใช้ไม่ได้ ต้องเป็นแบบบ้านของบ้านคุณภาพที่เปิดใช้งานอยู่ กรุณาเลือกใหม่" },
+  // Website enquiries (#131). The anon-only codes (invalid_model, invalid_message, notice_version_not_accepted, web_enquiry_rate_limited)
+  // are shown by the site form itself; they are mapped here so the coverage check stays complete.
+  { codes: ["already_claimed"], message: "มีเพื่อนร่วมงานรับเรื่องนี้ไปแล้ว รายการถูกอัปเดตให้ใหม่" },
+  { codes: ["enquiry_closed"], message: "เรื่องนี้ถูกปิดไปแล้ว รายการถูกอัปเดตให้ใหม่" },
+  { codes: ["stale_enquiry"], message: "เรื่องนี้เพิ่งมีการเปลี่ยนแปลง รายการถูกอัปเดตให้ใหม่ ลองทำรายการอีกครั้ง" },
+  { codes: ["enquiry_not_found"], message: "ไม่พบเรื่องนี้แล้ว อาจถูกลบไปแล้ว รายการถูกอัปเดตให้ใหม่" },
+  { codes: ["invalid_handler"], message: "เลือกผู้รับเรื่องไม่ได้ ต้องเป็นพนักงานหรือผู้บริหารที่ยังใช้งานอยู่" },
+  { codes: ["invalid_lead"], message: "ไม่พบ Lead ที่เลือก กรุณาเปิดรายการใหม่" },
+  { codes: ["invalid_model", "invalid_message", "notice_version_not_accepted"], message: "ข้อมูลที่ส่งมาจากเว็บไซต์ไม่ถูกต้อง" },
+  { codes: ["web_enquiry_rate_limited"], message: "ส่งถี่เกินไป กรุณารอสักครู่แล้วลองใหม่" },
 ];
 
 const table = new Map(groups.flatMap(group => group.codes.map(code => [code, group] as const)));

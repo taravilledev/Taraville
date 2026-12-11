@@ -20,10 +20,11 @@ export async function saveHouseBrief(context: unknown, _state: ActionState, form
   const { supabase, staff } = await requireStaff(true);
   const route = contextSchema.safeParse(context);
   const brief = houseBriefSchema.safeParse(Object.fromEntries(houseBriefFields.map(({ key }) => [key, form.get(key) ?? ""])));
-  if (!route.success || !brief.success) return { error: "ตรวจสอบข้อมูลความต้องการบ้านก่อนบันทึก" };
+  const model = z.union([z.uuid(), z.literal("")]).safeParse(form.get("house_model") ?? "");
+  if (!route.success || !brief.success || !model.success) return { error: "ตรวจสอบข้อมูลความต้องการบ้านก่อนบันทึก" };
   const { id, version, requestId, task, row, tab } = route.data;
   const { error } = await supabase.rpc("sales_save_house_brief", {
-    p_case_id: id, p_version: version, p_brief: brief.data, p_request_id: requestId,
+    p_case_id: id, p_version: version, p_brief: brief.data, p_house_model_id: model.data || null, p_request_id: requestId,
   });
   if (error) return salesFailure(error, { p_case_id: id }, staff);
   revalidatePath("/sales", "layout");

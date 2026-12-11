@@ -4,6 +4,7 @@ import { Building2 } from "lucide-react";
 import { navItems } from "@/lib/nav";
 import { stockAccess } from "@/lib/stock/access";
 import { serverClient } from "@/lib/supabase/server";
+import { newEnquiryCount } from "@/lib/walkin/enquiry-queries";
 import type { Staff } from "@/lib/walkin/models";
 import { AppSidebar, SidebarSkeleton } from "./app-sidebar";
 import { CloseFocusLink } from "./close-focus-link";
@@ -13,9 +14,12 @@ const SKIP_LINK = <a className="absolute inset-s-3 inset-bs-3 z-[25] rounded-sm 
 const GROUP_NAME = <strong className="text-sm font-bold [font-family:var(--font-utility)]">Taraville Group</strong>;
 
 // Only a sale user needs the Stock grants to know whether to show Stock; the sidebar must never take the page down, so a failed read hides it.
+// The enquiry badge is read per request (serverClient is dynamic, nothing caches it) and a failed count shows no badge.
 async function Sidebar({ staff }: { staff: Staff }) {
-  const access = staff.role === "sale" ? await stockAccess(await serverClient()).catch(() => null) : null;
-  return <AppSidebar items={navItems(staff.role, access)} staff={staff} />;
+  const supabase = await serverClient();
+  const [access, newEnquiries] = await Promise.all([
+    staff.role === "sale" ? stockAccess(supabase).catch(() => null) : null, newEnquiryCount(supabase)]);
+  return <AppSidebar items={navItems(staff.role, access)} staff={staff} badges={newEnquiries ? { "/walkin/enquiries": newEnquiries } : {}} />;
 }
 
 // No staff: signed-out pages. focus: a single task (walk-in form) without navigation. Otherwise: sidebar + content.

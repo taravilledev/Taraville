@@ -11,7 +11,7 @@ export function describe(text: string, max = 150): string {
 
 export function sitemapEntries(origin: string | undefined, slugs: string[]): { url: string }[] {
   if (!origin) return [];
-  return ["/", "/models", ...slugs.map(slug => `/models/${slug}`)].map(path => ({ url: path === "/" ? origin : `${origin}${path}` }));
+  return ["/", "/models", "/contact", "/privacy", ...slugs.map(slug => `/models/${slug}`)].map(path => ({ url: path === "/" ? origin : `${origin}${path}` }));
 }
 
 export function robotsTxt(origin: string | undefined): string {
