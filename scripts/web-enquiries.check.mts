@@ -28,11 +28,12 @@ async function rpc(name: string, payload: Record<string, unknown>) {
 const gate = `local-check-gate-${randomUUID()}`;
 const gateHash = createHash("sha256").update(gate).digest("hex");
 const phone = `09${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
+const notice = (await rpc("web_privacy_notice_current", { p_brand: "BAAN_KUNAPAP" })).body as { version: string };
 const requests: string[] = [];
 const submit = (over: Record<string, unknown> = {}, request = randomUUID()) => {
   requests.push(request);
   return rpc("web_submit_enquiry", { p_gate: gate, p_brand: "BAAN_KUNAPAP", p_full_name: "ทดสอบ ระบบ", p_phone: phone, p_line_id: "", p_model_code: "",
-    p_message: "", p_notice_version: "web-draft-2026-12-09.1", p_ip_hash: null, p_request_id: request, ...over });
+    p_message: "", p_notice_version: notice.version, p_ip_hash: null, p_request_id: request, ...over });
 };
 
 try {

@@ -27,7 +27,7 @@ end $$;
 
 -- Submit as anon with the gate; everything except the gate, phone and request id has a valid default.
 create function pg_temp.submit(p_gate text, p_phone text, p_req uuid, p_ip text default null, p_model text default '',
-  p_message text default '', p_version text default 'web-draft-2026-12-09.1', p_brand text default 'BAAN_KUNAPAP',
+  p_message text default '', p_version text default private.web_privacy_notice_current_version(), p_brand text default 'BAAN_KUNAPAP',
   p_name text default 'ทดสอบ เว็บ', p_line text default '') returns text language sql as $$
   select pg_temp.as_user('anon', null, format('select public.web_submit_enquiry(%L,%L,%L,%L,%L,%L,%L,%L,%L,%L)::text',
     p_gate, p_brand, p_name, p_phone, p_line, p_model, p_message, p_version, p_ip, p_req))
@@ -38,7 +38,7 @@ create function pg_temp.mk(p_phone text, p_submitted timestamptz default clock_t
   insert into private.web_enquiries (brand, full_name, phone, phone_digits, notice_version, notice_hash, notice_snapshot, submitted_at, ip_hash, request_id)
   select 'BAAN_KUNAPAP', 'Fixture web', p_phone, private.web_phone_digits(p_phone), n->>'version',
     encode(sha256(convert_to(n::text, 'UTF8')), 'hex'), n, p_submitted, p_ip, gen_random_uuid()
-  from (select private.web_privacy_notice('BAAN_KUNAPAP', 'web-draft-2026-12-09.1') n) x
+  from (select private.web_privacy_notice('BAAN_KUNAPAP', private.web_privacy_notice_current_version()) n) x
   returning id
 $$;
 

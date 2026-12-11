@@ -18,16 +18,11 @@ export default async function PrivacyPage() {
           <Link href={sitePath("/")}>หน้าแรก</Link><span aria-hidden="true">/</span><span aria-current="page">ประกาศความเป็นส่วนตัว</span>
         </nav>
         <h1 className="catalog-title">ประกาศความเป็นส่วนตัว</h1>
-        <p className="section-aside">{notice.company}</p>
+        <p className="section-aside">ผู้ควบคุมข้อมูล: {notice.company}<br />{notice.address}<br />อีเมล {notice.contact}</p>
         <div className="notice-body">
           {notice.sections.map(section => (
             <section key={section.heading}><h2>{section.heading}</h2><p>{section.text}</p></section>
           ))}
-          <section>
-            <h2>ติดต่อเรา</h2>
-            <p>{notice.address}</p>
-            <p>{notice.contact}</p>
-          </section>
           <p className="form-note">ฉบับที่ {notice.version}</p>
         </div>
       </div>

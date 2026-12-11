@@ -73,14 +73,17 @@ Decision: ADR 0083 (`docs/adr/0083-web-enquiries-inbox-before-leads.md`). Status
      - Convert request id: one per row per server render.
      - Thai messages for the phase 1–2 codes (`invalid_model`, `invalid_message`, `notice_version_not_accepted`, `web_enquiry_rate_limited`) land in this phase; `src/lib/sales/error-map.check.mts` fails on #164/#165 alone.
 4. **Go-live (R0, owner)**:
-   - Owner approves the notice text.
-   - Prod migration.
-   - Prod env values and the gate hash row.
-   - Deploy, and a live submit test with a test phone that is deleted afterwards.
+   - Notice text approved 2026-12-11: `20261214100000_web_privacy_notice_live.sql` makes `web-live-2026-12-11.1` current and stops accepting the placeholder.
+   - Order matters. `next build` prerenders `/bkp/privacy` and `/bkp/contact` from `web_privacy_notice_current`, so any build fails (404) until the prod database has it; this is why Vercel is red on #165 and #166. But `20261212100000` (#132) drops the four-argument `sales_save_house_brief` that the live code still calls. So, in one low-traffic window:
+     1. Merge all web PRs to `dev` in order (the `dev` preview stays red until step 3) and have the `dev` → `main` release PR ready.
+     2. Set `WEB_ENQUIRY_GATE` and `WEB_ENQUIRY_IP_SALT` on Vercel Production only.
+     3. `supabase db push`. From here saving a house brief fails on the live site.
+     4. Merge the release PR at once; step 3's gap closes when the deploy finishes. Re-run the failed `dev` preview.
+     5. Insert the gate hash row: the form accepts enquiries only from here. Do this when the BKP site itself goes live.
+     6. Live submit test with a test phone, deleted afterwards.
    - Follows or joins the BKP site go-live (#129).
 
 Later, separate issues: LINE Messaging API alert; Turnstile if spam appears; per-channel Lead report; Taraville site form (#130).
 
 ## Open
 - `DECISION PENDING` rate-limit numbers (phase 1 defaults above) and Vercel Preview (phase 2 recommendation above).
-- Notice text approval and the three questions at the end of the draft (owner). This blocks phase 4 only.

@@ -98,7 +98,7 @@ export function EnquiryForm({ models, followupLabel, noticeVersion }: { models: 
           {errors.followup && <p className="field-error" id="e-followup">{errors.followup}</p>}
         </div>
       </div>
-      <p className="form-note">เราใช้ข้อมูลนี้เพื่อติดต่อกลับและตอบเรื่องที่ท่านสอบถาม อ่าน<Link href={sitePath("/privacy")}>ประกาศความเป็นส่วนตัว</Link></p>
+      <p className="form-note">บริษัท บ้านคุณภาพ เพชรบูรณ์ จำกัด ใช้ข้อมูลที่ท่านกรอกเพื่อติดต่อกลับ ตอบเรื่องที่ท่านสอบถาม และดำเนินการก่อนทำสัญญาตามที่ท่านร้องขอ ไม่ใช้ส่งโปรโมชั่น · <Link href={sitePath("/privacy")}>อ่านประกาศความเป็นส่วนตัว</Link></p>
       <button className="button full" type="submit" disabled={pending} aria-disabled={pending}>
         {pending ? "กำลังส่ง…" : "ส่งข้อมูล"}
       </button>
