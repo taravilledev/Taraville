@@ -82,10 +82,16 @@ export function PhotoContractContent({ payload, number, notice }: { payload: Pay
     </article>
     <article className={sheet} aria-label="สัญญา หน้า 2">{stateNotice}
       <div className={styles.legalBody}>
-        {!payload.contract_text_approved && <p className={styles.notice}>รอตรวจข้อความบริษัท · ข้อ 3–14 และถ้อยคำที่ยังอ่านไม่ครบต้องตรวจต้นฉบับก่อนใช้กับธุรกรรมจริง</p>}
-        <h4>ข้อสัญญามาตรฐานของบริษัท</h4>
-        <p className={styles.text}>{payload.contract_text || "[ข้อความสัญญาข้อ 3–14 — รอบริษัทส่งและตรวจข้อความต้นฉบับ]"}</p>
-        <NumberedClauses clauses={paper.extra_clauses} />
+        {/* Contracts saved before ADR 0086 keep the company text they were issued with. */}
+        {payload.contract_text ? <>
+          {!payload.contract_text_approved && <p className={styles.notice}>รอตรวจข้อความบริษัท · ข้อ 3–14 และถ้อยคำที่ยังอ่านไม่ครบต้องตรวจต้นฉบับก่อนใช้กับธุรกรรมจริง</p>}
+          <h4>ข้อสัญญามาตรฐานของบริษัท</h4>
+          <p className={styles.text}>{payload.contract_text}</p>
+          <NumberedClauses clauses={paper.extra_clauses} />
+        </> : paper.extra_clauses.length > 0 && <>
+          <h4>ข้อสัญญา</h4>
+          {paper.extra_clauses.map((clause, index) => <p key={index} className={styles.text}><strong>ข้อสัญญาที่ {index + 1}</strong> {clause}</p>)}
+        </>}
       </div>
       <p className={styles.executionNote}>สัญญานี้ทำขึ้นเป็นสองฉบับ มีข้อความถูกต้องตรงกันทุกประการ คู่สัญญาทั้งสองฝ่ายได้อ่านและเข้าใจข้อความในสัญญานี้โดยตลอดแล้ว เห็นว่าถูกต้องตรงตามเจตนาของตน จึงได้ลงลายมือชื่อและประทับตราเป็นสำคัญ (ถ้ามี) ไว้เป็นหลักฐานต่อหน้าพยาน และต่างเก็บรักษาไว้ฝ่ายละฉบับ</p>
       {signatures}{pageNumber(2)}

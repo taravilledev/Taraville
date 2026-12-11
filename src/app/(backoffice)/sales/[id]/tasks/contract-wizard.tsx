@@ -6,7 +6,7 @@ import { ActionForm, type ActionState } from "@/app/(backoffice)/walkin/action-f
 import { useConfirm } from "@/components/confirm-dialog";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { AgreementDetail } from "@/lib/sales/agreement-models";
-import { ContractField, ContractClauses, partyFields, photoDraftClauses } from "./contract-party-fields";
+import { ContractField, ContractClauses, partyFields } from "./contract-party-fields";
 import { contractEndDate, contractPaperMissing, emptyContractPaper, type ContractPaper } from "@/lib/sales/contract-paper";
 import { ContractSignatures } from "../../documents/[id]/photo-contract-content";
 import { contractInputSchema } from "@/lib/sales/agreement-inputs";
@@ -47,8 +47,8 @@ function initialRows(draft?: Quotation): Row[] {
     percent: index ? "18" : "10", progress: index ? String(index * 20) : "", work_description: "" }));
 }
 
-export function ContractWizard({ sale, agreement, draftId, action, creditCents: availableDesignCredit = "0", contractText, contractDefaults, contractTextApproved = false }: {
-  sale: SalesCase; agreement: AgreementDetail; draftId?: string; creditCents?: string; contractText?: string; contractDefaults?: Partial<ContractPaper>; contractTextApproved?: boolean;
+export function ContractWizard({ sale, agreement, draftId, action, creditCents: availableDesignCredit = "0", contractDefaults }: {
+  sale: SalesCase; agreement: AgreementDetail; draftId?: string; creditCents?: string; contractDefaults?: Partial<ContractPaper>;
   action: (state: ActionState, data: FormData) => Promise<ActionState>;
 }) {
   const draft = agreement.documents.find(document => document.id === draftId && document.state === "draft");
@@ -65,7 +65,7 @@ export function ContractWizard({ sale, agreement, draftId, action, creditCents: 
   const quoteAddress = (doc?: Quotation) => doc?.payload.paper?.customer_address || sale.customer_snapshot?.address || "";
   const [details, setDetails] = useState<ContractPaper>(() => draft?.payload.contract_paper ?? {
     ...emptyContractPaper, ...contractDefaults, employer_address: draft?.customer_snapshot?.address || quoteAddress(quotation), conditions: draft?.payload.additional_terms ?? "",
-    ...(!draft ? { payment_due_days: 30 as const, extra_clauses: photoDraftClauses } : {}),
+    ...(!draft ? { payment_due_days: 30 as const } : {}),
   });
   const [showAnnex, setShowAnnex] = useState(() => !!(details.conditions || details.notes));
   const missing = [...contractPaperMissing(details), ...(!startDate ? ["วันเริ่มก่อสร้าง"] : [])];
@@ -79,7 +79,6 @@ export function ContractWizard({ sale, agreement, draftId, action, creditCents: 
   const total = quotation?.payload.total_cents ?? "0";
   const hasSeparateDesignFee = quotation?.payload.design_fee_separate === true;
   const creditCents = hasSeparateDesignFee ? "0" : availableDesignCredit;
-  const standardText = contractText ?? draft?.payload.contract_text ?? "";
   const schedule = rows.map((row, index) => ({ label: row.label.trim(), basis_points: basisPoints(row.percent),
     progress_percent: index === 0 ? null : /^\d{1,3}$/.test(row.progress) ? Number(row.progress) : null,
     work_description: row.work_description.trim() }));
@@ -90,7 +89,7 @@ export function ContractWizard({ sale, agreement, draftId, action, creditCents: 
   const sum = schedule.reduce((value, row) => value + row.basis_points, 0);
   let amounts: ReturnType<typeof installmentAmounts> = [];
   try { amounts = installmentAmounts(total, schedule.map(row => row.basis_points), creditCents); } catch { /* Review displays invalid totals. */ }
-  const preview = { ...quotation?.payload, customer, start_date: startDate, contract_paper: input.contract_paper, contract_text_approved: contractTextApproved, contract_text: standardText,
+  const preview = { ...quotation?.payload, customer, start_date: startDate, contract_paper: input.contract_paper,
     total_cents: total, credit_cents: creditCents, schedule: schedule.map((row, index) => ({ ...row, position: index,
       gross_cents: amounts[index]?.gross ?? "0", credit_cents: amounts[index]?.credit ?? "0", net_cents: amounts[index]?.net ?? "0", needs_acceptance: index > 0 })) };
 
@@ -144,11 +143,10 @@ export function ContractWizard({ sale, agreement, draftId, action, creditCents: 
       <h3 ref={reviewHeading} tabIndex={-1}>ตัวอย่างร่างสัญญา · ยังไม่ลงนาม</h3>
       <AgreementContent payload={preview} />
     </ActionForm> : <form onSubmit={review} className={paper.pages} aria-label="แก้ไขสัญญาบนเอกสาร" noValidate>
-      <p className={paper.hint}>กดช่องบนเอกสารเพื่อแก้ไข · ข้อสัญญามาตรฐานและราคาตามใบเสนอราคาไม่เปลี่ยนจากหน้านี้</p>
+      <p className={paper.hint}>กดช่องบนเอกสารเพื่อแก้ไข · ราคาตามใบเสนอราคาไม่เปลี่ยนจากหน้านี้</p>
       {error && <p className={paper.error} role="alert" tabIndex={-1}>{error}</p>}
       <article className={paper.sheet} aria-label="แก้ไขสัญญา หน้า 1"><p className={paper.pageNumber}>หน้า 1</p><h3>สัญญารับเหมาก่อสร้าง</h3>
         <p className={paper.notice}>ร่างสัญญา · ยังไม่ออกเลขและยังไม่ลงนาม</p>
-        {!contractTextApproved && <p className={paper.notice}>รอตรวจข้อความบริษัท · ยังไม่พร้อมใช้กับธุรกรรมจริง</p>}
         <label>ใบเสนอราคาที่ลูกค้ายอมรับ<NativeSelect wrapperClassName="w-full" className="pr-9!" value={quotationId} onChange={event => {
           const next = quotations.find(document => document.id === event.target.value);
           setQuotationId(event.target.value); setCustomer(quoteCustomer(next, sale)); editDetail("employer_address", quoteAddress(next)); setError("");
@@ -168,10 +166,10 @@ export function ContractWizard({ sale, agreement, draftId, action, creditCents: 
         <p className={paper.hint}>สเปกและข้อยกเว้นใช้ตามใบเสนอราคาฉบับนี้ เปลี่ยนราคาผ่านใบเสนอราคาฉบับใหม่เท่านั้น</p>
         <p><Link className={buttonVariants({ variant: "outline", size: "auto" })} href={`/sales/${sale.id}?task=issue-quotation`} prefetch={false}>จัดทำใบเสนอราคาฉบับใหม่</Link></p>
         {details.payment_due_days === 30 && <p className={paper.notice}>งวดงานที่ต้องตรวจรับ: ชำระภายใน 30 วันปฏิทินหลังวันที่ตรวจรับงานจริงที่ระบุ · มัดจำและค่าออกแบบคงตามเงื่อนไขรายการ</p>}
-        <h4>ข้อสัญญามาตรฐาน</h4><p className={paper.text}>{standardText || "[ข้อความสัญญาข้อ 3–14 — รอบริษัทส่งและตรวจข้อความต้นฉบับ]"}</p>
       </article>
-      <article className={paper.sheet} aria-label="แก้ไขสัญญา หน้า 2"><p className={paper.pageNumber}>หน้า 2</p><h3>ข้อสัญญาเพิ่มเติมและลายมือชื่อ</h3>
-        {details.extra_clauses.some(clause => clause.includes("รอตรวจต้นฉบับ")) && <p className={paper.notice}>ข้อความข้อ 15–16 ที่เติมจากภาพเป็นร่าง มีจุดรอตรวจต้นฉบับ แก้ไขหรือเพิ่มข้อที่ตกลงกันได้ก่อนบันทึก</p>}
+      <article className={paper.sheet} aria-label="แก้ไขสัญญา หน้า 2"><p className={paper.pageNumber}>หน้า 2</p><h3>ข้อสัญญาและลายมือชื่อ</h3>
+        <p className={paper.hint}>เพิ่มข้อสัญญาของโครงการนี้ · ต้องมีอย่างน้อย 1 ข้อก่อนล็อก</p>
+        {details.extra_clauses.some(clause => clause.includes("รอตรวจต้นฉบับ")) && <p className={paper.notice}>มีข้อที่ยังติดคำว่า “รอตรวจต้นฉบับ” จากร่างเดิม แก้ข้อความหรือนำออกก่อนล็อกสัญญา</p>}
         <ContractClauses clauses={details.extra_clauses} onChange={value => editDetail("extra_clauses", value)} />
         <div className={paper.fields}>
           <ContractField name="witness_1" label="พยานฝ่ายผู้ว่าจ้าง (ถ้ามี)" max={200} value={details.witness_1} onChange={editDetail} />

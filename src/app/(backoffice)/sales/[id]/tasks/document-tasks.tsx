@@ -53,8 +53,7 @@ export function PrepareContractTask({ sale, agreement, finance, row, contractTem
   const draft = agreement.documents.find(doc => doc.id === row && doc.state === "draft");
   const credit = finance?.payments.filter(payment => payment.kind === "design_fee")
     .reduce((sum, payment) => sum + BigInt(payment.totals.free_cents ?? "0"), BigInt(0)).toString() ?? "0";
-  return <ContractWizard sale={sale} agreement={agreement} draftId={draft?.id} creditCents={credit} contractText={contractTemplate?.contract_text}
-    contractTextApproved={contractTemplate?.contract_text_approved}
+  return <ContractWizard sale={sale} agreement={agreement} draftId={draft?.id} creditCents={credit}
     contractDefaults={{ contractor_name: contractTemplate?.contractor_name ?? "", contractor_address: contractTemplate?.contractor_address ?? "" }}
     action={prepareContract.bind(null, { ...idOf(sale), documentId: draft?.id ?? null, documentVersion: draft?.version ?? null })} />;
 }

@@ -52,7 +52,7 @@ const paper = { schema_version: 1 as const, customer_name: "Selected quote signe
 const quote = { id: id(5), kind: "quotation", state: "accepted", number: "TEST-Q1", revision: 1, version: 1, evidence_path: null,
   payload: { total_cents: "96000000", price_set: true, paper, house: { model: "Test house", stories: "1", bedrooms: "2", kitchens: "1", bathrooms: "1", usable_area: "53" } } };
 const agreement = { is_settled: false, documents: [quote], instalments: [] };
-const markup = renderToStaticMarkup(createElement(ContractWizard, { sale, agreement, action: async () => ({ error: "" }), contractText: "READONLY STANDARD CLAUSE <script>" }));
+const markup = renderToStaticMarkup(createElement(ContractWizard, { sale, agreement, action: async () => ({ error: "" }) }));
 assert.equal((markup.match(/<form/g) ?? []).length, 1);
 assert.equal((markup.match(/<h1/g) ?? []).length, 1, "Contract owns one task heading");
 assert.ok(markup.includes("ฉบับใหม่ · ยังไม่บันทึก"));
@@ -61,12 +61,12 @@ const missingQuote = renderToStaticMarkup(createElement(ContractWizard, { sale,
   agreement: { ...agreement, documents: [] }, action: async () => ({ error: "" }) }));
 assert.ok(missingQuote.includes("กลับขั้นสัญญา") && missingQuote.includes("<h1"), "Missing quote still has task context and a return path");
 assert.equal((markup.match(/<article/g) ?? []).length, 3);
-for (const value of ["Selected quote signer", "Selected construction site", "READONLY STANDARD CLAUSE &lt;script&gt;", "96", "ข้อสัญญาเพิ่มเติม", "Selected address", "ระยะเวลาก่อสร้าง", "ดูตัวอย่างสัญญา"]) assert.ok(markup.includes(value), value);
+for (const value of ["Selected quote signer", "Selected construction site", "96", "ข้อสัญญาและลายมือชื่อ", "Selected address", "ระยะเวลาก่อสร้าง", "ดูตัวอย่างสัญญา"]) assert.ok(markup.includes(value), value);
 assert.ok(!markup.includes('value="Case original"'));
 assert.doesNotMatch(markup, /(?:input|textarea)[^>]*name="(?:total_cents|contract_text)"/);
 assert.equal((markup.match(/สัดส่วนงวด /g) ?? []).length, 6, "Default instalments remain editable on sheet");
 assert.ok(markup.includes("ชำระภายใน 30 วันปฏิทินหลังวันที่ตรวจรับงานจริง"));
-assert.ok(markup.includes("รอตรวจต้นฉบับ"), "Photo fragments remain visibly unapproved drafts");
+assert.ok(!markup.includes("รอตรวจต้นฉบับ") && !markup.includes("ข้อสัญญาที่ 1"), "New drafts start without project clauses");
 const customer = { full_name: "Saved signer", phone: "0000000002", site_address: "Saved site" };
 const schedule = [{ label: "Deposit", basis_points: 1000, progress_percent: null, work_description: "" }, { label: "Final", basis_points: 9000, progress_percent: 100, work_description: "Test work" }];
 const input = { customer, start_date: "2026-11-09", schedule, additional_terms: "  Additional only  " };
@@ -76,11 +76,11 @@ assert.equal(schema.contractInputSchema.safeParse({ ...input, contract_text: "In
 const draft = { id: id(6), kind: "contract", state: "draft", number: null, revision: 1, version: 1, parent_id: quote.id, evidence_path: null,
   payload: { ...quote.payload, customer, start_date: input.start_date, additional_terms: "Saved extra", contract_text: "SAVED STANDARD", schedule_input: schedule } };
 const saved = renderToStaticMarkup(createElement(ContractWizard, { sale, agreement: { ...agreement, documents: [quote, draft] }, draftId: draft.id,
-  action: async () => ({ error: "" }), contractText: "NEW COMPANY TEXT" }));
-assert.ok(saved.includes('value="Saved signer"') && saved.includes("Saved extra") && saved.includes("NEW COMPANY TEXT"));
+  action: async () => ({ error: "" }) }));
+assert.ok(saved.includes('value="Saved signer"') && saved.includes("Saved extra"));
 assert.ok(saved.includes("ร่างที่บันทึกไว้"));
 assert.ok(!saved.includes("ยังไม่ได้บันทึกการแก้ไข"));
-assert.ok(!saved.includes("SAVED STANDARD"), "Editable draft refreshes company wording, historical print remains snapshotted");
+assert.ok(!saved.includes("SAVED STANDARD"), "Editable draft drops the old company wording, historical print remains snapshotted");
 assert.ok(!saved.includes("ชำระภายใน 30 วันปฏิทินหลังวันที่ตรวจรับงานจริง"), "Existing drafts do not silently acquire the new payment term");
 const preview = renderToStaticMarkup(createElement(agreementContent.AgreementContent, { payload: { ...draft.payload,
   schedule: schedule.map((row, index) => ({ ...row, position: index, needs_acceptance: index > 0, gross_cents: "48000000", credit_cents: "0", net_cents: "48000000" })) } }));
@@ -107,6 +107,12 @@ const noticed = renderToStaticMarkup(createElement(photoContent.PhotoContractCon
 assert.equal((noticed.match(/SYNTHETIC STATUS NOTICE/g) ?? []).length, 3, "Document state remains visible on every standalone contract sheet");
 assert.equal((three.match(/<article/g) ?? []).length, 3);
 for (const text of ["รอตรวจข้อความบริษัท", "BKP-C-TEST", "First witness", "Second witness", "Extra &lt;script&gt;", "วันที่ชำระ", "สัดส่วนค่าจ้าง (% เงิน)", "% งาน"]) assert.ok(three.includes(text), text);
+assert.match(three, /<ol[^>]*start="15"><li>Extra &lt;script&gt;/, "A contract issued with company text keeps its original clauses");
+const current = renderToStaticMarkup(createElement(agreementContent.AgreementContent, { payload: { ...draft.payload, contract_text: undefined, contract_paper: newPaper, schedule: rows } }));
+assert.match(current, /<h4>ข้อสัญญา<\/h4><p[^>]*><strong>ข้อสัญญาที่ 1<\/strong> Extra &lt;script&gt;/);
+assert.doesNotMatch(current, /มาตรฐาน|รอตรวจข้อความบริษัท/);
+assert.ok(contractPaper.contractPaperMissing({ ...newPaper, extra_clauses: [] }).includes(contractPaper.missingClause));
+assert.ok(!contractPaper.contractPaperMissing(newPaper).includes(contractPaper.missingClause));
 assert.equal((three.match(/aria-label="เว้นไว้เขียนบนกระดาษ"><\/td>/g) ?? []).length, 2);
 const table = three.split("<table")[1].split("</table>")[0];
 assert.equal((table.match(/scope="col"/g) ?? []).length, 5, "Schedule matches the five-column photo");

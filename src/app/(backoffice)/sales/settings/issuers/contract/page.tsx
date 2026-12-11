@@ -21,15 +21,14 @@ async function ContractEditor({ searchParams }: SettingsPageProps) {
   const { staff, workspace, supabase } = await salesBootstrap();
   if (!workspace.can_admin) redirect("/dashboard");
   const brand = brandSchema.safeParse((await searchParams).brand).data;
-  if (!brand) redirect(base);
+  if (brand !== "TARAVILLE") redirect(base);
   const issuer = await loadIssuer(supabase, brand);
   const name = brandLabels[brand];
-  const needsApproval = brand === "BAAN_KUNAPAP";
   return <SettingsShell staff={staff} workspace={workspace} section="issuers" title={`แก้ข้อความสัญญามาตรฐาน · ${name}`}
-    description={contractStatus(brand, issuer).label} back={{ href: `${base}?brand=${brand}`, label: `บริษัทผู้ออกเอกสาร · ${name}` }}>
+    description={contractStatus(issuer).label} back={{ href: `${base}?brand=${brand}`, label: `บริษัทผู้ออกเอกสาร · ${name}` }}>
     <ContractEditorForm action={saveIssuer.bind(null, { brand, version: issuer?.version ?? 0, requestId: randomUUID() })}
-      brandName={name} needsApproval={needsApproval} cancelHref={`${base}?brand=${brand}`}
-      isApproved={Boolean(issuer?.contract_text_approved)} issuer={issuer ? {
+      brandName={name} cancelHref={`${base}?brand=${brand}`}
+      issuer={issuer ? {
         legal_name: issuer.legal_name, address: issuer.address, tax_id: issuer.tax_id, contact: issuer.contact,
         contract_text: issuer.contract_text } : undefined} />
   </SettingsShell>;
