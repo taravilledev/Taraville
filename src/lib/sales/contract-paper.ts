@@ -20,11 +20,14 @@ export function contractEndDate(start: string, days: string) {
   date.setUTCDate(date.getUTCDate() + Number(days) - 1);
   return date.toISOString().slice(0, 10);
 }
+export const pendingClause = "ข้อสัญญาเพิ่มเติมที่รอตรวจต้นฉบับ";
+export const missingClause = "ข้อสัญญาอย่างน้อย 1 ข้อ";
 export function contractPaperMissing(paper: ContractPaper, allowPendingText = false) {
   const required = { signing_place: "สถานที่ทำสัญญา", signing_date: "วันทำสัญญา", employer_address: "ที่อยู่ผู้ว่าจ้าง",
     contractor_name: "ชื่อผู้รับจ้าง", contractor_address: "ที่อยู่ผู้รับจ้าง", contractor_representative: "ผู้แทนบริษัท", duration_days: "จำนวนวันก่อสร้าง" };
   return [...Object.entries(required).filter(([key]) => !paper[key as keyof ContractPaper]).map(([, label]) => label),
-    ...(!allowPendingText && paper.extra_clauses.some(clause => clause.includes("รอตรวจต้นฉบับ")) ? ["ข้อสัญญาเพิ่มเติมที่รอตรวจต้นฉบับ"] : [])];
+    ...(!allowPendingText && paper.extra_clauses.some(clause => clause.includes("รอตรวจต้นฉบับ")) ? [pendingClause] : []),
+    ...(paper.extra_clauses.some(clause => clause.trim()) ? [] : [missingClause])];
 }
 export const contractAddendumSchema = z.object({ date: z.iso.date(), extra_clauses: text(3000).min(1).array().max(50), conditions: text(10000), notes: text(10000) }).strict()
   .refine(value => value.extra_clauses.length > 0 || !!value.conditions || !!value.notes, "กรอกข้อตกลงเพิ่มเติมอย่างน้อยหนึ่งส่วน");

@@ -86,10 +86,10 @@ async function proof(category) {
 const agreementProof = await proof('agreement');
 await step('accept-quotation', 'sales_accept_quotation', { p_document_id: quotation.document_id, p_version: await version(), p_evidence_path: agreementProof });
 const template = await rpc('sales_contract_template', { p_case_id: id });
-assert.ok(template.contract_text?.trim(), 'Existing company template must be nonempty; script never changes issuer settings');
+assert.ok(template.contractor_name?.trim(), 'Existing issuer must be configured; script never changes issuer settings');
 const paper = { schema_version: 1, signing_place: 'สำนักงานสมมติ', signing_date: addDays(today, -35), employer_address: 'ที่อยู่สมมติ', employer_national_id: '',
   contractor_name: 'บริษัททดสอบระบบ (ข้อมูลสมมติ)', contractor_address: 'สำนักงานทดสอบสมมติ', contractor_representative: 'ผู้แทนสมมติ', contractor_national_id: '',
-  witness_1: '', witness_2: '', duration_days: '365', extra_clauses: [], conditions: 'ใช้ทดสอบระบบ ไม่ใช่สัญญาจริง', notes: '' };
+  witness_1: '', witness_2: '', duration_days: '365', extra_clauses: ['ข้อสัญญาสมมติ'], conditions: 'ใช้ทดสอบระบบ ไม่ใช่สัญญาจริง', notes: '' };
 const input = { customer: { full_name: 'ณัฐธิดา วงศ์ดี (ทดสอบ30วัน)', phone: '0000000000', site_address: 'สถานที่ก่อสร้างสมมติ' }, start_date: addDays(today, -30),
   contract_paper: paper, schedule: [{ label: 'มัดจำ', basis_points: 1000, progress_percent: null, work_description: 'วันลงนาม' },
     ...[20, 40, 60, 80, 100].map(percent => ({ label: `งวดงาน ${percent}%`, basis_points: 1800, progress_percent: percent, work_description: 'งานสมมติเพื่อทดสอบ' }))] };

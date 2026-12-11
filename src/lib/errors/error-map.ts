@@ -188,6 +188,8 @@ const groups: Group[] = [
   { codes: ["invalid_acceptance_date"], message: "ระบุวันที่ตรวจรับจริงที่ไม่เกินวันนี้ก่อนบันทึก" },
   { codes: ["acceptance_due_date_required"], message: "วันครบกำหนดต้องตรงกับวันที่ตรวจรับจริงบวก 30 วัน กรุณาเปิดบิลจากงวดล่าสุด" },
   { codes: ["complete_contract_draft_required"], message: "กรุณากลับไปแก้ร่างและกรอกชื่อผู้ลงนาม โทรศัพท์ สถานที่ก่อสร้าง และวันเริ่มสัญญาให้ครบก่อนล็อก" },
+  { codes: ["contract_clauses_required"], message: "เพิ่มข้อสัญญาอย่างน้อย 1 ข้อในร่างก่อนล็อกสัญญา" },
+  { codes: ["contract_draft_outdated"], message: "ร่างนี้ยังมีข้อสัญญามาตรฐานแบบเดิม เปิดแก้แล้วบันทึกร่างอีกครั้งก่อนล็อก" },
   { codes: ["complete_contract_paper_required"], message: "กรอกข้อมูลคู่สัญญาและระยะเวลาก่อสร้างให้ครบก่อนออกเลขสัญญา" },
   { codes: ["invalid_contract_paper", "invalid_contract_draft", "invalid_contract_customer"], message: "ตรวจข้อมูลคู่สัญญา วันที่ และข้อตกลงเพิ่มเติม" },
   { codes: ["invalid_contract_additional_terms"], message: "ข้อตกลงเพิ่มเติมต้องเป็นข้อความไม่เกิน 10,000 ตัวอักษร" },

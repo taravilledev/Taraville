@@ -28,12 +28,16 @@ begin
     perform public.sales_lock_contract(v_draft.id,(v_result->>'version')::bigint,v_draft.version,gen_random_uuid());
     raise exception 'Missing paper fields unexpectedly accepted';
   exception when sqlstate '22023' then assert sqlerrm='complete_contract_paper_required'; end;
-  update private.sales_documents set payload=payload || '{"is_synthetic":false}' where id=v_draft.id;
+  update private.sales_documents set payload=jsonb_set(payload,'{contract_paper,extra_clauses}','[]') where id=v_draft.id;
   begin
     perform public.sales_lock_contract(v_draft.id,(v_result->>'version')::bigint,v_draft.version,gen_random_uuid());
-    raise exception 'Unapproved real wording unexpectedly accepted';
-  exception when sqlstate '22023' then assert sqlerrm='approved_contract_text_required'; end;
-  update private.sales_documents set payload=payload || '{"is_synthetic":true}' where id=v_draft.id;
+    raise exception 'Contract without clauses unexpectedly accepted';
+  exception when sqlstate '22023' then assert sqlerrm='contract_clauses_required'; end;
+  update private.sales_documents set payload=payload || '{"contract_text":"Old standard text"}' where id=v_draft.id;
+  begin
+    perform public.sales_lock_contract(v_draft.id,(v_result->>'version')::bigint,v_draft.version,gen_random_uuid());
+    raise exception 'Draft with hidden standard text unexpectedly accepted';
+  exception when sqlstate '22023' then assert sqlerrm='contract_draft_outdated'; end;
   v_result := public.sales_save_contract_draft(v_case.id,(v_result->>'version')::bigint,v_draft.parent_id,
     v_input || jsonb_build_object('start_date','2026-11-09','contract_paper',v_paper || '{"signing_place":"Synthetic office"}'),
     v_draft.id,v_draft.version,gen_random_uuid());

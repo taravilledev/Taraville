@@ -51,7 +51,7 @@ export function ContractAddendumForm({ contract, caseId, action }: {
       {error && <p ref={errorMessage} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
       <article className={styles.sheet}><h3>บันทึกข้อตกลงแนบท้ายสัญญา</h3>
         <label>วันที่ทำข้อตกลง<input type="date" value={date} required onChange={event => setDate(event.target.value)} /></label>
-        <h4>ข้อเพิ่มเติม</h4><ContractClauses clauses={clauses} onChange={setClauses} start={1} />
+        <h4>ข้อเพิ่มเติม</h4><ContractClauses clauses={clauses} onChange={setClauses} label="ข้อ" />
         <label>เงื่อนไข<textarea maxLength={10000} value={conditions} onChange={event => setConditions(event.target.value)} /></label>
         <label>หมายเหตุ<textarea maxLength={10000} value={notes} onChange={event => setNotes(event.target.value)} /></label>
       </article>
