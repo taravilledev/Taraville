@@ -197,7 +197,7 @@ begin
   return private.sales_remember('property.sign',p_request_id,v_payload,v_result);
 end $$;
 
--- Adds the current summary and reservation contract; the old keys are unchanged.
+-- Adds the current summary, the reservation contract and whether another case holds the plot; the old keys are unchanged.
 create or replace function private.sales_reservation_detail(p_case_id uuid) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare v_case private.sales_cases; v_options jsonb := '[]';
@@ -215,10 +215,11 @@ begin
     'options',v_options,
     'summary',(select jsonb_build_object('id',s.id,'number',s.number,'development',s.payload->>'development','plot',s.payload->>'plot',
       'total_cents',s.payload->>'total_cents','booking_cents',s.payload->>'booking_cents') from private.sales_current_summary(p_case_id) s),
-    'booking_contract_id',(select b.id from private.sales_current_booking(p_case_id) b));
+    'booking_contract_id',(select b.id from private.sales_current_booking(p_case_id) b),
+    'is_taken',exists(select 1 from private.sales_reservations where unit_id=v_case.unit_id and case_id<>p_case_id and released_at is null));
 end $$;
 
--- hasSummary and isBookingDue now mean the current summary; adds hasBookingContract.
+-- hasSummary and isBookingDue now mean the current summary; adds hasBookingContract and isPlotTaken.
 create or replace function private.sales_case_facts(p_case_id uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -328,6 +329,8 @@ begin
     'input',jsonb_build_object('hasNetPrice',f.net_price_cents is not null,'hasSummary',f.summary is not null,
       'hasBookingContract',exists(select 1 from private.sales_current_booking(f.id)),
       'hasBookingReceipt',exists(select 1 from private.sales_payments p where p.case_id=f.id and p.kind='booking' and p.voided_at is null),
+      'isPlotTaken',exists(select 1 from private.sales_cases c join private.sales_reservations r on r.unit_id=c.unit_id
+        where c.id=f.id and c.brand='TARAVILLE' and r.case_id<>c.id and r.released_at is null),
       'isBookingDue',coalesce((f.summary->>'booking_cents')::numeric>0,false),'hasDesignPlan',f.design_total is not null,
       'pendingPayments',f.pending,'refundsToAct',f.refunds,
       'plotHeld',exists(select 1 from private.sales_reservations r where r.case_id=f.id and r.released_at is null),

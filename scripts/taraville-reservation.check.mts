@@ -100,6 +100,7 @@ const [winner, loser] = race[0].status === 200 ? [first, second] : [second, firs
 assert.deepEqual([contracts(winner), held(winner), contracts(loser), held(loser)], ["issued", "1", "", "0"]);
 assert.match(sql(`select number from private.sales_documents where case_id='${winner}' and kind='booking'`), /^TRV-B\d{2}-\d{4,}$/);
 refused(await reserve(winner, (await detail(winner).then(item => item.summary as { id: string })).id), "reservation_unavailable");
+assert.deepEqual([(await detail(winner)).is_taken, (await detail(loser)).is_taken], [false, true]);
 console.log("ok: one reservation contract and one held plot");
 
 // A new summary makes the contract out of date; the sale contract is refused until a new one replaces it.
@@ -115,6 +116,7 @@ assert.deepEqual([contracts(winner), held(winner)], ["cancelled,issued", "1"]);
 // So does a changed plot.
 ok(await rpc("sales_change_reserved_unit", staff, { p_case_id: winner, p_version: await version(winner), p_unit_id: spare, p_price_cents: "1200000",
   p_reason: "Synthetic plot change", p_evidence_path: proof, p_request_id: randomUUID() }));
+assert.equal((await detail(loser)).is_taken, false, "the plot is free again");
 assert.deepEqual([(await detail(winner)).summary, (await detail(winner)).booking_contract_id], [null, null]);
 refused(await sign(updated), "current_summary_required");
 const moved = ok(await summarise(winner)).document_id;

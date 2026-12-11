@@ -21,7 +21,7 @@ export function taskContext({ sale, finance, agreement, refunds, staffId, reserv
       legacyReceived: finance?.design_legacy_received_cents,
       legacyLocked: finance?.design_legacy_has_payments || finance?.pending.some(payment => payment.kind === "design_fee" && !finance.design_bills.some(bill => bill.pending_id === payment.id)),
       bills: finance?.design_bills.map(bill => ({ id: bill.id, position: bill.position, state: bill.state, pendingId: bill.pending_id, received: bill.received_cents, hasConfirmed: bill.has_confirmed_payment })) },
-    canReserve: isBookingDue(reservation), hasBookingContract: reservation?.booking_contract_id != null,
+    canReserve: isBookingDue(reservation) && !reservation?.is_taken, hasBookingContract: reservation?.booking_contract_id != null,
     hasPayments: (finance?.payments.length ?? 0) > 0, plotHeld: reservation?.active ?? false, unitOptions: reservation?.options.length ?? 0,
     pendingPaymentIds: finance?.pending.map(payment => payment.id) ?? [],
     receipts: finance?.documents.filter(doc => doc.kind === "receipt").map(doc => ({ id: doc.id, state: doc.state })) ?? [],

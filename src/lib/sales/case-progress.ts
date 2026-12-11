@@ -5,7 +5,7 @@ export type CaseTab = "overview" | "design" | "quotation" | "contract" | "docume
 export type NextStepInput = {
   brand: SalesCase["brand"]; status: SalesCase["status"]; can: Record<string, boolean>;
   // ADR 0087: the summary and reservation contract that match the current plot and price.
-  hasNetPrice: boolean; hasSummary: boolean; hasBookingContract: boolean; hasBookingReceipt: boolean; isBookingDue: boolean; hasDesignPlan: boolean;
+  hasNetPrice: boolean; hasSummary: boolean; hasBookingContract: boolean; isPlotTaken: boolean; hasBookingReceipt: boolean; isBookingDue: boolean; hasDesignPlan: boolean;
   pendingPayments: number; refundsToAct: number; plotHeld: boolean; isSettled: boolean;
   // ADR 0076: Taraville transfer/handover recorded; the viewer may close the project (executives only).
   hasHandover: boolean; canComplete: boolean;
@@ -74,6 +74,8 @@ export function nextStep(input: NextStepInput): NextStep | null {
   }
   const prepare = can["financial.prepare"];
   if (input.brand === "TARAVILLE") {
+    // A draft cannot change its plot, so one that lost it to another project has to start over.
+    if (input.status === "draft" && input.isPlotTaken) return step("แปลงนี้ถูกโครงการอื่นจองแล้ว", "overview", can["contract.cancel"], { task: "close", hint: "ปิดงานนี้แล้วเปิดโครงการใหม่ด้วยแปลงอื่น หรือรอให้แปลงนี้ว่าง" });
     if (!input.hasNetPrice) return step("กรอกข้อมูลการขายและราคา", "overview", prepare, { anchor: "edit", task: "edit-case" });
     if (!input.hasSummary || !input.isBookingDue) return step("บันทึกสรุปการจอง", "documents", prepare, { anchor: "summary", task: "booking-summary", hint: "สรุปราคา ของแถม และยอดจองให้ลูกค้าก่อนทำสัญญาจอง" });
     if (input.status === "draft") return step("ทำสัญญาจอง", "documents", prepare, { kind: "reserve", task: "reserve", hint: "ร่างยังไม่กันแปลง ทำสัญญาจองแล้วแปลงจะไม่ถูกขายซ้ำ" });

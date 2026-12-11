@@ -13,7 +13,7 @@ const ID = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")
 const ctxBase: TaskContext = { brand: "TARAVILLE", status: "draft", can: everything, canAssign: false, hasNetPrice: true, isSettled: false, hasHandover: false, canComplete: false, design: { canChange: true },
   canReserve: false, hasBookingContract: false, hasPayments: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
   instalments: [], workAcceptance: [], refunds: [] };
-const stepBase: NextStepInput = { brand: "TARAVILLE", status: "draft", can: everything, hasNetPrice: true, hasSummary: false, hasBookingContract: false, hasBookingReceipt: false,
+const stepBase: NextStepInput = { brand: "TARAVILLE", status: "draft", can: everything, hasNetPrice: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, hasBookingReceipt: false,
   isBookingDue: true, hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
   quotations: { offered: 0, accepted: 0 }, contract: "none", instalment: null };
 const row = { id: ID(9), needsAcceptance: true, accepted: false, hasInvoice: false, canReceive: false };
@@ -25,6 +25,7 @@ const scenarios: Scenario[] = [
   ["TV draft without price", { hasNetPrice: false }, { hasNetPrice: false }],
   ["TV draft without summary", {}, {}],
   ["TV draft with summary", { hasSummary: true }, { canReserve: true }],
+  ["TV draft, plot taken", { hasSummary: true, isPlotTaken: true }, {}],
   ["TV reserved, contract out of date", { status: "reserved", hasSummary: true }, { status: "reserved", canReserve: true }],
   ["TV reserved without summary", { status: "reserved" }, { status: "reserved" }],
   ["TV reserved booking due", { status: "reserved", hasSummary: true, hasBookingContract: true }, { status: "reserved", canReserve: true, hasBookingContract: true }],

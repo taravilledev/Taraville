@@ -8,7 +8,7 @@ type Finance = Parameters<typeof bkpWorkflow>[0];
 type Doc = Parameters<typeof bkpWorkflow>[1]["documents"][number];
 
 const names = ["เปิดโครงการ", "ออกแบบ", "ใบเสนอราคา", "สัญญา", "รับชำระ"];
-const base: NextStepInput = { brand: "BAAN_KUNAPAP", status: "draft", can: {}, hasNetPrice: false, hasSummary: false, hasBookingContract: false, hasBookingReceipt: false,
+const base: NextStepInput = { brand: "BAAN_KUNAPAP", status: "draft", can: {}, hasNetPrice: false, hasSummary: false, hasBookingContract: false, isPlotTaken: false, hasBookingReceipt: false,
   isBookingDue: false, hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
   quotations: { offered: 0, accepted: 0 }, contract: "none", instalment: null };
 

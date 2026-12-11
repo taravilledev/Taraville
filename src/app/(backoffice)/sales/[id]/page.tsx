@@ -35,11 +35,13 @@ const drawerTasks: Partial<Record<TaskName, { tab: CaseTab; name: string }>> = {
   "request-refund": { tab: "money", name: "request-refund" }, "decide-refund": { tab: "money", name: "decide-refund" }, "pay-refund": { tab: "money", name: "pay-refund" } };
 const one = (value: string | string[] | undefined) => typeof value === "string" ? value : undefined;
 
-// Plot status from the reservation read; the "taken by another project" state has no data on this page, so it is not drawn.
-function plotStatus(status: string, reservation: { active: boolean } | null) {
+// Plot status from the reservation read; a draft does not hold its plot, so another project may have taken it.
+function plotStatus(status: string, reservation: { active: boolean; is_taken: boolean } | null) {
   if (!reservation) return null;
   if (reservation.active) return <div><Status tone="success">จองแล้ว · กันให้โครงการนี้</Status></div>;
-  return status === "draft" ? <div><Status tone="waiting">ว่าง · ร่างยังไม่กันแปลง</Status></div> : null;
+  if (status !== "draft") return null;
+  if (reservation.is_taken) return <div><Status tone="fix">ไม่ว่าง · โครงการอื่นจองแล้ว</Status></div>;
+  return <div><Status tone="waiting">ว่าง · ร่างยังไม่กันแปลง</Status></div>;
 }
 
 export default function CasePage(props: Props) { return <Suspense fallback={<PageSkeleton />}><CaseDetail {...props} /></Suspense>; }
