@@ -3,6 +3,7 @@ import { formatMoney } from "../../../lib/sales/money";
 import { bkpOverviewStages } from "../../../lib/sales/bkp-workflow";
 import { csvCell } from "../../../lib/walkin/lead-csv";
 import type { ExecutiveProject } from "../../../lib/sales/executive";
+import { costAmounts, costColumns } from "./summary-cost";
 
 const ZERO = BigInt(0);
 const HUNDRED = BigInt(100);
@@ -48,7 +49,8 @@ export const collectionFilters = {
 
 export const summaryStages = { ...bkpOverviewStages, cancelled: "ปิดงาน / ยกเลิก", unknown: "ยังไม่มีข้อมูลขั้น" };
 export const SUMMARY_PAGE_SIZE = 25;
-const amountKeys = ["value", "received", "period", "billed", "unbilled", "overdue", "pending", "closeout"] as const;
+const amountKeys = ["value", "received", "period", "billed", "unbilled", "overdue", "pending", "closeout",
+  "income", "material", "labour", "otherCost", "margin"] as const;
 const sortKeys = ["code", "stage", ...amountKeys] as const;
 type SortKey = typeof sortKeys[number];
 const codeOrder = new Intl.Collator("th", { numeric: true });
@@ -65,6 +67,7 @@ export function summaryQuery(raw: Record<string, string | string[] | undefined>)
     money: typeof raw.money === "string" && Object.hasOwn(collectionFilters, raw.money) ? raw.money : "",
     owner: typeof raw.owner === "string" ? raw.owner.trim().slice(0, 150) : "",
   };
+  const isExVat = raw.vat === "ex";
   const params = new URLSearchParams();
   const [sortKey, direction, extra] = typeof raw.sort === "string" ? raw.sort.split(".") : [];
   const key = sortKeys.find(candidate => candidate === sortKey);
@@ -78,8 +81,9 @@ export function summaryQuery(raw: Record<string, string | string[] | undefined>)
   if (filters.stage) params.set("stage", filters.stage);
   if (filters.money) params.set("money", filters.money);
   if (filters.owner) params.set("owner", filters.owner);
+  if (isExVat) params.set("vat", "ex");
   const page = typeof raw.page === "string" && /^\d+$/.test(raw.page) ? Number(raw.page) : 1;
-  return { from, to, filters, params, page, sort, isPeriodView, isPeriodValid: period.success };
+  return { from, to, filters, params, page, sort, isExVat, isPeriodView, isPeriodValid: period.success };
 }
 
 export function summaryPageRange(rowCount: number, requested: number) {
@@ -171,14 +175,17 @@ export function summaryReport(projects: ExecutiveProject[], today: string, query
   const { visible } = summaryEntries(projects, today, query.filters);
   const rows = visible.map(({ project, balance }) => ({
     id: project.id, code: project.code, customer: project.customer, owner: project.owner, stage: summaryStages[project.stage], stageKey: project.stage,
+    isCompleted: project.status === "completed",
     hasUnknownBalance: project.rows.some(row => !row.reference && row.outstanding === null),
     amounts: {
       value: project.value === null ? null : BigInt(project.value),
       received: project.receivedTotal === null ? null : BigInt(project.receivedTotal),
       billed: balance.billed, unbilled: balance.unbilled, overdue: balance.overdue, pending: BigInt(project.pending),
       closeout: BigInt(project.closeout), period: BigInt(project.received),
+      ...costAmounts(project.cost, project.receivedTotal === null ? null : BigInt(project.receivedTotal), query.isExVat),
     },
   }));
+  const hasCost = projects.some(project => project.cost);
   const columns = [
     { key: "value", label: "มูลค่าโครงการ", description: "ราคาโครงการที่ระบุในระบบ ช่องขีด (—) หมายถึงยังไม่มีมูลค่า" },
     { key: "received", label: "รับสุทธิสะสม", description: "เงินที่ยืนยันว่ารับแล้วทั้งหมดของโครงการ หักเงินที่คืนไปแล้ว" },
@@ -188,6 +195,7 @@ export function summaryReport(projects: ExecutiveProject[], today: string, query
     { key: "overdue", label: collectionFilters.overdue, description: "ยอดค้างที่เลยวันครบกำหนด ส่วนนี้รวมอยู่ในช่อง «ค้างตามบิล» แล้ว" },
     { key: "pending", label: collectionFilters.pending, description: "รายการรับเงินที่บันทึกเข้ามาแล้วและยังรอยืนยัน ระบบจะนับในยอดรับเมื่อยืนยัน" },
     { key: "closeout", label: collectionFilters.closeout, description: "ยอดที่ยังต้องรับตามข้อตกลงปิดงานของโครงการ" },
+    ...(hasCost ? costColumns(query.isExVat) : []),
   ] as const;
   const totals = columns.map(({ key }) => sumReportColumn(rows, key));
   const shownColumns = columns.flatMap((column, index) => {
@@ -209,7 +217,7 @@ export function summaryReport(projects: ExecutiveProject[], today: string, query
       return factor * (left < right ? -1 : 1);
     });
   }
-  return { rows, columns: shownColumns, periodLabel: query.from || query.to ? `${query.from ?? "เริ่มต้น"} ถึง ${query.to ?? "ปัจจุบัน"}` : null };
+  return { rows, columns: shownColumns, hasCost, isExVat: query.isExVat, periodLabel: query.from || query.to ? `${query.from ?? "เริ่มต้น"} ถึง ${query.to ?? "ปัจจุบัน"}` : null };
 }
 
 export type SummaryReport = ReturnType<typeof summaryReport>;
@@ -244,7 +252,7 @@ export function selectSummaryReport(report: SummaryReport, selected: ReadonlySet
 export function amountState(key: typeof amountKeys[number], amount: bigint | null) {
   if (amount === null || amount === ZERO) return "quiet";
   if (amount < ZERO || key === "overdue") return "overdue";
-  if (key === "received" || key === "period") return "received";
+  if (key === "received" || key === "period" || key === "margin") return "received";
   if (key === "billed" || key === "closeout") return "billed";
   return key === "pending" ? "pending" : undefined;
 }
@@ -255,17 +263,18 @@ function csvAmount(amount: bigint | null) {
   return amount === null ? "" : displayAmount(amount).replaceAll(",", "").replace("−", "-");
 }
 
-export function summaryCsv({ rows, columns, periodLabel }: SummaryReport, totalsFirst = false) {
+export function summaryCsv({ rows, columns, periodLabel, hasCost }: SummaryReport, totalsFirst = false) {
   const text = (value: string) => csvCell(/^[\s]*[=+\-@＝＋－＠]/u.test(value) ? `'${value}` : value);
   const header = ["รหัสโครงการ", "ลูกค้า", "ผู้ดูแล", "ขั้นปัจจุบัน", ...columns.map(column =>
     column.key === "period" ? `${column.label} (${periodLabel})` : column.label), "หมายเหตุ"];
   const body = rows.map(row => [
     ...[row.code, row.customer, row.owner, row.stage].map(text),
     ...columns.map(column => csvAmount(row.amounts[column.key])),
-    row.hasUnknownBalance ? "มียอดที่ยังระบุไม่ได้" : "",
+    [row.hasUnknownBalance && "มียอดที่ยังระบุไม่ได้", row.isCompleted && row.amounts.margin !== null && "ปิดโครงการแล้ว: กำไรขั้นต้น"].filter(Boolean).join(" · "),
   ]);
   const notes = [rows.some(row => row.hasUnknownBalance) && "รวมเฉพาะยอดค้างที่ระบุได้",
-    rows.some(row => row.amounts.value === null) && "รวมเฉพาะมูลค่าโครงการที่ระบุได้"].filter(Boolean).join(" · ");
+    rows.some(row => row.amounts.value === null) && "รวมเฉพาะมูลค่าโครงการที่ระบุได้",
+    hasCost && rows.some(row => row.amounts.margin === null) && "เงินรับหักต้นทุนรวมเฉพาะโครงการที่มีต้นทุน"].filter(Boolean).join(" · ");
   const total = ["รวม", "", "", "", ...columns.map(column => csvAmount(column.total)), csvCell(notes)];
   return "\uFEFF" + [header.map(csvCell), ...(totalsFirst ? [total, ...body] : [...body, total])]
     .map(row => row.join(",")).join("\r\n") + "\r\n";

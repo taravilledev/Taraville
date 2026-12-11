@@ -26,6 +26,7 @@ export function ProjectTable({ report, rows }: { report: Report; rows: Report["r
             <strong>{row.code}</strong>
             {row.customer && <small>{row.customer}</small>}
             {row.owner && <small>ผู้ดูแล {row.owner}</small>}
+            {row.isCompleted && row.amounts.margin !== null && <small>ปิดโครงการแล้ว: เงินรับหักต้นทุนคือกำไรขั้นต้น</small>}
             {row.hasUnknownBalance && <small>มียอดที่ยังระบุไม่ได้</small>}
           </th>
           <td role="cell"><span className={styles.stageBadge}>{row.stage}</span></td>

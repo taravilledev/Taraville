@@ -10,12 +10,16 @@ type Props = {
   q: string; owner: string; owners: string[]; stage: string; money: string; sort: string;
   sortOptions: { key: string; label: string }[] | null; presets: ReturnType<typeof periodPresets>;
   preset: string; from: string; to: string;
+  hasCost: boolean; isExVat: boolean;
 };
 
+const switchClass = "relative h-5 w-9 flex-none cursor-pointer appearance-none rounded-full bg-(--control-border) before:absolute before:start-0.5 before:top-0.5 "
+  + "before:size-4 before:rounded-full before:bg-card before:transition-transform checked:bg-primary checked:before:translate-x-4 "
+  + "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const controlClass = "inline-flex items-center gap-2 text-muted-foreground";
 
 // Search, owner and period share one form (the page keys it by preset so "ล้างตัวกรอง" resets it); every change rewrites the URL so the server report re-renders in place (as /leads does).
-export function SummaryControls({ q, owner, owners, stage, money, sort, sortOptions, presets, preset: initialPreset, from, to }: Props) {
+export function SummaryControls({ q, owner, owners, stage, money, sort, sortOptions, presets, preset: initialPreset, from, to, hasCost, isExVat }: Props) {
   const id = useId();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -84,6 +88,9 @@ export function SummaryControls({ q, owner, owners, stage, money, sort, sortOpti
       <label htmlFor={`${id}-from`} className={controlClass}>ตั้งแต่<Input id={`${id}-from`} type="date" name="from" defaultValue={from} /></label>
       <label htmlFor={`${id}-to`} className={controlClass}>ถึง<Input id={`${id}-to`} type="date" name="to" defaultValue={to} /></label>
     </>}
+    {hasCost ? <label htmlFor={`${id}-vat`} className="inline-flex min-h-(--tap-min) cursor-pointer items-center gap-2 text-sm font-semibold text-primary">
+      <input id={`${id}-vat`} type="checkbox" role="switch" name="vat" value="ex" defaultChecked={isExVat} className={switchClass} />ถอด VAT 7% จากเงินรับ
+    </label> : isExVat && <input type="hidden" name="vat" value="ex" />}
     {sortOptions && <label htmlFor={`${id}-sort`} className={`${controlClass} min-[1024px]:hidden`}>เรียงตาม
       <NativeSelect id={`${id}-sort`} name="sort" defaultValue={sort}>
         <option value="">บิลเกินกำหนดก่อน</option>

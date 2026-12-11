@@ -35,7 +35,8 @@ export function ReportScope({ report, query, isPrint = false }: { report: Summar
   </>;
   return <div className={styles.scope}>
     <p>หน่วยบาท · {period ? `รับและคืนเงิน ${period} · ยอดค้างเป็นยอดล่าสุด` : "ยอดล่าสุด ณ วันนี้"}
-      {labels.length > 0 && ` · ${labels.join(" · ")}`}{!isPrint && hasUnknown && " · รวมเฉพาะยอดที่ระบุได้"}</p>
+      {labels.length > 0 && ` · ${labels.join(" · ")}`}{!isPrint && hasUnknown && " · รวมเฉพาะยอดที่ระบุได้"}
+      {report.hasCost && report.isExVat && " · เงินรับหักต้นทุนถอด VAT 7% จากเงินรับแล้ว ยอดอื่นเป็นยอดเต็ม"}</p>
     {!isPrint && <AmountGuideDialog><div className={styles.notes}>{notes}</div></AmountGuideDialog>}
   </div>;
 }

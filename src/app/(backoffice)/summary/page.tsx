@@ -72,7 +72,8 @@ async function Summary({ searchParams }: Props) {
       </header>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <SummaryControls key={preset} q={filters.query} owner={filters.owner} owners={facets?.owners ?? []} stage={filters.stage} money={filters.money}
-          sort={query.params.get("sort") ?? ""} sortOptions={sortOptions} presets={presets} preset={preset} from={query.from ?? ""} to={query.to ?? ""} />
+          sort={query.params.get("sort") ?? ""} sortOptions={sortOptions} presets={presets} preset={preset} from={query.from ?? ""} to={query.to ?? ""}
+          hasCost={report?.hasCost ?? false} isExVat={query.isExVat} />
         {isFiltered && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href="/summary" prefetch={false}>ล้างตัวกรอง</Link>}
       </div>
       {report && facets ? <>

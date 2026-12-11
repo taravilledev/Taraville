@@ -136,7 +136,8 @@ export function ReportOutputDialog({ report, title, today, csvHref, printHref }:
     {printReport && createPortal(<main className={`${paper.printReport} ${paper.selectionPrint}`}>
       <h1>{title}</h1>
       <p>หน่วยบาท{printReport.periodLabel && ` · รับและคืนเงิน ${printReport.periodLabel}`}
-        {printReport.rows.some(row => row.hasUnknownBalance || row.amounts.value === null) && " · รวมเฉพาะยอดที่ระบุได้"}</p>
+        {printReport.rows.some(row => row.hasUnknownBalance || row.amounts.value === null) && " · รวมเฉพาะยอดที่ระบุได้"}
+        {printReport.hasCost && printReport.isExVat && " · เงินรับหักต้นทุนถอด VAT 7% จากเงินรับแล้ว ยอดอื่นเป็นยอดเต็ม"}</p>
       <ProjectTable report={printReport} rows={printReport.rows} />
     </main>, document.body)}
   </>;
