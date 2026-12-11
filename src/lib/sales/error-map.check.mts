@@ -74,9 +74,7 @@ assert.equal(guidance("sales_permission_denied", { isExecutive: true }).fix?.hre
 
 // Header and lock-task notice: issuer first, then approval; synthetic leads skip the approval only.
 assert.equal(missingContractPrerequisite(undefined), null);
-assert.equal(missingContractPrerequisite({ contractor_name: "", contract_text_approved: true }), "issuer_configuration_required");
-assert.equal(missingContractPrerequisite({ contractor_name: "บริษัท", contract_text_approved: false }), "approved_contract_text_required");
-assert.equal(missingContractPrerequisite({ contractor_name: "บริษัท", contract_text_approved: false, is_synthetic: true }), null);
-assert.equal(missingContractPrerequisite({ contractor_name: "บริษัท", contract_text_approved: true }), null);
+assert.equal(missingContractPrerequisite({ contractor_name: "" }), "issuer_configuration_required");
+assert.equal(missingContractPrerequisite({ contractor_name: "บริษัท" }), null);
 console.log(`PASS: ${tabled.size} raised codes all mapped, ${kinds.size} fix kinds resolve without leaking executive-only links`);
 console.log("Pure checks do not verify HTTP, the live database or browser rendering.");

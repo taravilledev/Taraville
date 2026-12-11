@@ -31,7 +31,7 @@ async function Issuers({ searchParams }: SettingsPageProps) {
     back={{ href: base, label: "บริษัทผู้ออกเอกสาร" }}>
     <div className="grid min-w-0 max-w-[900px] gap-6">
       <CompanyCard brand={brand} brandName={brandLabels[brand]} issuer={issuer} requestId={randomUUID()} />
-      <ContractSection brand={brand} brandName={brandLabels[brand]} issuer={issuer} editHref={`${base}/contract?brand=${brand}`} />
+      {brand === "TARAVILLE" && <ContractSection brandName={brandLabels[brand]} issuer={issuer} editHref={`${base}/contract?brand=${brand}`} />}
     </div>
   </SettingsShell>;
 }
