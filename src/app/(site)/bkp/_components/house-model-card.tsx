@@ -13,7 +13,7 @@ function specRows(model: HouseModelCard) {
   if (model.bathrooms !== undefined) rows.push({ label: "ห้องน้ำ", value: `${model.bathrooms} ห้อง` });
   if (model.parking !== undefined) rows.push({ label: "ที่จอดรถ", value: `${model.parking} คัน` });
   if (model.starting_price !== undefined) {
-    rows.push({ label: "ราคา", value: formatStartingPrice(model.starting_price), className: "home-price" });
+    rows.push({ label: "ราคาเริ่มต้น", value: formatStartingPrice(model.starting_price), className: "home-price" });
   }
   return rows;
 }
