@@ -14,17 +14,25 @@ const REFUSED = {
   unavailable: "ตอนนี้ส่งแบบฟอร์มไม่ได้ กรุณาโทรหรือติดต่อทาง LINE",
 } as const;
 
-// ?model= is shown (and sent) only when it is in the published list; anything else is ignored.
-function ModelInterest({ models, dropped }: { models: ModelOption[]; dropped: boolean }) {
-  const raw = useSearchParams().get("model")?.trim().toLowerCase();
-  const model = raw && !dropped ? models.find(item => item.code.toLowerCase() === raw) : undefined;
-  if (!model) return null;
+type ModelSelectProps = { models: ModelOption[]; chosen?: string; error?: string };
+function ModelSelect({ models, chosen = "", error }: ModelSelectProps) {
   return (
-    <p className="form-model">
-      <input type="hidden" name="model_code" value={model.code} />
-      แบบบ้านที่สนใจ: <strong>{model.code} · {model.name}</strong>
-    </p>
+    <Field name="model_code" label="แบบบ้านที่อยากได้ (ไม่บังคับ)" error={error}>
+      <span className="select-control">
+        {/* the key re-mounts the select: React's form reset after a refused submit would otherwise drop the choice */}
+        <select key={chosen} id="f-model_code" name="model_code" defaultValue={chosen} aria-invalid={error ? true : undefined} aria-describedby={error ? "e-model_code" : undefined}>
+          <option value="">ยังไม่ได้เลือกแบบบ้าน</option>
+          {models.map(item => <option key={item.code} value={item.code}>{item.code} · {item.name}</option>)}
+        </select>
+      </span>
+    </Field>
   );
+}
+
+// ?model= pre-selects a model only when it is in the published list; anything else is ignored.
+function ModelSelectFromUrl({ chosen, ...props }: ModelSelectProps) {
+  const raw = useSearchParams().get("model")?.trim().toLowerCase();
+  return <ModelSelect {...props} chosen={chosen ?? props.models.find(item => item.code.toLowerCase() === raw)?.code} />;
 }
 
 function Field({ name, label, error, children }: { name: FieldName; label: string; error?: string; children: React.ReactNode }) {
@@ -73,19 +81,20 @@ export function EnquiryForm({ models, followupLabel, noticeVersion }: { models: 
       )}
       <input type="hidden" name="notice_version" value={noticeVersion} />
       <div className="contact-fields">
-        <Suspense fallback={null}><ModelInterest models={models} dropped={Boolean(errors.model_code)} /></Suspense>
-        {errors.model_code && <p className="field-error" role="alert">{errors.model_code}</p>}
-        <Field name="name" label="ชื่อ" error={errors.name}>
-          <input {...aria("name")} type="text" autoComplete="name" maxLength={200} required defaultValue={values.name} />
+        <Field name="name" label="ชื่อที่ให้เราเรียก" error={errors.name}>
+          <input {...aria("name")} type="text" placeholder="เช่น คุณบ้านดี" autoComplete="name" maxLength={200} required defaultValue={values.name} />
         </Field>
-        <Field name="phone" label="เบอร์โทร" error={errors.phone}>
-          <input {...aria("phone")} type="tel" autoComplete="tel" inputMode="tel" maxLength={30} required defaultValue={values.phone} />
+        <Field name="phone" label="เบอร์โทรติดต่อ" error={errors.phone}>
+          <input {...aria("phone")} type="tel" placeholder="ตัวอย่าง 08X XXX XXXX" autoComplete="tel" inputMode="tel" maxLength={30} required defaultValue={values.phone} />
         </Field>
         <Field name="line_id" label="LINE ID (ไม่บังคับ)" error={errors.line_id}>
-          <input {...aria("line_id")} type="text" autoComplete="off" maxLength={100} defaultValue={values.line_id} />
+          <input {...aria("line_id")} type="text" placeholder="เช่น baan.sample" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={100} defaultValue={values.line_id} />
         </Field>
+        <Suspense fallback={<ModelSelect models={models} />}>
+          <ModelSelectFromUrl models={models} chosen={errors.model_code ? "" : values.model_code} error={errors.model_code} />
+        </Suspense>
         <Field name="message" label="ข้อความ (ไม่บังคับ)" error={errors.message}>
-          <textarea {...aria("message")} rows={4} maxLength={500} defaultValue={values.message} />
+          <textarea {...aria("message")} rows={3} maxLength={500} defaultValue={values.message} />
         </Field>
         <div className="hp" aria-hidden="true">
           <label>อย่ากรอกช่องนี้<input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" /></label>
@@ -100,7 +109,7 @@ export function EnquiryForm({ models, followupLabel, noticeVersion }: { models: 
       </div>
       <p className="form-note">บริษัท บ้านคุณภาพ เพชรบูรณ์ จำกัด ใช้ข้อมูลที่ท่านกรอกเพื่อติดต่อกลับ ตอบเรื่องที่ท่านสอบถาม และดำเนินการก่อนทำสัญญาตามที่ท่านร้องขอ ไม่ใช้ส่งโปรโมชั่น · <Link href={sitePath("/privacy")}>อ่านประกาศความเป็นส่วนตัว</Link></p>
       <button className="button full" type="submit" disabled={pending} aria-disabled={pending}>
-        {pending ? "กำลังส่ง…" : "ส่งข้อมูล"}
+        {pending ? "กำลังส่ง…" : <>ส่งข้อมูลให้ติดต่อกลับ <span aria-hidden="true">↗</span></>}
       </button>
     </form>
   );

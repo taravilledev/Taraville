@@ -4,10 +4,12 @@ import Link from "next/link";
 import { getHouseModels } from "@/lib/site/house-models";
 import { siteOrigin } from "@/lib/site/seo";
 import { sitePath } from "@/lib/site/site-path";
-import { BKP_CONTACT } from "@/lib/walkin/bkp-contact";
+import { getWebNotice } from "@/lib/site/web-notice";
 import { COMPANIES } from "@/lib/walkin/companies";
+import { BudgetCatalog } from "./_components/budget-catalog";
 import { ContactActions } from "./_components/contact-actions";
 import { EmptyModels } from "./_components/empty-models";
+import { EnquiryForm } from "./_components/enquiry-form";
 import { HouseModelCardView } from "./_components/house-model-card";
 
 const description = "บ้านคุณภาพ เพชรบูรณ์ ออกแบบและสร้างบ้านโดยสถาปนิก วิศวกร และผู้ควบคุมงานมืออาชีพ ดูแบบบ้านและปรึกษาทีมงานได้ทันที";
@@ -20,9 +22,11 @@ export const metadata: Metadata = {
 };
 
 const WHY = [
+  { image: "/bkp/why-experience.jpg", title: "Experience", text: "มีประสบการณ์ก่อสร้างบ้านมากกว่า 10 ปี" },
   { image: "/bkp/why-expertise.jpg", title: "Expertise", text: "สถาปนิกออกแบบบ้านจากประสบการณ์ใช้งานจริง โดยมีวิศวกรและผู้ควบคุมงานมืออาชีพดูแลการก่อสร้าง" },
   { image: "/bkp/why-quality.jpg", title: "Quality", text: "เลือกใช้วัสดุที่มีคุณภาพและได้มาตรฐาน" },
   { image: "/bkp/why-reliability.jpg", title: "Reliability", text: "แจกแจงรายละเอียดในใบเสนอราคาให้ชัดเจน และเสนอราคาตามงบประมาณของคุณ" },
+  { image: "/bkp/why-warranty.jpg", title: "Warranty & Service", text: "มีการรับประกันและบริการหลังการก่อสร้าง" },
 ];
 
 const PRINCIPLES = [
@@ -43,7 +47,8 @@ const FAQ = [
 ];
 
 export default async function BkpHomePage() {
-  const models = await getHouseModels();
+  const [notice, models] = await Promise.all([getWebNotice(), getHouseModels()]);
+  const cards = Object.fromEntries(models.map(model => [model.slug, <HouseModelCardView key={model.slug} model={model} />]));
   return (
     <>
       <section className="hero" aria-labelledby="hero-heading">
@@ -55,7 +60,7 @@ export default async function BkpHomePage() {
           <p className="hero-description">พื้นที่ของความสุขในทุกวัน<br />เริ่มออกแบบบ้านจากสิ่งที่ครอบครัวคุณต้องการ</p>
           <div className="hero-actions">
             <a className="button" href="#homes">ค้นหาแนวคิดบ้านของคุณ <span aria-hidden="true">↗</span></a>
-            <a className="text-link light" href="#contact">เริ่มคุยกับเรา <span aria-hidden="true">→</span></a>
+            <a className="text-link light" href="#consultation">เริ่มคุยกับเรา <span aria-hidden="true">→</span></a>
           </div>
         </div>
         <div className="hero-footer wrap"><span>Build your house, Build your happiness</span></div>
@@ -73,13 +78,13 @@ export default async function BkpHomePage() {
         <div className="wrap">
           <div className="section-top">
             <div><p className="eyebrow">FIND YOUR EVERYDAY</p><h2 id="homes-heading">จินตนาการบ้านในแบบคุณ</h2></div>
-            <p className="section-aside">แบบบ้านที่เปิดให้เลือกในตอนนี้</p>
+            <p className="section-aside">เลือกแบบบ้านในช่วงงบประมาณที่คุณสนใจ</p>
           </div>
           {models.length === 0 ? <EmptyModels /> : (
             <>
-              <div className="home-grid">{models.map(model => <HouseModelCardView key={model.slug} model={model} />)}</div>
+              <BudgetCatalog models={models} cards={cards} />
               <div className="catalog-footer"><Link className="button catalog-button" href={sitePath("/models")}>ดูแบบบ้านทั้งหมด <span aria-hidden="true">↗</span></Link></div>
-              <p className="catalog-footer">ยังไม่เจอแบบที่ใช่? <a href="#contact">เริ่มจากไอเดียของคุณก็ได้ <span aria-hidden="true">↗</span></a></p>
+              <p className="catalog-footer">ยังไม่เจอแบบที่ใช่? <a href="#consultation">เริ่มจากไอเดียของคุณก็ได้ <span aria-hidden="true">↗</span></a></p>
             </>
           )}
         </div>
@@ -108,7 +113,7 @@ export default async function BkpHomePage() {
             {WHY.map(item => (
               <details key={item.title} className="why-card">
                 <summary>
-                  <Image src={item.image} alt="" fill sizes="(max-width: 560px) 100vw, 33vw" />
+                  <Image src={item.image} alt="" fill sizes="(max-width: 560px) 100vw, (max-width: 1149px) 50vw, 20vw" />
                   <span className="why-title" lang="en">{item.title}</span>
                 </summary>
                 <p className="why-description">{item.text}</p>
@@ -125,7 +130,7 @@ export default async function BkpHomePage() {
             <p className="eyebrow light">LET’S MAKE IT YOURS</p>
             <h2 id="process-heading">จาก “อยากมีบ้าน”<br />สู่ภาพบ้านที่ชัดขึ้น</h2>
             <p className="process-description">แนวทางการเริ่มต้นพูดคุย<br />เพื่อให้ทุกก้าวมีข้อมูลประกอบการตัดสินใจ</p>
-            <a className="text-link light" href="#contact">เริ่มก้าวแรกด้วยกัน <span aria-hidden="true">↗</span></a>
+            <a className="text-link light" href="#consultation">เริ่มก้าวแรกด้วยกัน <span aria-hidden="true">↗</span></a>
           </div>
           <ol className="steps">
             {STEPS.map((step, index) => (
@@ -144,17 +149,18 @@ export default async function BkpHomePage() {
         </div>
       </section>
 
-      <section id="contact" className="consultation section-pad" aria-labelledby="contact-heading">
+      <section id="consultation" className="consultation section-pad" aria-labelledby="consultation-heading">
         <div className="wrap consultation-grid">
           <div>
             <p className="eyebrow">YOUR HOME STARTS WITH A CONVERSATION</p>
-            <h2 id="contact-heading">บ้านในใจคุณ<br />หน้าตาเป็นแบบไหน?</h2>
+            <h2 id="consultation-heading">บ้านในใจคุณ<br />หน้าตาเป็นแบบไหน?</h2>
             <p>เริ่มต้นจากเรื่องเล่าเล็ก ๆ ของครอบครัวคุณ<br />แล้วค่อยเปลี่ยนไอเดียให้เป็นภาพที่ชัดเจนขึ้น</p>
             <p className="contact-location">{COMPANIES.BAAN_KUNAPAP.brandName} · เพชรบูรณ์</p>
           </div>
           <div className="contact-card">
-            <h3>คุยกับเราได้เลย</h3>
-            <p className="form-note">{BKP_CONTACT.address}</p>
+            <h3>เริ่มคุยเรื่องบ้านของคุณ</h3>
+            <EnquiryForm models={models.map(({ code, name }) => ({ code, name }))} followupLabel={notice.choices.followup_requested} noticeVersion={notice.version} />
+            <p className="form-note bottom-note">หรือติดต่อเราได้ทันที</p>
             <ContactActions />
           </div>
         </div>

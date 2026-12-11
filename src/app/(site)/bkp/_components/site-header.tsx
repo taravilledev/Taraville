@@ -3,10 +3,11 @@ import Link from "next/link";
 import { sitePath } from "@/lib/site/site-path";
 import { BKP_CONTACT } from "@/lib/walkin/bkp-contact";
 import { COMPANIES } from "@/lib/walkin/companies";
+import { MobileMenu } from "./mobile-menu";
 
 const brand = COMPANIES.BAAN_KUNAPAP;
 const home = sitePath("/");
-const contact = sitePath("/contact");
+const consultation = `${home}#consultation`;
 const NAV = [
   { href: sitePath("/models"), label: "แบบบ้านทั้งหมด" },
   { href: `${home}#approach`, label: "เรื่องที่เราใส่ใจ" },
@@ -24,20 +25,15 @@ export function SiteHeader() {
       <nav className="desktop-nav" aria-label="เมนูหลัก">
         {NAV.map(item => <Link key={item.href} href={item.href}>{item.label}</Link>)}
       </nav>
-      <div className="header-cta">
-        <Link className="button small" href={contact}>ขอให้ติดต่อกลับ</Link>
-        <a className="button small" href={BKP_CONTACT.phoneHref}>โทร {BKP_CONTACT.phoneDisplay}</a>
-        <a className="button small" href={BKP_CONTACT.lineUrl}>LINE</a>
-      </div>
-      <details className="mobile-menu">
-        <summary>เมนู <span aria-hidden="true">☰</span></summary>
+      <Link className="button small header-cta" href={consultation}>คุยเรื่องบ้านของคุณ <span aria-hidden="true">↗</span></Link>
+      <MobileMenu>
         <nav aria-label="เมนูมือถือ">
           {NAV.map(item => <Link key={item.href} href={item.href}>{item.label}</Link>)}
-          <Link href={contact}>ขอให้ติดต่อกลับ</Link>
+          <Link href={consultation}>คุยเรื่องบ้านของคุณ</Link>
           <a href={BKP_CONTACT.phoneHref}>โทร {BKP_CONTACT.phoneDisplay}</a>
           <a href={BKP_CONTACT.lineUrl}>LINE {BKP_CONTACT.lineId}</a>
         </nav>
-      </details>
+      </MobileMenu>
     </header>
   );
 }
