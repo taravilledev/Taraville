@@ -9,26 +9,31 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { formErrorClass } from "@/components/form-feedback";
 import { panelClass } from "@/components/panel";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
-import { describeChange, diffPermissions, scopeText, type Perm, type Scope } from "./permission-diff";
+import { describeChange, diffPermissions, enabledText, scopeText, type Edit, type Perm, type Scope } from "./permission-diff";
 import { savePermissions } from "./save-permissions";
 
 export type MatrixRow = { action: string; label: string; saved: Perm; fallback: Perm; isOverride: boolean; isScopeFixed: boolean };
 export type MatrixGroup = { title: string; rows: MatrixRow[] };
 
-const same = (a: Perm, b: Perm) => a.enabled === b.enabled && a.scope === b.scope;
+// The switch shows what applies now; this says where that value comes from, so the two are never read as one.
+function sourceOf(row: MatrixRow, value: Edit, isChanged: boolean) {
+  if (isChanged) return { tone: "waiting", text: value.isReset ? "จะคืนค่าเริ่มต้น" : "จะตั้งเฉพาะคน" } as const;
+  return row.isOverride ? { tone: "progress", text: "ตั้งเฉพาะคน" } as const : { tone: "inactive", text: "ตามค่าเริ่มต้น" } as const;
+}
 const scopes: Scope[] = ["own", "all"];
 
 export function PermissionMatrix({ staffId, staffName, groups }: { staffId: string; staffName: string; groups: MatrixGroup[] }) {
   const rows = groups.flatMap(group => group.rows);
-  const [edits, setEdits] = useState<Record<string, Perm>>({});
+  const [edits, setEdits] = useState<Record<string, Edit>>({});
   const [state, submit, isPending] = useActionState<ActionState, FormData>(savePermissions, { error: "" });
   const { confirm, confirmDialog } = useConfirm();
   const form = useRef<HTMLFormElement>(null);
-  const current = (row: MatrixRow) => edits[row.action] ?? row.saved;
+  // A reset only means something while there is a per-person setting to drop.
+  const current = (row: MatrixRow): Edit => edits[row.action]?.isReset && !row.isOverride ? row.saved : edits[row.action] ?? row.saved;
   const changes = diffPermissions(
     Object.fromEntries(rows.map(row => [row.action, row.saved])), Object.fromEntries(rows.map(row => [row.action, current(row)])));
   const labelOf = (action: string) => rows.find(row => row.action === action)?.label ?? action;
-  const set = (row: MatrixRow, patch: Partial<Perm>) => setEdits(previous => ({ ...previous, [row.action]: { ...current(row), ...patch } }));
+  const set = (row: MatrixRow, patch: Partial<Edit>) => setEdits(previous => ({ ...previous, [row.action]: { enabled: current(row).enabled, scope: current(row).scope, ...patch } }));
 
   async function review() {
     const isConfirmed = await confirm({
@@ -46,14 +51,16 @@ export function PermissionMatrix({ staffId, staffName, groups }: { staffId: stri
       <ul className="m-0 flex list-none flex-col p-0">
         {group.rows.map(row => {
           const value = current(row);
+          const isChanged = changes.some(change => change.action === row.action);
+          const source = sourceOf(row, value, isChanged);
           return <li key={row.action} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b py-3 last:border-b-0">
             <div className="min-w-0 flex-[1_1_14rem]">
               <h3 className="m-0 text-base font-semibold">{row.label}</h3>
               <small className="text-muted-foreground">{row.action}</small>
             </div>
             <label className="inline-flex min-h-(--tap-min) items-center gap-2">
-              <Checkbox checked={value.enabled} onCheckedChange={checked => set(row, { enabled: checked === true })} disabled={isPending} />
-              อนุญาต
+              <Checkbox checked={value.enabled} onCheckedChange={checked => set(row, { enabled: checked === true })} disabled={isPending} aria-label={row.label} />
+              <span className={value.enabled ? "font-semibold" : "text-muted-foreground"}>{enabledText(value.enabled)}อยู่</span>
             </label>
             {row.isScopeFixed ? <span className="text-muted-foreground">ทุกรายการ (กำหนดตายตัว)</span>
               : <RadioGroup className="flex gap-4" value={value.scope} onValueChange={scope => set(row, { scope: scope === "all" ? "all" : "own" })}
@@ -63,9 +70,10 @@ export function PermissionMatrix({ staffId, staffName, groups }: { staffId: stri
                 </label>)}
               </RadioGroup>}
             <div className="flex items-center gap-2">
-              <Status tone={row.isOverride ? "progress" : "inactive"}>{row.isOverride ? "ตั้งเฉพาะคน" : "ค่าเริ่มต้น"}</Status>
-              {!same(value, row.fallback) && <Button type="button" variant="ghost" size="sm" disabled={isPending}
-                onClick={() => set(row, row.fallback)}>คืนค่าเริ่มต้น</Button>}
+              <Status tone={source.tone}>{source.text}</Status>
+              {row.isOverride && <small className="text-muted-foreground">ค่าเริ่มต้น: {enabledText(row.fallback.enabled)}</small>}
+              {row.isOverride && !value.isReset && <Button type="button" variant="ghost" size="sm" disabled={isPending}
+                onClick={() => set(row, { ...row.fallback, isReset: true })}>คืนค่าเริ่มต้น</Button>}
             </div>
           </li>;
         })}
