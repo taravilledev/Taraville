@@ -21,7 +21,23 @@ function Amount({ columnKey, amount }: { columnKey: Parameters<typeof amountStat
   return <span className={styles.money} data-state={amountState(columnKey, amount)}>{isZero ? "–" : nb(displayAmount(amount))}</span>;
 }
 
-function moneyParts(row: Row, hasPeriod: boolean): { value: ReactNode; billed: ReactNode; unbilled: ReactNode; pending: ReactNode } {
+function MarginCell({ row, isExVat }: { row: Row; isExVat: boolean }) {
+  const { margin, income, material, labour, otherCost } = row.amounts;
+  if (material === null) return <><span className={styles.money} data-state="quiet">—</span><span className="block text-xs text-muted-foreground">ยังไม่มีต้นทุน</span></>;
+  const lines: [string, bigint | null][] = [[isExVat ? "รับก่อน VAT" : "รับแล้ว", income], ["วัสดุ", material], ["ค่าแรง", labour], ["อื่น ๆ", otherCost]];
+  return <>
+    <span className={cn(styles.money, "font-semibold")} data-state={amountState("margin", margin)}>{nb(displayAmount(margin))}</span>
+    {row.isCompleted && <span className={sub}>กำไรขั้นต้น</span>}
+    <details className="text-xs">
+      <summary className={cn("inline-flex min-h-8 cursor-pointer items-center text-primary underline underline-offset-[0.18em]", focusRing)} aria-label={`ดูต้นทุน ${row.code}`}>ดูต้นทุน</summary>
+      <dl className="m-0 grid gap-1">{lines.map(([label, amount], index) => <div key={label} className="flex flex-wrap justify-between gap-x-2">
+        <dt className="text-muted-foreground">{index ? "− " : ""}{label}</dt><dd className="m-0 tabular-nums">{nb(displayAmount(amount))}</dd>
+      </div>)}</dl>
+    </details>
+  </>;
+}
+
+function moneyParts(row: Row, hasPeriod: boolean, isExVat: boolean): { value: ReactNode; billed: ReactNode; unbilled: ReactNode; pending: ReactNode; margin: ReactNode } {
   const { amounts } = row;
   return {
     value: <>
@@ -35,6 +51,7 @@ function moneyParts(row: Row, hasPeriod: boolean): { value: ReactNode; billed: R
     </>,
     unbilled: <Amount columnKey="unbilled" amount={amounts.unbilled} />,
     pending: <Amount columnKey="pending" amount={amounts.pending} />,
+    margin: <MarginCell row={row} isExVat={isExVat} />,
   };
 }
 
@@ -92,7 +109,8 @@ export function ProjectList({ report, rows, query, stage, stageCounts, total }: 
       <table className="hidden w-full table-fixed border-separate border-spacing-0 text-sm min-[1024px]:table
         [&_td]:border-b [&_td]:p-3 [&_td]:align-top [&_td]:[overflow-wrap:anywhere] [&_tbody_th]:border-b [&_tbody_th]:p-3 [&_tbody_th]:text-start [&_tbody_th]:align-top
         [&_tr:last-child_:is(td,th)]:border-b-0 [&_small]:block [&_small]:text-muted-foreground [&_th_small]:font-normal" aria-label="สรุปยอดโครงการ">
-        <colgroup><col className="w-1/4" /><col className="w-[17%]" /><col className="w-[18%]" /><col className="w-[15%]" /><col className="w-[14%]" /><col className="w-[11%]" /></colgroup>
+        <colgroup>{(report.hasCost ? ["w-1/5", "w-[15%]", "w-[15%]", "w-[13%]", "w-[12%]", "w-[10%]", "w-[15%]"]
+          : ["w-1/4", "w-[17%]", "w-[18%]", "w-[15%]", "w-[14%]", "w-[11%]"]).map((width, index) => <col key={index} className={width} />)}</colgroup>
         <thead><tr className="[&>th]:text-start [&>th:nth-child(n+3)]:text-end">
           <SortHeader column={{ key: "code", label: "โครงการ" }} query={query} className={th} />
           <SortHeader column={{ key: "stage", label: "ขั้นปัจจุบัน" }} query={query} className={th} />
@@ -100,9 +118,10 @@ export function ProjectList({ report, rows, query, stage, stageCounts, total }: 
           <SortHeader column={{ key: "billed", label: "ค้างตามบิล" }} query={query} className={th} />
           <SortHeader column={{ key: "unbilled", label: "ยังไม่ออกบิล" }} query={query} className={th} />
           <SortHeader column={{ key: "pending", label: "เงินรอยืนยัน" }} query={query} className={th} />
+          {report.hasCost && <SortHeader column={{ key: "margin", label: "เงินรับหักต้นทุน" }} query={query} className={th} />}
         </tr></thead>
         <tbody>{rows.map(row => {
-          const parts = moneyParts(row, hasPeriod);
+          const parts = moneyParts(row, hasPeriod, report.isExVat);
           return <tr key={row.id}>
             <th scope="row"><Identity row={row} /></th>
             <td><StageCell row={row} /></td>
@@ -110,13 +129,15 @@ export function ProjectList({ report, rows, query, stage, stageCounts, total }: 
             <td className="text-end">{parts.billed}</td>
             <td className="text-end">{parts.unbilled}</td>
             <td className="text-end">{parts.pending}</td>
+            {report.hasCost && <td className="text-end">{parts.margin}</td>}
           </tr>;
         })}</tbody>
       </table>
       <ul className="m-0 grid list-none gap-3 p-3 min-[1024px]:hidden [&_small]:block [&_small]:text-muted-foreground">
         {rows.map(row => {
-          const parts = moneyParts(row, hasPeriod);
-          const cells: [string, ReactNode][] = [["มูลค่า · รับแล้ว", parts.value], ["ค้างตามบิล", parts.billed], ["ยังไม่ออกบิล", parts.unbilled], ["เงินรอยืนยัน", parts.pending]];
+          const parts = moneyParts(row, hasPeriod, report.isExVat);
+          const cells: [string, ReactNode][] = [["มูลค่า · รับแล้ว", parts.value], ["ค้างตามบิล", parts.billed], ["ยังไม่ออกบิล", parts.unbilled], ["เงินรอยืนยัน", parts.pending],
+            ...(report.hasCost ? [["เงินรับหักต้นทุน", parts.margin] as [string, ReactNode]] : [])];
           return <li key={row.id} className="grid gap-3 rounded-lg border p-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0 [overflow-wrap:anywhere]"><Identity row={row} /></div>

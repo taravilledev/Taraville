@@ -12,7 +12,9 @@ function load(path: string, imports: Record<string, unknown> = {}) {
     { exports, URL, URLSearchParams, Response, require: (name: string) => imports[name] ?? require(name) });
   return exports;
 }
+const cost = load("./summary-cost.ts") as typeof import("./summary-cost");
 const model = load("./summary-model.ts", {
+  "./summary-cost": cost,
   "../../../lib/sales/money": load("../../../lib/sales/money.ts"),
   "../../../lib/sales/bkp-workflow": load("../../../lib/sales/bkp-workflow.ts"),
   "../../../lib/walkin/lead-csv": load("../../../lib/walkin/lead-csv.ts", {
@@ -184,6 +186,32 @@ assert.equal(periodPresetValue(presets, summaryQuery({ from: "2026-11-01", to: "
 assert.equal(periodPresetValue(presets, summaryQuery({ from: "2026-11-02", to: "2026-11-30" })), "custom");
 assert.equal(periodPresetValue(presets, summaryQuery({ view: "period" })), "custom");
 
+
+// Cost and margin (ADR 0085).
+assert.equal(cost.exVat(BigInt(10700)), BigInt(10000));
+assert.equal(cost.exVat(BigInt(210000000)), BigInt(196261682));
+assert.equal(cost.exVat(BigInt(-10700)), BigInt(-10000), "refunds keep their sign");
+assert.equal(cost.exVat(BigInt(1)), BigInt(1));
+const costProjects = [
+  { ...reportProjects[0], receivedTotal: "210000000", cost: { material: "90000000", labour: "45000000", other: "5000000" } },
+  { ...reportProjects[1], receivedTotal: "100", cost: { material: "300", labour: "0", other: "-50" }, status: "completed" as const },
+  { ...reportProjects[2], receivedTotal: "999", cost: null },
+];
+const costReport = (raw: Parameters<typeof summaryQuery>[0]) => summaryReport(costProjects, today, summaryQuery(raw));
+const margins = (raw: Parameters<typeof summaryQuery>[0]) => Array.from(costReport(raw).rows, row => row.amounts.margin);
+assert.deepEqual(margins({ sort: "code.asc" }), [BigInt(70000000), BigInt(-150), null], "no cost: unknown, not profit");
+assert.deepEqual(margins({ sort: "code.asc", from: today }), margins({ sort: "code.asc" }), "the date filter leaves the margin alone");
+assert.equal(margins({ sort: "code.asc", vat: "ex" })[0], BigInt(56261682));
+assert.deepEqual(margins({ sort: "margin.asc" }), [BigInt(-150), BigInt(70000000), null]);
+assert.equal(costReport({}).columns.find(column => column.key === "margin")?.total, BigInt(69999850));
+assert.equal(amountState("margin", BigInt(-150)), "overdue");
+assert.equal(report.columns.some(column => column.key === "margin"), false, "no cost anywhere: the page is unchanged");
+assert.equal(summaryHref(summaryQuery({ vat: "ex" }).params, { sort: "margin.desc" }), "/summary?vat=ex&sort=margin.desc");
+assert.equal(summaryQuery({ vat: "1" }).isExVat, false);
+const costCsv = summaryCsv(costReport({ vat: "ex", sort: "code.asc" }));
+assert.match(costCsv, /เงินรับก่อน VAT,ต้นทุนวัสดุ,ต้นทุนค่าแรง,ต้นทุนอื่น,เงินรับหักต้นทุน \(ถอด VAT\),หมายเหตุ/);
+assert.match(costCsv, /1962616\.82,900000\.00,450000\.00,50000\.00,562616\.82,/);
+assert.match(costCsv, /กำไรขั้นต้น/);
 
 let role = "sale";
 let reads = 0;

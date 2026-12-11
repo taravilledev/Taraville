@@ -2,10 +2,12 @@
 .printReport { font-family: var(--font-paper); width: min(100% - 2rem, 82rem); margin: var(--space-5) auto; }
 .printReport h1 { margin-block: var(--space-4); font-size: var(--text-lg); }
 .printControls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.printReport td { white-space: nowrap; overflow-wrap: normal; }
+.printReport td:nth-child(2) { white-space: normal; }
 .selectionPrint { display: none; }
 
+@media screen { .printReport div:has(> table) { overflow-x: auto; } }
 @media screen and (max-width: 850px) {
-  .printReport div:has(> table) { overflow-x: auto; }
   .printReport table { min-width: 46rem; }
 }
 
@@ -16,6 +18,8 @@
   .printReport div:has(> table) { border: 0; }
   .printReport table { font-size: 9pt; }
   .printReport :is(th, td) { padding: 5pt; }
+  .printReport table:has(th:nth-child(10)) { font-size: 7.5pt; }
+  .printReport table:has(th:nth-child(10)) :is(th, td) { padding: 3pt; }
   .printReport tr { break-inside: avoid; }
   :global(body):has(> .selectionPrint) > :not(.selectionPrint) { display: none !important; }
   .selectionPrint { display: block; }

@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { CalendarRange, ClipboardList, Clock, FileText, Receipt, Wallet, type LucideIcon } from "lucide-react";
+import { CalendarRange, ClipboardList, Clock, FileText, Receipt, Scale, Wallet, type LucideIcon } from "lucide-react";
 import { displayAmount, summaryHref, type SummaryReport } from "./summary-model";
 import { cn } from "@/lib/utils";
 
-type Key = "value" | "received" | "period" | "billed" | "unbilled" | "pending";
+type Key = "value" | "received" | "period" | "billed" | "unbilled" | "pending" | "margin";
 // Static cards only report a total; the others filter the list by the same money key. Tile colour follows meaning only.
 const cards: { key: Key; label: string; hint: string; icon: LucideIcon; tile: string; isFilter: boolean }[] = [
   { key: "value", label: "มูลค่าโครงการ", hint: "ราคาโครงการที่ระบุในระบบ · ยังไม่มีมูลค่าไม่นับ", icon: FileText, tile: "bg-primary-tint text-primary", isFilter: false },
@@ -12,13 +12,17 @@ const cards: { key: Key; label: string; hint: string; icon: LucideIcon; tile: st
   { key: "billed", label: "ค้างตามบิล", hint: "ออกบิลแล้ว รวมที่ยังไม่ถึงกำหนด", icon: Receipt, tile: "bg-warn-tint text-warn-ink", isFilter: true },
   { key: "unbilled", label: "ยังไม่ออกบิล", hint: "งวดที่ยังไม่ออกบิล รวมค่าออกแบบ", icon: ClipboardList, tile: "bg-secondary text-muted-foreground", isFilter: true },
   { key: "pending", label: "เงินรอยืนยัน", hint: "บันทึกเงินเข้าแล้ว ยังไม่ยืนยันรับจริง", icon: Clock, tile: "bg-warn-tint text-warn-ink", isFilter: true },
+  { key: "margin", label: "เงินรับหักต้นทุน", hint: "", icon: Scale, tile: "bg-primary-tint text-primary", isFilter: false },
 ];
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const pillClass = `inline-flex min-h-8 items-center rounded-full border px-3 text-sm no-underline ${focusRing}`;
 
 export function SummaryCards({ report, params, money }: { report: SummaryReport; params: URLSearchParams; money: string }) {
   const total = (key: string) => report.columns.find(column => column.key === key)?.total ?? null;
-  const shown = cards.filter(card => card.key !== "period" || report.columns.some(column => column.key === "period"));
+  const shown = cards.filter(card => (card.key !== "period" && card.key !== "margin") || report.columns.some(column => column.key === card.key));
+  const costed = report.rows.filter(row => row.amounts.margin !== null).length;
+  const sumCost = report.rows.reduce((sum, { amounts }) => sum + (amounts.material ?? BigInt(0)) + (amounts.labour ?? BigInt(0)) + (amounts.otherCost ?? BigInt(0)), BigInt(0));
+  const marginHint = `ต้นทุน ${displayAmount(sumCost)} · ${costed.toLocaleString("th-TH")} จาก ${report.rows.length.toLocaleString("th-TH")} โครงการ`;
   const overdue = total("overdue");
   const toggle = (key: string) => summaryHref(params, { money: money === key ? null : key }, "#projects");
   return <section aria-label="สรุปยอดตามตัวกรอง" className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))]">
@@ -28,8 +32,8 @@ export function SummaryCards({ report, params, money }: { report: SummaryReport;
         <span className="flex items-center gap-2 text-sm font-semibold">
           <span className={cn("grid size-7 flex-none place-items-center rounded-md", tile)} aria-hidden="true"><Icon className="size-4" /></span>{label}
         </span>
-        <strong className="max-w-full text-xl tabular-nums [overflow-wrap:anywhere]">{displayAmount(total(key))}</strong>
-        <span className="text-xs leading-snug text-muted-foreground">{hint}</span>
+        <strong className={cn("max-w-full text-xl tabular-nums [overflow-wrap:anywhere]", key === "margin" && (total(key) ?? BigInt(0)) < BigInt(0) && "text-danger-ink")}>{displayAmount(total(key))}</strong>
+        <span className="text-xs leading-snug text-muted-foreground">{key === "margin" ? marginHint : hint}</span>
       </>;
       const bodyClass = cn("flex flex-col items-start gap-1 rounded-md text-start text-inherit no-underline", focusRing);
       return <div key={key} className={cn("flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-4", isOn && "border-2 border-primary bg-primary-tint")}>

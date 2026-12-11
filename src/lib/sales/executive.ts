@@ -10,6 +10,7 @@ import { brandSchema, capabilityLabels, caseFactsSchema, caseSummarySchema } fro
 
 type Client = Awaited<ReturnType<typeof requireStaff>>["supabase"];
 const cents = z.string().regex(/^\d+$/);
+const signedCents = z.string().regex(/^-?\d+$/);
 const identity = z.object({ id: z.uuid(), code: z.string(), customer: z.string(), owner: z.string(),
   status: caseSummarySchema.shape.status });
 
@@ -33,8 +34,9 @@ export async function executiveWork(supabase: Client, filters: { brand: string; 
 export type ExecutiveWork = NonNullable<Awaited<ReturnType<typeof executiveWork>>>[number];
 
 const summarySchema = identity.extend({
-  value: cents.nullable(), received: z.string().regex(/^-?\d+$/), received_total: z.string().regex(/^-?\d+$/).optional(),
+  value: cents.nullable(), received: signedCents, received_total: signedCents.optional(),
   closeout: cents,
+  cost: z.object({ material: signedCents, labour: signedCents, other: signedCents }).nullish(),
   finance: financialSchema, agreement: agreementSchema,
 }).array();
 

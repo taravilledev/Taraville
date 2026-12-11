@@ -117,17 +117,17 @@ begin
   if not exists (select 1 from jsonb_array_elements(public.stock_catalog()->'expense_categories') c where c->>'label' = 'ค่าขนส่ง' and (c->>'is_active')::boolean) then
     raise exception 'The seeded ค่าขนส่ง must be in the catalog';
   end if;
-  v_r := public.stock_save_expense_category(null, ' ค่าแรง ', true, '97100000-0000-4000-a000-000000000002');
-  if public.stock_save_expense_category(null, ' ค่าแรง ', true, '97100000-0000-4000-a000-000000000002') is distinct from v_r then raise exception 'Category replay must return the same result'; end if;
+  v_r := public.stock_save_expense_category(null, ' ค่าเช่าเครื่องมือ ', true, '97100000-0000-4000-a000-000000000002');
+  if public.stock_save_expense_category(null, ' ค่าเช่าเครื่องมือ ', true, '97100000-0000-4000-a000-000000000002') is distinct from v_r then raise exception 'Category replay must return the same result'; end if;
   perform pg_temp.expect_error($q$select public.stock_save_expense_category(null, 'อื่น', true, '97100000-0000-4000-a000-000000000002')$q$, '22023', 'request_conflict');
   perform pg_temp.expect_error($q$select public.stock_save_expense_category(null, '  ', true, gen_random_uuid())$q$, '22023', 'invalid_expense_category');
   perform pg_temp.expect_error(format($q$select public.stock_save_expense_category(null, %L, true, gen_random_uuid())$q$, repeat('x', 101)), '22023', 'invalid_expense_category');
   perform pg_temp.expect_error($q$select public.stock_save_expense_category(gen_random_uuid(), 'x', true, gen_random_uuid())$q$, '42501', 'catalog_item_unavailable');
-  perform public.stock_save_expense_category((v_r->>'id')::uuid, 'ค่าแรง', false, gen_random_uuid());
+  perform public.stock_save_expense_category((v_r->>'id')::uuid, 'ค่าเช่าเครื่องมือ', false, gen_random_uuid());
   if (select (c->>'is_active')::boolean from jsonb_array_elements(public.stock_catalog()->'expense_categories') c where (c->>'id')::uuid = (v_r->>'id')::uuid) is not false then
     raise exception 'Category must deactivate and still be listed';
   end if;
-  perform public.stock_save_expense_category((v_r->>'id')::uuid, 'ค่าแรง', true, gen_random_uuid());
+  perform public.stock_save_expense_category((v_r->>'id')::uuid, 'ค่าเช่าเครื่องมือ', true, gen_random_uuid());
 end $$;
 
 -- Executive-only: Sale, staff with every grant, and staff with none are refused; the unit exists for the later steps.

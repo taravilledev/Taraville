@@ -259,4 +259,43 @@ begin
   perform pg_temp.ok((v_c->>'row_count')::int = 201 and jsonb_array_length(v_c->'rows') = 200, '201 rows: 200 shown: ' || (v_c->>'row_count') || '/' || jsonb_array_length(v_c->'rows'));
   perform pg_temp.ok(pg_temp.t(v_c, 'expense_cents') = 50000 + (201 - v_n), 'totals cover every row, not the 200');
 end $$;
+
+-- ADR 0085: sales_executive_summary carries the same cost. P1 gets a sales case; P2 gets one and has no cost.
+reset role;
+update private.stock_expense_categories set is_labour = false where is_labour;
+update private.stock_expense_categories set is_labour = true where id = '97500000-0000-4000-a000-000000000001';
+insert into public.leads(id, brand, first_name, last_name, phone, owner_id, created_by, create_request_id, create_payload_hash, privacy_mode)
+values ('97800000-0000-4000-a000-000000000001', 'BAAN_KUNAPAP', 'Fixture', 'cost', '0000000000', '97000000-0000-4000-a000-000000000002', '97000000-0000-4000-a000-000000000002', gen_random_uuid(), repeat('0', 64), 'synthetic');
+insert into private.sales_customers(id, brand, full_name, created_by) values ('97810000-0000-4000-a000-000000000001', 'BAAN_KUNAPAP', 'Fixture cost', '97000000-0000-4000-a000-000000000002');
+insert into private.sales_cases(id, code, brand, lead_id, project_id, customer_id, responsible_id, status, customer_snapshot, created_by)
+select v.id::uuid, v.code, 'BAAN_KUNAPAP', '97800000-0000-4000-a000-000000000001', v.project::uuid, '97810000-0000-4000-a000-000000000001',
+  '97000000-0000-4000-a000-000000000002', 'draft', '{"full_name":"Fixture cost"}', '97000000-0000-4000-a000-000000000002'
+from (values ('97820000-0000-4000-a000-000000000001', 'COST-P1', '97600000-0000-4000-a000-000000000001'),
+  ('97820000-0000-4000-a000-000000000002', 'COST-P2', '97600000-0000-4000-a000-000000000002')) v(id, code, project);
+set local role authenticated;
+create function pg_temp.summary_cost(p_from date default null) returns jsonb language sql as $$
+  select e->'cost' from jsonb_array_elements(public.sales_executive_summary(p_from, null)) e where e->>'code' = 'COST-P1' $$;
+do $$
+declare v_c jsonb; v_t jsonb;
+begin
+  perform pg_temp.as_user('97000000-0000-4000-a000-000000000003');
+  perform pg_temp.expect_error('select public.sales_executive_summary(null, null)', '42501', 'executive_required');
+  perform pg_temp.as_user('97000000-0000-4000-a000-000000000002');
+  v_c := pg_temp.summary_cost();
+  v_t := pg_temp.cost()->'totals';
+  perform pg_temp.ok(v_c = jsonb_build_object('material', v_t->>'material_cents', 'labour', v_t->>'expense_cents', 'other', v_t->>'discount_cents'), 'summary cost = project cost: ' || v_c::text);
+  perform pg_temp.ok((v_c->>'labour')::bigint > 0 and v_c->>'other' = '-2000', 'labour by flag, discount under other: ' || v_c::text);
+  perform pg_temp.ok(pg_temp.summary_cost((now() at time zone 'Asia/Bangkok')::date + 1) = v_c, 'the date filter leaves cost unchanged');
+  perform pg_temp.ok((select e->'cost' from jsonb_array_elements(public.sales_executive_summary(null, null)) e where e->>'code' = 'COST-P2') = 'null'::jsonb, 'no cost rows: null');
+end $$;
+-- Every document of the Project reversed: cost is null again, not zero.
+reset role;
+insert into private.stock_cost_rows (project_id, kind, pre_vat_cents, vat_cents, bill_id, bill_line_id, slip_line_id, product_id, expense_category_id)
+select project_id, kind, -pre_vat_cents, -vat_cents, bill_id, bill_line_id, slip_line_id, product_id, expense_category_id
+from private.stock_cost_rows where project_id = '97600000-0000-4000-a000-000000000001';
+set local role authenticated;
+do $$ begin
+  perform pg_temp.as_user('97000000-0000-4000-a000-000000000002');
+  perform pg_temp.ok(pg_temp.summary_cost() = 'null'::jsonb, 'fully reversed cost: null');
+end $$;
 rollback;
