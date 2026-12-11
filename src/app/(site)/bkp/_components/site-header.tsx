@@ -6,6 +6,7 @@ import { COMPANIES } from "@/lib/walkin/companies";
 
 const brand = COMPANIES.BAAN_KUNAPAP;
 const home = sitePath("/");
+const contact = sitePath("/contact");
 const NAV = [
   { href: sitePath("/models"), label: "แบบบ้านทั้งหมด" },
   { href: `${home}#approach`, label: "เรื่องที่เราใส่ใจ" },
@@ -24,6 +25,7 @@ export function SiteHeader() {
         {NAV.map(item => <Link key={item.href} href={item.href}>{item.label}</Link>)}
       </nav>
       <div className="header-cta">
+        <Link className="button small" href={contact}>ขอให้ติดต่อกลับ</Link>
         <a className="button small" href={BKP_CONTACT.phoneHref}>โทร {BKP_CONTACT.phoneDisplay}</a>
         <a className="button small" href={BKP_CONTACT.lineUrl}>LINE</a>
       </div>
@@ -31,6 +33,7 @@ export function SiteHeader() {
         <summary>เมนู <span aria-hidden="true">☰</span></summary>
         <nav aria-label="เมนูมือถือ">
           {NAV.map(item => <Link key={item.href} href={item.href}>{item.label}</Link>)}
+          <Link href={contact}>ขอให้ติดต่อกลับ</Link>
           <a href={BKP_CONTACT.phoneHref}>โทร {BKP_CONTACT.phoneDisplay}</a>
           <a href={BKP_CONTACT.lineUrl}>LINE {BKP_CONTACT.lineId}</a>
         </nav>

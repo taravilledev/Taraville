@@ -86,7 +86,7 @@ export default async function ModelPage({ params }: Props) {
         <section className="model-consult" aria-labelledby="consult-heading">
           <h2 id="consult-heading">ปรึกษาเรื่องแบบบ้านนี้</h2>
           <p>คุยกับทีมงานเรื่องแบบบ้าน ขนาดที่ดิน และงบประมาณของคุณ</p>
-          <ContactActions />
+          <ContactActions callbackHref={`${sitePath("/contact")}?model=${encodeURIComponent(model.code)}`} />
         </section>
         <p className="catalog-footer"><Link href={sitePath("/models")}>← กลับไปดูแบบบ้านทั้งหมด</Link></p>
       </div>
