@@ -123,6 +123,20 @@ const moved = ok(await summarise(winner)).document_id;
 refused(await sign(moved), "current_booking_contract_required");
 ok(await reserve(winner, moved));
 assert.deepEqual([contracts(winner), held(winner)], ["cancelled,cancelled,issued", "1"]);
+// Phase 2: the booking money must be in, in full, before the sale contract.
+const pay = async (amount: string) => {
+  const prepared = ok(await rpc("sales_prepare_payment", staff, { p_case_id: winner, p_version: await version(winner), p_request_id: randomUUID(),
+    p_input: { kind: "booking", amount_cents: amount, method: "cash", paid_date: "2026-11-11", payer_name: "Synthetic payer", description: "Synthetic booking" } }));
+  return () => version(winner).then(current => rpc("sales_confirm_payment", staff, { p_payment_request_id: prepared.payment_request_id, p_version: current,
+    p_funds_confirmed: true, p_request_id: randomUUID() }));
+};
+refused(await sign(moved), "full_booking_money_required");
+ok(await (await pay("4000"))());
+refused(await sign(moved), "full_booking_money_required");
+assert.equal((await detail(winner)).booking_received_cents, "4000");
+const confirmRest = await pay("6000");
+refused(await sign(moved), "full_booking_money_required"); // prepared but not confirmed
+ok(await confirmRest());
 ok(await sign(moved));
-console.log("ok: an out-of-date reservation contract blocks the sale contract until it is replaced");
+console.log("ok: the sale contract waits for a current reservation contract and the full booking money");
 console.log("PASS: Taraville reservation over HTTP");

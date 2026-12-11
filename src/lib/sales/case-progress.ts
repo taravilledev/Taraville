@@ -5,7 +5,7 @@ export type CaseTab = "overview" | "design" | "quotation" | "contract" | "docume
 export type NextStepInput = {
   brand: SalesCase["brand"]; status: SalesCase["status"]; can: Record<string, boolean>;
   // ADR 0087: the summary and reservation contract that match the current plot and price.
-  hasNetPrice: boolean; hasSummary: boolean; hasBookingContract: boolean; isPlotTaken: boolean; hasBookingReceipt: boolean; isBookingDue: boolean; hasDesignPlan: boolean;
+  hasNetPrice: boolean; hasSummary: boolean; hasBookingContract: boolean; isPlotTaken: boolean; isBookingPaid: boolean; isBookingDue: boolean; hasDesignPlan: boolean;
   pendingPayments: number; refundsToAct: number; plotHeld: boolean; isSettled: boolean;
   // ADR 0076: Taraville transfer/handover recorded; the viewer may close the project (executives only).
   hasHandover: boolean; canComplete: boolean;
@@ -80,7 +80,7 @@ export function nextStep(input: NextStepInput): NextStep | null {
     if (!input.hasSummary || !input.isBookingDue) return step("บันทึกสรุปการจอง", "documents", prepare, { anchor: "summary", task: "booking-summary", hint: "สรุปราคา ของแถม และยอดจองให้ลูกค้าก่อนทำสัญญาจอง" });
     if (input.status === "draft") return step("ทำสัญญาจอง", "documents", prepare, { kind: "reserve", task: "reserve", hint: "ร่างยังไม่กันแปลง ทำสัญญาจองแล้วแปลงจะไม่ถูกขายซ้ำ" });
     if (!input.hasBookingContract) return step("ทำสัญญาจองฉบับใหม่", "documents", prepare, { kind: "reserve", task: "reserve", hint: "แปลง ราคา หรือสรุปการจองเปลี่ยนไปจากสัญญาจองฉบับเดิม" });
-    if (!input.hasBookingReceipt) return step("รับเงินจอง", "money", prepare, { anchor: "prepare", task: "prepare-payment" });
+    if (!input.isBookingPaid) return step("รับเงินจอง", "money", prepare, { anchor: "prepare", task: "prepare-payment", hint: "ต้องรับเงินจองครบก่อน จึงทำสัญญาขายได้" });
     return step("บันทึกสัญญาขายที่ลงนามแล้ว", "documents", can["contract.sign"], { anchor: "summary", task: "sign-property-contract" });
   }
   if (input.contract === "draft") return step("ตรวจร่างและล็อกสัญญาเพื่อเซ็น", "documents", prepare, { anchor: "contract", task: "lock-contract", row: input.contractId });

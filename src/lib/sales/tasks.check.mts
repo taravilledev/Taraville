@@ -11,9 +11,9 @@ const nothing = Object.fromEntries(keys.map(key => [key, false]));
 const ID = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 
 const ctxBase: TaskContext = { brand: "TARAVILLE", status: "draft", can: everything, canAssign: false, hasNetPrice: true, isSettled: false, hasHandover: false, canComplete: false, design: { canChange: true },
-  canReserve: false, hasBookingContract: false, hasPayments: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
+  canReserve: false, hasBookingContract: false, isBookingPaid: false, hasPayments: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
   instalments: [], workAcceptance: [], refunds: [] };
-const stepBase: NextStepInput = { brand: "TARAVILLE", status: "draft", can: everything, hasNetPrice: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, hasBookingReceipt: false,
+const stepBase: NextStepInput = { brand: "TARAVILLE", status: "draft", can: everything, hasNetPrice: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, isBookingPaid: false,
   isBookingDue: true, hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
   quotations: { offered: 0, accepted: 0 }, contract: "none", instalment: null };
 const row = { id: ID(9), needsAcceptance: true, accepted: false, hasInvoice: false, canReceive: false };
@@ -29,7 +29,7 @@ const scenarios: Scenario[] = [
   ["TV reserved, contract out of date", { status: "reserved", hasSummary: true }, { status: "reserved", canReserve: true }],
   ["TV reserved without summary", { status: "reserved" }, { status: "reserved" }],
   ["TV reserved booking due", { status: "reserved", hasSummary: true, hasBookingContract: true }, { status: "reserved", canReserve: true, hasBookingContract: true }],
-  ["TV reserved ready to sign", { status: "reserved", hasSummary: true, hasBookingContract: true, hasBookingReceipt: true }, { status: "reserved", canReserve: true, hasBookingContract: true }],
+  ["TV reserved ready to sign", { status: "reserved", hasSummary: true, hasBookingContract: true, isBookingPaid: true }, { status: "reserved", canReserve: true, hasBookingContract: true, isBookingPaid: true }],
   ["TV cancelled plot held", { status: "cancelled", plotHeld: true }, { status: "cancelled", plotHeld: true }],
   ["BK design", { ...bk }, { brand: "BAAN_KUNAPAP" }],
   ["BK quotation", { ...bk, hasDesignPlan: true }, { brand: "BAAN_KUNAPAP" }],
@@ -56,6 +56,9 @@ for (const [name, stepPatch, ctxPatch] of scenarios) {
   assert.equal(denied?.allowed, false, `${name}: denied step`);
   assert.equal(findTask(availableTasks({ ...ctxBase, ...ctxPatch, can: nothing }), step.task, step.row), undefined, `${name}: hidden without permission`);
 }
+
+assert.equal(findTask(availableTasks({ ...ctxBase, status: "reserved", canReserve: true, hasBookingContract: true }), "sign-property-contract", undefined), undefined,
+  "No sale contract before the booking money is in");
 
 // Row tasks need their row; a different row is not that task.
 const received = availableTasks({ ...ctxBase, brand: "BAAN_KUNAPAP", status: "contracted", instalments: [{ ...row, accepted: true, hasInvoice: true, canReceive: true }] });

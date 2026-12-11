@@ -26,7 +26,7 @@ export type TaskContext = {
   design: { canChange: boolean; amounts?: string[]; legacyReceived?: string; legacyLocked?: boolean; bills?: {
     id: string; position: number; state: string; pendingId: string | null; received: string; hasConfirmed?: boolean;
   }[] };
-  canReserve: boolean; hasBookingContract: boolean; hasPayments: boolean; plotHeld: boolean; unitOptions: number;
+  canReserve: boolean; hasBookingContract: boolean; isBookingPaid: boolean; hasPayments: boolean; plotHeld: boolean; unitOptions: number;
   pendingPaymentIds: string[]; receipts: { id: string; state: string }[];
   quotations: { id: string; state: string; hasPrice?: boolean }[];
   contracts: { id: string; state: string; hasSeparateDesignFee?: boolean }[];
@@ -90,7 +90,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
   } else {
     if (prepare && ctx.hasNetPrice && preContract) add("booking-summary");
     if (prepare && preContract && ctx.canReserve && !ctx.hasBookingContract) add("reserve");
-    if (status === "reserved" && can["contract.sign"] && ctx.hasBookingContract) add("sign-property-contract");
+    if (status === "reserved" && can["contract.sign"] && ctx.hasBookingContract && ctx.isBookingPaid) add("sign-property-contract");
   }
   // ADR 0076: dates stay editable until an executive closes the project; closing needs full payment and, for Taraville, a handover date.
   if (brand === "TARAVILLE" && status === "contracted" && can["contract.sign"]) add("record-handover");
