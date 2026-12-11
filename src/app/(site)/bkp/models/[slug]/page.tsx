@@ -6,7 +6,6 @@ import { getHouseModel, getHouseModels } from "@/lib/site/house-models";
 import { mediaUrl } from "@/lib/site/media";
 import { describe, siteOrigin } from "@/lib/site/seo";
 import { sitePath } from "@/lib/site/site-path";
-import { ContactActions } from "../../_components/contact-actions";
 import { ModelPlans } from "../../_components/model-plans";
 import { ModelSpecs } from "../../_components/model-specs";
 
@@ -61,6 +60,7 @@ export default async function ModelPage({ params }: Props) {
             {model.tagline && <p>{model.tagline}</p>}
             {model.description && <p>{model.description}</p>}
             <ModelSpecs model={model} />
+            <Link className="button" href={`${sitePath("/")}?model=${encodeURIComponent(model.code)}#consultation`}>ปรึกษาเรื่องแบบบ้าน <span aria-hidden="true">↗</span></Link>
           </section>
         </div>
         {highlights.length > 0 && (
@@ -83,11 +83,6 @@ export default async function ModelPage({ params }: Props) {
           </section>
         )}
         <ModelPlans name={model.name} plans={plans} />
-        <section className="model-consult" aria-labelledby="consult-heading">
-          <h2 id="consult-heading">ปรึกษาเรื่องแบบบ้านนี้</h2>
-          <p>คุยกับทีมงานเรื่องแบบบ้าน ขนาดที่ดิน และงบประมาณของคุณ</p>
-          <ContactActions callbackHref={`${sitePath("/contact")}?model=${encodeURIComponent(model.code)}`} />
-        </section>
         <p className="catalog-footer"><Link href={sitePath("/models")}>← กลับไปดูแบบบ้านทั้งหมด</Link></p>
       </div>
     </div>
