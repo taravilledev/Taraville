@@ -1,7 +1,9 @@
 import { useId } from "react";
+import Link from "next/link";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { assignCase, completeCase, recordHandover } from "../../actions";
-import { saveReservation } from "../../adjustment-actions";
+import { confirmReservation } from "../../adjustment-actions";
+import { formatMoney } from "@/lib/sales/money";
 import { CaseForm } from "../case-form";
 import { checkRowClass } from "@/components/check-row";
 import { idOf, type TaskData } from "./task-data";
@@ -13,10 +15,16 @@ export function EditCaseTask({ sale }: TaskData) {
   return <CaseForm sale={sale} requestId={crypto.randomUUID()} />;
 }
 
-export function ReserveTask({ sale }: TaskData) {
-  return <ActionForm action={saveReservation.bind(null, "confirm", idOf(sale))} label="ยืนยันจองแปลง">
-    <p className="text-sm text-muted-foreground">ร่างยังไม่กันแปลง ยืนยันแล้วแปลงจะไม่ถูกขายซ้ำ</p>
-    <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ยืนยันกันแปลงนี้ไว้ให้ลูกค้า</label>
+export function ReserveTask({ sale, reservation }: TaskData) {
+  const summary = reservation?.summary;
+  if (!summary) return null;
+  return <ActionForm action={confirmReservation.bind(null, { ...idOf(sale), summaryId: summary.id })} label="ทำสัญญาจอง">
+    <p>โครงการ {summary.development} · แปลง {summary.plot} · ราคาสุทธิ {formatMoney(summary.total_cents)} บาท · ยอดจอง {formatMoney(summary.booking_cents ?? "0")} บาท{" "}
+      <Link href={`/sales/documents/${summary.id}`} prefetch={false}>ดูสรุปการจอง {summary.number}</Link></p>
+    <p className="text-sm text-muted-foreground">{sale.status === "draft" ? "ระบบจะออกเลขสัญญาจองและกันแปลงนี้พร้อมกัน" : "แปลงนี้กันไว้แล้ว ระบบจะออกสัญญาจองใหม่แทนฉบับเดิม"} เก็บสำเนาเอกสารลูกค้าไว้ที่บริษัท ไม่ต้องอัปโหลด</p>
+    <label className={checkRowClass}><input type="checkbox" name="has_id_card" required />ได้รับสำเนาบัตรประชาชนแล้ว</label>
+    <label className={checkRowClass}><input type="checkbox" name="has_house_registration" required />ได้รับสำเนาทะเบียนบ้านแล้ว</label>
+    <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ตรวจแปลง ราคา และยอดจองแล้ว</label>
   </ActionForm>;
 }
 

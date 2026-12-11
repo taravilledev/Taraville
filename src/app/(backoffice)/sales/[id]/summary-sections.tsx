@@ -1,3 +1,4 @@
+import type { Reservation } from "@/lib/sales/reservation-models";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { refundStates, type SalesCase } from "@/lib/sales/models";
@@ -22,7 +23,7 @@ const moneyDisclosureClass = cn(panelClass, "[&>summary]:min-h-11 [&>summary]:cu
 
 export type Closeout = { document_id: string; retained_cents: string; received_cents: string; remaining_cents: string; refund_due_cents: string } | null;
 export type SummaryData = {
-  sale: SalesCase; finance: FinancialDetail | null; agreement: AgreementDetail | null; refunds: Refund[]; closeout: Closeout; tasks: Task[];
+  sale: SalesCase; finance: FinancialDetail | null; agreement: AgreementDetail | null; refunds: Refund[]; closeout: Closeout; tasks: Task[]; reservation?: Reservation | null;
   summary?: { net: string | null; received: string; outstanding: string | null } | null;
   work: { id: string; position: number; progress_percent: number | null; accepted: boolean }[];
 };
@@ -98,11 +99,13 @@ export function DocumentsSection({ data }: { data: SummaryData }) {
   const summaries = finance.documents.filter(doc => doc.kind === "summary");
   const history = agreement.documents.filter(doc => doc.kind === "amendment" || doc.kind === "closeout");
   return <>
-    {sale.brand === "TARAVILLE" && <section className={panelClass} id="summary"><h2>สรุปการจองและสัญญาขาย</h2>
+    {sale.brand === "TARAVILLE" && <section className={panelClass} id="summary"><h2>สรุปการจอง สัญญาจอง และสัญญาขาย</h2>
       {!summaries.length && <p className="text-sm text-muted-foreground">ยังไม่มีสรุปการจอง</p>}
       {summaries.map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>สรุปการจอง {doc.number} · {formatDate(doc.document_date)}</Link></p>)}
+      {finance.documents.filter(doc => doc.kind === "booking").map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>สัญญาจอง {doc.number} · {formatDate(doc.document_date)}</Link>
+        {doc.state === "cancelled" ? " · ยกเลิกแล้ว" : doc.id !== data.reservation?.booking_contract_id && sale.status === "reserved" ? " · ไม่ตรงกับข้อมูลปัจจุบัน ต้องทำฉบับใหม่" : ""}</p>)}
       {finance.documents.filter(doc => doc.kind === "contract").map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>สัญญาขาย {doc.number}</Link></p>)}
-      <p><TaskLink data={data} name="booking-summary" /> <TaskLink data={data} name="sign-property-contract" /></p>
+      <p><TaskLink data={data} name="booking-summary" /> <TaskLink data={data} name="reserve" /> <TaskLink data={data} name="sign-property-contract" /></p>
     </section>}
     {history.length > 0 && <section className={panelClass}><h2>ข้อตกลงแก้ไขและปิดงาน</h2>
       {history.map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>{doc.kind === "amendment" ? "ข้อตกลงแก้ไข" : "ข้อตกลงปิดงาน"} {doc.number}</Link></p>)}</section>}

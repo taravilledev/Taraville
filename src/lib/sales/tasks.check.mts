@@ -11,9 +11,9 @@ const nothing = Object.fromEntries(keys.map(key => [key, false]));
 const ID = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 
 const ctxBase: TaskContext = { brand: "TARAVILLE", status: "draft", can: everything, canAssign: false, hasNetPrice: true, isSettled: false, hasHandover: false, canComplete: false, design: { canChange: true },
-  summaryCount: 0, hasPayments: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
+  canReserve: false, hasBookingContract: false, hasPayments: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
   instalments: [], workAcceptance: [], refunds: [] };
-const stepBase: NextStepInput = { brand: "TARAVILLE", status: "draft", can: everything, hasNetPrice: true, hasSummary: false, hasBookingReceipt: false,
+const stepBase: NextStepInput = { brand: "TARAVILLE", status: "draft", can: everything, hasNetPrice: true, hasSummary: false, hasBookingContract: false, hasBookingReceipt: false,
   isBookingDue: true, hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
   quotations: { offered: 0, accepted: 0 }, contract: "none", instalment: null };
 const row = { id: ID(9), needsAcceptance: true, accepted: false, hasInvoice: false, canReceive: false };
@@ -23,10 +23,12 @@ type Scenario = [string, Partial<NextStepInput>, Partial<TaskContext>];
 const bk = { brand: "BAAN_KUNAPAP" as const };
 const scenarios: Scenario[] = [
   ["TV draft without price", { hasNetPrice: false }, { hasNetPrice: false }],
-  ["TV draft", {}, {}],
+  ["TV draft without summary", {}, {}],
+  ["TV draft with summary", { hasSummary: true }, { canReserve: true }],
+  ["TV reserved, contract out of date", { status: "reserved", hasSummary: true }, { status: "reserved", canReserve: true }],
   ["TV reserved without summary", { status: "reserved" }, { status: "reserved" }],
-  ["TV reserved booking due", { status: "reserved", hasSummary: true }, { status: "reserved", summaryCount: 1 }],
-  ["TV reserved ready to sign", { status: "reserved", hasSummary: true, hasBookingReceipt: true }, { status: "reserved", summaryCount: 1 }],
+  ["TV reserved booking due", { status: "reserved", hasSummary: true, hasBookingContract: true }, { status: "reserved", canReserve: true, hasBookingContract: true }],
+  ["TV reserved ready to sign", { status: "reserved", hasSummary: true, hasBookingContract: true, hasBookingReceipt: true }, { status: "reserved", canReserve: true, hasBookingContract: true }],
   ["TV cancelled plot held", { status: "cancelled", plotHeld: true }, { status: "cancelled", plotHeld: true }],
   ["BK design", { ...bk }, { brand: "BAAN_KUNAPAP" }],
   ["BK quotation", { ...bk, hasDesignPlan: true }, { brand: "BAAN_KUNAPAP" }],

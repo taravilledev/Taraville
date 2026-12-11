@@ -69,7 +69,7 @@ async function CaseDetail({ params, searchParams }: Props) {
   // The workspace opens on the tab of the stage in progress; a task page highlights the stage it belongs to.
   const stageTab = progress ? stageTabs[sale.brand][progress.complete ? stageTabs[sale.brand].length - 1 : progress.current] : "overview";
   const tab = resolveCaseTab(hasBkpWorkspace ? [...tabs, "documents"] : tabs, requestedTab ?? (sale.can_finance ? stageTab : undefined), one(query.flow));
-  const data = { sale, finance, agreement, refunds, closeout, tasks, work, summary };
+  const data = { sale, finance, agreement, refunds, closeout, tasks, work, summary, reservation };
   const houseBrief = <HouseBriefPanel sale={sale} task={task} tab={tab} />;
   const isDesignBillingTask = !!task && ["issue-design-invoice", "prepare-design-payment", "cancel-design-invoice"].includes(task.name);
   let contractTemplate: { contract_text: string; contract_text_approved?: boolean; contractor_name?: string; contractor_address?: string; is_synthetic?: boolean } | undefined;

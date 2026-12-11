@@ -12,6 +12,7 @@ import { ContractWizard } from "./contract-wizard";
 import Link from "next/link";
 import { checkRowClass } from "@/components/check-row";
 import { idOf, type TaskData } from "./task-data";
+import { PaymentMethodFields } from "./payment-method-fields";
 import { DesignPackages } from "./design-packages";
 import { formatMoney } from "@/lib/sales/money";
 import * as acceptance from "./quotation-acceptance-styles";
@@ -93,12 +94,13 @@ export function SignContractTask({ sale, agreement, row }: Pick<TaskData, "sale"
 export function BookingSummaryTask({ sale }: TaskData) {
   const id = useId();
   return <ActionForm action={saveBookingSummary.bind(null, idOf(sale))} label="บันทึกสรุปการจอง">
-    <p>บันทึกเอกสารแต่ละฉบับจากข้อมูลการขายล่าสุด การบันทึกเอกสารไม่กันแปลง</p>
+    <p>สรุปจากข้อมูลการขายล่าสุด ยังไม่กันแปลงจนกว่าจะทำสัญญาจอง{sale.status === "reserved" ? " บันทึกใหม่แล้วต้องทำสัญญาจองใหม่" : ""}</p>
+    {sale.net_price_cents != null && <p>ราคาสุทธิ {formatMoney(sale.net_price_cents)} บาท</p>}
     <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
-      <Field><FieldLabel htmlFor={`${id}-booking`}>ยอดจอง (บาท)</FieldLabel><Input id={`${id}-booking`} name="booking" inputMode="decimal" /></Field>
+      <Field><FieldLabel htmlFor={`${id}-booking`}>ยอดจอง (บาท)</FieldLabel><Input id={`${id}-booking`} name="booking" inputMode="decimal" required /></Field>
       <Field><FieldLabel htmlFor={`${id}-contract`}>ยอดวันทำสัญญา (บาท)</FieldLabel><Input id={`${id}-contract`} name="contract" inputMode="decimal" /></Field>
       <Field><FieldLabel htmlFor={`${id}-down`}>ยอดดาวน์รวม (บาท)</FieldLabel><Input id={`${id}-down`} name="down" inputMode="decimal" /></Field>
-      <Field><FieldLabel htmlFor={`${id}-mortgage`}>ยอดยื่นกู้ (บาท)</FieldLabel><Input id={`${id}-mortgage`} name="mortgage" inputMode="decimal" /></Field>
+      <PaymentMethodFields />
       <Field><FieldLabel htmlFor={`${id}-booking_date`}>วันนัดจอง</FieldLabel><Input id={`${id}-booking_date`} name="booking_date" type="date" /></Field>
       <Field><FieldLabel htmlFor={`${id}-contract_date`}>วันนัดทำสัญญา</FieldLabel><Input id={`${id}-contract_date`} name="contract_date" type="date" /></Field>
       <Field><FieldLabel htmlFor={`${id}-down_date`}>วันนัดดาวน์งวดแรก</FieldLabel><Input id={`${id}-down_date`} name="down_date" type="date" /></Field>
@@ -108,13 +110,13 @@ export function BookingSummaryTask({ sale }: TaskData) {
   </ActionForm>;
 }
 
-export function SignPropertyContractTask({ sale, finance }: TaskData) {
+export function SignPropertyContractTask({ sale, reservation }: TaskData) {
   const id = useId();
-  const summaries = finance?.documents.filter(doc => doc.kind === "summary") ?? [];
+  const summary = reservation?.summary;
+  if (!summary) return null;
   return <ActionForm action={signPropertyContract.bind(null, idOf(sale))} label="บันทึกสัญญาขาย">
-    <Field><FieldLabel htmlFor={`${id}-summary_id`}>สรุปการจองที่ตกลง</FieldLabel><NativeSelect id={`${id}-summary_id`} name="summary_id" required defaultValue="">
-      <option value="" disabled>เลือกเอกสาร</option>{summaries.map(doc => <option key={doc.id} value={doc.id}>{doc.number}</option>)}
-    </NativeSelect></Field>
+    <input type="hidden" name="summary_id" value={summary.id} />
+    <p>ตาม<Link href={`/sales/documents/${summary.id}`} prefetch={false}>สรุปการจอง {summary.number}</Link> · แปลง {summary.plot} · ราคาสุทธิ {formatMoney(summary.total_cents)} บาท</p>
     <Field><FieldLabel htmlFor={`${id}-down_count`}>จำนวนงวดดาวน์ (0 หากไม่มี)</FieldLabel><Input id={`${id}-down_count`} name="down_count" type="number" min={0} max={98} step={1} required /></Field>
     <EvidenceUpload caseId={sale.id} category="agreement" />
     <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ตรวจสอบสัญญาที่ลงนามและยอดเงินจองแล้ว</label>

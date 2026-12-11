@@ -36,34 +36,44 @@ export async function saveBookingSummary(context: unknown, _state: ActionState, 
   const session = await requireStaff(true);
   const parsed = identity.safeParse(context);
   const date = z.union([z.iso.date(), z.literal("")]);
-  const terms = z.object({ conditions: z.string().max(5000), freebies: z.string().max(5000),
+  const terms = z.object({ payment_method: z.enum(["cash", "loan"]), conditions: z.string().max(5000), freebies: z.string().max(5000),
     booking_date: date, contract_date: date, down_date: date }).safeParse({
-    conditions: form.get("conditions"), freebies: form.get("freebies"),
+    payment_method: form.get("payment_method"), conditions: form.get("conditions"), freebies: form.get("freebies"),
     booking_date: form.get("booking_date") ?? "", contract_date: form.get("contract_date") ?? "", down_date: form.get("down_date") ?? "",
   });
   if (!parsed.success || !terms.success) return { error: "ตรวจสอบรายละเอียดสรุปการจอง" };
   let amounts;
   let mortgage: string | null;
   try {
-    const rawMortgage = z.string().parse(form.get("mortgage") ?? "").trim();
+    const rawMortgage = terms.data.payment_method === "loan" ? z.string().parse(form.get("mortgage") ?? "").trim() : "";
     mortgage = rawMortgage ? parseMoney(rawMortgage) : null;
     amounts = Object.fromEntries(["booking", "contract", "down"].map(key => {
       const raw = z.string().parse(form.get(key)).trim();
       return [`${key}_cents`, raw ? parseMoney(raw) : null];
     }));
   } catch { return { error: "กรอกยอดเป็นบาท ทศนิยมไม่เกินสองตำแหน่ง" }; }
+  if (!amounts.booking_cents || BigInt(amounts.booking_cents) <= BigInt(0)) return { error: "กรอกยอดจองมากกว่า 0 บาท" };
   return salesMutation(session, "sales_save_booking_summary", {
     p_case_id: parsed.data.id, p_version: parsed.data.version, p_request_id: parsed.data.requestId,
     p_input: { ...terms.data, ...amounts, mortgage_cents: mortgage },
   }, "case");
 }
 
-export async function saveReservation(mode: "confirm" | "release", context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
+export async function confirmReservation(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
+  const session = await requireStaff(true);
+  const parsed = identity.extend({ summaryId: z.uuid() }).safeParse(context);
+  if (!parsed.success || ["has_id_card", "has_house_registration", "confirmed"].some(key => form.get(key) !== "on")) return { error: "ติ๊กยืนยันให้ครบทุกข้อก่อนทำสัญญาจอง" };
+  return salesMutation(session, "sales_confirm_reservation", {
+    p_case_id: parsed.data.id, p_version: parsed.data.version, p_request_id: parsed.data.requestId,
+    p_summary_id: parsed.data.summaryId, p_has_id_card: true, p_has_house_registration: true,
+  }, "case");
+}
+
+export async function saveReservation(mode: "release", context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true);
   const parsed = identity.safeParse(context);
   if (!parsed.success || form.get("confirmed") !== "on") return { error: "กรุณายืนยันการทำรายการ" };
   const params = { p_case_id: parsed.data.id, p_version: parsed.data.version, p_request_id: parsed.data.requestId };
-  if (mode === "confirm") return salesMutation(session, "sales_confirm_reservation", params, "case");
   const reason = z.string().trim().min(1).max(1000).safeParse(form.get("reason"));
   if (mode !== "release" || !reason.success) return { error: "กรุณาระบุเหตุผลที่ปล่อยแปลง" };
   return salesMutation(session, "sales_release_reservation", { ...params, p_reason: reason.data }, "case");

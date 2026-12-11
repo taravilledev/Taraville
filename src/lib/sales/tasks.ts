@@ -2,7 +2,7 @@
 // Pure on purpose: the next step, the task lists and the page guard all read this one function.
 import type { DesignFacts } from "./case-progress";
 export const taskLabels = {
-  "edit-case": "แก้ข้อมูลการขาย", reserve: "ยืนยันจองแปลง", design: "กำหนดค่าออกแบบ",
+  "edit-case": "แก้ข้อมูลการขาย", reserve: "ทำสัญญาจอง", design: "กำหนดค่าออกแบบ",
   "issue-quotation": "ออกใบเสนอราคา", "accept-quotation": "บันทึกลูกค้ายอมรับใบเสนอราคา", "prepare-contract": "เตรียมสัญญาสำหรับลงนาม",
   "sign-contract": "บันทึกลงนามสัญญา", "booking-summary": "บันทึกสรุปการจอง", "sign-property-contract": "บันทึกสัญญาขายที่ลงนามแล้ว",
   "contract-addendum": "เพิ่มข้อตกลงแนบท้ายสัญญา",
@@ -26,7 +26,7 @@ export type TaskContext = {
   design: { canChange: boolean; amounts?: string[]; legacyReceived?: string; legacyLocked?: boolean; bills?: {
     id: string; position: number; state: string; pendingId: string | null; received: string; hasConfirmed?: boolean;
   }[] };
-  summaryCount: number; hasPayments: boolean; plotHeld: boolean; unitOptions: number;
+  canReserve: boolean; hasBookingContract: boolean; hasPayments: boolean; plotHeld: boolean; unitOptions: number;
   pendingPaymentIds: string[]; receipts: { id: string; state: string }[];
   quotations: { id: string; state: string; hasPrice?: boolean }[];
   contracts: { id: string; state: string; hasSeparateDesignFee?: boolean }[];
@@ -63,7 +63,6 @@ export function availableTasks(ctx: TaskContext): Task[] {
   const add = (name: TaskName, row?: string, group: Task["group"] = "main") => out.push({ name, row, label: taskLabels[name], group });
   const prepare = can["financial.prepare"]; const preContract = status === "draft" || status === "reserved";
   if (prepare && preContract) add("edit-case");
-  if (brand === "TARAVILLE" && status === "draft" && ctx.hasNetPrice && prepare) add("reserve");
   if (brand === "BAAN_KUNAPAP") {
     if ((status === "contracted" || status === "completed") && can["financial.view"] && can["contract.amend"])
       for (const doc of ctx.contracts.filter(item => item.state === "signed")) add("contract-addendum", doc.id);
@@ -90,7 +89,8 @@ export function availableTasks(ctx: TaskContext): Task[] {
     if (can["contract.sign"] && preContract) for (const doc of ctx.contracts.filter(item => item.state === "awaiting_signature")) add("sign-contract", doc.id);
   } else {
     if (prepare && ctx.hasNetPrice && preContract) add("booking-summary");
-    if (status === "reserved" && can["contract.sign"] && ctx.summaryCount > 0) add("sign-property-contract");
+    if (prepare && preContract && ctx.canReserve && !ctx.hasBookingContract) add("reserve");
+    if (status === "reserved" && can["contract.sign"] && ctx.hasBookingContract) add("sign-property-contract");
   }
   // ADR 0076: dates stay editable until an executive closes the project; closing needs full payment and, for Taraville, a handover date.
   if (brand === "TARAVILLE" && status === "contracted" && can["contract.sign"]) add("record-handover");

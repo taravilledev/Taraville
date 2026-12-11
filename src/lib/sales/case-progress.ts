@@ -4,7 +4,8 @@ import type { TaskName } from "./tasks";
 export type CaseTab = "overview" | "design" | "quotation" | "contract" | "documents" | "money";
 export type NextStepInput = {
   brand: SalesCase["brand"]; status: SalesCase["status"]; can: Record<string, boolean>;
-  hasNetPrice: boolean; hasSummary: boolean; hasBookingReceipt: boolean; isBookingDue: boolean; hasDesignPlan: boolean;
+  // ADR 0087: the summary and reservation contract that match the current plot and price.
+  hasNetPrice: boolean; hasSummary: boolean; hasBookingContract: boolean; hasBookingReceipt: boolean; isBookingDue: boolean; hasDesignPlan: boolean;
   pendingPayments: number; refundsToAct: number; plotHeld: boolean; isSettled: boolean;
   // ADR 0076: Taraville transfer/handover recorded; the viewer may close the project (executives only).
   hasHandover: boolean; canComplete: boolean;
@@ -25,7 +26,7 @@ const refundKeys = ["refund.request", "refund.approve", "refund.pay"];
 export type ProjectProgress = { steps: string[]; current: number; complete: boolean };
 export const projectSteps = (brand: SalesCase["brand"]) => brand === "BAAN_KUNAPAP"
   ? ["เปิดโครงการ", "ออกแบบ", "ใบเสนอราคา", "สัญญา", "รับชำระ"]
-  : ["เปิดโครงการ", "จองแปลง", "สรุปการจอง", "สัญญา", "รับชำระ", "โอนและส่งมอบ"];
+  : ["เปิดโครงการ", "สรุปการจอง", "สัญญาจอง", "สัญญา", "รับชำระ", "โอนและส่งมอบ"];
 export function projectProgress(input: NextStepInput): ProjectProgress | null {
   if (input.status === "cancelled") return null;
   // Taraville is only complete once an executive has closed it (ADR 0076); a paid-up case sits on โอนและส่งมอบ. BKP shows ชำระครบ at once.
@@ -34,7 +35,7 @@ export function projectProgress(input: NextStepInput): ProjectProgress | null {
   const steps = projectSteps(input.brand);
   let current = isTaraville && (input.status === "completed" || input.isSettled) ? 5 : 4;
   if (!complete && input.status !== "contracted") {
-    if (input.brand === "TARAVILLE") current = input.status === "draft" ? 1 : input.hasSummary ? 3 : 2;
+    if (input.brand === "TARAVILLE") current = !input.hasSummary || !input.isBookingDue ? 1 : input.status === "draft" || !input.hasBookingContract ? 2 : 3;
     // Same rule as bkpOverviewStage (ADR 0057): ใบเสนอราคา starts with a quotation or a fully paid design fee, not with the plan.
     else if (input.contract !== "none" || input.quotations.accepted > 0) current = 3;
     else current = input.design?.hasQuotation || input.design?.feesPaid || input.quotations.offered > 0 ? 2 : 1;
@@ -73,12 +74,11 @@ export function nextStep(input: NextStepInput): NextStep | null {
   }
   const prepare = can["financial.prepare"];
   if (input.brand === "TARAVILLE") {
-    if (input.status === "draft") {
-      return input.hasNetPrice ? step("ยืนยันจองแปลง", "overview", prepare, { kind: "reserve", task: "reserve", hint: "ร่างยังไม่กันแปลง ยืนยันแล้วแปลงจะไม่ถูกขายซ้ำ" })
-        : step("กรอกข้อมูลการขายและราคา", "overview", prepare, { anchor: "edit", task: "edit-case" });
-    }
-    if (!input.hasSummary) return step("บันทึกสรุปการจอง", "documents", prepare, { anchor: "summary", task: "booking-summary" });
-    if (input.isBookingDue && !input.hasBookingReceipt) return step("รับเงินจอง", "money", prepare, { anchor: "prepare", task: "prepare-payment" });
+    if (!input.hasNetPrice) return step("กรอกข้อมูลการขายและราคา", "overview", prepare, { anchor: "edit", task: "edit-case" });
+    if (!input.hasSummary || !input.isBookingDue) return step("บันทึกสรุปการจอง", "documents", prepare, { anchor: "summary", task: "booking-summary", hint: "สรุปราคา ของแถม และยอดจองให้ลูกค้าก่อนทำสัญญาจอง" });
+    if (input.status === "draft") return step("ทำสัญญาจอง", "documents", prepare, { kind: "reserve", task: "reserve", hint: "ร่างยังไม่กันแปลง ทำสัญญาจองแล้วแปลงจะไม่ถูกขายซ้ำ" });
+    if (!input.hasBookingContract) return step("ทำสัญญาจองฉบับใหม่", "documents", prepare, { kind: "reserve", task: "reserve", hint: "แปลง ราคา หรือสรุปการจองเปลี่ยนไปจากสัญญาจองฉบับเดิม" });
+    if (!input.hasBookingReceipt) return step("รับเงินจอง", "money", prepare, { anchor: "prepare", task: "prepare-payment" });
     return step("บันทึกสัญญาขายที่ลงนามแล้ว", "documents", can["contract.sign"], { anchor: "summary", task: "sign-property-contract" });
   }
   if (input.contract === "draft") return step("ตรวจร่างและล็อกสัญญาเพื่อเซ็น", "documents", prepare, { anchor: "contract", task: "lock-contract", row: input.contractId });

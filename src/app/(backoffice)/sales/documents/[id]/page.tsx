@@ -29,7 +29,7 @@ async function Document({ params, searchParams }: Props) {
   if (result.error) throw new Error("โหลดเอกสารไม่ได้ กรุณาลองใหม่");
   const doc = savedDocumentSchema.parse(result.data); const issuer = doc.issuer_snapshot;
   const receipt = doc.kind === "receipt" ? documentSchema.parse(result.data).payload : null;
-  if (!["receipt", "quotation", "contract", "invoice", "refund", "amendment", "closeout", "summary"].includes(doc.kind)) notFound();
+  if (!["receipt", "quotation", "contract", "invoice", "refund", "amendment", "closeout", "summary", "booking"].includes(doc.kind)) notFound();
   const isSynthetic = z.boolean().parse(doc.payload.is_synthetic);
   const isTextAddendum = doc.kind === "amendment" && !!doc.payload.text_addendum;
   const agreement = (isTextAddendum || ["quotation", "contract"].includes(doc.kind)) ? agreementPayloadSchema.parse(doc.payload) : null;
@@ -47,14 +47,16 @@ async function Document({ params, searchParams }: Props) {
     retained_cents: z.string().optional(), received_cents: z.string().optional(),
     remaining_cents: z.string().optional(), refund_due_cents: z.string().optional(),
   }).parse(doc.payload) : null;
-  const summary = doc.kind === "summary" ? z.object({
+  const isBooking = doc.kind === "booking";
+  const summary = doc.kind === "summary" || isBooking ? z.object({
     development: z.string(), plot: z.string(), total_cents: z.string(), booking_cents: z.string().nullish(),
     contract_cents: z.string().nullish(), down_cents: z.string().nullish(), balance_cents: z.string(), conditions: z.string(), freebies: z.string(),
     details: z.record(z.string(), z.unknown()).default({}),
     list_cents: z.string().nullish(), promotion_cents: z.string().nullish(), discount_cents: z.string().nullish(),
+    payment_method: z.enum(["cash", "loan"]).nullish(), summary_number: z.string().nullish(),
     mortgage_cents: z.string().nullish(), booking_date: z.string().nullish(), contract_date: z.string().nullish(), down_date: z.string().nullish(),
   }).parse(doc.payload) : null;
-  const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : summary ? "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? "ข้อตกลงปิดงาน"
+  const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : summary ? isBooking ? "ข้อมูลสัญญาจอง" : "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? "ข้อตกลงปิดงาน"
     : receipt ? "ใบเสร็จรับเงิน" : refund ? "เอกสารจ่ายคืนเงิน" : doc.kind === "quotation" ? "ใบเสนอราคา" : doc.kind === "contract" ? (issuer.brand === "TARAVILLE" ? "สัญญาขาย" : "สัญญาก่อสร้าง") : invoice?.credit_settled ? "สรุปชำระด้วยเครดิตเดิม" : "ใบแจ้งชำระ";
   const invoiceAdjustments = invoice && doc.adjustments.length > 0 ? <section className={styles.invoiceAdjustments}>
     <h3>การปรับยอดตามข้อตกลงภายหลัง</h3>
@@ -65,7 +67,7 @@ async function Document({ params, searchParams }: Props) {
     <p>ยอดสุทธิหลังปรับ {formatMoney(doc.adjustments.reduce((total, item) => total + BigInt(item.amount_cents), BigInt(invoice.net_cents)).toString())} บาท</p>
   </section> : null;
   const bar = isPreview ? null : <DocumentBar back={backTarget({ caseId: doc.case_id, kind: doc.kind, isBkp: issuer.brand === "BAAN_KUNAPAP",
-    isDesignInvoice: typeof doc.payload.design_position === "number", isTextAddendum })} />;
+    isDesignInvoice: typeof doc.payload.design_position === "number", isTextAddendum })} canPrint={!isBooking} />;
   const statusBar = <DocumentStatusBar isSynthetic={isSynthetic} state={doc.state} cancelReason={doc.cancel_reason} />;
   if (receipt && issuer.brand === "BAAN_KUNAPAP") return <main className={styles.page}>
     {bar}
@@ -147,6 +149,8 @@ async function Document({ params, searchParams }: Props) {
           ["ราคาสุทธิ", summary.total_cents], ["จอง", summary.booking_cents], ["วันทำสัญญา", summary.contract_cents],
           ["ดาวน์รวม", summary.down_cents], ["ยอดคงเหลือ", summary.balance_cents], ["ยอดยื่นกู้", summary.mortgage_cents],
         ].map(([label, value]) => <tr key={label}><th>{label}</th><td>{value == null ? "—" : `${formatMoney(value)} บาท`}</td></tr>)}</tbody></table>
+        <p>วิธีชำระ {summary.payment_method === "cash" ? "เงินสด" : summary.payment_method === "loan" ? "กู้ธนาคาร" : "—"}</p>
+        {isBooking && <p>ตามสรุปการจอง {summary.summary_number} · ได้รับสำเนาบัตรประชาชนและทะเบียนบ้านแล้ว</p>}
         <p>วันนัดจอง {summary.booking_date || "—"} · วันนัดทำสัญญา {summary.contract_date || "—"} · วันนัดดาวน์งวดแรก {summary.down_date || "—"}</p>
         <p className={styles.content}>เงื่อนไข {summary.conditions || "—"}</p>
         <p className={styles.content}>ของแถม {summary.freebies || "—"}</p>

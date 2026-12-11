@@ -7,10 +7,10 @@ import * as styles from "./stage-bar-styles";
 type Brand = SalesCase["brand"];
 type Props = { caseId: string; brand: Brand; current: number; selected: CaseTab; designNote?: string | null };
 
-/** The tab each stage opens. Taraville has no tab per stage: two stages share a tab (ADR 0065). */
+/** The tab each stage opens. Taraville has no tab per stage: stages share tabs (ADR 0065). */
 export const stageTabs: Record<Brand, readonly CaseTab[]> = {
   BAAN_KUNAPAP: bkpCaseTabs,
-  TARAVILLE: ["overview", "overview", "documents", "documents", "money", "overview"],
+  TARAVILLE: ["overview", "documents", "documents", "documents", "money", "overview"],
 };
 
 /** Stage bar: one tab per stage plus the documents utility tab. `current` is -1 when the project has no live stage (cancelled), the stage count when complete. */
