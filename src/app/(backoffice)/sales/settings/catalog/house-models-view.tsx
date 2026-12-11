@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { SettingsShell } from "../settings-shell";
 import * as ui from "../settings-styles";
 import { catalogPage, matchesQuery } from "./catalog-list";
-import { HouseModelForm } from "./house-model-form";
+import { HouseModelDelete, HouseModelForm } from "./house-model-form";
 import { WebContentForm } from "./web-content-form";
 import { webStatuses, type WebContents } from "@/lib/sales/web-content";
 
@@ -96,6 +96,7 @@ export function HouseModelsView({ staff, workspace, params, web }: {
             {canEdit && <Drawer name={`model-${model.id}`} title={"แก้ไขแบบบ้าน " + model.code}
               trigger={<button type="button" className={cn(outline, "relative z-2")} aria-label={"แก้ไขแบบบ้าน " + model.code}>แก้ไข</button>}>
               <HouseModelForm model={model} series={series} requestId={randomUUID()} />
+              <HouseModelDelete model={model} requestId={randomUUID()} />
             </Drawer>}
             {web && <Drawer name={`model-web-${model.id}`} title={"หน้าเว็บแบบบ้าน " + model.code}
               trigger={<button type="button" className={cn(outline, "relative z-2")} aria-label={"หน้าเว็บแบบบ้าน " + model.code}>หน้าเว็บ</button>}>
