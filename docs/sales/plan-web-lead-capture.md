@@ -68,6 +68,10 @@ Decision: ADR 0083 (`docs/adr/0083-web-enquiries-inbox-before-leads.md`). Status
    - Page under walk-in with list, claim, reassign, duplicate close, delete with a confirm step, and convert (reusing the walk-in contact fields; owner picker for executives).
    - New-count badge in the nav.
    - The Lead page shows "มาจากเว็บไซต์" with the message and model through the link.
+   - **As built (local only):** `/walkin/enquiries` (card list at all widths, "รวมที่ปิดแล้ว" via `?closed=1`), convert dialog reusing walk-in `ContactFields`, nav item "เรื่องจากเว็บไซต์" with a new-count badge, "มาจากเว็บไซต์" / "มีเรื่องซ้ำจากเว็บไซต์" block on the Lead page.
+     - Migration `20261213120000_web_enquiry_inbox_reads.sql`: `web_enquiry_new_count()` and `web_enquiry_for_lead(uuid)`. Both must stay volatile: PostgREST runs stable functions read-only and `walkin_lock_actor` takes `FOR SHARE` locks (`scripts/web-enquiry-inbox-reads.check.sql` guards every `web_enquiry_*`).
+     - Convert request id: one per row per server render.
+     - Thai messages for the phase 1–2 codes (`invalid_model`, `invalid_message`, `notice_version_not_accepted`, `web_enquiry_rate_limited`) land in this phase; `src/lib/sales/error-map.check.mts` fails on #164/#165 alone.
 4. **Go-live (R0, owner)**:
    - Owner approves the notice text.
    - Prod migration.

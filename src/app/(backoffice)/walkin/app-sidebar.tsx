@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { BriefcaseBusiness, ChartColumn, House, LayoutDashboard, Lock, LogOut, Menu, Package, SlidersHorizontal, UserPlus, Users, Wallet } from "lucide-react";
+import { BriefcaseBusiness, ChartColumn, House, Inbox, LayoutDashboard, Lock, LogOut, Menu, Package, SlidersHorizontal, UserPlus, Users, Wallet } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { logout } from "@/app/(backoffice)/login/actions";
 import { activeHref, type NavIcon, type NavItem } from "@/lib/nav";
@@ -13,7 +13,7 @@ import type { Staff } from "@/lib/walkin/models";
 import { roleWithTitle } from "@/lib/staff-labels";
 
 const ICONS: Record<NavIcon, ComponentType<{ size?: number; "aria-hidden"?: boolean }>> = {
-  home: House, overview: LayoutDashboard, walkin: UserPlus, leads: Users,
+  home: House, overview: LayoutDashboard, walkin: UserPlus, enquiries: Inbox, leads: Users,
   projects: BriefcaseBusiness, finance: Wallet, report: ChartColumn, settings: SlidersHorizontal, stock: Package,
 };
 // Rail (768–1179px) hides the text visually; the full sidebar (≥1180px) and the drawer show it.
@@ -27,7 +27,7 @@ function GroupMark({ labelClass }: { labelClass: string }) {
   </Link>;
 }
 
-function SidebarBody({ items, staff, labelClass }: { items: NavItem[]; staff: Staff; labelClass: string }) {
+function SidebarBody({ items, staff, labelClass, badges }: { items: NavItem[]; staff: Staff; labelClass: string; badges: Record<string, number> }) {
   const pathname = usePathname();
   const active = activeHref(pathname, items);
   const role = roleWithTitle(staff.role, staff.job_title);
@@ -39,9 +39,11 @@ function SidebarBody({ items, staff, labelClass }: { items: NavItem[]; staff: St
         const isUnder = pathname === href || pathname.startsWith(`${href}/`);
         const activeChild = children && isUnder ? activeHref(pathname, children) : undefined;
         const isActive = href === active && !activeChild;
+        const badge = badges[href] ?? 0;
         return <div key={href} className="contents">
-          <Link href={href} prefetch={false} title={label} aria-current={isActive ? "page" : undefined} className={`${ROW} ${isActive ? "bg-primary-tint font-semibold text-primary" : ""}`}>
+          <Link href={href} prefetch={false} title={label} aria-current={isActive ? "page" : undefined} className={`${ROW} relative ${isActive ? "bg-primary-tint font-semibold text-primary" : ""}`}>
             <Icon size={20} aria-hidden /><span className={labelClass}>{label}</span>
+            {badge > 0 && <span className="ml-auto min-w-5 rounded-full bg-primary px-1.5 text-center text-xs font-bold text-primary-foreground max-[1179px]:md:absolute max-[1179px]:md:top-1 max-[1179px]:md:right-1"><span className="sr-only">ใหม่ </span>{badge > 99 ? "99+" : badge}</span>}
           </Link>
           {/* The rail has no room for text, so sub-links show in the full sidebar and the drawer only. */}
           {children && isUnder && <div className={`flex flex-col gap-1 ${labelClass ? "max-[1179px]:hidden" : ""}`}>
@@ -82,7 +84,8 @@ export function SidebarSkeleton() {
   </>;
 }
 
-export function AppSidebar({ items, staff }: { items: NavItem[]; staff: Staff }) {
+// badges: a count by item href (the new website enquiries); an item with no entry shows none.
+export function AppSidebar({ items, staff, badges = {} }: { items: NavItem[]; staff: Staff; badges?: Record<string, number> }) {
   // The drawer is md:hidden but stays modal if the screen widens (phone rotated), which would block the whole page.
   useEffect(() => {
     const wide = window.matchMedia("(min-width: 768px)");
@@ -92,7 +95,7 @@ export function AppSidebar({ items, staff }: { items: NavItem[]; staff: Staff })
   }, []);
   return <>
     <aside className={ASIDE}>
-      <SidebarBody items={items} staff={staff} labelClass={RAIL_LABEL} />
+      <SidebarBody items={items} staff={staff} labelClass={RAIL_LABEL} badges={badges} />
     </aside>
     <Dialog>
       <header className={MOBILE_HEADER}>
@@ -102,7 +105,7 @@ export function AppSidebar({ items, staff }: { items: NavItem[]; staff: Staff })
       <DialogContent title="เมนู" data-nav-drawer="" className="m-0 mr-auto h-dvh max-h-dvh w-[min(20rem,85vw)] rounded-none border-y-0 border-l-0 md:hidden"
         // Replaces the wrapper's backdrop handler, so it closes on a backdrop click too, and after a link click on the same route.
         onClick={event => { if (event.target === event.currentTarget || (event.target instanceof Element && event.target.closest("a"))) event.currentTarget.close(); }}>
-        <div className="flex flex-col gap-3"><SidebarBody items={items} staff={staff} labelClass="" /></div>
+        <div className="flex flex-col gap-3"><SidebarBody items={items} staff={staff} labelClass="" badges={badges} /></div>
       </DialogContent>
     </Dialog>
   </>;

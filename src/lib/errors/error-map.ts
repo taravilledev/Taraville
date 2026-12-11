@@ -213,6 +213,16 @@ const groups: Group[] = [
   { codes: ["case_not_completable"], message: "ปิดโครงการไม่ได้ ต้องรับชำระครบทุกงวดก่อน และโครงการธาราวิลล์ต้องบันทึกวันส่งมอบแล้ว กรุณาเปิดหน้าใหม่เพื่อดูสถานะล่าสุด" },
   { codes: ["invalid_house_brief"], message: "ตรวจข้อมูลความต้องการบ้านก่อนบันทึก" },
   { codes: ["house_brief_model_invalid"], message: "แบบบ้านที่เลือกใช้ไม่ได้ ต้องเป็นแบบบ้านของบ้านคุณภาพที่เปิดใช้งานอยู่ กรุณาเลือกใหม่" },
+  // Website enquiries (#131). The anon-only codes (invalid_model, invalid_message, notice_version_not_accepted, web_enquiry_rate_limited)
+  // are shown by the site form itself; they are mapped here so the coverage check stays complete.
+  { codes: ["already_claimed"], message: "มีเพื่อนร่วมงานรับเรื่องนี้ไปแล้ว รายการถูกอัปเดตให้ใหม่" },
+  { codes: ["enquiry_closed"], message: "เรื่องนี้ถูกปิดไปแล้ว รายการถูกอัปเดตให้ใหม่" },
+  { codes: ["stale_enquiry"], message: "เรื่องนี้เพิ่งมีการเปลี่ยนแปลง รายการถูกอัปเดตให้ใหม่ ลองทำรายการอีกครั้ง" },
+  { codes: ["enquiry_not_found"], message: "ไม่พบเรื่องนี้แล้ว อาจถูกลบไปแล้ว รายการถูกอัปเดตให้ใหม่" },
+  { codes: ["invalid_handler"], message: "เลือกผู้รับเรื่องไม่ได้ ต้องเป็นพนักงานหรือผู้บริหารที่ยังใช้งานอยู่" },
+  { codes: ["invalid_lead"], message: "ไม่พบ Lead ที่เลือก กรุณาเปิดรายการใหม่" },
+  { codes: ["invalid_model", "invalid_message", "notice_version_not_accepted"], message: "ข้อมูลที่ส่งมาจากเว็บไซต์ไม่ถูกต้อง" },
+  { codes: ["web_enquiry_rate_limited"], message: "ส่งถี่เกินไป กรุณารอสักครู่แล้วลองใหม่" },
 ];
 
 const table = new Map(groups.flatMap(group => group.codes.map(code => [code, group] as const)));
