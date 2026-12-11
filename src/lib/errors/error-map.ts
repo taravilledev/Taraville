@@ -158,7 +158,7 @@ const groups: Group[] = [
   { codes: ["invoice_unavailable"], message: "ไม่พบใบแจ้งชำระนี้ หรือสถานะเปลี่ยนแล้ว กรุณาเปิดหน้าใหม่" },
   { codes: ["payment_exceeds_outstanding"], message: "ยอดรับมากกว่ายอดค้างชำระของงวดนี้ กรุณาตรวจยอดที่รับ" },
   { codes: ["payment_exceeds_agreed_total"], message: "ยอดรับเกินยอดที่ตกลงไว้ หรือยังไม่ได้บันทึกยอดตามข้อตกลงฉบับปัจจุบัน" },
-  { codes: ["confirmed_reservation_required"], fix: "task:reserve", message: "ต้องยืนยันจองแปลงก่อน จึงรับเงินจองได้" },
+  { codes: ["confirmed_reservation_required"], fix: "task:reserve", message: "ต้องทำสัญญาจองก่อน จึงรับเงินจองได้" },
   { codes: ["payment_already_processed", "payment_not_pending", "payment_no_longer_current", "receipt_already_replaced_or_cancelled"],
     message: "รายการนี้ถูกดำเนินการไปแล้วหรือสถานะเปลี่ยนแล้ว กรุณาเปิดหน้าใหม่เพื่อดูรายการล่าสุด" },
   { codes: ["actual_funds_confirmation_required"], message: "กรุณาติ๊กยืนยันว่าเงินเข้าบัญชีจริงแล้วก่อนยืนยันรับเงิน" },
@@ -209,7 +209,11 @@ const groups: Group[] = [
   { codes: ["cancel_before_release"], fix: "task:close", message: "ต้องบันทึกปิดงานก่อน จึงปล่อยแปลงได้" },
   { codes: ["summary_unavailable", "property_contract_unavailable"], message: "ไม่พบสรุปการจองหรือสัญญาขายนี้ หรือสถานะเปลี่ยนแล้ว กรุณาเปิดหน้าใหม่" },
   { codes: ["invalid_summary_terms", "invalid_downpayment_count", "booking_credit_exceeds_agreement"], message: "เงื่อนไขการจองหรืองวดดาวน์ไม่ถูกต้อง กรุณาตรวจยอดและจำนวนงวดแล้วบันทึกใหม่" },
-  { codes: ["current_summary_required"], message: "กรุณาเลือกสรุปการจองที่ตรงกับแปลงและราคาปัจจุบัน" },
+  { codes: ["current_summary_required"], message: "สรุปการจองไม่ตรงกับแปลงหรือราคาปัจจุบัน กรุณาบันทึกสรุปการจองใหม่" },
+  { codes: ["current_booking_contract_required"], fix: "task:reserve", message: "ต้องมีสัญญาจองที่ตรงกับแปลงและราคาปัจจุบันก่อน จึงบันทึกสัญญาขายได้" },
+  { codes: ["payment_method_required"], message: "กรุณาเลือกวิธีชำระ เงินสดหรือกู้ธนาคาร" },
+  { codes: ["booking_amount_required"], message: "สรุปการจองยังไม่มียอดจอง กรุณาบันทึกสรุปการจองใหม่พร้อมยอดจอง" },
+  { codes: ["customer_documents_required"], message: "ต้องได้รับสำเนาบัตรประชาชนและทะเบียนบ้านก่อนทำสัญญาจอง" },
   { codes: ["booking_payment_requires_unsigned_reservation"], message: "รับเงินจองได้เฉพาะก่อนลงนามสัญญาขาย" },
   { codes: ["invalid_unit_change", "invalid_signed_plot_change"], message: "ข้อมูลการเปลี่ยนบ้าน/แปลงไม่ถูกต้อง กรุณาตรวจแปลงใหม่ ราคา และเหตุผลแล้วบันทึกใหม่" },
   { codes: ["handover_unavailable"], message: "บันทึกวันโอนและส่งมอบได้เฉพาะโครงการธาราวิลล์ที่ทำสัญญาแล้วและยังไม่ปิดโครงการ กรุณาเปิดหน้าใหม่" },
@@ -253,7 +257,7 @@ export function describeError(scope: ErrorScope, sqlstate?: string, code?: strin
 }
 
 const executiveOnly = new Set<FixKind>(["issuer", "permissions"]);
-const taskLabels: Record<FixTask, string> = { close: "บันทึกข้อตกลงปิดงาน", amend: "บันทึกข้อตกลงแก้ไขสัญญา", design: "กำหนดค่าออกแบบ", reserve: "ยืนยันจองแปลง" };
+const taskLabels: Record<FixTask, string> = { close: "บันทึกข้อตกลงปิดงาน", amend: "บันทึกข้อตกลงแก้ไขสัญญา", design: "กำหนดค่าออกแบบ", reserve: "ทำสัญญาจอง" };
 const tabLabels: Record<FixTab, string> = { design: "ออกแบบ", quotation: "ใบเสนอราคา", contract: "สัญญา", money: "การเงิน" };
 
 /** Turns a fix kind into a link; undefined when the place is closed to this actor or the id it needs is unknown. */

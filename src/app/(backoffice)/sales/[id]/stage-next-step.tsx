@@ -16,6 +16,6 @@ export function StageNextStep({ caseId, step, isExecutive }: { caseId: string; s
       {step.hint && <span className="text-sm text-muted-foreground">{step.hint}</span>}
       {!step.allowed && <StepBlockedNotice isExecutive={isExecutive} />}
     </div>
-    {step.allowed && <Link className={buttonVariants({ size: "auto" })} href={href} prefetch={false}>{step.task ? taskLabels[step.task] : step.kind === "reserve" ? "ยืนยันจองแปลง" : "ไปทำขั้นนี้"}</Link>}
+    {step.allowed && <Link className={buttonVariants({ size: "auto" })} href={href} prefetch={false}>{step.task ? taskLabels[step.task] : step.kind === "reserve" ? "ทำสัญญาจอง" : "ไปทำขั้นนี้"}</Link>}
   </section>;
 }

@@ -45,7 +45,7 @@ const count = z.number().int().nonnegative();
 export const caseFactsSchema = z.object({
   waiting_since: z.string().nullish(), pending: count, acceptance: count, refunds: count, overdue: count, designOutstanding: z.boolean().optional(),
   input: z.object({
-    hasNetPrice: z.boolean(), hasSummary: z.boolean(), hasBookingReceipt: z.boolean(), isBookingDue: z.boolean(), hasDesignPlan: z.boolean(),
+    hasNetPrice: z.boolean(), hasSummary: z.boolean(), hasBookingContract: z.boolean().default(false), isPlotTaken: z.boolean().default(false), hasBookingReceipt: z.boolean(), isBookingDue: z.boolean(), hasDesignPlan: z.boolean(),
     pendingPayments: count, refundsToAct: count, plotHeld: z.boolean(), isSettled: z.boolean(),
     // ADR 0076, from 20261207110000; absent before that migration, which reads as "not recorded" and "may not close".
     hasHandover: z.boolean().default(false), canComplete: z.boolean().default(false),

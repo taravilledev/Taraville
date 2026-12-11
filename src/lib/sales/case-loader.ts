@@ -1,3 +1,4 @@
+import { isBookingDue, reservationSchema } from "./reservation-models";
 import "server-only";
 import { z } from "zod";
 import type { requireStaff } from "@/lib/supabase/staff";
@@ -17,7 +18,6 @@ const workSchema = z.object({ id: z.uuid(), position: z.number().int(), progress
   acceptance_date: z.iso.date().nullable().optional(), due_date: z.iso.date().nullable().optional() }).array();
 const closeoutSchema = z.object({ document_id: z.uuid(), retained_cents: z.string(), received_cents: z.string(),
   remaining_cents: z.string(), refund_due_cents: z.string() }).nullable();
-const reservationSchema = z.object({ active: z.boolean(), options: z.object({ id: z.uuid(), label: z.string() }).array() });
 
 /** Runs one case-scoped read only when `when` holds, and fails with a message the page can show. */
 async function read<T>(supabase: Supabase, when: boolean, name: string, caseId: string, failure: string, parse: (data: unknown) => T) {
@@ -55,8 +55,8 @@ export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
     { feesPaid: flow.done.fees, hasQuotation: flow.quotations.length > 0 }) : undefined;
   const input: NextStepInput | null = finance && agreement ? {
     brand: sale.brand, status: sale.status, can: sale.permissions, hasNetPrice: sale.net_price_cents != null,
-    hasSummary: finance.documents.some(doc => doc.kind === "summary"), hasBookingReceipt: finance.payments.some(payment => payment.kind === "booking"),
-    isBookingDue: BigInt(finance.documents.findLast(doc => doc.kind === "summary")?.booking_cents ?? "0") > BigInt(0),
+    hasSummary: reservation?.summary != null, hasBookingContract: reservation?.booking_contract_id != null, isPlotTaken: reservation?.is_taken ?? false, hasBookingReceipt: finance.payments.some(payment => payment.kind === "booking"),
+    isBookingDue: isBookingDue(reservation),
     hasDesignPlan: finance.design_plan != null, pendingPayments: pending,
     refundsToAct: refunds.filter(refund => refund.state === "pending" || refund.state === "approved").length,
     plotHeld: reservation?.active ?? false, isSettled: agreement.is_settled,

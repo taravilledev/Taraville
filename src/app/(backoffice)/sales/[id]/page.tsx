@@ -35,11 +35,13 @@ const drawerTasks: Partial<Record<TaskName, { tab: CaseTab; name: string }>> = {
   "request-refund": { tab: "money", name: "request-refund" }, "decide-refund": { tab: "money", name: "decide-refund" }, "pay-refund": { tab: "money", name: "pay-refund" } };
 const one = (value: string | string[] | undefined) => typeof value === "string" ? value : undefined;
 
-// Plot status from the reservation read; the "taken by another project" state has no data on this page, so it is not drawn.
-function plotStatus(status: string, reservation: { active: boolean } | null) {
+// Plot status from the reservation read; a draft does not hold its plot, so another project may have taken it.
+function plotStatus(status: string, reservation: { active: boolean; is_taken: boolean } | null) {
   if (!reservation) return null;
   if (reservation.active) return <div><Status tone="success">จองแล้ว · กันให้โครงการนี้</Status></div>;
-  return status === "draft" ? <div><Status tone="waiting">ว่าง · ร่างยังไม่กันแปลง</Status></div> : null;
+  if (status !== "draft") return null;
+  if (reservation.is_taken) return <div><Status tone="fix">ไม่ว่าง · โครงการอื่นจองแล้ว</Status></div>;
+  return <div><Status tone="waiting">ว่าง · ร่างยังไม่กันแปลง</Status></div>;
 }
 
 export default function CasePage(props: Props) { return <Suspense fallback={<PageSkeleton />}><CaseDetail {...props} /></Suspense>; }
@@ -69,7 +71,7 @@ async function CaseDetail({ params, searchParams }: Props) {
   // The workspace opens on the tab of the stage in progress; a task page highlights the stage it belongs to.
   const stageTab = progress ? stageTabs[sale.brand][progress.complete ? stageTabs[sale.brand].length - 1 : progress.current] : "overview";
   const tab = resolveCaseTab(hasBkpWorkspace ? [...tabs, "documents"] : tabs, requestedTab ?? (sale.can_finance ? stageTab : undefined), one(query.flow));
-  const data = { sale, finance, agreement, refunds, closeout, tasks, work, summary };
+  const data = { sale, finance, agreement, refunds, closeout, tasks, work, summary, reservation };
   const houseBrief = <HouseBriefPanel sale={sale} task={task} tab={tab} />;
   const isDesignBillingTask = !!task && ["issue-design-invoice", "prepare-design-payment", "cancel-design-invoice"].includes(task.name);
   let contractTemplate: { contract_text: string; contract_text_approved?: boolean; contractor_name?: string; contractor_address?: string; is_synthetic?: boolean } | undefined;

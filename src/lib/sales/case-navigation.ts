@@ -19,6 +19,7 @@ export function taskReturnTab(name: TaskName, isBkp: boolean, isDesignPayment = 
     case "confirm-payment": case "withdraw-payment": return "money";
     case "prepare-payment": case "prepare-instalment": case "fix-receipt": case "issue-invoice":
     case "request-refund": case "decide-refund": case "pay-refund": return "money";
+    case "booking-summary": case "reserve": case "sign-property-contract": return "documents";
     case "acceptance": return isBkp ? "money" : "overview";
     case "issue-quotation": case "accept-quotation": return isBkp ? "quotation" : "overview";
     case "prepare-contract": case "edit-contract": case "lock-contract": case "unlock-contract":

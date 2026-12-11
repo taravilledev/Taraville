@@ -359,10 +359,16 @@ insert into private.sales_units(id,development_id,code,list_price_cents,created_
 const createTv = async () => ok(await rpc("sales_create_case", owner, {
   p_lead_id: tvLead, p_project_id: null, p_unit_id: unit, p_customer_id: null, p_request_id: randomUUID(),
 }));
-const tvA = await createTv(), tvB = await createTv();
-const reserve = (item: typeof tvA) => rpc("sales_confirm_reservation", owner, {
-  p_case_id: item.id, p_version: item.version, p_request_id: randomUUID(),
+const tvA0 = await createTv(), tvB0 = await createTv();
+// ADR 0087: a case reserves from its own price summary, with the customer's papers received.
+const summarise = async (item: typeof tvA0, input: Record<string, unknown> = {}) => ok(await rpc("sales_save_booking_summary", owner, {
+  p_case_id: item.id, p_version: item.version, p_request_id: randomUUID(), p_input: { payment_method: "cash", booking_cents: "10000", ...input } }));
+const reserve = (item: typeof tvA0) => rpc("sales_confirm_reservation", owner, {
+  p_case_id: item.id, p_version: item.version, p_summary_id: item.document_id, p_has_id_card: true, p_has_house_registration: true, p_request_id: randomUUID(),
 });
+const tvIssuerVersion = Number(sql("select coalesce((select version from private.sales_issuers where brand='TARAVILLE'),0)"));
+ok(await rpc("sales_save_issuer", executive, { p_brand: "TARAVILLE", p_version: tvIssuerVersion, p_input: issuerInput, p_request_id: randomUUID() }));
+const tvA = await summarise(tvA0), tvB = await summarise(tvB0);
 const results = await Promise.all([reserve(tvA), reserve(tvB)]);
 assert.deepEqual(results.map(result => result.status).sort(), [200, 409], "One concurrent reservation per physical unit");
 const reserved = ok(results.find(result => result.status === 200)!);
@@ -371,8 +377,6 @@ assert.equal(sql("select confdeltype from pg_constraint where conrelid='private.
 const waiting = reserved.id === tvA.id ? tvB : tvA;
 const release = { p_case_id: reserved.id, p_version: reserved.version, p_reason: "Synthetic manual release", p_request_id: randomUUID() };
 assert.equal((await rpc("sales_release_reservation", executive, release)).status, 400);
-const tvIssuerVersion = Number(sql("select coalesce((select version from private.sales_issuers where brand='TARAVILLE'),0)"));
-ok(await rpc("sales_save_issuer", executive, { p_brand: "TARAVILLE", p_version: tvIssuerVersion, p_input: issuerInput, p_request_id: randomUUID() }));
 const tvClosed = ok(await rpc("sales_close_case", executive, {
   p_case_id: reserved.id, p_version: reserved.version, p_request_id: randomUUID(), p_retained_cents: "0",
   p_reason: "Synthetic close-out", p_agreement_text: "Synthetic signed close-out",
@@ -389,7 +393,7 @@ assert.equal((await reserve(waiting)).status, 409, "Close-out does not automatic
 ok(await rpc("sales_release_reservation", executive, { ...release, p_version: tvClosed.version }));
 const nextReservation = ok(await reserve(waiting));
 const summaryInput = { p_case_id: waiting.id, p_version: nextReservation.version, p_request_id: randomUUID(),
-  p_input: { booking_cents: "10000", contract_cents: "20000", down_cents: "120000", conditions: "Synthetic conditions",
+  p_input: { payment_method: "loan", booking_cents: "10000", contract_cents: "20000", down_cents: "120000", conditions: "Synthetic conditions",
     freebies: "Synthetic extras", mortgage_cents: "900001", booking_date: "2026-11-11", contract_date: "2026-11-12" } };
 assert.equal((await rpc("sales_save_booking_summary", owner, { ...summaryInput, p_input: { ...summaryInput.p_input, down_cents: "1000001" } })).status, 400);
 const summary = ok(await rpc("sales_save_booking_summary", owner, summaryInput));
@@ -403,7 +407,7 @@ sql(`insert into private.sales_units(id,development_id,code,list_price_cents,cre
 values('${newUnit}','${development}','A2',1200000,'${executive.id}'),('${occupiedUnit}','${development}','A3',1300000,'${executive.id}')`);
 const other = ok(await rpc("sales_create_case", owner, { p_lead_id: tvLead, p_project_id: null, p_unit_id: occupiedUnit,
   p_customer_id: null, p_request_id: randomUUID() }));
-ok(await reserve(other));
+ok(await reserve(await summarise(other)));
 const changeProof = `${waiting.id}/agreement/${randomUUID()}.png`;
 assert.equal((await storage("POST", `sales-evidence/${changeProof}`, png)).status, 200);
 const change = { p_case_id: waiting.id, p_version: summary.version, p_unit_id: newUnit, p_price_cents: "1200000",
@@ -421,7 +425,10 @@ const bookingInput = { p_case_id: waiting.id, p_version: changed.version,
 assert.equal((await rpc("sales_prepare_payment", owner, bookingInput)).status, 400);
 const currentSummary = ok(await rpc("sales_save_booking_summary", owner, { ...summaryInput, p_version: changed.version,
   p_request_id: randomUUID() }));
-bookingInput.p_version = currentSummary.version;
+const reissued = ok(await reserve(currentSummary));
+assert.equal(sql(`select string_agg(state, ',' order by revision) from private.sales_documents where case_id='${waiting.id}' and kind='booking'`), "cancelled,issued",
+  "A changed plot replaces the reservation contract");
+bookingInput.p_version = reissued.version;
 assert.equal((await rpc("sales_prepare_payment", owner, { ...bookingInput,
   p_input: { ...bookingInput.p_input, amount_cents: "10001" } })).status, 400);
 const booked = ok(await rpc("sales_prepare_payment", owner, bookingInput));
@@ -550,7 +557,7 @@ const otherProof = `${other.id}/agreement/${randomUUID()}.png`;
 assert.equal((await storage("POST", `sales-evidence/${otherProof}`, png)).status, 200);
 const otherSummary = ok(await rpc("sales_save_booking_summary", owner, {
   p_case_id: other.id, p_version: otherCurrent.version, p_request_id: randomUUID(),
-  p_input: { booking_cents: null, contract_cents: "1300000", down_cents: "0" },
+  p_input: { payment_method: "cash", booking_cents: null, contract_cents: "1300000", down_cents: "0" },
 }));
 const optionalAmounts = ok(await rpc("sales_document_detail", owner, { p_document_id: otherSummary.document_id }));
 const amountsSnapshot = optionalAmounts.payload as Record<string, unknown>;
@@ -559,10 +566,11 @@ assert.equal(amountsSnapshot.down_cents, "0");
 assert.equal(amountsSnapshot.balance_cents, "0");
 const fullCycleSummary = ok(await rpc("sales_save_booking_summary", owner, {
   p_case_id: other.id, p_version: otherSummary.version, p_request_id: randomUUID(),
-  p_input: { booking_cents: "10000", contract_cents: "20000", down_cents: "120001" },
+  p_input: { payment_method: "cash", booking_cents: "10000", contract_cents: "20000", down_cents: "120001" },
 }));
+const fullCycleContract = ok(await reserve(fullCycleSummary));
 const fullCycleBooking = ok(await rpc("sales_prepare_payment", owner, {
-  p_case_id: other.id, p_version: fullCycleSummary.version, p_request_id: randomUUID(),
+  p_case_id: other.id, p_version: fullCycleContract.version, p_request_id: randomUUID(),
   p_input: { ...paymentInput, kind: "booking", amount_cents: "10000" },
 }));
 const fullCycleBookingReceipt = ok(await rpc("sales_confirm_payment", owner, {

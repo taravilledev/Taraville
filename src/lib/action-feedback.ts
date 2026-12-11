@@ -22,7 +22,7 @@ const successMessages = {
   staff_set_job_title: "บันทึกตำแหน่งแล้ว",
   sales_save_issuer: "บันทึกข้อมูลผู้ออกเอกสารแล้ว",
   sales_save_booking_summary: "บันทึกสรุปการจองแล้ว",
-  sales_confirm_reservation: "ยืนยันการจองแล้ว",
+  sales_confirm_reservation: "ทำสัญญาจองและกันแปลงแล้ว",
   sales_release_reservation: "ปล่อยแปลงที่จองแล้ว",
   sales_change_reserved_unit: "เปลี่ยนแปลงที่จองแล้ว",
   sales_change_signed_plot: "บันทึกการเปลี่ยนแปลงตามสัญญาแล้ว",
