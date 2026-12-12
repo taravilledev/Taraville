@@ -58,7 +58,7 @@ async function Document({ params, searchParams }: Props) {
     payment_method: z.enum(["cash", "loan"]).nullish(), summary_number: z.string().nullish(),
     mortgage_cents: z.string().nullish(), booking_date: z.string().nullish(), contract_date: z.string().nullish(), down_date: z.string().nullish(),
   }).parse(doc.payload) : null;
-  const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : settlement ? "สรุปยอดวันโอน" : summary ? isBooking ? "ข้อมูลสัญญาจอง" : "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? "ข้อตกลงปิดงาน"
+  const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : settlement ? "สรุปยอดวันโอน" : summary ? isBooking ? "ข้อมูลสัญญาจอง" : "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? issuer.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"
     : receipt ? "ใบเสร็จรับเงิน" : refund ? "เอกสารจ่ายคืนเงิน" : doc.kind === "quotation" ? "ใบเสนอราคา" : doc.kind === "contract" ? (issuer.brand === "TARAVILLE" ? "สัญญาขาย" : "สัญญาก่อสร้าง") : invoice?.credit_settled ? "สรุปชำระด้วยเครดิตเดิม" : "ใบแจ้งชำระ";
   const invoiceAdjustments = invoice && doc.adjustments.length > 0 ? <section className={styles.invoiceAdjustments}>
     <h3>การปรับยอดตามข้อตกลงภายหลัง</h3>

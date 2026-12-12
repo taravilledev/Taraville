@@ -82,11 +82,18 @@ export async function saveReservation(mode: "release", context: unknown, _state:
 export async function saveAdjustment(mode: "amend" | "close", context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true);
   const parsed = identity.safeParse(context);
-  const fields = agreement.safeParse({ reason: form.get("reason"), text: form.get("agreement"), proof: form.get("proof_path") });
+  // ADR 0087: the Taraville cancel form has no agreement text; the refund choice and reason make it.
+  const choice = z.enum(["none", "all", "amount"]).nullable().safeParse(form.get("refund_choice"));
+  if (!choice.success) return { error: "เลือกการคืนเงินก่อนบันทึก" };
+  const choiceText = { none: "ไม่คืนเงิน", all: "คืนเงินทั้งหมด", amount: "คืนเงินบางส่วน" };
+  const text = choice.data ? `ยกเลิกการจอง/สัญญา · ${choiceText[choice.data]} · เหตุผล: ${String(form.get("reason") ?? "").trim()}` : form.get("agreement");
+  const fields = agreement.safeParse({ reason: form.get("reason"), text, proof: form.get("proof_path") });
   if (!parsed.success || !fields.success || form.get("confirmed") !== "on") return { error: "กรอกข้อตกลง แนบหลักฐาน และยืนยันก่อนบันทึก" };
   const common = { p_case_id: parsed.data.id, p_version: parsed.data.version, p_request_id: parsed.data.requestId,
     p_reason: fields.data.reason, p_agreement_text: fields.data.text, p_evidence_path: fields.data.proof };
   if (mode === "close") {
+    if (choice.data === "none" || choice.data === "all") return salesMutation(session, "sales_close_case",
+      { ...common, p_retained_cents: "0", p_refund: choice.data === "all" }, "case");
     const retained = z.string().safeParse(form.get("retained"));
     let amount: string;
     try { amount = parseMoney(retained.success ? retained.data : ""); }

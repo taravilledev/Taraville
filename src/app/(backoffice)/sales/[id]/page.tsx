@@ -93,7 +93,7 @@ async function CaseDetail({ params, searchParams }: Props) {
     <StageBar caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? stageTabs[sale.brand].length : progress.current : -1} selected={task ? taskReturnTab(task.name, isBkp) : tab}
       designNote={designFeeNote(finance, agreement)} />
     {plotStatus(sale.status, reservation)}
-    <StageNextStep caseId={sale.id} step={isShowingNextStep ? null : step} isExecutive={isExecutive} />
+    <StageNextStep caseId={sale.id} brand={sale.brand} step={isShowingNextStep ? null : step} isExecutive={isExecutive} />
   </> : null;
   return <AppShell staff={staff} wide><div className="grid gap-6">
     {!isFocusedTask && <CaseHeader sale={sale} summary={!isBkp ? summary : null} showProgress={!isBkp} navigation={navigation} />}
