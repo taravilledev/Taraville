@@ -57,6 +57,17 @@ export function AmendTask({ sale, agreement }: TaskData) {
 
 export function CloseTask({ sale }: TaskData) {
   const id = useId();
+  // ADR 0087: Taraville cancels in one step; refund all / no refund stands in for the retained amount, and the plot is released.
+  if (sale.brand === "TARAVILLE") return <ActionForm action={saveAdjustment.bind(null, "close", idOf(sale))} label="ยืนยันยกเลิก">
+    <Effect>ยกเลิกแล้วแปลงจะว่างให้ลูกค้ารายอื่นจองได้ทันที ใบแจ้งชำระที่ค้างจะถูกยกเลิก ส่วนการคืนเงินให้ขอ อนุมัติ และจ่ายในแท็บการเงินตามขั้นตอนเดิม</Effect>
+    <Field><FieldLabel htmlFor={`${id}-refund`}>เงินที่รับแล้ว</FieldLabel><NativeSelect id={`${id}-refund`} name="refund_choice" defaultValue="none">
+      <option value="none">ไม่คืนเงิน</option><option value="all">คืนเงินทั้งหมด</option><option value="amount">คืนบางส่วน (กรอกยอดที่บริษัทเก็บไว้)</option></NativeSelect></Field>
+    <Field><FieldLabel htmlFor={`${id}-retained`}>ยอดที่บริษัทเก็บไว้ (บาท) เฉพาะคืนบางส่วน</FieldLabel><Input id={`${id}-retained`} name="retained" inputMode="decimal" /></Field>
+    <Field><FieldLabel htmlFor={`${id}-reason`}>เหตุผลที่ยกเลิก</FieldLabel><Textarea id={`${id}-reason`} name="reason" required maxLength={1000} /></Field>
+    <EvidenceUpload caseId={sale.id} category="agreement" />
+    <FieldDescription>แนบเอกสารยกเลิกการจองที่ลูกค้าลงนามแล้ว</FieldDescription>
+    <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ตรวจสอบยอดและเอกสารยกเลิกที่ลงนามแล้ว</label>
+  </ActionForm>;
   return <ActionForm action={saveAdjustment.bind(null, "close", idOf(sale))} label="ยืนยันปิดงานตามข้อตกลง">
     <Effect>ข้อตกลงปิดงานแทนใบแจ้งชำระเดิมและหยุดออกงวดใหม่ ประวัติเงินรับ ใบเสร็จ และการคืนเงินยังอยู่ ย้อนกลับไม่ได้</Effect>
     <Field><FieldLabel htmlFor={`${id}-retained`}>ยอดรวมที่บริษัทมีสิทธิ์ได้รับหลังปิดงาน (บาท)</FieldLabel><Input id={`${id}-retained`} name="retained" inputMode="decimal" required /></Field>

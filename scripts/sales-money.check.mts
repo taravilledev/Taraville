@@ -389,8 +389,8 @@ const tvClosed = ok(await rpc("sales_close_case", executive, {
     p_request_id: randomUUID(), p_retained_cents: "0", p_reason: "Synthetic close-out",
     p_agreement_text: "Synthetic signed close-out", p_evidence_path: proof });
 }));
-assert.equal((await reserve(waiting)).status, 409, "Close-out does not automatically release the plot");
-ok(await rpc("sales_release_reservation", executive, { ...release, p_version: tvClosed.version }));
+// ADR 0087: cancelling a Taraville sale releases its plot in the same step.
+assert.equal((await rpc("sales_release_reservation", executive, { ...release, p_version: tvClosed.version })).status, 400);
 const nextReservation = ok(await reserve(waiting));
 const summaryInput = { p_case_id: waiting.id, p_version: nextReservation.version, p_request_id: randomUUID(),
   p_input: { payment_method: "loan", booking_cents: "10000", contract_cents: "20000", down_cents: "120000", conditions: "Synthetic conditions",

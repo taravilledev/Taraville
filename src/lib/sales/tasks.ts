@@ -16,6 +16,8 @@ export const taskLabels = {
   assign: "เปลี่ยนผู้รับผิดชอบงาน", "request-refund": "ขอคืนเงิน", "decide-refund": "พิจารณาคำขอคืนเงิน", "pay-refund": "บันทึกจ่ายคืนเงินจริง",
 } as const;
 export type TaskName = keyof typeof taskLabels;
+// ADR 0087: for Taraville the close task is the one-step cancel.
+export const taskLabel = (name: TaskName, brand: "BAAN_KUNAPAP" | "TARAVILLE") => name === "close" && brand === "TARAVILLE" ? "ยกเลิกการจอง/สัญญา" : taskLabels[name];
 export const taskNames = Object.keys(taskLabels) as TaskName[];
 export type Task = { name: TaskName; row?: string; label: string; group: "main" | "exception" };
 
@@ -27,7 +29,7 @@ export type TaskContext = {
     id: string; position: number; state: string; pendingId: string | null; received: string; hasConfirmed?: boolean;
   }[] };
   // ADR 0087 phase 3: the balance and transfer charges are unbilled and nothing was transferred yet.
-  isBalanceOpen: boolean; hasSettlement: boolean;
+  isBalanceOpen: boolean; hasSettlement: boolean; hasTransferDate: boolean;
   canReserve: boolean; hasBookingContract: boolean; isBookingPaid: boolean; hasPayments: boolean; plotHeld: boolean; unitOptions: number;
   pendingPaymentIds: string[]; receipts: { id: string; state: string }[];
   quotations: { id: string; state: string; hasPrice?: boolean }[];
@@ -62,7 +64,7 @@ export function designFacts(ctx: TaskContext, flow: { feesPaid: boolean; hasQuot
 export function availableTasks(ctx: TaskContext): Task[] {
   const { can, status, brand } = ctx;
   const out: Task[] = [];
-  const add = (name: TaskName, row?: string, group: Task["group"] = "main") => out.push({ name, row, label: taskLabels[name], group });
+  const add = (name: TaskName, row?: string, group: Task["group"] = "main") => out.push({ name, row, label: taskLabel(name, brand), group });
   const prepare = can["financial.prepare"]; const preContract = status === "draft" || status === "reserved";
   if (prepare && preContract) add("edit-case");
   if (brand === "BAAN_KUNAPAP") {
@@ -117,7 +119,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
     for (const row of ctx.workAcceptance) if (can["acceptance.record"] && !row.accepted) add("acceptance", row.id);
   }
   const canAmend = status === "contracted" && can["contract.amend"] && ctx.instalments.length > 0;
-  const canClose = status !== "cancelled" && can["contract.cancel"];
+  const canClose = status !== "cancelled" && can["contract.cancel"] && !(brand === "TARAVILLE" && ctx.hasTransferDate);
   if (ctx.unitOptions > 0 && ((status === "reserved" && prepare) || (status === "contracted" && can["contract.amend"]))) add("change-unit", undefined, "exception");
   if (canAmend) add("amend", undefined, "exception");
   if (canClose) add("close", undefined, "exception");

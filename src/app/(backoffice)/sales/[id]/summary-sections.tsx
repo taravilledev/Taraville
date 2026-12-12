@@ -78,7 +78,8 @@ export function OverviewSection({ data, houseBrief }: { data: SummaryData; house
     {managementTasks.length > 0 && <section className={panelClass} id="manage" aria-labelledby="manage-title">
       <h2 id="manage-title">{sale.brand === "BAAN_KUNAPAP" ? "จัดการโครงการ" : "จัดการรายการขาย"}</h2>
       <ul className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3 [&_li[data-close=true]]:col-span-full [&_li[data-close=true]_strong]:text-danger-ink">{managementTasks.map(task => {
-        const action = managementActions[task.name];
+        const action = task.name === "close" && sale.brand === "TARAVILLE"
+          ? { title: task.label, description: "ยกเลิกแล้วแปลงจะว่างให้จองใหม่ได้ทันที เลือกคืนหรือไม่คืนเงินได้" } : managementActions[task.name];
         return <li key={task.name} data-close={task.name === "close"}>
           <Link className={cn(buttonVariants({ variant: "outline", size: "auto" }), "flex h-full w-full justify-between gap-3 px-4 py-3 hover:border-primary hover:bg-accent [&_strong]:block")} href={taskHref(sale.id, task.name)} prefetch={false}>
             <span><strong>{action?.title ?? task.label}</strong>
@@ -118,8 +119,8 @@ export function DocumentsSection({ data }: { data: SummaryData }) {
       <p><TaskLink data={data} name="booking-summary" /> <TaskLink data={data} name="reserve" /> <TaskLink data={data} name="sign-property-contract" /></p>
       {contractWait && <p className="text-sm text-muted-foreground">{contractWait}</p>}
     </section>}
-    {history.length > 0 && <section className={panelClass}><h2>ข้อตกลงแก้ไขและปิดงาน</h2>
-      {history.map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>{doc.kind === "amendment" ? "ข้อตกลงแก้ไข" : "ข้อตกลงปิดงาน"} {doc.number}</Link></p>)}</section>}
+    {history.length > 0 && <section className={panelClass}><h2>{sale.brand === "TARAVILLE" ? "ข้อตกลงแก้ไขและยกเลิก" : "ข้อตกลงแก้ไขและปิดงาน"}</h2>
+      {history.map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>{doc.kind === "amendment" ? "ข้อตกลงแก้ไข" : sale.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"} {doc.number}</Link></p>)}</section>}
   </>;
 }
 
@@ -151,12 +152,12 @@ export function MoneySection({ data }: { data: SummaryData }) {
     </details>
     {closeout && <section className={panelClass}><h2>ยอดปิดงานปัจจุบัน</h2>
       <dl className={factsClass}>
-        <div><dt>ยอดตามข้อตกลงปิดงาน</dt><dd>{formatMoney(closeout.retained_cents)} บาท</dd></div>
+        <div><dt>{sale.brand === "TARAVILLE" ? "ยอดที่บริษัทเก็บไว้" : "ยอดตามข้อตกลงปิดงาน"}</dt><dd>{formatMoney(closeout.retained_cents)} บาท</dd></div>
         <div><dt>รับสุทธิหลังหักยอดคืนแล้ว</dt><dd>{formatMoney(closeout.received_cents)} บาท</dd></div>
         <div><dt>ยังต้องรับ</dt><dd>{formatMoney(closeout.remaining_cents)} บาท</dd></div>
         <div><dt>ยังต้องคืน</dt><dd>{formatMoney(closeout.refund_due_cents)} บาท</dd></div>
       </dl>
-      <Link href={`/sales/documents/${closeout.document_id}`} prefetch={false}>เปิดข้อตกลงปิดงาน</Link>
+      <Link href={`/sales/documents/${closeout.document_id}`} prefetch={false}>{sale.brand === "TARAVILLE" ? "เปิดเอกสารยกเลิกการจอง" : "เปิดข้อตกลงปิดงาน"}</Link>
     </section>}
     {(finance.payments.length > 0 || refunds.length > 0) && <details className={moneyDisclosureClass} id="refunds" open><summary>คืนเงินจริง ({refunds.length})</summary>
       {!refunds.length && <p className="text-sm text-muted-foreground">ยังไม่มีคำขอคืนเงิน</p>}

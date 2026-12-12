@@ -212,6 +212,7 @@ const groups: Group[] = [
   { codes: ["current_summary_required"], message: "สรุปการจองไม่ตรงกับแปลงหรือราคาปัจจุบัน กรุณาบันทึกสรุปการจองใหม่" },
   { codes: ["current_booking_contract_required"], fix: "task:reserve", message: "ต้องมีสัญญาจองที่ตรงกับแปลงและราคาปัจจุบันก่อน จึงบันทึกสัญญาขายได้" },
   { codes: ["full_booking_money_required"], fix: "tab:money", message: "ต้องรับเงินจองครบตามสรุปการจองก่อน จึงบันทึกสัญญาขายได้" },
+  { codes: ["transfer_already_recorded"], message: "บันทึกวันโอนแล้ว จึงยกเลิกการขายนี้ไม่ได้" },
   { codes: ["house_not_finished"], message: "บ้านยังไม่เสร็จ ตั้งแปลงนี้เป็นบ้านสร้างเสร็จแล้วก่อน จึงบันทึกวันโอนและส่งมอบได้" },
   { codes: ["invalid_down_payment"], message: "ยอดงวดดาวน์ต้องมากกว่า 0 และน้อยกว่ายอดคงเหลือ" },
   { codes: ["balance_already_billed", "down_payment_unavailable", "transfer_amount_unavailable"], message: "ออกใบแจ้งชำระยอดคงเหลือหรือบันทึกวันโอนไปแล้ว จึงเปลี่ยนยอดไม่ได้ ใช้การแก้ไขสัญญาแทน" },

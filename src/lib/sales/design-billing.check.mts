@@ -46,7 +46,7 @@ const finance = financialSchema.parse({ case_id: sale.id, version: 1, issuer_rea
   design_plan: { tier: "under150", usable_area: "53", total_cents: "1200000", instalments: ["350000", "350000", "500000"], note: "" },
   pending: [], payments: [], documents: [] });
 const base = { brand: sale.brand, status: sale.status, can: { "billing.issue": true, "financial.prepare": true }, canAssign: false, hasNetPrice: false, isSettled: false, hasHandover: false, canComplete: false,
-  design: { canChange: true, amounts: finance.design_plan!.instalments }, isBalanceOpen: false, hasSettlement: false, canReserve: false, hasBookingContract: false, isBookingPaid: false, hasPayments: false, plotHeld: false, unitOptions: 0,
+  design: { canChange: true, amounts: finance.design_plan!.instalments }, isBalanceOpen: false, hasSettlement: false, hasTransferDate: false, canReserve: false, hasBookingContract: false, isBookingPaid: false, hasPayments: false, plotHeld: false, unitOptions: 0,
   pendingPaymentIds: [], receipts: [], quotations: [], contracts: [], instalments: [], workAcceptance: [], refunds: [] };
 const render = (patch: Partial<typeof finance> = {}, actionList = tasks.availableTasks(base)) => renderToStaticMarkup(createElement(DesignBillingPanel, { sale, finance: { ...finance, ...patch }, agreement: { documents: [], instalments: [], is_settled: false }, tasks: actionList }));
 const initial = render();

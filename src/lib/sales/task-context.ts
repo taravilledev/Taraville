@@ -21,6 +21,7 @@ export function taskContext({ sale, finance, agreement, refunds, staffId, reserv
       legacyReceived: finance?.design_legacy_received_cents,
       legacyLocked: finance?.design_legacy_has_payments || finance?.pending.some(payment => payment.kind === "design_fee" && !finance.design_bills.some(bill => bill.pending_id === payment.id)),
       bills: finance?.design_bills.map(bill => ({ id: bill.id, position: bill.position, state: bill.state, pendingId: bill.pending_id, received: bill.received_cents, hasConfirmed: bill.has_confirmed_payment })) },
+    hasTransferDate: sale.transfer_date != null,
     isBalanceOpen: sale.transfer_date == null && (() => {
       const balance = rows.filter(row => row.charge_kind === "house").sort((a, b) => b.position - a.position)[0];
       return !!balance && !balance.invoice_id && rows.every(row => row.charge_kind !== "transfer" || !row.invoice_id);
