@@ -152,4 +152,31 @@ assert.equal(unitRow().split(",")[1], "true");
 ok(await handover());
 refused(await transfer("30000", "10000", "0"), "transfer_amount_unavailable");
 console.log("ok: an unfinished house blocks the transfer date until the plot is marked finished");
+
+// Closing the project needs the handover date and every row paid, the transfer rows included.
+type Live = Row & { id: string; position: number; invoice_id: string | null; balance: { outstanding_cents: string } | null };
+const live = async () => (ok(await rpc("sales_agreement_detail", staff, { p_case_id: sale })).instalments as Live[])
+  .filter(row => row.is_active).sort((a, b) => a.position - b.position);
+const complete = async () => rpc("sales_complete_case", executive, { p_case_id: sale, p_version: await version(sale), p_request_id: randomUUID() });
+refused(await complete(), "case_not_completable");
+ok(await rpc("sales_record_handover", executive, { p_case_id: sale, p_version: await version(sale), p_transfer_date: "2026-11-12",
+  p_handover_date: "2026-11-13", p_request_id: randomUUID() }));
+const pay = async (row: Live) => {
+  if (!row.invoice_id) ok(await rpc("sales_issue_invoice", executive, { p_instalment_id: row.id, p_version: await version(sale), p_due_date: "2026-11-30", p_request_id: randomUUID() }));
+  const billed = (await live()).find(item => item.id === row.id)!;
+  if (billed.balance!.outstanding_cents === "0") return;
+  const prepared = ok(await rpc("sales_prepare_payment", staff, { p_case_id: sale, p_version: await version(sale), p_request_id: randomUUID(),
+    p_input: { kind: "instalment", invoice_id: billed.invoice_id, amount_cents: billed.balance!.outstanding_cents, method: "cash", paid_date: "2026-11-13",
+      payer_name: "Synthetic payer", description: "Synthetic instalment" } }));
+  ok(await rpc("sales_confirm_payment", staff, { p_payment_request_id: prepared.payment_request_id, p_version: await version(sale), p_funds_confirmed: true, p_request_id: randomUUID() }));
+};
+for (const row of (await live()).filter(row => row.charge_kind === "house")) await pay(row);
+// Every house row is paid, but the meter row is still open.
+assert.ok((await live()).some(row => row.charge_kind === "transfer" && row.balance?.outstanding_cents !== "0"));
+refused(await complete(), "case_not_completable");
+for (const row of (await live()).filter(row => row.charge_kind === "transfer")) await pay(row);
+assert.equal((ok(await rpc("sales_agreement_detail", staff, { p_case_id: sale })) as { is_settled: boolean }).is_settled, true);
+ok(await complete());
+assert.equal(sql(`select status from private.sales_cases where id='${sale}'`), "completed");
+console.log("ok: the project closes only once the handover date is in and every row, transfer rows included, is paid");
 console.log("PASS: Taraville transfer day over HTTP");
