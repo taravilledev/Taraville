@@ -165,6 +165,9 @@ assert.ok(!has({ ...closable, isSettled: false }, "complete-case"), "must be pai
 assert.ok(!has({ ...closable, hasHandover: false }, "complete-case"), "Taraville needs the handover date");
 assert.ok(has({ ...closable, hasHandover: false, brand: "BAAN_KUNAPAP" }, "complete-case"), "BKP needs no dates");
 assert.ok(!has({ ...closable, status: "completed" }, "complete-case"), "closed once");
+// ADR 0087: Taraville labels the close task as the cancel; BKP keeps its label.
+assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "reserved" }).find(task => task.name === "close")?.label, "ยกเลิกการจอง/สัญญา");
+assert.equal(availableTasks({ ...ctxBase, brand: "BAAN_KUNAPAP", status: "contracted" }).find(task => task.name === "close")?.label, "บันทึกข้อตกลงปิดงาน");
 // ADR 0087: a Taraville sale with a recorded transfer date can no longer be cancelled.
 assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "contracted", hasTransferDate: true }).some(task => task.name === "close"), false);
 assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "contracted" }).some(task => task.name === "close"), true);

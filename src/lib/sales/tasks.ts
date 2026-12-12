@@ -16,6 +16,8 @@ export const taskLabels = {
   assign: "เปลี่ยนผู้รับผิดชอบงาน", "request-refund": "ขอคืนเงิน", "decide-refund": "พิจารณาคำขอคืนเงิน", "pay-refund": "บันทึกจ่ายคืนเงินจริง",
 } as const;
 export type TaskName = keyof typeof taskLabels;
+// ADR 0087: for Taraville the close task is the one-step cancel.
+export const taskLabel = (name: TaskName, brand: "BAAN_KUNAPAP" | "TARAVILLE") => name === "close" && brand === "TARAVILLE" ? "ยกเลิกการจอง/สัญญา" : taskLabels[name];
 export const taskNames = Object.keys(taskLabels) as TaskName[];
 export type Task = { name: TaskName; row?: string; label: string; group: "main" | "exception" };
 
@@ -62,7 +64,7 @@ export function designFacts(ctx: TaskContext, flow: { feesPaid: boolean; hasQuot
 export function availableTasks(ctx: TaskContext): Task[] {
   const { can, status, brand } = ctx;
   const out: Task[] = [];
-  const add = (name: TaskName, row?: string, group: Task["group"] = "main") => out.push({ name, row, label: taskLabels[name], group });
+  const add = (name: TaskName, row?: string, group: Task["group"] = "main") => out.push({ name, row, label: taskLabel(name, brand), group });
   const prepare = can["financial.prepare"]; const preContract = status === "draft" || status === "reserved";
   if (prepare && preContract) add("edit-case");
   if (brand === "BAAN_KUNAPAP") {
