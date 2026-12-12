@@ -41,7 +41,7 @@ export function DashboardOverview({ data, groups, brand }: { data: DashboardOver
     { label: "มูลค่าสัญญาที่กำลังดำเนินการ", amount: displayAmount(data.signedTotal), unit: "บาท", Icon: Building2, tone: "blue",
       note: `ลงนามแล้ว ${number.format(data.signedCount)} สัญญา` },
     { label: "เงินรับจริงสุทธิสะสม", amount: displayAmount(data.received), unit: "บาท", Icon: Coins, tone: "positive",
-      note: "หักยอดที่จ่ายคืนแล้ว" },
+      note: "หักยอดที่จ่ายคืนแล้ว · ไม่รวมค่าโอนและมิเตอร์" },
     { label: "รายการรับเงินรอยืนยัน", amount: number.format(data.pending), unit: "รายการ", Icon: Clock, tone: "warning",
       href: `/sales?${pendingParams}#projects-title`, action: "ดูรายการรอยืนยัน ›" },
   ] as const;

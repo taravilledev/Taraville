@@ -1,0 +1,33 @@
+"use server";
+
+import { z } from "zod";
+import { requireStaff } from "@/lib/supabase/staff";
+import { salesMutation } from "@/lib/sales/mutations";
+import { parseMoney } from "@/lib/sales/money";
+import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
+
+const identity = z.object({ id: z.uuid(), version: z.number().int().positive().max(Number.MAX_SAFE_INTEGER), requestId: z.uuid() });
+const moneyError = { error: "กรอกยอดเงินเป็นบาท ทศนิยมไม่เกิน 2 ตำแหน่ง" };
+const cents = (raw: FormDataEntryValue | null) => typeof raw === "string" && raw.trim() ? parseMoney(raw) : "0";
+
+export async function addDownPayment(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
+  const session = await requireStaff(true);
+  const parsed = identity.safeParse(context);
+  if (!parsed.success) return { error: "คำขอนี้ไม่ถูกต้อง กรุณาเปิดหน้าใหม่" };
+  let amount; try { amount = cents(form.get("amount")); } catch { return moneyError; }
+  return salesMutation(session, "sales_add_down_payment", { p_case_id: parsed.data.id, p_version: parsed.data.version,
+    p_amount_cents: amount, p_request_id: parsed.data.requestId }, "case");
+}
+
+export async function setTransferAmount(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
+  const session = await requireStaff(true);
+  const parsed = identity.safeParse(context);
+  const note = z.string().trim().max(1000).safeParse(form.get("note") ?? "");
+  const sign = z.enum(["add", "deduct"]).safeParse(form.get("difference_sign"));
+  if (!parsed.success || !note.success || !sign.success) return { error: "คำขอนี้ไม่ถูกต้อง กรุณาเปิดหน้าใหม่" };
+  let fee, meter, difference;
+  try { fee = cents(form.get("transfer_fee")); meter = cents(form.get("meter")); difference = cents(form.get("difference")); } catch { return moneyError; }
+  return salesMutation(session, "sales_set_transfer_amount", { p_case_id: parsed.data.id, p_version: parsed.data.version,
+    p_transfer_fee_cents: fee, p_meter_cents: meter, p_freebies_difference_cents: sign.data === "deduct" && difference !== "0" ? `-${difference}` : difference,
+    p_note: note.data, p_request_id: parsed.data.requestId }, "case");
+}

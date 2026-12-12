@@ -21,6 +21,8 @@ const successMessages = {
   sales_clear_capability: "บันทึกสิทธิ์แล้ว",
   staff_set_job_title: "บันทึกตำแหน่งแล้ว",
   sales_save_issuer: "บันทึกข้อมูลผู้ออกเอกสารแล้ว",
+  sales_add_down_payment: "เพิ่มงวดดาวน์แล้ว",
+  sales_set_transfer_amount: "บันทึกยอดวันโอนแล้ว",
   sales_save_booking_summary: "บันทึกสรุปการจองแล้ว",
   sales_confirm_reservation: "ทำสัญญาจองและกันแปลงแล้ว",
   sales_release_reservation: "ปล่อยแปลงที่จองแล้ว",

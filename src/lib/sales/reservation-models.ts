@@ -5,7 +5,7 @@ const cents = z.string().regex(/^\d+$/);
 export const reservationSchema = z.object({ active: z.boolean(), options: z.object({ id: z.uuid(), label: z.string() }).array(),
   summary: z.object({ id: z.uuid(), number: z.string(), development: z.string(), plot: z.string(), total_cents: cents, booking_cents: cents.nullable() }).nullable(),
   booking_contract_id: z.uuid().nullable(), is_taken: z.boolean(),
-  booking_received_cents: cents });
+  booking_received_cents: cents, is_finished: z.boolean().default(false) });
 export type Reservation = z.infer<typeof reservationSchema>;
 /** A reservation contract needs an agreed booking amount. */
 export const isBookingDue = (reservation: Reservation | null) => BigInt(reservation?.summary?.booking_cents ?? "0") > BigInt(0);

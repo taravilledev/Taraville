@@ -37,8 +37,9 @@ export function AssignTask({ sale, owners }: TaskData) {
 }
 
 // ADR 0076: what happened at the land office and at the house handover; editable until an executive closes the project.
-export function RecordHandoverTask({ sale }: TaskData) {
+export function RecordHandoverTask({ sale, reservation }: TaskData) {
   const id = useId();
+  if (reservation && !reservation.is_finished) return <p>บ้านยังไม่เสร็จ ตั้งแปลงนี้เป็นบ้านสร้างเสร็จแล้วในหน้าโครงการและบ้าน/แปลงก่อน จึงบันทึกวันโอนและส่งมอบได้</p>;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   return <ActionForm action={recordHandover.bind(null, idOf(sale))} label="บันทึกวันโอนและส่งมอบ">
     <p className="text-sm text-muted-foreground">บันทึกเฉพาะที่เกิดขึ้นแล้ว (ไม่เกินวันนี้) กรอกวันใดวันหนึ่งหรือทั้งสองวันก็ได้ และแก้ไขได้จนกว่าผู้บริหารจะปิดโครงการ</p>

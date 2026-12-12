@@ -113,6 +113,7 @@ export function DocumentsSection({ data }: { data: SummaryData }) {
       {summaries.map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>สรุปการจอง {doc.number} · {formatDate(doc.document_date)}</Link></p>)}
       {finance.documents.filter(doc => doc.kind === "booking").map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>สัญญาจอง {doc.number} · {formatDate(doc.document_date)}</Link>
         {doc.state === "cancelled" ? " · ยกเลิกแล้ว" : doc.id !== data.reservation?.booking_contract_id && sale.status === "reserved" ? " · ไม่ตรงกับข้อมูลปัจจุบัน ต้องทำฉบับใหม่" : ""}</p>)}
+      {finance.documents.filter(doc => doc.kind === "settlement").map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>สรุปยอดวันโอน {doc.number}</Link>{doc.state === "cancelled" ? " · ยกเลิกแล้ว" : ""}</p>)}
       {finance.documents.filter(doc => doc.kind === "contract").map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>สัญญาขาย {doc.number}</Link></p>)}
       <p><TaskLink data={data} name="booking-summary" /> <TaskLink data={data} name="reserve" /> <TaskLink data={data} name="sign-property-contract" /></p>
       {contractWait && <p className="text-sm text-muted-foreground">{contractWait}</p>}
@@ -138,6 +139,7 @@ export function MoneySection({ data }: { data: SummaryData }) {
         {row.invoice_document_id && <p><Link href={`/sales/documents/${row.invoice_document_id}`} prefetch={false}>เปิดใบแจ้งชำระ / สรุปเครดิต</Link></p>}
         <p><TaskLink data={data} name="acceptance" row={row.id} /> <TaskLink data={data} name="issue-invoice" row={row.id} /> <TaskLink data={data} name="prepare-instalment" row={row.id} /></p>
       </li>)}</ul>
+      <p><TaskLink data={data} name="add-down-payment" /> <TaskLink data={data} name="transfer-amount" /></p>
       {sale.status === "contracted" && agreement.is_settled && <p className={noticeClass}>ชำระครบทุกงวดตามสัญญาแล้ว</p>}
     </section>}
     {findTask(data.tasks, "prepare-payment", undefined) && <section className={panelClass} id="prepare"><h2>บันทึกเงินเข้า</h2><p><TaskLink data={data} name="prepare-payment" /></p></section>}

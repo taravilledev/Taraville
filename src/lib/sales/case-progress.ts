@@ -9,6 +9,8 @@ export type NextStepInput = {
   pendingPayments: number; refundsToAct: number; plotHeld: boolean; isSettled: boolean;
   // ADR 0076: Taraville transfer/handover recorded; the viewer may close the project (executives only).
   hasHandover: boolean; canComplete: boolean;
+  // ADR 0087 phase 3: the plot is marked finished; the transfer-day amount is set.
+  isHouseFinished: boolean; hasSettlement: boolean;
   quotations: { offered: number; accepted: number; offeredId?: string }; contract: "none" | "draft" | "awaiting" | "signed"; contractId?: string;
   instalment: { id?: string; label: string; needsAcceptance: boolean; accepted: boolean; hasInvoice: boolean; outstanding: boolean; isCreditCovered: boolean } | null;
   design?: DesignFacts;
@@ -59,6 +61,7 @@ export function nextStep(input: NextStepInput): NextStep | null {
   if (input.status === "completed") return { title: "ปิดโครงการแล้ว", tab: "overview", allowed: true, kind: "done" };
   if (input.status === "contracted" && input.isSettled) {
     if (input.brand === "TARAVILLE" && !input.hasHandover) {
+      if (!input.isHouseFinished) return step("รอบ้านสร้างเสร็จก่อนโอน", "overview", can["catalog.manage"] ?? false, { hint: "ตั้งแปลงนี้เป็นบ้านสร้างเสร็จแล้วในหน้าโครงการและบ้าน/แปลง จึงบันทึกวันโอนได้" });
       return step("บันทึกวันโอนและส่งมอบ", "overview", can["contract.sign"], { anchor: "handover", task: "record-handover" });
     }
     // kind "done": no button, no list action; the waiting note is only a message for people who cannot close.
@@ -68,6 +71,9 @@ export function nextStep(input: NextStepInput): NextStep | null {
   if (input.status === "contracted") {
     const row = input.instalment;
     if (!row) return null;
+    // The transfer-day amount changes the balance, so it is set before the balance is billed.
+    if (input.brand === "TARAVILLE" && !input.hasSettlement && !row.hasInvoice && row.label === "ยอดคงเหลือ")
+      return step("คิดยอดวันโอน", "money", can["contract.amend"], { task: "transfer-amount", hint: "ใส่ค่าโอน มิเตอร์ และส่วนต่างของแถม ก่อนออกใบแจ้งชำระยอดคงเหลือ" });
     if (row.needsAcceptance && !row.accepted) return step(`ตรวจรับงาน ${row.label}`, "money", can["acceptance.record"], { anchor: "schedule", task: "acceptance", row: row.id });
     if (!row.hasInvoice) return step(`${row.isCreditCovered ? "บันทึกงวดที่ชำระครบด้วยเครดิตเดิม" : "ออกใบแจ้งชำระ"} ${row.label}`, "money", can["billing.issue"], { anchor: "schedule", task: "issue-invoice", row: row.id });
     return row.outstanding ? step(`รับชำระ ${row.label}`, "money", can["financial.prepare"], { anchor: "schedule", task: "prepare-instalment", row: row.id }) : null;
@@ -96,7 +102,8 @@ export function nextStep(input: NextStepInput): NextStep | null {
 export type MoneySummaryInput = {
   net: string | null;
   payments: { amount_cents: string; totals: Record<string, string> }[];
-  instalments: { is_active: boolean; net_cents: string; balance: { outstanding_cents: string } | null }[];
+  instalments: { is_active: boolean; net_cents: string; charge_kind?: "house" | "transfer";
+    balance: { outstanding_cents: string; allocated_cents?: string } | null }[];
   closeout?: { remaining_cents: string } | null;
 };
 
@@ -104,13 +111,21 @@ export function moneySummary({ net, payments, instalments, closeout }: MoneySumm
   const zero = BigInt(0);
   const gross = payments.reduce((sum, payment) => sum + BigInt(payment.amount_cents), zero);
   const refunded = payments.reduce((sum, payment) => sum + BigInt(payment.totals.refunded_cents ?? "0"), zero);
-  const received = gross > refunded ? gross - refunded : zero;
-  const active = instalments.filter(row => row.is_active);
+  // ADR 0087: transfer fee and meter rows are reported apart from the house price.
+  const transferRows = instalments.filter(row => row.is_active && row.charge_kind === "transfer");
+  const transferPaid = transferRows.reduce((sum, row) => sum + BigInt(row.balance?.allocated_cents ?? "0"), zero);
+  const netReceived = gross > refunded ? gross - refunded : zero;
+  const received = netReceived > transferPaid ? netReceived - transferPaid : zero;
+  const active = instalments.filter(row => row.is_active && row.charge_kind !== "transfer");
   let outstanding: bigint | null = null;
   if (closeout) outstanding = BigInt(closeout.remaining_cents);
   else if (active.length) outstanding = active.reduce((sum, row) => sum + BigInt(row.balance?.outstanding_cents ?? row.net_cents), zero);
   else if (net !== null) outstanding = BigInt(net) > received ? BigInt(net) - received : zero;
-  return { net, received: received.toString(), outstanding: outstanding?.toString() ?? null };
+  const transfer = transferRows.length ? {
+    total: transferRows.reduce((sum, row) => sum + BigInt(row.net_cents), zero).toString(),
+    outstanding: transferRows.reduce((sum, row) => sum + BigInt(row.balance?.outstanding_cents ?? row.net_cents), zero).toString(),
+  } : null;
+  return { net, received: received.toString(), outstanding: outstanding?.toString() ?? null, ...(transfer && { transfer }) };
 }
 
 // Instalments 1 and 2: bill on delivery, then record the payment. Once instalment 3 is billed the quotation leads (ADR 0058).

@@ -35,6 +35,7 @@ export function UnitForm({ developmentId, unit, models, requestId, backHref }: {
       <Field><FieldLabel htmlFor={`${id}-list_price`}>ราคาทะเบียน (บาท)</FieldLabel><Input id={`${id}-list_price`} name="list_price" inputMode="decimal" defaultValue={unit?.list_price_cents != null ? formatMoney(unit.list_price_cents).replaceAll(",", "") : ""} /></Field>
     </div>
     <label className={checkRowClass}><input type="checkbox" name="is_active" defaultChecked={unit?.is_active ?? true} />เปิดใช้งาน</label>
+    <label className={checkRowClass}><input type="checkbox" name="is_finished" defaultChecked={unit?.is_finished ?? false} />บ้านสร้างเสร็จแล้ว (บันทึกวันโอนได้)</label>
     <p className="text-sm text-muted-foreground">การแก้ราคาทะเบียนไม่เปลี่ยนราคาหรือเอกสารของรายการขายที่เปิดไว้แล้ว</p>
   </ActionForm>;
 }

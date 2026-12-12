@@ -21,6 +21,11 @@ export function taskContext({ sale, finance, agreement, refunds, staffId, reserv
       legacyReceived: finance?.design_legacy_received_cents,
       legacyLocked: finance?.design_legacy_has_payments || finance?.pending.some(payment => payment.kind === "design_fee" && !finance.design_bills.some(bill => bill.pending_id === payment.id)),
       bills: finance?.design_bills.map(bill => ({ id: bill.id, position: bill.position, state: bill.state, pendingId: bill.pending_id, received: bill.received_cents, hasConfirmed: bill.has_confirmed_payment })) },
+    isBalanceOpen: sale.transfer_date == null && (() => {
+      const balance = rows.filter(row => row.charge_kind === "house").sort((a, b) => b.position - a.position)[0];
+      return !!balance && !balance.invoice_id && rows.every(row => row.charge_kind !== "transfer" || !row.invoice_id);
+    })(),
+    hasSettlement: finance?.documents.some(doc => doc.kind === "settlement" && doc.state === "issued") ?? false,
     canReserve: isBookingDue(reservation) && !reservation?.is_taken, hasBookingContract: reservation?.booking_contract_id != null, isBookingPaid: isBookingPaid(reservation),
     hasPayments: (finance?.payments.length ?? 0) > 0, plotHeld: reservation?.active ?? false, unitOptions: reservation?.options.length ?? 0,
     pendingPaymentIds: finance?.pending.map(payment => payment.id) ?? [],

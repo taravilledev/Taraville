@@ -55,7 +55,8 @@ export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
     { feesPaid: flow.done.fees, hasQuotation: flow.quotations.length > 0 }) : undefined;
   const input: NextStepInput | null = finance && agreement ? {
     brand: sale.brand, status: sale.status, can: sale.permissions, hasNetPrice: sale.net_price_cents != null,
-    hasSummary: reservation?.summary != null, hasBookingContract: reservation?.booking_contract_id != null, isPlotTaken: reservation?.is_taken ?? false, isBookingPaid: isBookingPaid(reservation),
+    hasSummary: reservation?.summary != null, hasBookingContract: reservation?.booking_contract_id != null, isPlotTaken: reservation?.is_taken ?? false, isHouseFinished: reservation?.is_finished ?? false,
+    hasSettlement: finance.documents.some(doc => doc.kind === "settlement" && doc.state === "issued"), isBookingPaid: isBookingPaid(reservation),
     isBookingDue: isBookingDue(reservation),
     hasDesignPlan: finance.design_plan != null, pendingPayments: pending,
     refundsToAct: refunds.filter(refund => refund.state === "pending" || refund.state === "approved").length,

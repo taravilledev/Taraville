@@ -28,7 +28,7 @@ export const caseSummarySchema = z.object({
   status: z.enum(["draft", "reserved", "contracted", "completed", "cancelled"]),
   version, customer_name: z.string().nullable().transform(name => name ?? ""), can_finance: z.boolean(),
 });
-export const unitSchema = z.object({ id: z.uuid(), code: z.string(), details: z.record(z.string(), z.unknown()), list_price_cents: money, is_active: z.boolean(), is_available: z.boolean(), version,
+export const unitSchema = z.object({ id: z.uuid(), code: z.string(), details: z.record(z.string(), z.unknown()), list_price_cents: money, is_active: z.boolean(), is_finished: z.boolean().optional(), is_available: z.boolean(), version,
   house_model_id: z.uuid().nullish() }); // nullish: from 20261210110000
 export const developmentSchema = z.object({ id: z.uuid(), name: z.string(), address: z.string(), is_active: z.boolean(), version, units: unitSchema.array() });
 const measure = z.string().regex(/^\d+(?:\.\d+)?$/).nullable();
@@ -45,7 +45,7 @@ const count = z.number().int().nonnegative();
 export const caseFactsSchema = z.object({
   waiting_since: z.string().nullish(), pending: count, acceptance: count, refunds: count, overdue: count, designOutstanding: z.boolean().optional(),
   input: z.object({
-    hasNetPrice: z.boolean(), hasSummary: z.boolean(), hasBookingContract: z.boolean().default(false), isPlotTaken: z.boolean().default(false), isBookingPaid: z.boolean().default(false), isBookingDue: z.boolean(), hasDesignPlan: z.boolean(),
+    hasNetPrice: z.boolean(), hasSummary: z.boolean(), hasBookingContract: z.boolean().default(false), isPlotTaken: z.boolean().default(false), isHouseFinished: z.boolean().default(false), hasSettlement: z.boolean().default(false), isBookingPaid: z.boolean().default(false), isBookingDue: z.boolean(), hasDesignPlan: z.boolean(),
     pendingPayments: count, refundsToAct: count, plotHeld: z.boolean(), isSettled: z.boolean(),
     // ADR 0076, from 20261207110000; absent before that migration, which reads as "not recorded" and "may not close".
     hasHandover: z.boolean().default(false), canComplete: z.boolean().default(false),

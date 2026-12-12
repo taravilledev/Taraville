@@ -133,6 +133,6 @@ export async function saveUnit(context: unknown, _state: ActionState, form: Form
   return salesMutation(session, "sales_save_unit", {
     p_id: parsed.data.id, p_expected_version: parsed.data.version, p_development_id: parsed.data.developmentId,
     p_code: fields.data.code, p_details: { ...unit?.details, model: choice === "legacy" ? legacyModel : "", usable_area: fields.data.usable_area, land_area: fields.data.land_area, layout: fields.data.layout, build_status: fields.data.build_status },
-    p_list_price_cents: price, p_is_active: form.get("is_active") === "on", p_house_model_id: houseModelId, p_request_id: parsed.data.requestId,
+    p_list_price_cents: price, p_is_active: form.get("is_active") === "on", p_house_model_id: houseModelId, p_request_id: parsed.data.requestId, p_is_finished: form.get("is_finished") === "on",
   }, `/sales/settings/catalog?project=${parsed.data.developmentId}`);
 }

@@ -13,7 +13,7 @@ const stages = {
   TARAVILLE: ["draft", "reserved", "contracted", "completed"],
   BAAN_KUNAPAP: ["draft", "contracted", "completed"],
 } as const;
-type Summary = { net: string | null; received: string; outstanding: string | null };
+type Summary = { net: string | null; received: string; outstanding: string | null; transfer?: { total: string; outstanding: string } };
 
 export function CaseHeader({ sale, summary, navigation, showProgress = true }: {
   sale: SalesCase; summary: Summary | null; navigation?: ReactNode; showProgress?: boolean;
@@ -33,6 +33,7 @@ export function CaseHeader({ sale, summary, navigation, showProgress = true }: {
       <div><dt>{sale.brand === "BAAN_KUNAPAP" ? "มูลค่าโครงการ (ราคาสุทธิ)" : "ราคาสุทธิ"}</dt><dd>{money(summary.net)}</dd></div>
       <div><dt>รับแล้ว (หลังหักคืนเงิน)</dt><dd>{money(summary.received)}</dd></div>
       <div><dt>ค้างชำระ</dt><dd>{money(summary.outstanding)}</dd></div>
+      {summary.transfer && <div><dt>ค่าโอนและมิเตอร์ (แยกจากราคาบ้าน)</dt><dd>{money(summary.transfer.total)}<small className="block text-muted-foreground">ค้าง {money(summary.transfer.outstanding)}</small></dd></div>}
     </dl>}
   </>;
 }
