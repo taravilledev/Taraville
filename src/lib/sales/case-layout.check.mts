@@ -49,7 +49,7 @@ const { BkpMoneySection } = load("../../app/(backoffice)/sales/[id]/bkp-money-se
 const { OverviewSection, PendingPayments } = load("../../app/(backoffice)/sales/[id]/summary-sections.tsx", {
   "next/link": link, "@/lib/sales/financial-models": load("./financial-models.ts", { "./models": models }),
   "@/lib/sales/models": models,
-  "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
+  "@/lib/sales/reservation-models": load("./reservation-models.ts"), "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
   "@/app/(backoffice)/walkin/action-form": { ActionForm: ({ children }: { children: unknown }) => createElement("form", null, children as string) },
   "../money-actions": { confirmPayment: () => {} }, "./bkp-documents": { BkpDocuments: () => null }, "../sales.module.css": css,
   "./pending-payments": moneyPendingPayments, "./workspace-section.module.css": css, ...components, ...styles,

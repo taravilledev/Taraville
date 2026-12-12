@@ -4,7 +4,7 @@ import { moneySummary, nextStep, projectProgress, projectSteps, type NextStepInp
 
 const all = Object.fromEntries(["financial.prepare", "financial.confirm", "receipt.issue", "contract.sign", "contract.cancel", "billing.issue",
   "acceptance.record", "refund.request", "refund.approve", "refund.pay"].map(key => [key, true]));
-const base: NextStepInput = { brand: "TARAVILLE", status: "draft", can: all, hasNetPrice: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, hasBookingReceipt: false, isBookingDue: true,
+const base: NextStepInput = { brand: "TARAVILLE", status: "draft", can: all, hasNetPrice: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, isBookingPaid: false, isBookingDue: true,
   hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
   quotations: { offered: 0, accepted: 0 }, contract: "none", instalment: null };
 const at = (patch: Partial<NextStepInput>) => nextStep({ ...base, ...patch });
@@ -16,10 +16,10 @@ assert.equal(at({ hasSummary: true, isBookingDue: false })?.task, "booking-summa
 assert.equal(at({ hasSummary: true })?.kind, "reserve");
 assert.equal(at({ hasSummary: true, isPlotTaken: true })?.task, "close", "a taken plot cannot be reserved");
 assert.equal(at({ status: "reserved", hasSummary: true })?.task, "reserve", "an out-of-date contract is replaced first");
-assert.equal(at({ status: "reserved", hasSummary: true, hasBookingReceipt: true })?.task, "reserve", "even when the money is already in");
+assert.equal(at({ status: "reserved", hasSummary: true, isBookingPaid: true })?.task, "reserve", "even when the money is already in");
 assert.equal(at({ status: "reserved" })?.anchor, "summary");
 assert.equal(at({ status: "reserved", hasSummary: true, hasBookingContract: true })?.anchor, "prepare");
-assert.equal(at({ status: "reserved", hasSummary: true, hasBookingContract: true, hasBookingReceipt: true })?.title, "บันทึกสัญญาขายที่ลงนามแล้ว");
+assert.equal(at({ status: "reserved", hasSummary: true, hasBookingContract: true, isBookingPaid: true })?.title, "บันทึกสัญญาขายที่ลงนามแล้ว");
 assert.equal(at({ pendingPayments: 2, status: "reserved" })?.anchor, "pending", "pending money outranks the stage step");
 assert.equal(at({ pendingPayments: 1, can: { ...all, "financial.confirm": false } })?.allowed, false);
 assert.equal(at({ status: "cancelled", plotHeld: true })?.anchor, "release");

@@ -211,6 +211,7 @@ const groups: Group[] = [
   { codes: ["invalid_summary_terms", "invalid_downpayment_count", "booking_credit_exceeds_agreement"], message: "เงื่อนไขการจองหรืองวดดาวน์ไม่ถูกต้อง กรุณาตรวจยอดและจำนวนงวดแล้วบันทึกใหม่" },
   { codes: ["current_summary_required"], message: "สรุปการจองไม่ตรงกับแปลงหรือราคาปัจจุบัน กรุณาบันทึกสรุปการจองใหม่" },
   { codes: ["current_booking_contract_required"], fix: "task:reserve", message: "ต้องมีสัญญาจองที่ตรงกับแปลงและราคาปัจจุบันก่อน จึงบันทึกสัญญาขายได้" },
+  { codes: ["full_booking_money_required"], fix: "tab:money", message: "ต้องรับเงินจองครบตามสรุปการจองก่อน จึงบันทึกสัญญาขายได้" },
   { codes: ["payment_method_required"], message: "กรุณาเลือกวิธีชำระ เงินสดหรือกู้ธนาคาร" },
   { codes: ["booking_amount_required"], message: "สรุปการจองยังไม่มียอดจอง กรุณาบันทึกสรุปการจองใหม่พร้อมยอดจอง" },
   { codes: ["customer_documents_required"], message: "ต้องได้รับสำเนาบัตรประชาชนและทะเบียนบ้านก่อนทำสัญญาจอง" },

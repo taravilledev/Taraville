@@ -30,7 +30,7 @@ const common = {
   "@/components/notice": ui("notice.tsx"), "@/components/status": ui("status.tsx"), "@/components/panel": ui("panel.tsx"), "@/components/facts": ui("facts.tsx"), "@/components/ui/button": button,
   "./money-drawers": load("../../app/(backoffice)/sales/[id]/money-drawers.tsx", { ...drawerStubs, "@/lib/sales/tasks": tasks, "./tasks/money-tasks": taskStubs, "./tasks/confirm-payment-task": taskStubs, "./tasks/exception-tasks": taskStubs }),
   "next/link": { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } },
-  "@/lib/sales/money": load("./money.ts"), "@/lib/sales/date": load("./date.ts"), "@/lib/sales/tasks": load("./tasks.ts"),
+  "@/lib/sales/reservation-models": load("./reservation-models.ts"), "@/lib/sales/money": load("./money.ts"), "@/lib/sales/date": load("./date.ts"), "@/lib/sales/tasks": load("./tasks.ts"),
   "@/lib/sales/financial-models": financial,
 };
 const heading = load("../../app/(backoffice)/sales/[id]/workspace-heading.tsx", common);
