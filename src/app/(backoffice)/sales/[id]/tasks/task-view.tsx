@@ -1,3 +1,4 @@
+import { AddDownPaymentTask, TransferAmountTask } from "./transfer-tasks";
 import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
 import { bkpCaseTabs, taskReturnTab } from "@/lib/sales/case-navigation";
@@ -17,7 +18,7 @@ import { panelClass } from "@/components/panel";
 
 const views: Record<TaskName, ComponentType<TaskData>> = {
   "issue-design-invoice": IssueDesignInvoiceTask, "prepare-design-payment": PrepareDesignPaymentTask, "cancel-design-invoice": CancelDesignInvoiceTask,
-  "edit-case": EditCaseTask, reserve: ReserveTask, assign: AssignTask, "record-handover": RecordHandoverTask, "complete-case": CompleteCaseTask,
+  "edit-case": EditCaseTask, reserve: ReserveTask, assign: AssignTask, "record-handover": RecordHandoverTask, "add-down-payment": AddDownPaymentTask, "transfer-amount": TransferAmountTask, "complete-case": CompleteCaseTask,
   design: DesignTask, "issue-quotation": IssueQuotationTask, "accept-quotation": AcceptQuotationTask, "prepare-contract": PrepareContractTask,
   "contract-addendum": ContractAddendumTask,
   "edit-contract": PrepareContractTask, "lock-contract": LockContractTask, "unlock-contract": UnlockContractTask,

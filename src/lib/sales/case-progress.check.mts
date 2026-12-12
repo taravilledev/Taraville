@@ -4,7 +4,7 @@ import { moneySummary, nextStep, projectProgress, projectSteps, type NextStepInp
 
 const all = Object.fromEntries(["financial.prepare", "financial.confirm", "receipt.issue", "contract.sign", "contract.cancel", "billing.issue",
   "acceptance.record", "refund.request", "refund.approve", "refund.pay"].map(key => [key, true]));
-const base: NextStepInput = { brand: "TARAVILLE", status: "draft", can: all, hasNetPrice: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, isBookingPaid: false, isBookingDue: true,
+const base: NextStepInput = { brand: "TARAVILLE", status: "draft", can: all, hasNetPrice: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, isHouseFinished: true, hasSettlement: false, isBookingPaid: false, isBookingDue: true,
   hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
   quotations: { offered: 0, accepted: 0 }, contract: "none", instalment: null };
 const at = (patch: Partial<NextStepInput>) => nextStep({ ...base, ...patch });
@@ -107,4 +107,10 @@ assert.deepEqual([progressAt({ ...paid, hasHandover: true })?.current, progressA
 assert.deepEqual([progressAt({ status: "completed" })?.current, progressAt({ status: "completed" })?.complete], [5, true]);
 assert.equal(progressAt({ status: "completed" })?.steps[4], "รับชำระ");
 assert.deepEqual([progressAt({ ...paid, ...bkp })?.current, progressAt({ ...paid, ...bkp })?.complete, progressAt({ ...paid, ...bkp })?.steps[4]], [4, true, "ชำระครบ"]);
+// ADR 0087 phase 3: the transfer-day amount comes before the balance bill; an unfinished house waits before the transfer.
+const balanceRow = { label: "ยอดคงเหลือ", needsAcceptance: false, accepted: false, hasInvoice: false, outstanding: true, isCreditCovered: false };
+assert.equal(at({ status: "contracted", instalment: balanceRow })?.task, "transfer-amount");
+assert.equal(at({ status: "contracted", instalment: balanceRow, hasSettlement: true })?.task, "issue-invoice");
+assert.equal(at({ status: "contracted", isSettled: true, isHouseFinished: false })?.title, "รอบ้านสร้างเสร็จก่อนโอน");
+assert.equal(at({ status: "contracted", isSettled: true })?.task, "record-handover");
 console.log("case-progress ok");

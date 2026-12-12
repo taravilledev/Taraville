@@ -9,6 +9,8 @@ export type NextStepInput = {
   pendingPayments: number; refundsToAct: number; plotHeld: boolean; isSettled: boolean;
   // ADR 0076: Taraville transfer/handover recorded; the viewer may close the project (executives only).
   hasHandover: boolean; canComplete: boolean;
+  // ADR 0087 phase 3: the plot is marked finished; the transfer-day amount is set.
+  isHouseFinished: boolean; hasSettlement: boolean;
   quotations: { offered: number; accepted: number; offeredId?: string }; contract: "none" | "draft" | "awaiting" | "signed"; contractId?: string;
   instalment: { id?: string; label: string; needsAcceptance: boolean; accepted: boolean; hasInvoice: boolean; outstanding: boolean; isCreditCovered: boolean } | null;
   design?: DesignFacts;
@@ -59,6 +61,7 @@ export function nextStep(input: NextStepInput): NextStep | null {
   if (input.status === "completed") return { title: "ปิดโครงการแล้ว", tab: "overview", allowed: true, kind: "done" };
   if (input.status === "contracted" && input.isSettled) {
     if (input.brand === "TARAVILLE" && !input.hasHandover) {
+      if (!input.isHouseFinished) return step("รอบ้านสร้างเสร็จก่อนโอน", "overview", can["catalog.manage"] ?? false, { hint: "ตั้งแปลงนี้เป็นบ้านสร้างเสร็จแล้วในหน้าโครงการและบ้าน/แปลง จึงบันทึกวันโอนได้" });
       return step("บันทึกวันโอนและส่งมอบ", "overview", can["contract.sign"], { anchor: "handover", task: "record-handover" });
     }
     // kind "done": no button, no list action; the waiting note is only a message for people who cannot close.
@@ -68,6 +71,9 @@ export function nextStep(input: NextStepInput): NextStep | null {
   if (input.status === "contracted") {
     const row = input.instalment;
     if (!row) return null;
+    // The transfer-day amount changes the balance, so it is set before the balance is billed.
+    if (input.brand === "TARAVILLE" && !input.hasSettlement && !row.hasInvoice && row.label === "ยอดคงเหลือ")
+      return step("คิดยอดวันโอน", "money", can["contract.amend"], { task: "transfer-amount", hint: "ใส่ค่าโอน มิเตอร์ และส่วนต่างของแถม ก่อนออกใบแจ้งชำระยอดคงเหลือ" });
     if (row.needsAcceptance && !row.accepted) return step(`ตรวจรับงาน ${row.label}`, "money", can["acceptance.record"], { anchor: "schedule", task: "acceptance", row: row.id });
     if (!row.hasInvoice) return step(`${row.isCreditCovered ? "บันทึกงวดที่ชำระครบด้วยเครดิตเดิม" : "ออกใบแจ้งชำระ"} ${row.label}`, "money", can["billing.issue"], { anchor: "schedule", task: "issue-invoice", row: row.id });
     return row.outstanding ? step(`รับชำระ ${row.label}`, "money", can["financial.prepare"], { anchor: "schedule", task: "prepare-instalment", row: row.id }) : null;

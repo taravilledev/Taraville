@@ -7,7 +7,7 @@ export type DocumentGroup = keyof typeof documentGroups;
 const kinds: Record<string, { title: string; group: DocumentGroup }> = {
   quotation: { title: "ใบเสนอราคา", group: "quotation" }, contract: { title: "สัญญาก่อสร้าง", group: "agreement" },
   amendment: { title: "ข้อตกลงแก้ไขสัญญา", group: "agreement" }, closeout: { title: "ข้อตกลงปิดงาน", group: "agreement" },
-  booking: { title: "สัญญาจอง", group: "agreement" },
+  booking: { title: "สัญญาจอง", group: "agreement" }, settlement: { title: "สรุปยอดวันโอน", group: "agreement" },
   summary: { title: "สรุปการจอง", group: "agreement" }, invoice: { title: "ใบแจ้งชำระ / สรุปเครดิต", group: "invoice" },
   receipt: { title: "ใบเสร็จรับเงิน", group: "receipt" }, refund: { title: "เอกสารจ่ายคืนเงิน", group: "receipt" },
 };

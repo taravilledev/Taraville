@@ -44,7 +44,7 @@ const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")
 const sale = models.caseDetailSchema.parse({ id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP", lead_id: id(2), responsible_id: id(3), status: "contracted",
   version: 1, customer_name: "Synthetic", can_finance: true, project_id: null, unit_id: null, customer_id: id(4), responsible_name: "Synthetic", lead_owner_name: "Synthetic",
   can_edit: false, can_assign: false, permissions: { "financial.confirm": true, "receipt.issue": true } });
-const row = { id: id(5), contract_id: id(6), is_active: true, position: 1, label: "งานโครงสร้าง", gross_cents: "50000", credit_cents: "10000", net_cents: "40000",
+const row = { id: id(5), contract_id: id(6), charge_kind: "house" as const, is_active: true, position: 1, label: "งานโครงสร้าง", gross_cents: "50000", credit_cents: "10000", net_cents: "40000",
   progress_percent: 20, needs_acceptance: true, accepted_at: null, acceptance_path: null, acceptance_date: null, due_date: null, invoice_id: null,
   invoice_document_id: null, balance: null };
 const data: SummaryData = { sale, finance: financial.financialSchema.parse({ case_id: sale.id, version: 1, issuer_ready: true, can_change_design: false,
