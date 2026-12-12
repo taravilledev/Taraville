@@ -128,6 +128,17 @@ ok(await transfer("30000", "10000", "0"));
 assert.equal(price(), "1000000");
 refused(await addDown("1000"), "balance_already_billed");
 assert.equal((ok(await rpc("sales_agreement_detail", staff, { p_case_id: sale })) as { is_settled: boolean }).is_settled, false);
+// Money paid on the transfer fee row is not house money on the dashboard.
+const received = async () => (ok(await rpc("sales_dashboard_overview", executive, { p_brand: "TARAVILLE" })) as { received: string }).received;
+const before = BigInt(await received());
+const feeRow = (ok(await rpc("sales_agreement_detail", staff, { p_case_id: sale })).instalments as (Row & { id: string })[])
+  .find(row => row.is_active && row.label === "ค่าโอนกรรมสิทธิ์")!;
+const feeBill = ok(await rpc("sales_issue_invoice", executive, { p_instalment_id: feeRow.id, p_version: await version(sale), p_due_date: "2026-11-30", p_request_id: randomUUID() }));
+const feePaid = ok(await rpc("sales_prepare_payment", staff, { p_case_id: sale, p_version: await version(sale), p_request_id: randomUUID(),
+  p_input: { kind: "instalment", invoice_id: feeBill.invoice_id, amount_cents: "30000", method: "cash", paid_date: "2026-11-12", payer_name: "Synthetic payer", description: "Synthetic fee" } }));
+ok(await rpc("sales_confirm_payment", staff, { p_payment_request_id: feePaid.payment_request_id, p_version: await version(sale), p_funds_confirmed: true, p_request_id: randomUUID() }));
+assert.equal(BigInt(await received()), before);
+refused(await transfer("30000", "10000", "0"), "balance_already_billed");
 console.log("ok: down payment from the balance; transfer-day amount with negative, positive and zero difference; set again undoes the last");
 
 // Marking the plot finished allows the transfer date; the catalog form can leave the flag out and keep it.

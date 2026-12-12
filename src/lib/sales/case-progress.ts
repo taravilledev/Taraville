@@ -102,7 +102,8 @@ export function nextStep(input: NextStepInput): NextStep | null {
 export type MoneySummaryInput = {
   net: string | null;
   payments: { amount_cents: string; totals: Record<string, string> }[];
-  instalments: { is_active: boolean; net_cents: string; balance: { outstanding_cents: string } | null }[];
+  instalments: { is_active: boolean; net_cents: string; charge_kind?: "house" | "transfer";
+    balance: { outstanding_cents: string; allocated_cents?: string } | null }[];
   closeout?: { remaining_cents: string } | null;
 };
 
@@ -110,13 +111,21 @@ export function moneySummary({ net, payments, instalments, closeout }: MoneySumm
   const zero = BigInt(0);
   const gross = payments.reduce((sum, payment) => sum + BigInt(payment.amount_cents), zero);
   const refunded = payments.reduce((sum, payment) => sum + BigInt(payment.totals.refunded_cents ?? "0"), zero);
-  const received = gross > refunded ? gross - refunded : zero;
-  const active = instalments.filter(row => row.is_active);
+  // ADR 0087: transfer fee and meter rows are reported apart from the house price.
+  const transferRows = instalments.filter(row => row.is_active && row.charge_kind === "transfer");
+  const transferPaid = transferRows.reduce((sum, row) => sum + BigInt(row.balance?.allocated_cents ?? "0"), zero);
+  const netReceived = gross > refunded ? gross - refunded : zero;
+  const received = netReceived > transferPaid ? netReceived - transferPaid : zero;
+  const active = instalments.filter(row => row.is_active && row.charge_kind !== "transfer");
   let outstanding: bigint | null = null;
   if (closeout) outstanding = BigInt(closeout.remaining_cents);
   else if (active.length) outstanding = active.reduce((sum, row) => sum + BigInt(row.balance?.outstanding_cents ?? row.net_cents), zero);
   else if (net !== null) outstanding = BigInt(net) > received ? BigInt(net) - received : zero;
-  return { net, received: received.toString(), outstanding: outstanding?.toString() ?? null };
+  const transfer = transferRows.length ? {
+    total: transferRows.reduce((sum, row) => sum + BigInt(row.net_cents), zero).toString(),
+    outstanding: transferRows.reduce((sum, row) => sum + BigInt(row.balance?.outstanding_cents ?? row.net_cents), zero).toString(),
+  } : null;
+  return { net, received: received.toString(), outstanding: outstanding?.toString() ?? null, ...(transfer && { transfer }) };
 }
 
 // Instalments 1 and 2: bill on delivery, then record the payment. Once instalment 3 is billed the quotation leads (ADR 0058).

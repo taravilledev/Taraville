@@ -113,4 +113,10 @@ assert.equal(at({ status: "contracted", instalment: balanceRow })?.task, "transf
 assert.equal(at({ status: "contracted", instalment: balanceRow, hasSettlement: true })?.task, "issue-invoice");
 assert.equal(at({ status: "contracted", isSettled: true, isHouseFinished: false })?.title, "รอบ้านสร้างเสร็จก่อนโอน");
 assert.equal(at({ status: "contracted", isSettled: true })?.task, "record-handover");
+// ADR 0087: transfer rows stay out of the house received/outstanding figures.
+const houseRow = { is_active: true, net_cents: "1000", charge_kind: "house" as const, balance: { outstanding_cents: "400", allocated_cents: "600" } };
+const feeRow = { is_active: true, net_cents: "300", charge_kind: "transfer" as const, balance: { outstanding_cents: "100", allocated_cents: "200" } };
+assert.deepEqual(moneySummary({ net: "1000", payments: [{ amount_cents: "800", totals: {} }], instalments: [houseRow, feeRow] }),
+  { net: "1000", received: "600", outstanding: "400", transfer: { total: "300", outstanding: "100" } });
+assert.equal(moneySummary({ net: "1000", payments: [], instalments: [houseRow] }).transfer, undefined);
 console.log("case-progress ok");
