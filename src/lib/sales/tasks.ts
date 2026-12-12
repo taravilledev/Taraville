@@ -27,7 +27,7 @@ export type TaskContext = {
     id: string; position: number; state: string; pendingId: string | null; received: string; hasConfirmed?: boolean;
   }[] };
   // ADR 0087 phase 3: the balance and transfer charges are unbilled and nothing was transferred yet.
-  isBalanceOpen: boolean; hasSettlement: boolean;
+  isBalanceOpen: boolean; hasSettlement: boolean; hasTransferDate: boolean;
   canReserve: boolean; hasBookingContract: boolean; isBookingPaid: boolean; hasPayments: boolean; plotHeld: boolean; unitOptions: number;
   pendingPaymentIds: string[]; receipts: { id: string; state: string }[];
   quotations: { id: string; state: string; hasPrice?: boolean }[];
@@ -117,7 +117,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
     for (const row of ctx.workAcceptance) if (can["acceptance.record"] && !row.accepted) add("acceptance", row.id);
   }
   const canAmend = status === "contracted" && can["contract.amend"] && ctx.instalments.length > 0;
-  const canClose = status !== "cancelled" && can["contract.cancel"];
+  const canClose = status !== "cancelled" && can["contract.cancel"] && !(brand === "TARAVILLE" && ctx.hasTransferDate);
   if (ctx.unitOptions > 0 && ((status === "reserved" && prepare) || (status === "contracted" && can["contract.amend"]))) add("change-unit", undefined, "exception");
   if (canAmend) add("amend", undefined, "exception");
   if (canClose) add("close", undefined, "exception");

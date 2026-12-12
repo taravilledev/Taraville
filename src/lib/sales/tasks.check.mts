@@ -11,7 +11,7 @@ const nothing = Object.fromEntries(keys.map(key => [key, false]));
 const ID = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 
 const ctxBase: TaskContext = { brand: "TARAVILLE", status: "draft", can: everything, canAssign: false, hasNetPrice: true, isSettled: false, hasHandover: false, canComplete: false, design: { canChange: true },
-  isBalanceOpen: false, hasSettlement: false, canReserve: false, hasBookingContract: false, isBookingPaid: false, hasPayments: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
+  isBalanceOpen: false, hasSettlement: false, hasTransferDate: false, canReserve: false, hasBookingContract: false, isBookingPaid: false, hasPayments: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
   instalments: [], workAcceptance: [], refunds: [] };
 const stepBase: NextStepInput = { brand: "TARAVILLE", status: "draft", can: everything, hasNetPrice: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, isHouseFinished: true, hasSettlement: false, isBookingPaid: false,
   isBookingDue: true, hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
@@ -165,4 +165,7 @@ assert.ok(!has({ ...closable, isSettled: false }, "complete-case"), "must be pai
 assert.ok(!has({ ...closable, hasHandover: false }, "complete-case"), "Taraville needs the handover date");
 assert.ok(has({ ...closable, hasHandover: false, brand: "BAAN_KUNAPAP" }, "complete-case"), "BKP needs no dates");
 assert.ok(!has({ ...closable, status: "completed" }, "complete-case"), "closed once");
+// ADR 0087: a Taraville sale with a recorded transfer date can no longer be cancelled.
+assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "contracted", hasTransferDate: true }).some(task => task.name === "close"), false);
+assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "contracted" }).some(task => task.name === "close"), true);
 console.log("Handover and close tasks follow ADR 0076");
