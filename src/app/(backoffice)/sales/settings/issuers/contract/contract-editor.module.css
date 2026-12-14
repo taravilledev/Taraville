@@ -1,0 +1,5 @@
+/* The shared clause list (contract-party-fields) takes its field look from the BKP paper sheet; this gives it the same look here. */
+.clauses label { display: grid; gap: var(--space-2); font-size: var(--text-sm); font-weight: 700; }
+.clauses textarea { width: 100%; min-height: 5em; field-sizing: content; resize: vertical; padding: var(--space-2); font: inherit; font-weight: 400;
+  line-height: 1.6; color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+.clauses textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

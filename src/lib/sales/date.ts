@@ -13,3 +13,11 @@ export function ageOn(birth: string | undefined, on: string): number | null {
   const age = y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
   return age >= 0 ? age : null;
 }
+
+// Same day n months later in ISO; a day past the month's end becomes its last day (31 Jan + 1 → 28/29 Feb).
+export function addMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + months, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);
+}

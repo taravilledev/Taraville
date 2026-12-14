@@ -12,11 +12,11 @@ export function ContractField({ name, label, max, kind, value, onChange }: { nam
   return <label htmlFor={`contract-${name}`}>{label}<input id={`contract-${name}`} type={kind === "date" ? "date" : "text"}
     inputMode={kind === "numeric" ? "numeric" : undefined} maxLength={max} value={value} onChange={event => onChange(name, event.target.value)} /></label>;
 }
-export function ContractClauses({ clauses, onChange, label = "ข้อสัญญาที่" }: { clauses: string[]; onChange: (value: string[]) => void; label?: string }) {
+export function ContractClauses({ clauses, onChange, label = "ข้อสัญญาที่", start = 1 }: { clauses: string[]; onChange: (value: string[]) => void; label?: string; start?: number }) {
   return <div className={styles.pages}>
-    {clauses.map((clause, index) => <div key={index}><label>{label} {index + 1}<textarea maxLength={3000} value={clause}
+    {clauses.map((clause, index) => <div key={index}><label>{label} {index + start}<textarea maxLength={3000} value={clause}
       onChange={event => onChange(clauses.map((value, position) => index === position ? event.target.value : value))} /></label>
-      <button type="button" className={styles.textButton} onClick={() => onChange(clauses.filter((_, position) => index !== position))}>นำ{label} {index + 1} ออก</button></div>)}
+      <button type="button" className={styles.textButton} onClick={() => onChange(clauses.filter((_, position) => index !== position))}>นำ{label} {index + start} ออก</button></div>)}
     <button type="button" className={styles.textButton} disabled={clauses.length >= 50} onClick={() => onChange([...clauses, ""])}>เพิ่มข้อสัญญา</button>
   </div>;
 }
