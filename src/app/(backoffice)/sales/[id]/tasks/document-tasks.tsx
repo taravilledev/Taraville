@@ -100,6 +100,7 @@ export function BookingSummaryTask({ sale }: TaskData) {
       <Field><FieldLabel htmlFor={`${id}-booking`}>ยอดจอง (บาท)</FieldLabel><Input id={`${id}-booking`} name="booking" inputMode="decimal" required /></Field>
       <Field><FieldLabel htmlFor={`${id}-contract`}>ยอดวันทำสัญญา (บาท)</FieldLabel><Input id={`${id}-contract`} name="contract" inputMode="decimal" /></Field>
       <Field><FieldLabel htmlFor={`${id}-down`}>ยอดดาวน์รวม (บาท)</FieldLabel><Input id={`${id}-down`} name="down" inputMode="decimal" /></Field>
+      <Field><FieldLabel htmlFor={`${id}-down_count`}>ผ่อนดาวน์กี่งวด</FieldLabel><Input id={`${id}-down_count`} name="down_count" inputMode="numeric" pattern="[1-9][0-9]?" /></Field>
       <PaymentMethodFields />
       <Field><FieldLabel htmlFor={`${id}-booking_date`}>วันนัดจอง</FieldLabel><Input id={`${id}-booking_date`} name="booking_date" type="date" /></Field>
       <Field><FieldLabel htmlFor={`${id}-contract_date`}>วันนัดทำสัญญา</FieldLabel><Input id={`${id}-contract_date`} name="contract_date" type="date" /></Field>

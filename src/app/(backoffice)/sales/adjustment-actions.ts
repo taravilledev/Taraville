@@ -37,9 +37,10 @@ export async function saveBookingSummary(context: unknown, _state: ActionState, 
   const parsed = identity.safeParse(context);
   const date = z.union([z.iso.date(), z.literal("")]);
   const terms = z.object({ payment_method: z.enum(["cash", "loan"]), conditions: z.string().max(5000), freebies: z.string().max(5000),
-    booking_date: date, contract_date: date, down_date: date }).safeParse({
+    booking_date: date, contract_date: date, down_date: date, down_count: z.union([z.literal(""), z.string().regex(/^[1-9][0-9]?$/)]) }).safeParse({
     payment_method: form.get("payment_method"), conditions: form.get("conditions"), freebies: form.get("freebies"),
     booking_date: form.get("booking_date") ?? "", contract_date: form.get("contract_date") ?? "", down_date: form.get("down_date") ?? "",
+    down_count: form.get("down_count") ?? "",
   });
   if (!parsed.success || !terms.success) return { error: "ตรวจสอบรายละเอียดสรุปการจอง" };
   let amounts;
