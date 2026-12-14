@@ -1,4 +1,5 @@
 import { isBookingDue, isBookingPaid, reservationSchema } from "./reservation-models";
+import { dueNote } from "./due-note";
 import "server-only";
 import { z } from "zod";
 import type { requireStaff } from "@/lib/supabase/staff";
@@ -48,7 +49,9 @@ export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
   const contract = agreement?.documents.find(doc => doc.kind === "contract" && ["draft", "awaiting_signature", "signed"].includes(doc.state));
   const quotations = agreement?.documents.filter(doc => doc.kind === "quotation" && doc.payload.price_set !== false && BigInt(doc.payload.total_cents ?? "0") > BigInt(0)) ?? [];
   const net = sale.brand === "BAAN_KUNAPAP" && !contract ? null : sale.net_price_cents ?? null;
-  const summary = finance && agreement ? moneySummary({ net, payments: finance.payments, instalments: agreement.instalments, closeout }) : null;
+  const due = sale.brand === "TARAVILLE" ? dueNote({ status: sale.status, summary: reservation?.summary ?? null, bookingReceived: reservation?.booking_received_cents ?? "0",
+    instalment: row ? { label: row.label, outstanding_cents: row.balance?.outstanding_cents ?? row.net_cents, due_date: row.due_date } : null }) : null;
+  const summary = finance && agreement ? { ...moneySummary({ net, payments: finance.payments, instalments: agreement.instalments, closeout }), due } : null;
   const flow = finance && agreement && sale.brand === "BAAN_KUNAPAP" ? bkpWorkflow(finance, agreement) : null;
   // staffId only marks the viewer's own refunds, which the design facts do not read.
   const design = flow && finance && agreement ? designFacts(taskContext({ sale, finance, agreement, refunds, staffId: "", reservation, work }),

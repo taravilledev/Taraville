@@ -57,7 +57,7 @@ async function Document({ params, searchParams }: Props) {
   const booking = isBooking ? bookingPayloadSchema.parse(doc.payload) : null;
   const sale = doc.kind === "contract" && issuer.brand === "TARAVILLE" ? saleContractPayloadSchema.safeParse(doc.payload).data : undefined;
   const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : settlement ? "สรุปยอดวันโอน" : booking ? "สัญญาจอง" : summary ? "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? issuer.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"
-    : receipt ? "ใบเสร็จรับเงิน" : refund ? "เอกสารจ่ายคืนเงิน" : doc.kind === "quotation" ? "ใบเสนอราคา" : doc.kind === "contract" ? (issuer.brand === "TARAVILLE" ? "สัญญาขาย" : "สัญญาก่อสร้าง") : invoice?.credit_settled ? "สรุปชำระด้วยเครดิตเดิม" : "ใบแจ้งชำระ";
+    : receipt ? "ใบเสร็จรับเงิน" : refund ? "เอกสารจ่ายคืนเงิน" : doc.kind === "quotation" ? "ใบเสนอราคา" : doc.kind === "contract" ? (issuer.brand === "TARAVILLE" ? "สัญญาจะซื้อจะขาย" : "สัญญาก่อสร้าง") : invoice?.credit_settled ? "สรุปชำระด้วยเครดิตเดิม" : "ใบแจ้งชำระ";
   const invoiceAdjustments = invoice && doc.adjustments.length > 0 ? <section className={styles.invoiceAdjustments}>
     <h3>การปรับยอดตามข้อตกลงภายหลัง</h3>
     <ul>{doc.adjustments.map(item => <li key={item.document_id}>

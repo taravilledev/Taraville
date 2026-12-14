@@ -1,4 +1,4 @@
-import { isBookingPaid, type Reservation } from "@/lib/sales/reservation-models";
+import type { Reservation } from "@/lib/sales/reservation-models";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { refundStates, type SalesCase } from "@/lib/sales/models";
@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/sales/money";
 import { formatDate } from "@/lib/sales/date";
 import { findTask, taskHref, taskLabels, type Task, type TaskName } from "@/lib/sales/tasks";
 import { BkpDocuments } from "./bkp-documents";
+import { TaravilleDocuments } from "./taraville-documents";
 import { PendingPayments } from "./pending-payments";
 export { PendingPayments } from "./pending-payments";
 import { factsClass } from "@/components/facts";
@@ -93,32 +94,13 @@ export function OverviewSection({ data, houseBrief }: { data: SummaryData; house
   </>;
 }
 
-// Why a reserved case cannot have its sale contract yet.
-function saleContractWait(status: string, reservation: Reservation | null | undefined) {
-  if (status !== "reserved" || !reservation) return null;
-  if (!reservation.booking_contract_id) return "ยังทำสัญญาขายไม่ได้ ต้องมีสัญญาจองที่ตรงกับแปลงและราคาปัจจุบันก่อน";
-  if (isBookingPaid(reservation)) return null;
-  return `ยังทำสัญญาขายไม่ได้ ต้องรับเงินจองให้ครบก่อน รับแล้ว ${formatMoney(reservation.booking_received_cents)} จาก ${formatMoney(reservation.summary?.booking_cents ?? "0")} บาท`;
-}
-
 export function DocumentsSection({ data }: { data: SummaryData }) {
   const { sale, finance, agreement } = data;
   if (!finance || !agreement) return null;
   if (sale.brand === "BAAN_KUNAPAP") return <BkpDocuments data={data} />;
-  const summaries = finance.documents.filter(doc => doc.kind === "summary");
-  const contractWait = saleContractWait(sale.status, data.reservation);
   const history = agreement.documents.filter(doc => doc.kind === "amendment" || doc.kind === "closeout");
   return <>
-    {sale.brand === "TARAVILLE" && <section className={panelClass} id="summary"><h2>สรุปการจอง สัญญาจอง และสัญญาขาย</h2>
-      {!summaries.length && <p className="text-sm text-muted-foreground">ยังไม่มีสรุปการจอง</p>}
-      {summaries.map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>สรุปการจอง {doc.number} · {formatDate(doc.document_date)}</Link></p>)}
-      {finance.documents.filter(doc => doc.kind === "booking").map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>สัญญาจอง {doc.number} · {formatDate(doc.document_date)}</Link>
-        {doc.state === "cancelled" ? " · ยกเลิกแล้ว" : doc.id !== data.reservation?.booking_contract_id && sale.status === "reserved" ? " · ไม่ตรงกับข้อมูลปัจจุบัน ต้องทำฉบับใหม่" : ""}</p>)}
-      {finance.documents.filter(doc => doc.kind === "settlement").map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>สรุปยอดวันโอน {doc.number}</Link>{doc.state === "cancelled" ? " · ยกเลิกแล้ว" : ""}</p>)}
-      {finance.documents.filter(doc => doc.kind === "contract").map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>สัญญาขาย {doc.number}</Link></p>)}
-      <p><TaskLink data={data} name="booking-summary" /> <TaskLink data={data} name="reserve" /> <TaskLink data={data} name="sign-property-contract" /></p>
-      {contractWait && <p className="text-sm text-muted-foreground">{contractWait}</p>}
-    </section>}
+    {sale.brand === "TARAVILLE" && <TaravilleDocuments caseId={sale.id} status={sale.status} documents={finance.documents} reservation={data.reservation} tasks={data.tasks} />}
     {history.length > 0 && <section className={panelClass}><h2>{sale.brand === "TARAVILLE" ? "ข้อตกลงแก้ไขและยกเลิก" : "ข้อตกลงแก้ไขและปิดงาน"}</h2>
       {history.map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>{doc.kind === "amendment" ? "ข้อตกลงแก้ไข" : sale.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"} {doc.number}</Link></p>)}</section>}
   </>;

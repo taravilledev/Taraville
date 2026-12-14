@@ -4,7 +4,7 @@ import type { DesignFacts } from "./case-progress";
 export const taskLabels = {
   "edit-case": "แก้ข้อมูลการขาย", reserve: "ทำสัญญาจอง", design: "กำหนดค่าออกแบบ",
   "issue-quotation": "ออกใบเสนอราคา", "accept-quotation": "บันทึกลูกค้ายอมรับใบเสนอราคา", "prepare-contract": "เตรียมสัญญาสำหรับลงนาม",
-  "sign-contract": "บันทึกลงนามสัญญา", "booking-summary": "บันทึกสรุปการจอง", "sign-property-contract": "บันทึกสัญญาขายที่ลงนามแล้ว",
+  "sign-contract": "บันทึกลงนามสัญญา", "booking-summary": "บันทึกสรุปการจอง", "sign-property-contract": "บันทึกสัญญาจะซื้อจะขายที่ลงนามแล้ว",
   "contract-addendum": "เพิ่มข้อตกลงแนบท้ายสัญญา",
   "edit-contract": "แก้ร่างสัญญา", "lock-contract": "ล็อกสัญญาเพื่อเซ็น", "unlock-contract": "ปลดล็อกเพื่อแก้ร่าง",
   "prepare-payment": "บันทึกเงินเข้า", "prepare-instalment": "บันทึกเงินเข้างวดนี้", "withdraw-payment": "ถอนรายการรับเงิน",

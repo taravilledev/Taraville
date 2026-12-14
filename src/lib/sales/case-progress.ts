@@ -28,7 +28,7 @@ const refundKeys = ["refund.request", "refund.approve", "refund.pay"];
 export type ProjectProgress = { steps: string[]; current: number; complete: boolean };
 export const projectSteps = (brand: SalesCase["brand"]) => brand === "BAAN_KUNAPAP"
   ? ["เปิดโครงการ", "ออกแบบ", "ใบเสนอราคา", "สัญญา", "รับชำระ"]
-  : ["เปิดโครงการ", "สรุปการจอง", "สัญญาจอง", "สัญญา", "รับชำระ", "โอนและส่งมอบ"];
+  : ["เปิดโครงการ", "สรุปการจอง", "สัญญาจอง", "สัญญาจะซื้อจะขาย", "รับชำระ", "โอนและส่งมอบ"];
 export function projectProgress(input: NextStepInput): ProjectProgress | null {
   if (input.status === "cancelled") return null;
   // Taraville is only complete once an executive has closed it (ADR 0076); a paid-up case sits on โอนและส่งมอบ. BKP shows ชำระครบ at once.
@@ -86,8 +86,9 @@ export function nextStep(input: NextStepInput): NextStep | null {
     if (!input.hasSummary || !input.isBookingDue) return step("บันทึกสรุปการจอง", "documents", prepare, { anchor: "summary", task: "booking-summary", hint: "สรุปราคา ของแถม และยอดจองให้ลูกค้าก่อนทำสัญญาจอง" });
     if (input.status === "draft") return step("ทำสัญญาจอง", "documents", prepare, { kind: "reserve", task: "reserve", hint: "ร่างยังไม่กันแปลง ทำสัญญาจองแล้วแปลงจะไม่ถูกขายซ้ำ" });
     if (!input.hasBookingContract) return step("ทำสัญญาจองฉบับใหม่", "documents", prepare, { kind: "reserve", task: "reserve", hint: "แปลง ราคา หรือสรุปการจองเปลี่ยนไปจากสัญญาจองฉบับเดิม" });
-    if (!input.isBookingPaid) return step("รับเงินจอง", "money", prepare, { anchor: "prepare", task: "prepare-payment", hint: "ต้องรับเงินจองครบก่อน จึงทำสัญญาขายได้" });
-    return step("บันทึกสัญญาขายที่ลงนามแล้ว", "documents", can["contract.sign"], { anchor: "summary", task: "sign-property-contract" });
+    if (!input.isBookingPaid) return step("รับเงินจอง", "money", prepare, { anchor: "prepare", task: "prepare-payment", hint: "ต้องรับเงินจองครบก่อน จึงทำสัญญาจะซื้อจะขายได้" });
+    return step("ให้ลูกค้าเซ็นสัญญาจะซื้อจะขาย", "documents", can["contract.sign"], { anchor: "sale-contract", task: "sign-property-contract",
+      hint: "พิมพ์สัญญาให้ลูกค้าเซ็น แล้วบันทึกพร้อมรูปสัญญาที่ลงนาม" });
   }
   if (input.contract === "draft") return step("ตรวจร่างและล็อกสัญญาเพื่อเซ็น", "documents", prepare, { anchor: "contract", task: "lock-contract", row: input.contractId });
   if (input.contract === "awaiting") return step("บันทึกลงนามสัญญา", "documents", can["contract.sign"], { anchor: "contract", task: "sign-contract", row: input.contractId });
