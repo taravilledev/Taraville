@@ -167,10 +167,12 @@ const confirmRest = await pay("6000");
 refused(await sign(moved), "full_booking_money_required"); // prepared but not confirmed
 ok(await confirmRest());
 // ADR 0089: the paper to sign is printed from a preview of what signing will store.
-const preview = ok(await rpc("sales_property_contract_preview", executive, { p_case_id: winner }));
+type Facts = Record<string, string>;
+const preview = ok(await rpc("sales_property_contract_preview", executive, { p_case_id: winner })) as Record<string, Facts>;
+const currentSummary = (await detail(winner)).summary as Record<string, unknown>;
 assert.deepEqual([preview.property.deed_no, preview.issuer.signer_name, preview.contract_text, preview.customer_snapshot.id_card_no, preview.summary.plot],
-  ["D-1", "Synthetic Signer", "SYNTHETIC DEV PROPERTY CONTRACT", "1234567890123", (await detail(winner)).summary.plot]);
-assert.ok("down_count" in (await detail(winner)).summary, "signing starts from the summary's instalment count");
+  ["D-1", "Synthetic Signer", "SYNTHETIC DEV PROPERTY CONTRACT", "1234567890123", currentSummary.plot]);
+assert.ok("down_count" in currentSummary, "signing starts from the summary's instalment count");
 ok(await sign(moved));
 const signed = (path: string) => sql(`select ${path} from private.sales_documents where case_id='${winner}' and kind='contract' and state='signed'`);
 assert.deepEqual([signed("payload#>>'{property,deed_no}'"), signed("payload#>>'{property,location,road}'"), signed("payload->>'contract_text'")],
