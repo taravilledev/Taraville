@@ -73,7 +73,7 @@ async function model(code: string, web: string | null) {
 }
 async function development(name: string, active: boolean, web: string | null) {
   const saved = await asExecutive("sales_save_development", { p_id: null, p_expected_version: null, p_name: `Synthetic ${name} ${run}`,
-    p_address: "ถนนตัวอย่าง", p_is_active: active });
+    p_address: "ถนนตัวอย่าง", p_location: {}, p_land_price_per_wah_cents: null, p_is_active: active });
   developments.push(saved.id);
   if (web) await webContent("development", saved.id, web, `${name}-${run}`, [await image("developments", saved.id, "hero"), await image("developments", saved.id, "site_plan")]);
   return saved.id;

@@ -17,12 +17,6 @@
 .invoiceAdjustments h3 { font-weight: 700; }
 @media (max-width: 640px) { .page { padding: var(--space-3); } .paper { padding: var(--space-4); } .header { grid-template-columns: 1fr; } }
 @media print { .controls { display: none; } .page { padding: 0; } .paper { border: 0; padding: 0; max-width: none; min-height: 0; } .header { grid-template-columns: 1.4fr 1fr; } .table tr { break-inside: avoid; } }
-@media print {
-  .summary { font-size: 10pt; line-height: 1.4; }
-  .summary .customer { margin: 3mm 0; }
-  .summary .table { margin-bottom: 3mm; }
-  .summary .table :is(th, td) { padding: 1.1mm 2mm; }
-}
 @page { size: A4; margin: 14mm; }
 .quoteLogo { display: block; object-fit: contain; margin: 0 auto var(--space-3); }
 .quoteHouse { padding: var(--space-4) 0; border-top: 1px solid var(--line-strong); }

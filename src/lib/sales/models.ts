@@ -21,8 +21,15 @@ export const capabilitySchema = z.object({ action: z.enum(Object.keys(capability
 // Stored grant rows: an action this build does not know (a newer migration, or a code rollback) is skipped, not fatal for the page.
 export const storedCapabilitiesSchema = z.object({ action: z.string() }).loose().array()
   .transform(rows => rows.filter(row => Object.hasOwn(capabilityLabels, row.action))).pipe(capabilitySchema.array());
+export const locationKeys = ["soi", "road", "subdistrict", "district", "province"] as const;
+export const addressPartKeys = ["house_no", "moo", "soi", "road", "subdistrict", "district", "province"] as const;
+export const addressPartLabels = { house_no: "บ้านเลขที่", moo: "หมู่ที่", soi: "ซอย", road: "ถนน", subdistrict: "ตำบล/แขวง", district: "อำเภอ/เขต", province: "จังหวัด" } as const;
+const part = z.string().default("");
+export const addressPartsSchema = z.object({ house_no: part, moo: part, soi: part, road: part, subdistrict: part, district: part, province: part });
 // Writers require a name, but the DB only checks the snapshot is an object; a blank name must not crash the page.
-export const customerSnapshotSchema = z.object({ full_name: z.string().default(""), phone: z.string().default(""), address: z.string().default(""), nickname: z.string().default(""), salesperson: z.string().default("") });
+export const customerSnapshotSchema = z.object({ full_name: z.string().default(""), phone: z.string().default(""), address: z.string().default(""), nickname: z.string().default(""), salesperson: z.string().default(""),
+  // ADR 0088: printed on the reservation and sale contracts.
+  id_card_no: z.string().optional(), birth_date: z.string().optional(), address_parts: addressPartsSchema.optional() });
 export const caseSummarySchema = z.object({
   id: z.uuid(), code: z.string(), brand: brandSchema, lead_id: z.uuid(), responsible_id: z.uuid(),
   status: z.enum(["draft", "reserved", "contracted", "completed", "cancelled"]),
@@ -30,7 +37,8 @@ export const caseSummarySchema = z.object({
 });
 export const unitSchema = z.object({ id: z.uuid(), code: z.string(), details: z.record(z.string(), z.unknown()), list_price_cents: money, is_active: z.boolean(), is_finished: z.boolean().optional(), is_available: z.boolean(), version,
   house_model_id: z.uuid().nullish() }); // nullish: from 20261210110000
-export const developmentSchema = z.object({ id: z.uuid(), name: z.string(), address: z.string(), is_active: z.boolean(), version, units: unitSchema.array() });
+export const developmentSchema = z.object({ id: z.uuid(), name: z.string(), address: z.string(),
+  location: z.record(z.string(), z.string()).optional(), land_price_per_wah_cents: money.optional(), is_active: z.boolean(), version, units: unitSchema.array() });
 const measure = z.string().regex(/^\d+(?:\.\d+)?$/).nullable();
 const rooms = z.number().int().nonnegative().nullable();
 export const houseModelSchema = z.object({

@@ -24,11 +24,11 @@ export const financialSchema = z.object({
     document_date: z.string(), amount_cents: cents.nullable(), booking_cents: cents.nullish() }).array(),
 });
 export const issuerSchema = z.object({ brand: brandSchema, legal_name: z.string(), address: z.string(), tax_id: z.string(),
-  contact: z.string(), contract_text: z.string(), contract_text_approved: z.boolean().optional(), is_synthetic: z.boolean(), version: z.number().int().positive() });
+  contact: z.string(), signer_name: z.string().default(""), contract_text: z.string(), contract_text_approved: z.boolean().optional(), is_synthetic: z.boolean(), version: z.number().int().positive() });
 export const documentSchema = z.object({ id: z.uuid(), case_id: z.uuid(), kind: z.string(), number: z.string().nullable(),
   revision: z.number().int(), state: z.string(), document_date: z.string(),
   customer_snapshot: customerSnapshotSchema,
-  issuer_snapshot: z.object({ legal_name: z.string(), address: z.string(), tax_id: z.string(), contact: z.string(), brand: brandSchema }),
+  issuer_snapshot: z.object({ legal_name: z.string(), address: z.string(), tax_id: z.string(), contact: z.string(), signer_name: z.string().default(""), brand: brandSchema }),
   payload: z.object({ is_synthetic: z.boolean(), amount_cents: cents, kind: z.enum(["design_fee", "booking", "instalment", "unallocated"]),
     method: z.enum(["cash", "transfer", "cheque"]), paid_date: z.string(), payer_name: z.string(), description: z.string(), confirmed_by_name: z.string(),
     replaces_number: z.string().nullish(), replacement_reason: z.string().nullish() }),

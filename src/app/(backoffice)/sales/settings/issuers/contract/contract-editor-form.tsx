@@ -8,7 +8,7 @@ import { Panel } from "@/components/panel";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 
-type Issuer = { legal_name: string; address: string; tax_id: string; contact: string; contract_text: string };
+type Issuer = { legal_name: string; address: string; tax_id: string; contact: string; signer_name: string; contract_text: string };
 
 /**
  * The company fields are resent unchanged; test mode is kept by the database (ADR 0066).
@@ -27,7 +27,7 @@ export function ContractEditorForm({ action, issuer, brandName, cancelHref }: {
             maxLength={100000} required defaultValue={issuer?.contract_text} />
           <FieldDescription id="issuer-contract_text-hint">ใช้กับสัญญาก่อสร้างของ{brandName}ทุกฉบับ</FieldDescription>
         </Field>
-        {(["legal_name", "address", "tax_id", "contact"] as const).map(key => <input key={key} type="hidden" name={key} value={issuer?.[key] ?? ""} />)}
+        {(["legal_name", "address", "tax_id", "contact", "signer_name"] as const).map(key => <input key={key} type="hidden" name={key} value={issuer?.[key] ?? ""} />)}
       </Panel>
     </fieldset>
     {state.error && <p className={formErrorClass} role="alert">{state.error}</p>}

@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
-import type { SalesCase } from "@/lib/sales/models";
+import { addressPartKeys, addressPartLabels, type SalesCase } from "@/lib/sales/models";
 import { formatMoney } from "@/lib/sales/money";
 import { saveCase } from "../actions";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -18,6 +18,11 @@ export function CaseForm({ sale, requestId }: { sale: SalesCase; requestId: stri
       <Field><FieldLabel htmlFor={`${id}-nickname`}>ชื่อเล่น</FieldLabel><Input id={`${id}-nickname`} name="nickname" maxLength={200} defaultValue={snapshot?.nickname} /></Field>
       <Field><FieldLabel htmlFor={`${id}-phone`}>เบอร์โทรศัพท์</FieldLabel><Input id={`${id}-phone`} name="phone" type="tel" maxLength={80} defaultValue={snapshot?.phone} /></Field>
       <Field><FieldLabel htmlFor={`${id}-salesperson`}>ฝ่ายขายในเอกสาร</FieldLabel><Input id={`${id}-salesperson`} name="salesperson" maxLength={200} defaultValue={snapshot?.salesperson} /></Field>
+      <Field><FieldLabel htmlFor={`${id}-id_card_no`}>เลขบัตรประชาชน</FieldLabel><Input id={`${id}-id_card_no`} name="id_card_no" inputMode="numeric" maxLength={17} pattern="[0-9 \-]*" defaultValue={snapshot?.id_card_no} /></Field>
+      <Field><FieldLabel htmlFor={`${id}-birth_date`}>วันเกิด</FieldLabel><Input id={`${id}-birth_date`} name="birth_date" type="date" defaultValue={snapshot?.birth_date} /></Field>
+      {/* ADR 0088: the split address prints on the contracts; the one-line address below stays for the other papers. */}
+      {addressPartKeys.map(key => <Field key={key}><FieldLabel htmlFor={`${id}-address_${key}`}>{addressPartLabels[key]}</FieldLabel>
+        <Input id={`${id}-address_${key}`} name={`address_${key}`} maxLength={200} defaultValue={snapshot?.address_parts?.[key]} /></Field>)}
       <Field className="col-span-full"><FieldLabel htmlFor={`${id}-address`}>ที่อยู่ลูกค้า</FieldLabel><Textarea id={`${id}-address`} className="min-h-[100px]" name="address" maxLength={2000} defaultValue={snapshot?.address} /></Field>
       <Field><FieldLabel htmlFor={`${id}-model`}>แบบบ้าน</FieldLabel><Input id={`${id}-model`} name="model" maxLength={200} defaultValue={detail("model")} /></Field>
       <Field><FieldLabel htmlFor={`${id}-stories`}>จำนวนชั้น</FieldLabel><Input id={`${id}-stories`} name="stories" inputMode="numeric" pattern="[0-9]*" maxLength={3} defaultValue={detail("stories")} /></Field>

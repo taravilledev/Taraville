@@ -238,7 +238,7 @@ assert.equal(assigned.can_finance, false, "Job responsibility is not financial o
 assert.ok(!("customer_snapshot" in assigned));
 assert.equal(ok(await rpc("sales_case_detail", other, { p_case_id: created.id })).can_finance, true);
 const developmentInput = { p_id: null, p_expected_version: null, p_name: `Synthetic ${randomUUID()}`,
-  p_address: "Local fixture only", p_is_active: true, p_request_id: randomUUID() };
+  p_address: "Local fixture only", p_location: {}, p_land_price_per_wah_cents: null, p_is_active: true, p_request_id: randomUUID() };
 assert.equal((await rpc("sales_save_development", owner, developmentInput)).status, 403);
 const development = ok(await rpc("sales_save_development", executive, developmentInput));
 const unitInput = { p_id: null, p_expected_version: null, p_development_id: development.id,

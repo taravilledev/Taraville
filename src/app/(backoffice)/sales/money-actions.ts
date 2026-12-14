@@ -99,8 +99,8 @@ export async function saveIssuer(context: unknown, _state: ActionState, form: Fo
   const session = await requireStaff(true);
   const parsed = z.object({ brand: z.enum(["BAAN_KUNAPAP", "TARAVILLE"]), version: z.number().int().nonnegative(), requestId: z.uuid() }).safeParse(context);
   const input = z.object({ legal_name: z.string().trim().min(1).max(300), address: z.string().trim().min(1).max(3000),
-    tax_id: z.string().max(40), contact: z.string().max(500), contract_text: z.string().max(100000), contract_text_approved: z.boolean() }).safeParse({
-    ...Object.fromEntries(["legal_name", "address", "tax_id", "contact", "contract_text"].map(key => [key, form.get(key) ?? ""])),
+    tax_id: z.string().max(40), contact: z.string().max(500), signer_name: z.string().trim().max(200), contract_text: z.string().max(100000), contract_text_approved: z.boolean() }).safeParse({
+    ...Object.fromEntries(["legal_name", "address", "tax_id", "contact", "signer_name", "contract_text"].map(key => [key, form.get(key) ?? ""])),
     contract_text_approved: parsed.data?.brand === "BAAN_KUNAPAP" && form.get("contract_text_approved") === "on",
   });
   if (!parsed.success || !input.success) return invalid;
