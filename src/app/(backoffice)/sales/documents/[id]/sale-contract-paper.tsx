@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { addMonths, formatDate } from "@/lib/sales/date";
+import { splitClauses } from "@/lib/sales/contract-clauses";
 import { downInstalments } from "@/lib/sales/money";
 import { summaryPayloadSchema, type SummaryPayload } from "./booking-summary-paper";
 import { addCents, Amount, baht, BuyerParty, type ContractIssuer, type CustomerSnapshot, Fill, MissingNotice, type Property, PropertyClause,
@@ -60,7 +61,7 @@ export function SaleContractPaper({ summary, property, customer, issuer, contrac
       <p className={styles.indent}>3.6 ชำระเงินส่วนที่เหลือจากการชำระเงินดาวน์เป็นจำนวน <Amount cents={summary.balance_cents} /> ชำระในวันที่โอนกรรมสิทธิ์ที่ดิน</p>
       <div className={styles.indent}>3.7 {terms.length ? <ol className={styles.terms}>{terms.map((term, index) => <li key={index}>{term}</li>)}</ol>
         : <span className={`${styles.blank} ${styles.blankWide}`} />}</div>
-      <div className={styles.standardText}>{contractText}</div>
+      <ol className={styles.standardText} start={4}>{splitClauses(contractText).map((clause, index) => <li key={index}>{clause}</li>)}</ol>
       <p className={`${styles.indent} ${styles.closing}`}>สัญญานี้ทำขึ้นเป็น 2 ฉบับ มีข้อความถูกต้องตรงกัน คู่สัญญาทั้งสองฝ่ายได้อ่านและเข้าใจข้อความในสัญญาฉบับนี้โดยตลอดแล้ว
         เห็นว่าถูกต้องตรงตามความประสงค์ จึงได้ลงลายมือชื่อไว้เป็นหลักฐานต่อหน้าพยานและเก็บสัญญาไว้ฝ่ายละหนึ่งฉบับ</p>
       <SignLines rows={[["ผู้จะซื้อ", customer.full_name], ["ผู้จะขาย", issuer.signer_name], ["พยาน", ""], ["พยาน", ""], ["ผู้พิมพ์", customer.salesperson]]} />
