@@ -8,7 +8,7 @@ const successMessages = {
   unit_enabled: "เปิดใช้งานบ้าน/แปลงแล้ว",
   unit_disabled: "ปิดใช้งานบ้าน/แปลงแล้ว",
   sales_create_case: "เปิดโครงการแล้ว",
-  sales_save_case: "บันทึกข้อมูลโครงการแล้ว",
+  sales_save_case: "บันทึกข้อมูลการขายแล้ว",
   sales_assign_case: "เปลี่ยนผู้รับผิดชอบโครงการแล้ว",
   sales_save_house_brief: "บันทึกความต้องการบ้านแล้ว",
   sales_save_design_plan: "บันทึกแพ็กเกจค่าออกแบบแล้ว",

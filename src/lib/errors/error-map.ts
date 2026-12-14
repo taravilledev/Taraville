@@ -49,6 +49,7 @@ const groups: Group[] = [
   { codes: ["invalid_money", "invalid_payment", "invalid_design_credit", "credit_exceeds_contract", "credit_exceeds_available_money"], message: badData },
   { codes: ["signed_amendment_required"], fix: "task:amend", message: "สัญญาลงนามแล้ว แก้ข้อมูลนี้ตรงๆ ไม่ได้ ให้บันทึกข้อตกลงแก้ไขสัญญา" },
   { codes: ["invalid_case_input", "invalid_customer_snapshot"], message: "ข้อมูลลูกค้าหรือรายละเอียดงานไม่ถูกต้อง กรุณาตรวจทุกช่องแล้วบันทึกใหม่" },
+  { codes: ["invalid_development_location"], message: "ที่ตั้งโครงการไม่ถูกต้อง แต่ละช่องยาวได้ไม่เกิน 200 ตัวอักษร" },
   { codes: ["discount_exceeds_price"], message: "ส่วนลดมากกว่าราคา กรุณาลดส่วนลดหรือตรวจราคาอีกครั้ง" },
   { codes: ["contract_price_bound_to_quotation"], message: "ราคาผูกกับใบเสนอราคาที่ใช้ทำสัญญาแล้ว กรุณาแก้ผ่านร่างสัญญาและเลือกฉบับที่ลูกค้ายอมรับ" },
   { codes: ["active_responsible_required"], message: "ผู้รับผิดชอบที่เลือกต้องเป็นพนักงานที่ยังใช้งานอยู่ กรุณาเลือกคนอื่น" },

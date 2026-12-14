@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { requireStaff } from "@/lib/supabase/staff";
-import { capabilitySchema, caseDetailSchema } from "@/lib/sales/models";
+import { addressPartKeys, capabilitySchema, caseDetailSchema, locationKeys } from "@/lib/sales/models";
 import { salesMutation } from "@/lib/sales/mutations";
 import { parseMoney } from "@/lib/sales/money";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
@@ -44,12 +44,20 @@ export async function saveCase(context: unknown, _state: ActionState, form: Form
   if (!parsed.success) return invalid;
   const text = (key: string) => form.get(key) ?? "";
   const snapshot = z.object({ full_name: z.string().trim().min(1).max(200), phone: z.string().max(80), address: z.string().max(2000),
-    nickname: z.string().max(200), salesperson: z.string().max(200) }).safeParse(Object.fromEntries(
-      ["full_name", "phone", "address", "nickname", "salesperson"].map(key => [key, text(key)])));
+    nickname: z.string().max(200), salesperson: z.string().max(200),
+    id_card_no: z.string().transform(value => value.replace(/[\s-]/g, "")).pipe(z.string().regex(/^(\d{13})?$/)),
+    birth_date: z.union([z.iso.date(), z.literal("")]),
+    address_parts: z.object(Object.fromEntries(addressPartKeys.map(key => [key, z.string().trim().max(200)]))),
+  }).safeParse({ ...Object.fromEntries(["full_name", "phone", "address", "nickname", "salesperson", "id_card_no", "birth_date"].map(key => [key, text(key)])),
+    address_parts: Object.fromEntries(addressPartKeys.map(key => [key, text(`address_${key}`)])) });
   const details = z.object({ model: z.string().max(200), stories: z.string().regex(/^\d{0,3}$/), bedrooms: z.string().regex(/^\d{0,3}$/),
     bathrooms: z.string().regex(/^\d{0,3}$/), usable_area: z.string().regex(/^(?:\d{1,9}(?:\.\d{1,3})?)?$/),
     land_area: z.string().regex(/^(?:\d{1,9}(?:\.\d{1,3})?)?$/), notes: z.string().max(5000) }).safeParse(Object.fromEntries(
       ["model", "stories", "bedrooms", "bathrooms", "usable_area", "land_area", "notes"].map(key => [key, text(key)])));
+  // Name the field for the two formats staff most often get wrong (ADR 0088).
+  const badField = snapshot.error?.issues[0]?.path[0];
+  if (badField === "id_card_no") return { error: "เลขบัตรประชาชนต้องเป็นตัวเลข 13 หลัก (เว้นว่างได้ถ้ายังไม่มี)" };
+  if (badField === "birth_date") return { error: "วันเกิดไม่ถูกต้อง กรุณาเลือกจากปฏิทิน" };
   if (!snapshot.success || !details.success) return invalid;
   let prices;
   try { prices = Object.fromEntries(["list_price", "promotion_price", "discount"].map(key => {
@@ -101,10 +109,16 @@ export async function completeCase(context: unknown, _state: ActionState, form: 
 export async function saveDevelopment(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true);
   const parsed = catalogIdentity.safeParse(context);
-  const fields = z.object({ name: z.string().trim().min(1).max(200), address: z.string().max(2000) }).safeParse({ name: form.get("name"), address: form.get("address") ?? "" });
+  const fields = z.object({ name: z.string().trim().min(1).max(200), address: z.string().max(2000),
+    location: z.object(Object.fromEntries(locationKeys.map(key => [key, z.string().trim().max(200)]))) })
+    .safeParse({ name: form.get("name"), address: form.get("address") ?? "", location: Object.fromEntries(locationKeys.map(key => [key, form.get(`location_${key}`) ?? ""])) });
   if (!parsed.success || !fields.success) return invalid;
+  let landPrice;
+  try { const raw = form.get("land_price_per_wah"); if (typeof raw !== "string") return invalid; landPrice = raw.trim() ? parseMoney(raw) : null; }
+  catch { return { error: "กรอกยอดเงินเป็นบาท ทศนิยมไม่เกิน 2 ตำแหน่ง และต้องไม่ติดลบ" }; }
   return salesMutation(session, "sales_save_development", {
     p_id: parsed.data.id, p_expected_version: parsed.data.version, p_name: fields.data.name, p_address: fields.data.address,
+    p_location: fields.data.location, p_land_price_per_wah_cents: landPrice,
     p_is_active: form.get("is_active") === "on", p_request_id: parsed.data.requestId,
   }, parsed.data.id ? `/sales/settings/catalog?project=${parsed.data.id}` : "/sales/settings/catalog");
 }
@@ -115,7 +129,8 @@ export async function saveUnit(context: unknown, _state: ActionState, form: Form
   const fields = z.object({ code: z.string().trim().min(1).max(80), house_model: z.union([z.literal(""), z.literal("legacy"), z.uuid()]),
     usable_area: z.string().regex(/^(?:\d{1,9}(?:\.\d{1,3})?)?$/), land_area: z.string().regex(/^(?:\d{1,9}(?:\.\d{1,3})?)?$/),
     layout: z.string().trim().max(500), build_status: z.string().trim().max(100),
-  }).safeParse(Object.fromEntries(["code", "house_model", "usable_area", "land_area", "layout", "build_status"].map(key => [key, form.get(key) ?? ""])));
+    deed_no: z.string().trim().max(100), house_no: z.string().trim().max(100), moo: z.string().trim().max(100),
+  }).safeParse(Object.fromEntries(["code", "house_model", "usable_area", "land_area", "layout", "build_status", "deed_no", "house_no", "moo"].map(key => [key, form.get(key) ?? ""])));
   if (!parsed.success || !fields.success) return invalid;
   let price;
   try { const raw = form.get("list_price"); if (typeof raw !== "string") return invalid; price = raw.trim() ? parseMoney(raw) : null; }
@@ -132,7 +147,8 @@ export async function saveUnit(context: unknown, _state: ActionState, form: Form
   const houseModelId = choice === "" || choice === "legacy" ? null : choice;
   return salesMutation(session, "sales_save_unit", {
     p_id: parsed.data.id, p_expected_version: parsed.data.version, p_development_id: parsed.data.developmentId,
-    p_code: fields.data.code, p_details: { ...unit?.details, model: choice === "legacy" ? legacyModel : "", usable_area: fields.data.usable_area, land_area: fields.data.land_area, layout: fields.data.layout, build_status: fields.data.build_status },
+    p_code: fields.data.code, p_details: { ...unit?.details, model: choice === "legacy" ? legacyModel : "", usable_area: fields.data.usable_area, land_area: fields.data.land_area, layout: fields.data.layout, build_status: fields.data.build_status,
+      deed_no: fields.data.deed_no, house_no: fields.data.house_no, moo: fields.data.moo },
     p_list_price_cents: price, p_is_active: form.get("is_active") === "on", p_house_model_id: houseModelId, p_request_id: parsed.data.requestId, p_is_finished: form.get("is_finished") === "on",
   }, `/sales/settings/catalog?project=${parsed.data.developmentId}`);
 }

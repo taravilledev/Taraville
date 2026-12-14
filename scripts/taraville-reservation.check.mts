@@ -63,7 +63,7 @@ insert into private.sales_units(id,development_id,code,list_price_cents,created_
   ('${spare}','${development}','R2',1200000,'${executive.id}')`);
 const issuerVersion = Number(sql("select coalesce((select version from private.sales_issuers where brand='TARAVILLE'),0)"));
 ok(await rpc("sales_save_issuer", executive, { p_brand: "TARAVILLE", p_version: issuerVersion, p_request_id: randomUUID(),
-  p_input: { legal_name: "SYNTHETIC DEV ISSUER", address: "Local testing only", contract_text: "SYNTHETIC DEV PROPERTY CONTRACT" } }));
+  p_input: { legal_name: "SYNTHETIC DEV ISSUER", address: "Local testing only", contract_text: "SYNTHETIC DEV PROPERTY CONTRACT", signer_name: "Synthetic Signer" } }));
 sql("update private.sales_issuers set is_synthetic=true where brand='TARAVILLE'");
 
 const version = async (id: unknown) => Number(ok(await rpc("sales_case_detail", staff, { p_case_id: id })).version);
@@ -87,6 +87,22 @@ const counted = ok(await summarise(first, { down_cents: "300000", down_count: "1
 assert.equal(sql(`select payload->>'down_count' from private.sales_documents where id='${counted}'`), "12");
 assert.ok(sql(`select payload ? 'house' from private.sales_documents where id='${counted}'`) === "t");
 console.log("ok: the summary keeps the down-payment instalment count and the house model");
+// ADR 0088: contract facts. The customer snapshot takes an ID number, a birth date and a split address; bad values are refused.
+const saveCustomer = async (id: unknown, extra: Record<string, unknown>) => rpc("sales_save_case", staff, { p_case_id: id, p_expected_version: await version(id),
+  p_request_id: randomUUID(), p_input: { list_price_cents: "1000000", promotion_price_cents: null, discount_cents: "0", details: {},
+    customer_snapshot: { full_name: "Synthetic Reserve Check", phone: "", address: "", nickname: "", salesperson: "", ...extra } } });
+for (const bad of [{ id_card_no: "123" }, { birth_date: "2026-02-30" }, { birth_date: "2999-01-01" }, { address_parts: { street: "x" } }, { address_parts: { moo: 4 } }])
+  refused(await saveCustomer(first, bad), "invalid_customer_snapshot");
+const parts = { house_no: "9/1", moo: "4", soi: "", road: "Synthetic Rd", subdistrict: "Synthetic", district: "Synthetic", province: "Synthetic" };
+for (const id of [first, second]) ok(await saveCustomer(id, { id_card_no: "1234567890123", birth_date: "1985-03-02", address_parts: parts }));
+// The project keeps its location and land price per square wah; unknown location keys are refused.
+const saveProject = (location: Record<string, unknown>) => rpc("sales_save_development", executive, { p_id: development,
+  p_expected_version: Number(sql(`select version from private.sales_developments where id='${development}'`)), p_name: `Synthetic reserve ${development.slice(0, 8)}`,
+  p_address: "", p_location: location, p_land_price_per_wah_cents: "1500000", p_is_active: true, p_request_id: randomUUID() });
+refused(await saveProject({ village: "x" }), "invalid_development_location");
+ok(await saveProject({ road: "Project Rd", subdistrict: "Synthetic", district: "Synthetic", province: "Synthetic" }));
+sql(`update private.sales_units set details = details || '{"deed_no":"D-1","house_no":"88/1","moo":"2","land_area":"50"}' where id in ('${unit}','${spare}')`);
+console.log("ok: the customer, project and plot keep the reservation contract facts");
 // Reserving needs a summary of this case, a booking amount and both papers; a refusal leaves no contract and no hold.
 refused(await reserve(first, randomUUID()), "current_summary_required");
 const noAmount = ok(await summarise(first, { booking_cents: null })).document_id;
@@ -109,6 +125,12 @@ assert.match(sql(`select number from private.sales_documents where case_id='${wi
 refused(await reserve(winner, (await detail(winner).then(item => item.summary as { id: string })).id), "reservation_unavailable");
 assert.deepEqual([(await detail(winner)).is_taken, (await detail(loser)).is_taken], [false, true]);
 console.log("ok: one reservation contract and one held plot");
+// The issued contract keeps the facts it was printed with.
+const issued = (path: string) => sql(`select ${path} from private.sales_documents where case_id='${winner}' and kind='booking' and state='issued'`);
+assert.deepEqual([issued("payload#>>'{property,deed_no}'"), issued("payload#>>'{property,house_no}'"), issued("payload#>>'{property,location,road}'"),
+  issued("payload#>>'{property,land_price_per_wah_cents}'"), issued("issuer_snapshot->>'signer_name'"), issued("customer_snapshot->>'id_card_no'"),
+  issued("customer_snapshot#>>'{address_parts,house_no}'")], ["D-1", "88/1", "Project Rd", "1500000", "Synthetic Signer", "1234567890123", "9/1"]);
+console.log("ok: the reservation contract keeps the plot, project, signer and customer facts");
 
 // A new summary makes the contract out of date; the sale contract is refused until a new one replaces it.
 const proof = `${winner}/agreement/${randomUUID()}.png`;

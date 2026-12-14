@@ -73,7 +73,7 @@ assert.ok(Array.isArray(boot.developments), "the catalog loads for a website.man
 const development = randomUUID(), unit = randomUUID();
 sql(`insert into private.sales_developments(id,name,created_by) values('${development}','Synthetic website development','${executive.id}');
 insert into private.sales_units(id,development_id,code,created_by) values('${unit}','${development}','W1','${executive.id}')`);
-refused(await rpc("sales_save_development", web, { p_id: development, p_expected_version: 1, p_name: "Renamed", p_address: "", p_is_active: true, p_request_id: randomUUID() }),
+refused(await rpc("sales_save_development", web, { p_id: development, p_expected_version: 1, p_name: "Renamed", p_address: "", p_location: {}, p_land_price_per_wah_cents: null, p_is_active: true, p_request_id: randomUUID() }),
   403, "sales_permission_denied", "development save");
 refused(await rpc("sales_save_unit", web, { p_id: unit, p_expected_version: 1, p_development_id: development, p_code: "W1", p_details: {},
   p_list_price_cents: "1", p_is_active: true, p_house_model_id: null, p_request_id: randomUUID() }), 403, "sales_permission_denied", "unit save");

@@ -15,6 +15,7 @@ import { QuotationContent } from "./quotation-content";
 import { QuotationPages } from "./quotation-pages";
 import { ReceiptPaper } from "./receipt-paper";
 import { BookingSummaryPaper, summaryPayloadSchema } from "./booking-summary-paper";
+import { BookingContractPaper, bookingPayloadSchema } from "./booking-contract-paper";
 import { backTarget, DocumentBar, DocumentStatusBar } from "./document-chrome";
 import Image from "next/image";
 
@@ -51,8 +52,9 @@ async function Document({ params, searchParams }: Props) {
   const isBooking = doc.kind === "booking";
   const settlement = doc.kind === "settlement" ? z.object({ house_price_cents: z.string(), house_outstanding_cents: z.string(), transfer_fee_cents: z.string(),
     meter_cents: z.string(), freebies_difference_cents: z.string(), total_due_cents: z.string(), note: z.string() }).parse(doc.payload) : null;
-  const summary = doc.kind === "summary" || isBooking ? summaryPayloadSchema.parse(doc.payload) : null;
-  const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : settlement ? "สรุปยอดวันโอน" : summary ? isBooking ? "ข้อมูลสัญญาจอง" : "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? issuer.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"
+  const summary = doc.kind === "summary" ? summaryPayloadSchema.parse(doc.payload) : null;
+  const booking = isBooking ? bookingPayloadSchema.parse(doc.payload) : null;
+  const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : settlement ? "สรุปยอดวันโอน" : booking ? "สัญญาจอง" : summary ? "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? issuer.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"
     : receipt ? "ใบเสร็จรับเงิน" : refund ? "เอกสารจ่ายคืนเงิน" : doc.kind === "quotation" ? "ใบเสนอราคา" : doc.kind === "contract" ? (issuer.brand === "TARAVILLE" ? "สัญญาขาย" : "สัญญาก่อสร้าง") : invoice?.credit_settled ? "สรุปชำระด้วยเครดิตเดิม" : "ใบแจ้งชำระ";
   const invoiceAdjustments = invoice && doc.adjustments.length > 0 ? <section className={styles.invoiceAdjustments}>
     <h3>การปรับยอดตามข้อตกลงภายหลัง</h3>
@@ -63,7 +65,7 @@ async function Document({ params, searchParams }: Props) {
     <p>ยอดสุทธิหลังปรับ {formatMoney(doc.adjustments.reduce((total, item) => total + BigInt(item.amount_cents), BigInt(invoice.net_cents)).toString())} บาท</p>
   </section> : null;
   const bar = isPreview ? null : <DocumentBar back={backTarget({ caseId: doc.case_id, kind: doc.kind, isBkp: issuer.brand === "BAAN_KUNAPAP",
-    isDesignInvoice: typeof doc.payload.design_position === "number", isTextAddendum })} canPrint={!isBooking && !settlement} />;
+    isDesignInvoice: typeof doc.payload.design_position === "number", isTextAddendum })} canPrint={!settlement} />;
   const statusBar = <DocumentStatusBar isSynthetic={isSynthetic} state={doc.state} cancelReason={doc.cancel_reason} />;
   if (receipt && issuer.brand === "BAAN_KUNAPAP") return <main className={styles.page}>
     {bar}
@@ -90,7 +92,12 @@ async function Document({ params, searchParams }: Props) {
     {statusBar}
     <QuotationPages payload={agreement} date={doc.document_date} number={doc.number} issuerName={issuer.legal_name} />
   </main>;
-  if (summary && !isBooking) return <main className={styles.page}>
+  if (booking) return <main className={styles.page}>
+    {bar}
+    {statusBar}
+    <BookingContractPaper booking={booking} customer={doc.customer_snapshot} issuer={issuer} number={doc.number} documentDate={doc.document_date} />
+  </main>;
+  if (summary) return <main className={styles.page}>
     {bar}
     {statusBar}
     <BookingSummaryPaper summary={summary} customer={doc.customer_snapshot} number={doc.number} documentDate={doc.document_date} />
@@ -103,7 +110,7 @@ async function Document({ params, searchParams }: Props) {
   return <main className={styles.page}>
     {bar}
     {statusBar}
-    <article className={`${styles.paper}${summary ? ` ${styles.summary}` : ""}${isQuotation ? ` ${styles.quotation}` : ""}${isPaperContract ? ` ${styles.contractDocument}` : ""}`}>
+    <article className={`${styles.paper}${isQuotation ? ` ${styles.quotation}` : ""}${isPaperContract ? ` ${styles.contractDocument}` : ""}`}>
       {isQuotation && <Image className={styles.quoteLogo} src="/brand/baan-kunapap-logo.jpg" alt="บ้านคุณภาพ" width={100} height={76} />}
       <div className={styles.header}><div><h1>{issuer.legal_name}</h1><p>{issuer.address}</p>{issuer.tax_id && <p>เลขประจำตัวผู้เสียภาษี {issuer.tax_id}</p>}<p>{issuer.contact}</p></div>
         <div><h2>{title}</h2><p>เลขที่ {doc.number ?? "ยังไม่ออกเลข"}</p><p>วันที่ {doc.document_date}</p></div></div>
@@ -141,27 +148,6 @@ async function Document({ params, searchParams }: Props) {
         ["ยอดที่ลูกค้าต้องจ่ายวันโอน", settlement.total_due_cents],
       ].map(([label, value]) => <tr key={label}><th>{label}</th><td>{value.startsWith("-") ? `-${formatMoney(value.slice(1))}` : formatMoney(value)} บาท</td></tr>)}</tbody></table>
         {settlement.note && <p className={styles.content}>{settlement.note}</p>}</>}
-      {summary && <>
-        <p>โครงการ {summary.development} · แปลง {summary.plot}</p>
-        <p>ชื่อเล่น {doc.customer_snapshot.nickname || "—"} · ฝ่ายขาย {doc.customer_snapshot.salesperson || "—"}</p>
-        <table className={styles.table}><tbody>{[
-          ["แบบบ้าน", "model"], ["จำนวนชั้น", "stories"], ["ห้องนอน", "bedrooms"], ["ห้องน้ำ", "bathrooms"],
-          ["พื้นที่ใช้สอย (ตร.ม.)", "usable_area"], ["เนื้อที่ดิน (ตร.ว.)", "land_area"],
-        ].map(([label, key]) => {
-          const value = summary.details[key];
-          return <tr key={key}><th>{label}</th><td>{typeof value === "number" || (typeof value === "string" && value) ? value : "—"}</td></tr>;
-        })}</tbody></table>
-        <table className={styles.table}><tbody>{[
-          ["ราคาขาย", summary.list_cents], ["ราคาโปรโมชั่น", summary.promotion_cents], ["ส่วนลด", summary.discount_cents],
-          ["ราคาสุทธิ", summary.total_cents], ["จอง", summary.booking_cents], ["วันทำสัญญา", summary.contract_cents],
-          ["ดาวน์รวม", summary.down_cents], ["ยอดคงเหลือ", summary.balance_cents], ["ยอดยื่นกู้", summary.mortgage_cents],
-        ].map(([label, value]) => <tr key={label}><th>{label}</th><td>{value == null ? "—" : `${formatMoney(value)} บาท`}</td></tr>)}</tbody></table>
-        <p>วิธีชำระ {summary.payment_method === "cash" ? "เงินสด" : summary.payment_method === "loan" ? "กู้ธนาคาร" : "—"}</p>
-        {isBooking && <p>ตามสรุปการจอง {summary.summary_number} · ได้รับสำเนาบัตรประชาชนและทะเบียนบ้านแล้ว</p>}
-        <p>วันนัดจอง {summary.booking_date || "—"} · วันนัดทำสัญญา {summary.contract_date || "—"} · วันนัดดาวน์งวดแรก {summary.down_date || "—"}</p>
-        <p className={styles.content}>เงื่อนไข {summary.conditions || "—"}</p>
-        <p className={styles.content}>ของแถม {summary.freebies || "—"}</p>
-      </>}
     </article>
   </main>;
 }
