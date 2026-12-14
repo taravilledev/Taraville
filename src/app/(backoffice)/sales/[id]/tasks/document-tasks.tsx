@@ -118,7 +118,9 @@ export function SignPropertyContractTask({ sale, reservation }: TaskData) {
   return <ActionForm action={signPropertyContract.bind(null, idOf(sale))} label="บันทึกสัญญาขาย">
     <input type="hidden" name="summary_id" value={summary.id} />
     <p>ตาม<Link href={`/sales/documents/${summary.id}`} prefetch={false}>สรุปการจอง {summary.number}</Link> · แปลง {summary.plot} · ราคาสุทธิ {formatMoney(summary.total_cents)} บาท</p>
-    <Field><FieldLabel htmlFor={`${id}-down_count`}>จำนวนงวดดาวน์ (0 หากไม่มี)</FieldLabel><Input id={`${id}-down_count`} name="down_count" type="number" min={0} max={98} step={1} required /></Field>
+    <p><Link href={`/sales/${sale.id}/sale-contract`} prefetch={false} target="_blank">พิมพ์สัญญาจะซื้อจะขายให้ลูกค้าลงนาม</Link></p>
+    <Field><FieldLabel htmlFor={`${id}-down_count`}>จำนวนงวดดาวน์ (0 หากไม่มี)</FieldLabel><Input id={`${id}-down_count`} name="down_count" type="number" min={0} max={98} step={1}
+      defaultValue={summary.down_count ?? undefined} required /></Field>
     <EvidenceUpload caseId={sale.id} category="agreement" />
     <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ตรวจสอบสัญญาที่ลงนามและยอดเงินจองแล้ว</label>
   </ActionForm>;

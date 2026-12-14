@@ -16,6 +16,7 @@ import { QuotationPages } from "./quotation-pages";
 import { ReceiptPaper } from "./receipt-paper";
 import { BookingSummaryPaper, summaryPayloadSchema } from "./booking-summary-paper";
 import { BookingContractPaper, bookingPayloadSchema } from "./booking-contract-paper";
+import { instalmentsFromSchedule, saleContractPayloadSchema, SaleContractPaper } from "./sale-contract-paper";
 import { backTarget, DocumentBar, DocumentStatusBar } from "./document-chrome";
 import Image from "next/image";
 
@@ -54,6 +55,7 @@ async function Document({ params, searchParams }: Props) {
     meter_cents: z.string(), freebies_difference_cents: z.string(), total_due_cents: z.string(), note: z.string() }).parse(doc.payload) : null;
   const summary = doc.kind === "summary" ? summaryPayloadSchema.parse(doc.payload) : null;
   const booking = isBooking ? bookingPayloadSchema.parse(doc.payload) : null;
+  const sale = doc.kind === "contract" && issuer.brand === "TARAVILLE" ? saleContractPayloadSchema.safeParse(doc.payload).data : undefined;
   const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : settlement ? "สรุปยอดวันโอน" : booking ? "สัญญาจอง" : summary ? "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? issuer.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"
     : receipt ? "ใบเสร็จรับเงิน" : refund ? "เอกสารจ่ายคืนเงิน" : doc.kind === "quotation" ? "ใบเสนอราคา" : doc.kind === "contract" ? (issuer.brand === "TARAVILLE" ? "สัญญาขาย" : "สัญญาก่อสร้าง") : invoice?.credit_settled ? "สรุปชำระด้วยเครดิตเดิม" : "ใบแจ้งชำระ";
   const invoiceAdjustments = invoice && doc.adjustments.length > 0 ? <section className={styles.invoiceAdjustments}>
@@ -96,6 +98,12 @@ async function Document({ params, searchParams }: Props) {
     {bar}
     {statusBar}
     <BookingContractPaper booking={booking} customer={doc.customer_snapshot} issuer={issuer} number={doc.number} documentDate={doc.document_date} />
+  </main>;
+  if (sale) return <main className={styles.page}>
+    {bar}
+    {statusBar}
+    <SaleContractPaper summary={sale.summary} property={sale.property} customer={doc.customer_snapshot} issuer={issuer} contractText={sale.contract_text}
+      instalments={instalmentsFromSchedule(sale.schedule)} number={doc.number} documentDate={doc.document_date} />
   </main>;
   if (summary) return <main className={styles.page}>
     {bar}

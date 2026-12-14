@@ -22,6 +22,8 @@
 .closing { margin-top: var(--space-4); }
 .blank { display: inline-block; min-width: 6em; border-bottom: 1px dotted var(--ink); }
 .blankWide { min-width: 12em; }
+.terms { list-style: decimal; padding-left: var(--space-6); text-indent: 0; }
+.standardText { white-space: pre-line; margin-top: var(--space-2); }
 .missing { max-width: 210mm; margin: 0 auto var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); background: var(--paper); }
 .signGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-4); margin-top: var(--space-6); text-align: center; }
 @media (max-width: 640px) {
