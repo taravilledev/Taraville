@@ -19,7 +19,7 @@ assert.equal(at({ status: "reserved", hasSummary: true })?.task, "reserve", "an 
 assert.equal(at({ status: "reserved", hasSummary: true, isBookingPaid: true })?.task, "reserve", "even when the money is already in");
 assert.equal(at({ status: "reserved" })?.anchor, "summary");
 assert.equal(at({ status: "reserved", hasSummary: true, hasBookingContract: true })?.anchor, "prepare");
-assert.equal(at({ status: "reserved", hasSummary: true, hasBookingContract: true, isBookingPaid: true })?.title, "บันทึกสัญญาขายที่ลงนามแล้ว");
+assert.equal(at({ status: "reserved", hasSummary: true, hasBookingContract: true, isBookingPaid: true })?.title, "ให้ลูกค้าเซ็นสัญญาจะซื้อจะขาย");
 assert.equal(at({ pendingPayments: 2, status: "reserved" })?.anchor, "pending", "pending money outranks the stage step");
 assert.equal(at({ pendingPayments: 1, can: { ...all, "financial.confirm": false } })?.allowed, false);
 assert.equal(at({ status: "cancelled", plotHeld: true })?.anchor, "release");

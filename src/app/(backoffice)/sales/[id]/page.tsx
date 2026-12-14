@@ -96,7 +96,7 @@ async function CaseDetail({ params, searchParams }: Props) {
     <StageNextStep caseId={sale.id} brand={sale.brand} step={isShowingNextStep ? null : step} isExecutive={isExecutive} />
   </> : null;
   return <AppShell staff={staff} wide><div className="grid gap-6">
-    {!isFocusedTask && <CaseHeader sale={sale} summary={!isBkp ? summary : null} showProgress={!isBkp} navigation={navigation} />}
+    {!isFocusedTask && <CaseHeader sale={sale} summary={!isBkp ? summary : null} showProgress={!isBkp && !hasStageBar} navigation={navigation} />}
     {missingPrerequisite && !isFocusedTask && <FixNotice {...guidance(missingPrerequisite, { brand: sale.brand, isExecutive })} />}
     {!isDesignBillingTask && !isFocusedTask && task?.name !== "accept-quotation" && (task || (!isBkp && tab !== "overview")) && houseBrief}
     {one(query.notice) === "task" && <p className={noticeClass} role="status">งานที่เปิดไม่ได้แล้ว เพราะสถานะหรือสิทธิ์เปลี่ยน กรุณาเลือกจากหน้านี้ใหม่</p>}
