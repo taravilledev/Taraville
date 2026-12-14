@@ -50,3 +50,10 @@ export function installmentAmounts(total: string, basisPoints: number[], designC
     gross: amount.toString(), credit: applied[index].toString(), net: (amount - applied[index]).toString(),
   }));
 }
+
+// Splits the down payment into equal instalments; any satang left over goes on the last one.
+export function downInstalments(downCents: string, count: number) {
+  const total = BigInt(downCents);
+  const each = total / BigInt(count);
+  return { each: each.toString(), last: (total - each * BigInt(count - 1)).toString() };
+}

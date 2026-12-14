@@ -80,6 +80,13 @@ const detail = async (id: unknown) => ok(await rpc("sales_reservation_detail", s
 const first = await open(), second = await open();
 refused(await summarise(first, { payment_method: undefined }), "payment_method_required");
 refused(await summarise(first, { mortgage_cents: "100" }), "invalid_summary_terms");
+// The printed summary shows the down payment as N instalments: N needs a down payment and must be 1-99.
+for (const bad of [{ down_count: "3" }, { down_cents: "300000", down_count: "0" }, { down_cents: "300000", down_count: "100" }, { down_cents: "300000", down_count: "x" }])
+  refused(await summarise(first, bad), "invalid_summary_terms");
+const counted = ok(await summarise(first, { down_cents: "300000", down_count: "12" })).document_id;
+assert.equal(sql(`select payload->>'down_count' from private.sales_documents where id='${counted}'`), "12");
+assert.ok(sql(`select payload ? 'house' from private.sales_documents where id='${counted}'`) === "t");
+console.log("ok: the summary keeps the down-payment instalment count and the house model");
 // Reserving needs a summary of this case, a booking amount and both papers; a refusal leaves no contract and no hold.
 refused(await reserve(first, randomUUID()), "current_summary_required");
 const noAmount = ok(await summarise(first, { booking_cents: null })).document_id;

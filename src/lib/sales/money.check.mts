@@ -7,7 +7,7 @@ const exports: Record<string, unknown> = {};
 runInNewContext(ts.transpileModule(readFileSync(new URL("./money.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText, { exports }, { timeout: 1000 });
-const { parseMoney, formatMoney, netSalePrice, installmentAmounts } = exports as typeof import("./money");
+const { parseMoney, formatMoney, netSalePrice, installmentAmounts, downInstalments } = exports as typeof import("./money");
 assert.equal(parseMoney("3540000.01"), "354000001");
 assert.equal(formatMoney("354000001"), "3,540,000.01");
 for (const invalid of ["-1", "1.001", "NaN", "1e3", "1,000", "92233720368547758.08"]) assert.throws(() => parseMoney(invalid));
@@ -27,4 +27,6 @@ for (const credit of ["1800000", "2500000", "10000000"]) {
 assert.equal(installmentAmounts("2", [2500, 2500, 2500, 2500]).at(-1)?.net, "2");
 assert.throws(() => installmentAmounts("100", [5000]));
 assert.throws(() => installmentAmounts("100", [10000], "101"));
-console.log("PASS: exact satang, promotion zero, credit conservation and zero-net instalments");
+assert.deepEqual({ ...downInstalments("12000000", 12) }, { each: "1000000", last: "1000000" });
+assert.deepEqual({ ...downInstalments("1000", 3) }, { each: "333", last: "334" });
+console.log("PASS: down instalments, exact satang, promotion zero, credit conservation and zero-net instalments");

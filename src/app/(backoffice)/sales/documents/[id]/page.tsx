@@ -14,6 +14,7 @@ import { PhotoContractContent } from "./photo-contract-content";
 import { QuotationContent } from "./quotation-content";
 import { QuotationPages } from "./quotation-pages";
 import { ReceiptPaper } from "./receipt-paper";
+import { BookingSummaryPaper, summaryPayloadSchema } from "./booking-summary-paper";
 import { backTarget, DocumentBar, DocumentStatusBar } from "./document-chrome";
 import Image from "next/image";
 
@@ -50,14 +51,7 @@ async function Document({ params, searchParams }: Props) {
   const isBooking = doc.kind === "booking";
   const settlement = doc.kind === "settlement" ? z.object({ house_price_cents: z.string(), house_outstanding_cents: z.string(), transfer_fee_cents: z.string(),
     meter_cents: z.string(), freebies_difference_cents: z.string(), total_due_cents: z.string(), note: z.string() }).parse(doc.payload) : null;
-  const summary = doc.kind === "summary" || isBooking ? z.object({
-    development: z.string(), plot: z.string(), total_cents: z.string(), booking_cents: z.string().nullish(),
-    contract_cents: z.string().nullish(), down_cents: z.string().nullish(), balance_cents: z.string(), conditions: z.string(), freebies: z.string(),
-    details: z.record(z.string(), z.unknown()).default({}),
-    list_cents: z.string().nullish(), promotion_cents: z.string().nullish(), discount_cents: z.string().nullish(),
-    payment_method: z.enum(["cash", "loan"]).nullish(), summary_number: z.string().nullish(),
-    mortgage_cents: z.string().nullish(), booking_date: z.string().nullish(), contract_date: z.string().nullish(), down_date: z.string().nullish(),
-  }).parse(doc.payload) : null;
+  const summary = doc.kind === "summary" || isBooking ? summaryPayloadSchema.parse(doc.payload) : null;
   const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : settlement ? "สรุปยอดวันโอน" : summary ? isBooking ? "ข้อมูลสัญญาจอง" : "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? issuer.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"
     : receipt ? "ใบเสร็จรับเงิน" : refund ? "เอกสารจ่ายคืนเงิน" : doc.kind === "quotation" ? "ใบเสนอราคา" : doc.kind === "contract" ? (issuer.brand === "TARAVILLE" ? "สัญญาขาย" : "สัญญาก่อสร้าง") : invoice?.credit_settled ? "สรุปชำระด้วยเครดิตเดิม" : "ใบแจ้งชำระ";
   const invoiceAdjustments = invoice && doc.adjustments.length > 0 ? <section className={styles.invoiceAdjustments}>
@@ -95,6 +89,11 @@ async function Document({ params, searchParams }: Props) {
     {bar}
     {statusBar}
     <QuotationPages payload={agreement} date={doc.document_date} number={doc.number} issuerName={issuer.legal_name} />
+  </main>;
+  if (summary && !isBooking) return <main className={styles.page}>
+    {bar}
+    {statusBar}
+    <BookingSummaryPaper summary={summary} customer={doc.customer_snapshot} number={doc.number} documentDate={doc.document_date} />
   </main>;
   if (isPaperContract && agreement?.contract_paper && !isTextAddendum) return <main className={styles.page}>
     {bar}
