@@ -123,7 +123,7 @@ const groups: Group[] = [
   { codes: ["development_unavailable", "unit_unavailable", "house_model_unavailable"], message: "ไม่พบหมู่บ้านหรือบ้าน/แปลงนี้ หรือถูกลบไปแล้ว กรุณาเปิดหน้าจัดการใหม่" },
   { codes: ["unit_development_immutable"], message: "บ้าน/แปลงที่ผูกกับหมู่บ้านแล้วย้ายหมู่บ้านไม่ได้ ให้สร้างบ้าน/แปลงใหม่แทน" },
   { codes: ["issuer_configuration_required"], fix: "issuer", message: `ยังไม่ได้ตั้งค่าบริษัทผู้ออกเอกสาร จึงออกเอกสารไม่ได้ ${askExecutive}` },
-  { codes: ["approved_contract_text_required"], fix: "issuer", message: `ข้อความสัญญาของบริษัทยังไม่ได้รับการอนุมัติ จึงล็อกสัญญาไม่ได้ ${askExecutive}` },
+  { codes: ["approved_contract_text_required"], fix: "issuer", message: `ยังไม่ได้บันทึกข้อความสัญญาของบริษัท จึงทำสัญญาไม่ได้ ${askExecutive}` },
   { codes: ["invalid_issuer"], message: "ข้อมูลบริษัทผู้ออกเอกสารไม่ครบหรือไม่ถูกต้อง กรุณาตรวจชื่อ ที่อยู่ และเลขผู้เสียภาษี" },
   { codes: ["evidence_required"], message: "กรุณาแนบหลักฐานก่อนบันทึก" },
   { codes: ["bill_reversed"], message: "บิลนี้ถูกกลับรายการแล้ว แนบหรือเอารูปบิลออกไม่ได้" },
