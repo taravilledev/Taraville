@@ -117,6 +117,11 @@ assert.deepEqual(await rows(), ["เงินจอง:10000:house", "วัน�
 assert.equal(price(), "995000");
 // Due = unpaid house rows (20,000 + 100,000 + 865,000; the booking is credited) + 40,000.
 assert.equal(sql(`select payload->>'total_due_cents' from private.sales_documents where id='${first}'`), "1025000");
+// The printed summary names the plot and the contract as issued.
+assert.equal(sql(`select (d.payload->>'development'=v.name and d.payload->>'plot'=u.code and d.payload->>'contract_number'=k.number)::text
+  from private.sales_documents d join private.sales_cases c on c.id=d.case_id join private.sales_units u on u.id=c.unit_id
+  join private.sales_developments v on v.id=u.development_id join private.sales_documents k on k.case_id=c.id and k.kind='contract'
+  where d.id='${first}'`), "true");
 // Set again: the previous one is undone (positive difference, no meters).
 const second = ok(await transfer("30000", "", "2000")).document_id;
 assert.deepEqual((await rows()).slice(3), ["ยอดคงเหลือ:872000:house", "ค่าโอนกรรมสิทธิ์:30000:transfer"]);

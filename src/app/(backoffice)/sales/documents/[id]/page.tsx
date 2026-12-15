@@ -15,6 +15,7 @@ import { QuotationContent } from "./quotation-content";
 import { QuotationPages } from "./quotation-pages";
 import { ReceiptPaper } from "./receipt-paper";
 import { BookingSummaryPaper, summaryPayloadSchema } from "./booking-summary-paper";
+import { SettlementPaper, settlementPayloadSchema } from "./settlement-paper";
 import { BookingContractPaper, bookingPayloadSchema } from "./booking-contract-paper";
 import { instalmentsFromSchedule, saleContractPayloadSchema, SaleContractPaper } from "./sale-contract-paper";
 import { backTarget, DocumentBar, DocumentStatusBar } from "./document-chrome";
@@ -51,12 +52,11 @@ async function Document({ params, searchParams }: Props) {
     remaining_cents: z.string().optional(), refund_due_cents: z.string().optional(),
   }).parse(doc.payload) : null;
   const isBooking = doc.kind === "booking";
-  const settlement = doc.kind === "settlement" ? z.object({ house_price_cents: z.string(), house_outstanding_cents: z.string(), transfer_fee_cents: z.string(),
-    meter_cents: z.string(), freebies_difference_cents: z.string(), total_due_cents: z.string(), note: z.string() }).parse(doc.payload) : null;
+  const settlement = doc.kind === "settlement" ? settlementPayloadSchema.parse(doc.payload) : null;
   const summary = doc.kind === "summary" ? summaryPayloadSchema.parse(doc.payload) : null;
   const booking = isBooking ? bookingPayloadSchema.parse(doc.payload) : null;
   const sale = doc.kind === "contract" && issuer.brand === "TARAVILLE" ? saleContractPayloadSchema.safeParse(doc.payload).data : undefined;
-  const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : settlement ? "สรุปยอดวันโอน" : booking ? "สัญญาจอง" : summary ? "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? issuer.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"
+  const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : booking ? "สัญญาจอง" : summary ? "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? issuer.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"
     : receipt ? "ใบเสร็จรับเงิน" : refund ? "เอกสารจ่ายคืนเงิน" : doc.kind === "quotation" ? "ใบเสนอราคา" : doc.kind === "contract" ? (issuer.brand === "TARAVILLE" ? "สัญญาจะซื้อจะขาย" : "สัญญาก่อสร้าง") : invoice?.credit_settled ? "สรุปชำระด้วยเครดิตเดิม" : "ใบแจ้งชำระ";
   const invoiceAdjustments = invoice && doc.adjustments.length > 0 ? <section className={styles.invoiceAdjustments}>
     <h3>การปรับยอดตามข้อตกลงภายหลัง</h3>
@@ -67,7 +67,7 @@ async function Document({ params, searchParams }: Props) {
     <p>ยอดสุทธิหลังปรับ {formatMoney(doc.adjustments.reduce((total, item) => total + BigInt(item.amount_cents), BigInt(invoice.net_cents)).toString())} บาท</p>
   </section> : null;
   const bar = isPreview ? null : <DocumentBar back={backTarget({ caseId: doc.case_id, kind: doc.kind, isBkp: issuer.brand === "BAAN_KUNAPAP",
-    isDesignInvoice: typeof doc.payload.design_position === "number", isTextAddendum })} canPrint={!settlement} />;
+    isDesignInvoice: typeof doc.payload.design_position === "number", isTextAddendum })} />;
   const statusBar = <DocumentStatusBar isSynthetic={isSynthetic} state={doc.state} cancelReason={doc.cancel_reason} />;
   if (receipt && issuer.brand === "BAAN_KUNAPAP") return <main className={styles.page}>
     {bar}
@@ -110,6 +110,11 @@ async function Document({ params, searchParams }: Props) {
     {statusBar}
     <BookingSummaryPaper summary={summary} customer={doc.customer_snapshot} number={doc.number} documentDate={doc.document_date} />
   </main>;
+  if (settlement) return <main className={styles.page}>
+    {bar}
+    {statusBar}
+    <SettlementPaper settlement={settlement} customer={doc.customer_snapshot} number={doc.number} documentDate={doc.document_date} />
+  </main>;
   if (isPaperContract && agreement?.contract_paper && !isTextAddendum) return <main className={styles.page}>
     {bar}
     {statusBar}
@@ -150,12 +155,6 @@ async function Document({ params, searchParams }: Props) {
         {adjustment.remaining_cents && <p>ยอดคงต้องรับ ณ วันปิดงาน {formatMoney(adjustment.remaining_cents)} บาท</p>}
         {adjustment.refund_due_cents && <p>ยอดคงต้องคืน ณ วันปิดงาน {formatMoney(adjustment.refund_due_cents)} บาท</p>}
       </>}
-      {settlement && <><table className={styles.table}><tbody>{[
-        ["ราคาบ้าน (รวมส่วนต่างของแถมแล้ว)", settlement.house_price_cents], ["ส่วนต่างของแถม", settlement.freebies_difference_cents],
-        ["ค่าบ้านที่ยังค้าง", settlement.house_outstanding_cents], ["ค่าโอนกรรมสิทธิ์", settlement.transfer_fee_cents], ["ค่ามิเตอร์น้ำและไฟฟ้า", settlement.meter_cents],
-        ["ยอดที่ลูกค้าต้องจ่ายวันโอน", settlement.total_due_cents],
-      ].map(([label, value]) => <tr key={label}><th>{label}</th><td>{value.startsWith("-") ? `-${formatMoney(value.slice(1))}` : formatMoney(value)} บาท</td></tr>)}</tbody></table>
-        {settlement.note && <p className={styles.content}>{settlement.note}</p>}</>}
     </article>
   </main>;
 }
