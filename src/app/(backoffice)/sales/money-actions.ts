@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { requireStaff } from "@/lib/supabase/staff";
+import { blankClauseNumbers } from "@/lib/sales/contract-clauses";
 import { parseMoney } from "@/lib/sales/money";
 import { designPackages, designTierForArea, sumDesignInstalments } from "@/lib/sales/design-fees";
 import { financialSchema } from "@/lib/sales/financial-models";
@@ -104,6 +105,8 @@ export async function saveIssuer(context: unknown, _state: ActionState, form: Fo
     contract_text_approved: parsed.data?.brand === "BAAN_KUNAPAP" && form.get("contract_text_approved") === "on",
   });
   if (!parsed.success || !input.success) return invalid;
+  const blanks = parsed.data.brand === "TARAVILLE" ? blankClauseNumbers(input.data.contract_text) : [];
+  if (blanks.length > 0) return { error: `ข้อความสัญญาข้อ ${blanks.join(", ")} ยังมีช่องว่าง (....) กรุณาเติมให้ครบก่อนบันทึก` };
   return salesMutation(session, "sales_save_issuer", { p_brand: parsed.data.brand, p_version: parsed.data.version,
     p_input: input.data, p_request_id: parsed.data.requestId }, `/sales/settings/issuers?brand=${parsed.data.brand}`);
 }
