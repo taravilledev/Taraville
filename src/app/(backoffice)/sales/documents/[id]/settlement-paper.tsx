@@ -13,6 +13,7 @@ export const settlementPayloadSchema = z.object({
   // Summaries issued before migration 20261226100000 do not carry these.
   development: z.string().nullish(), plot: z.string().nullish(), model: z.string().nullish(), contract_number: z.string().nullish(),
 });
+export type Settlement = z.infer<typeof settlementPayloadSchema>;
 
 const money = (value: string | bigint) => {
   const text = value.toString();
@@ -21,7 +22,7 @@ const money = (value: string | bigint) => {
 
 /** Transfer-day summary, in the layout of the company's booking summary form. Each block adds up to its last row. */
 export function SettlementPaper({ settlement, customer, number, documentDate }: {
-  settlement: z.infer<typeof settlementPayloadSchema>; customer: z.infer<typeof customerSnapshotSchema>; number: string | null; documentDate: string;
+  settlement: Settlement; customer: z.infer<typeof customerSnapshotSchema>; number: string | null; documentDate: string;
 }) {
   const price = BigInt(settlement.house_price_cents);
   const difference = BigInt(settlement.freebies_difference_cents);

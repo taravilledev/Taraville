@@ -25,6 +25,8 @@ import { noticeClass } from "@/components/notice";
 import { FixNotice } from "@/components/fix-notice";
 import { CancelProjectSection } from "@/app/(backoffice)/walkin/cancel-project-section";
 import { guidance } from "@/lib/errors/error-map";
+import { savedDocumentSchema } from "@/lib/sales/financial-models";
+import { settlementPayloadSchema } from "../documents/[id]/settlement-paper";
 import { missingContractPrerequisite } from "@/lib/sales/contract-template";
 
 export const metadata = { title: "ข้อมูลงานและรายการขาย · Taraville Group", robots: { index: false, follow: false } };
@@ -86,6 +88,11 @@ async function CaseDetail({ params, searchParams }: Props) {
     if (parsed.success) contractTemplate = parsed.data;
     else if (isContractTask) throw new Error("โหลดแม่แบบสัญญาไม่ได้ กรุณาลองใหม่");
   }
+  // Setting the transfer-day amount again replaces every figure, so the form starts from the one in force; a failed read must not show it blank.
+  const settlementId = task?.name === "transfer-amount" ? finance?.documents.find(doc => doc.kind === "settlement" && doc.state === "issued")?.id : undefined;
+  const settlementRead = settlementId ? await supabase.rpc("sales_document_detail", { p_document_id: settlementId }) : null;
+  if (settlementRead?.error) throw new Error("โหลดยอดวันโอนเดิมไม่ได้ กรุณาลองใหม่");
+  const settlement = settlementRead ? settlementPayloadSchema.parse(savedDocumentSchema.parse(settlementRead.data).payload) : undefined;
   const missingPrerequisite = hasBkpWorkspace && sale.status === "draft" ? missingContractPrerequisite(contractTemplate) : null;
   const isFocusedTask = !!task && usesFocusedTaskHeader(task.name, isBkp);
   const isShowingNextStep = task && step?.task === task.name && step.row === task.row;
@@ -101,7 +108,7 @@ async function CaseDetail({ params, searchParams }: Props) {
     {!isDesignBillingTask && !isFocusedTask && task?.name !== "accept-quotation" && (task || (!isBkp && tab !== "overview")) && houseBrief}
     {one(query.notice) === "task" && <p className={noticeClass} role="status">งานที่เปิดไม่ได้แล้ว เพราะสถานะหรือสิทธิ์เปลี่ยน กรุณาเลือกจากหน้านี้ใหม่</p>}
     {task ? <TaskView task={task} context={task.name === "design" ? houseBrief : undefined}
-      data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work }} /> : <>
+      data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, settlement }} /> : <>
       {tab === "overview" && <>
         {hasBkpWorkspace && <BkpOverview data={data} />}
         <OverviewSection data={data} houseBrief={houseBrief} />

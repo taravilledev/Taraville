@@ -3,12 +3,14 @@ import type { FinancialDetail } from "@/lib/sales/financial-models";
 import type { AgreementDetail } from "@/lib/sales/agreement-models";
 import type { Reservation } from "@/lib/sales/reservation-models";
 import type { Refund } from "@/lib/sales/refund-models";
+import type { Settlement } from "../../documents/[id]/settlement-paper";
 
 /** What a task view receives. Finance reads are null for readers without financial access. */
 export type TaskData = {
   sale: SalesCase; finance: FinancialDetail | null; agreement: AgreementDetail | null; staffId: string; isExecutive?: boolean;
   reservation: Reservation | null; refunds: Refund[];
   contractTemplate?: { contract_text: string; contract_text_approved?: boolean; contractor_name?: string; contractor_address?: string; is_synthetic?: boolean };
+  settlement?: Settlement; // the transfer-day summary in force, when the task replaces it
   owners: { id: string; full_name: string }[]; row?: string;
   work?: { id: string; requires_acceptance_date?: boolean }[];
 };
