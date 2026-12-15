@@ -39,7 +39,7 @@ export function PrepareInstalmentTask({ sale, finance, agreement, row }: TaskDat
     customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
     customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={item.label}
     amountCents={item.balance.outstanding_cents} amountEditable hiddenFields={{ kind: "instalment", invoice_id: item.invoice_id ?? "" }}
-    finalLabel="ส่งรายการรับเงินงวดนี้เพื่อตรวจยืนยัน" />;
+    finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />;
 }
 
 export function WithdrawPaymentTask({ sale, finance, row }: Pick<TaskData, "sale" | "finance" | "row">) {

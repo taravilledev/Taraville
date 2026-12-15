@@ -151,7 +151,7 @@ const groups: Group[] = [
   { codes: ["design_payment_pending"], fix: "tab:design", message: "มีรายการค่าออกแบบรอยืนยันแล้ว กรุณาตรวจหรือถอนรายการเดิมก่อน" },
   { codes: ["design_invoice_already_issued"], message: "งวดนี้มีใบแจ้งชำระแล้ว กรุณาเปิดรายการล่าสุด" },
   { codes: ["design_invoice_zero_amount"], message: "งวดนี้ไม่มียอดเรียกเก็บ จึงไม่ต้องออกบิล" },
-  { codes: ["design_invoice_required"], fix: "tab:design", message: "กรุณาออกใบแจ้งชำระค่าออกแบบ แล้วบันทึกรับเงินจากบิลรายงวด" },
+  { codes: ["design_invoice_required"], fix: "tab:design", message: "กรุณาออกใบแจ้งชำระค่าออกแบบ แล้วบันทึกเงินเข้าจากบิลรายงวด" },
   { codes: ["design_invoice_has_payment", "design_invoice_already_paid"], message: "บิลนี้มีเงินรอยืนยันหรือเคยรับเงินจริงแล้ว จึงยกเลิกหรือรับซ้ำไม่ได้" },
   { codes: ["design_bill_full_amount_required", "design_bill_amount_locked"], message: "ค่าออกแบบรับเต็มยอดบิลครั้งเดียว ไม่รองรับการแก้ยอดหรือแบ่งจ่าย" },
   { codes: ["design_invoice_unavailable", "design_payment_unavailable", "invalid_design_invoice"], message: "รายการนี้ยังดำเนินการไม่ได้ กรุณาตรวจสถานะบิลและเงื่อนไขค่าออกแบบในสัญญา" },

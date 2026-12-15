@@ -83,6 +83,11 @@ const exceptions = availableTasks({ ...ctxBase, status: "contracted", canAssign:
   instalments: [{ ...row, accepted: true, hasInvoice: true }], refunds: [{ id: ID(6), state: "pending", isMine: false }, { id: ID(7), state: "approved", isMine: false }] });
 for (const name of ["change-unit", "amend", "close", "assign", "request-refund"]) assert.equal(exceptions.find(task => task.name === name)?.group, "exception", name);
 assert.ok(findTask(exceptions, "decide-refund", ID(6)) && findTask(exceptions, "pay-refund", ID(7)));
+for (const status of ["reserved", "completed", "cancelled"] as const) {
+  const tasks = availableTasks({ ...ctxBase, status, instalments: [{ ...row, canReceive: true }] });
+  assert.equal(tasks.some(task => task.name === "prepare-payment"), status === "reserved", `${status}: general payment only on an open case`);
+  assert.equal(tasks.some(task => task.name === "prepare-instalment"), status !== "cancelled", `${status}: an unpaid instalment can be received unless cancelled`);
+}
 assert.equal(availableTasks({ ...ctxBase, status: "cancelled" }).some(task => task.name === "close"), false, "A cancelled case cannot be closed again");
 assert.equal(availableTasks({ ...ctxBase, refunds: [{ id: ID(6), state: "pending", isMine: true }], can: { ...nothing, "refund.approve": true } })
   .some(task => task.name === "decide-refund"), false, "Only the requester can withdraw their own request");
