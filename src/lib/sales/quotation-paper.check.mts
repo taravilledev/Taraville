@@ -50,10 +50,12 @@ const sheet = load("../../app/(backoffice)/sales/[id]/tasks/quotation-sheet.tsx"
 }) as typeof import("../../app/(backoffice)/sales/[id]/tasks/quotation-sheet");
 const fields = load("../../app/(backoffice)/sales/[id]/tasks/quotation-paper-fields.tsx", { "./quotation-editor.module.css": css,
   "@/components/ui/native-select": load("../../components/ui/native-select.tsx", { "@/lib/utils": load("../utils.ts") }) });
+const confirmDialog = { useConfirm: () => ({ confirm: async () => true, confirmDialog: null }) };
 const { ActionForm } = load("../../app/(backoffice)/walkin/action-form.tsx", {
   "@/components/form-feedback": load("../../components/form-feedback.ts"),
   "@/components/action-link-styles": load("../../components/action-link-styles.ts"),
   "./required-message": load("../../app/(backoffice)/walkin/required-message.ts"),
+  "@/components/confirm-dialog": confirmDialog,
 }) as typeof import("../../app/(backoffice)/walkin/action-form");
 const reviewActionProps = { action: async () => ({ error: "" }), children: "Preview",
   label: "บันทึกเป็นฉบับใหม่", secondaryAction: { label: "กลับไปแก้บนเอกสาร", onClick: () => {} } };
@@ -74,7 +76,7 @@ const { QuotationEditor } = load("../../app/(backoffice)/sales/[id]/tasks/quotat
   "@/components/ui/button": button, "@/components/check-row": load("../../components/check-row.tsx"),
   "./task-header": taskHeader,
   "./quotation-editor.module.css": css, "@/lib/sales/models": load("./models.ts"),
-  "@/components/confirm-dialog": { useConfirm: () => ({ confirm: async () => true, confirmDialog: null }) },
+  "@/components/confirm-dialog": confirmDialog,
   "@/lib/sales/agreement-inputs": { quotationPaperSchema }, "./quotation-paper-fields": fields, "./quotation-sheet": sheet,
 }) as typeof import("../../app/(backoffice)/sales/[id]/tasks/quotation-editor");
 const sale = { id: "case", code: "BKP-TEST", brand: "BAAN_KUNAPAP" as const, lead_id: "lead", responsible_id: "staff", status: "draft" as const,

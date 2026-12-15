@@ -4,10 +4,13 @@ import type { TaskName } from "./tasks";
 export type CaseTab = "overview" | "design" | "quotation" | "contract" | "documents" | "money";
 export type NextStepInput = {
   brand: SalesCase["brand"]; status: SalesCase["status"]; can: Record<string, boolean>;
-  hasNetPrice: boolean; hasSummary: boolean; hasBookingReceipt: boolean; isBookingDue: boolean; hasDesignPlan: boolean;
+  // ADR 0087: the summary and reservation contract that match the current plot and price.
+  hasNetPrice: boolean; hasSummary: boolean; hasBookingContract: boolean; isPlotTaken: boolean; isBookingPaid: boolean; isBookingDue: boolean; hasDesignPlan: boolean;
   pendingPayments: number; refundsToAct: number; plotHeld: boolean; isSettled: boolean;
   // ADR 0076: Taraville transfer/handover recorded; the viewer may close the project (executives only).
   hasHandover: boolean; canComplete: boolean;
+  // ADR 0087 phase 3: the plot is marked finished; the transfer-day amount is set.
+  isHouseFinished: boolean; hasSettlement: boolean;
   quotations: { offered: number; accepted: number; offeredId?: string }; contract: "none" | "draft" | "awaiting" | "signed"; contractId?: string;
   instalment: { id?: string; label: string; needsAcceptance: boolean; accepted: boolean; hasInvoice: boolean; outstanding: boolean; isCreditCovered: boolean } | null;
   design?: DesignFacts;
@@ -25,7 +28,7 @@ const refundKeys = ["refund.request", "refund.approve", "refund.pay"];
 export type ProjectProgress = { steps: string[]; current: number; complete: boolean };
 export const projectSteps = (brand: SalesCase["brand"]) => brand === "BAAN_KUNAPAP"
   ? ["เปิดโครงการ", "ออกแบบ", "ใบเสนอราคา", "สัญญา", "รับชำระ"]
-  : ["เปิดโครงการ", "จองแปลง", "สรุปการจอง", "สัญญา", "รับชำระ", "โอนและส่งมอบ"];
+  : ["เปิดโครงการ", "สรุปการจอง", "สัญญาจอง", "สัญญาจะซื้อจะขาย", "รับชำระ", "โอนและส่งมอบ"];
 export function projectProgress(input: NextStepInput): ProjectProgress | null {
   if (input.status === "cancelled") return null;
   // Taraville is only complete once an executive has closed it (ADR 0076); a paid-up case sits on โอนและส่งมอบ. BKP shows ชำระครบ at once.
@@ -34,7 +37,7 @@ export function projectProgress(input: NextStepInput): ProjectProgress | null {
   const steps = projectSteps(input.brand);
   let current = isTaraville && (input.status === "completed" || input.isSettled) ? 5 : 4;
   if (!complete && input.status !== "contracted") {
-    if (input.brand === "TARAVILLE") current = input.status === "draft" ? 1 : input.hasSummary ? 3 : 2;
+    if (input.brand === "TARAVILLE") current = !input.hasSummary || !input.isBookingDue ? 1 : input.status === "draft" || !input.hasBookingContract ? 2 : 3;
     // Same rule as bkpOverviewStage (ADR 0057): ใบเสนอราคา starts with a quotation or a fully paid design fee, not with the plan.
     else if (input.contract !== "none" || input.quotations.accepted > 0) current = 3;
     else current = input.design?.hasQuotation || input.design?.feesPaid || input.quotations.offered > 0 ? 2 : 1;
@@ -58,6 +61,7 @@ export function nextStep(input: NextStepInput): NextStep | null {
   if (input.status === "completed") return { title: "ปิดโครงการแล้ว", tab: "overview", allowed: true, kind: "done" };
   if (input.status === "contracted" && input.isSettled) {
     if (input.brand === "TARAVILLE" && !input.hasHandover) {
+      if (!input.isHouseFinished) return step("รอบ้านสร้างเสร็จก่อนโอน", "overview", can["catalog.manage"] ?? false, { hint: "ตั้งแปลงนี้เป็นบ้านสร้างเสร็จแล้วในหน้าโครงการและบ้าน/แปลง จึงบันทึกวันโอนได้" });
       return step("บันทึกวันโอนและส่งมอบ", "overview", can["contract.sign"], { anchor: "handover", task: "record-handover" });
     }
     // kind "done": no button, no list action; the waiting note is only a message for people who cannot close.
@@ -67,19 +71,24 @@ export function nextStep(input: NextStepInput): NextStep | null {
   if (input.status === "contracted") {
     const row = input.instalment;
     if (!row) return null;
+    // The transfer-day amount changes the balance, so it is set before the balance is billed.
+    if (input.brand === "TARAVILLE" && !input.hasSettlement && !row.hasInvoice && row.label === "ยอดคงเหลือ")
+      return step("คิดยอดวันโอน", "money", can["contract.amend"], { task: "transfer-amount", hint: "ใส่ค่าใช้จ่ายวันโอนและส่วนต่างของแถม ก่อนออกใบแจ้งชำระยอดคงเหลือ" });
     if (row.needsAcceptance && !row.accepted) return step(`ตรวจรับงาน ${row.label}`, "money", can["acceptance.record"], { anchor: "schedule", task: "acceptance", row: row.id });
     if (!row.hasInvoice) return step(`${row.isCreditCovered ? "บันทึกงวดที่ชำระครบด้วยเครดิตเดิม" : "ออกใบแจ้งชำระ"} ${row.label}`, "money", can["billing.issue"], { anchor: "schedule", task: "issue-invoice", row: row.id });
     return row.outstanding ? step(`รับชำระ ${row.label}`, "money", can["financial.prepare"], { anchor: "schedule", task: "prepare-instalment", row: row.id }) : null;
   }
   const prepare = can["financial.prepare"];
   if (input.brand === "TARAVILLE") {
-    if (input.status === "draft") {
-      return input.hasNetPrice ? step("ยืนยันจองแปลง", "overview", prepare, { kind: "reserve", task: "reserve", hint: "ร่างยังไม่กันแปลง ยืนยันแล้วแปลงจะไม่ถูกขายซ้ำ" })
-        : step("กรอกข้อมูลการขายและราคา", "overview", prepare, { anchor: "edit", task: "edit-case" });
-    }
-    if (!input.hasSummary) return step("บันทึกสรุปการจอง", "documents", prepare, { anchor: "summary", task: "booking-summary" });
-    if (input.isBookingDue && !input.hasBookingReceipt) return step("รับเงินจอง", "money", prepare, { anchor: "prepare", task: "prepare-payment" });
-    return step("บันทึกสัญญาขายที่ลงนามแล้ว", "documents", can["contract.sign"], { anchor: "summary", task: "sign-property-contract" });
+    // A draft cannot change its plot, so one that lost it to another project has to start over.
+    if (input.status === "draft" && input.isPlotTaken) return step("แปลงนี้ถูกโครงการอื่นจองแล้ว", "overview", can["contract.cancel"], { task: "close", hint: "ปิดงานนี้แล้วเปิดโครงการใหม่ด้วยแปลงอื่น หรือรอให้แปลงนี้ว่าง" });
+    if (!input.hasNetPrice) return step("กรอกข้อมูลการขายและราคา", "overview", prepare, { anchor: "edit", task: "edit-case" });
+    if (!input.hasSummary || !input.isBookingDue) return step("บันทึกสรุปการจอง", "documents", prepare, { anchor: "summary", task: "booking-summary", hint: "สรุปราคา ของแถม และยอดจองให้ลูกค้าก่อนทำสัญญาจอง" });
+    if (input.status === "draft") return step("ทำสัญญาจอง", "documents", prepare, { kind: "reserve", task: "reserve", hint: "ร่างยังไม่กันแปลง ทำสัญญาจองแล้วแปลงจะไม่ถูกขายซ้ำ" });
+    if (!input.hasBookingContract) return step("ทำสัญญาจองฉบับใหม่", "documents", prepare, { kind: "reserve", task: "reserve", hint: "แปลง ราคา หรือสรุปการจองเปลี่ยนไปจากสัญญาจองฉบับเดิม" });
+    if (!input.isBookingPaid) return step("รับเงินจอง", "money", prepare, { anchor: "prepare", task: "prepare-payment", hint: "ต้องรับเงินจองครบก่อน จึงทำสัญญาจะซื้อจะขายได้" });
+    return step("ให้ลูกค้าเซ็นสัญญาจะซื้อจะขาย", "documents", can["contract.sign"], { anchor: "sale-contract", task: "sign-property-contract",
+      hint: "พิมพ์สัญญาให้ลูกค้าเซ็น แล้วบันทึกพร้อมรูปสัญญาที่ลงนาม" });
   }
   if (input.contract === "draft") return step("ตรวจร่างและล็อกสัญญาเพื่อเซ็น", "documents", prepare, { anchor: "contract", task: "lock-contract", row: input.contractId });
   if (input.contract === "awaiting") return step("บันทึกลงนามสัญญา", "documents", can["contract.sign"], { anchor: "contract", task: "sign-contract", row: input.contractId });
@@ -94,7 +103,8 @@ export function nextStep(input: NextStepInput): NextStep | null {
 export type MoneySummaryInput = {
   net: string | null;
   payments: { amount_cents: string; totals: Record<string, string> }[];
-  instalments: { is_active: boolean; net_cents: string; balance: { outstanding_cents: string } | null }[];
+  instalments: { is_active: boolean; net_cents: string; charge_kind?: "house" | "transfer";
+    balance: { outstanding_cents: string; allocated_cents?: string } | null }[];
   closeout?: { remaining_cents: string } | null;
 };
 
@@ -102,13 +112,21 @@ export function moneySummary({ net, payments, instalments, closeout }: MoneySumm
   const zero = BigInt(0);
   const gross = payments.reduce((sum, payment) => sum + BigInt(payment.amount_cents), zero);
   const refunded = payments.reduce((sum, payment) => sum + BigInt(payment.totals.refunded_cents ?? "0"), zero);
-  const received = gross > refunded ? gross - refunded : zero;
-  const active = instalments.filter(row => row.is_active);
+  // ADR 0087: transfer fee and meter rows are reported apart from the house price.
+  const transferRows = instalments.filter(row => row.is_active && row.charge_kind === "transfer");
+  const transferPaid = transferRows.reduce((sum, row) => sum + BigInt(row.balance?.allocated_cents ?? "0"), zero);
+  const netReceived = gross > refunded ? gross - refunded : zero;
+  const received = netReceived > transferPaid ? netReceived - transferPaid : zero;
+  const active = instalments.filter(row => row.is_active && row.charge_kind !== "transfer");
   let outstanding: bigint | null = null;
   if (closeout) outstanding = BigInt(closeout.remaining_cents);
   else if (active.length) outstanding = active.reduce((sum, row) => sum + BigInt(row.balance?.outstanding_cents ?? row.net_cents), zero);
   else if (net !== null) outstanding = BigInt(net) > received ? BigInt(net) - received : zero;
-  return { net, received: received.toString(), outstanding: outstanding?.toString() ?? null };
+  const transfer = transferRows.length ? {
+    total: transferRows.reduce((sum, row) => sum + BigInt(row.net_cents), zero).toString(),
+    outstanding: transferRows.reduce((sum, row) => sum + BigInt(row.balance?.outstanding_cents ?? row.net_cents), zero).toString(),
+  } : null;
+  return { net, received: received.toString(), outstanding: outstanding?.toString() ?? null, ...(transfer && { transfer }) };
 }
 
 // Instalments 1 and 2: bill on delivery, then record the payment. Once instalment 3 is billed the quotation leads (ADR 0058).

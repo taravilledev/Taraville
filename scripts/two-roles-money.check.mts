@@ -76,10 +76,11 @@ sql("update private.sales_issuers set is_synthetic=true where brand='TARAVILLE'"
 const caseVersion = async (id: unknown) => Number(ok(await rpc("sales_case_detail", staff, { p_case_id: id })).version);
 
 const made = ok(await rpc("sales_create_case", staff, { p_lead_id: tvLead, p_project_id: null, p_unit_id: unit, p_customer_id: null, p_request_id: randomUUID() }));
-const reserved = ok(await rpc("sales_confirm_reservation", staff, { p_case_id: made.id, p_version: made.version, p_request_id: randomUUID() }));
-const summary = ok(await rpc("sales_save_booking_summary", staff, { p_case_id: made.id, p_version: reserved.version, p_request_id: randomUUID(),
-  p_input: { booking_cents: "10000", contract_cents: "20000", down_cents: "120000", conditions: "Synthetic conditions", freebies: "Synthetic extras",
+const draftSummary = ok(await rpc("sales_save_booking_summary", staff, { p_case_id: made.id, p_version: made.version, p_request_id: randomUUID(),
+  p_input: { payment_method: "loan", booking_cents: "10000", contract_cents: "20000", down_cents: "120000", conditions: "Synthetic conditions", freebies: "Synthetic extras",
     mortgage_cents: "900001", booking_date: "2026-11-11", contract_date: "2026-11-12" } }));
+const summary = ok(await rpc("sales_confirm_reservation", staff, { p_case_id: made.id, p_version: draftSummary.version, p_request_id: randomUUID(),
+  p_summary_id: draftSummary.document_id, p_has_id_card: true, p_has_house_registration: true }));
 console.log("ok: a default Staff opens, reserves and prepares a booking on another person's Lead");
 
 // ---- Money rules. Each Staff call below runs with no per-person row, so it also proves the default covers the work.

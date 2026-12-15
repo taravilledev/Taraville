@@ -34,7 +34,7 @@ const styles = { "./workspace-styles": load("../../app/(backoffice)/sales/[id]/w
 const link = { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } };
 const { CaseHeader } = load("../../app/(backoffice)/sales/[id]/case-header.tsx", {
   "next/link": link, "@/lib/sales/models": models, "@/lib/sales/tasks": tasks,
-  "@/lib/sales/money": money, "../sales.module.css": css, ...components,
+  "@/lib/sales/money": money, "@/lib/sales/date": dates, "../sales.module.css": css, ...components,
 }) as typeof import("../../app/(backoffice)/sales/[id]/case-header");
 const moneyWorkspaceImports = { "next/link": link, "@/lib/sales/models": models, "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
   "@/lib/sales/financial-models": load("./financial-models.ts", { "./models": models }), "../sales.module.css": css,
@@ -49,9 +49,9 @@ const { BkpMoneySection } = load("../../app/(backoffice)/sales/[id]/bkp-money-se
 const { OverviewSection, PendingPayments } = load("../../app/(backoffice)/sales/[id]/summary-sections.tsx", {
   "next/link": link, "@/lib/sales/financial-models": load("./financial-models.ts", { "./models": models }),
   "@/lib/sales/models": models,
-  "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
+  "@/lib/sales/reservation-models": load("./reservation-models.ts"), "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
   "@/app/(backoffice)/walkin/action-form": { ActionForm: ({ children }: { children: unknown }) => createElement("form", null, children as string) },
-  "../money-actions": { confirmPayment: () => {} }, "./bkp-documents": { BkpDocuments: () => null }, "../sales.module.css": css,
+  "../money-actions": { confirmPayment: () => {} }, "./bkp-documents": { BkpDocuments: () => null }, "./taraville-documents": { TaravilleDocuments: () => null }, "../sales.module.css": css,
   "./pending-payments": moneyPendingPayments, "./workspace-section.module.css": css, ...components, ...styles,
 }) as typeof import("../../app/(backoffice)/sales/[id]/summary-sections");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
@@ -210,7 +210,7 @@ const { SignContractTask } = load("../../app/(backoffice)/sales/[id]/tasks/docum
   "@/app/(backoffice)/walkin/action-form": { ActionForm: ({ children, label }: { children: unknown; label: string }) => createElement("form", null, children as string, createElement("button", { type: "submit" }, label)) },
   "../../agreement-actions": { signContract: () => {} }, "../../adjustment-actions": {}, "../../money-actions": {},
   "../../evidence-upload": signingEvidence, "./contract-addendum-form": {}, "./quotation-editor": {}, "./contract-wizard": {},
-  "../../documents/[id]/agreement-content": {}, "./task-data": { idOf: () => ({}) }, "./design-packages": {},
+  "../../documents/[id]/agreement-content": {}, "./task-data": { idOf: () => ({}) }, "./design-packages": {}, "./payment-method-fields": {},
   ...components, ...fields, "../contract-lock-view": {},
   "./quotation-acceptance-styles": load("../../app/(backoffice)/sales/[id]/tasks/quotation-acceptance-styles.ts"),
 }) as typeof import("../../app/(backoffice)/sales/[id]/tasks/document-tasks");

@@ -7,10 +7,14 @@ import * as styles from "./stage-bar-styles";
 type Brand = SalesCase["brand"];
 type Props = { caseId: string; brand: Brand; current: number; selected: CaseTab; designNote?: string | null };
 
-/** The tab each stage opens. Taraville has no tab per stage: two stages share a tab (ADR 0065). */
+/** The tab each stage opens. Taraville has no tab per stage: stages share tabs (ADR 0065). */
 export const stageTabs: Record<Brand, readonly CaseTab[]> = {
   BAAN_KUNAPAP: bkpCaseTabs,
-  TARAVILLE: ["overview", "overview", "documents", "documents", "money", "overview"],
+  TARAVILLE: ["overview", "documents", "documents", "documents", "money", "overview"],
+};
+// Taraville stages that share a tab open at their own card, so each step lands somewhere different.
+const stageAnchors: Partial<Record<Brand, readonly (string | undefined)[]>> = {
+  TARAVILLE: [undefined, "summary", "booking", "sale-contract", undefined, "handover"],
 };
 
 /** Stage bar: one tab per stage plus the documents utility tab. `current` is -1 when the project has no live stage (cancelled), the stage count when complete. */
@@ -24,11 +28,14 @@ export function StageBar({ caseId, brand, current, selected, designNote }: Props
   return <nav className={styles.bar} aria-label="ขั้นของโครงการ">
     {tabs.map((tab, index) => {
       const state = index < current ? "done" : index === current ? "now" : "todo";
-      return <Link key={index} className={styles.tab} href={href(tab)} prefetch={false} aria-current={index === highlighted ? "page" : undefined}>
+      const anchor = stageAnchors[brand]?.[index];
+      // A plain link for anchored stages: client navigation keeps the old :target, so the card outline would not follow.
+      const Item = anchor ? "a" : Link;
+      return <Item key={index} className={styles.tab} href={`${href(tab)}${anchor ? `#${anchor}` : ""}`} {...(anchor ? {} : { prefetch: false })} aria-current={index === highlighted ? "page" : undefined}>
         <span className={styles.badge} data-state={state} aria-hidden="true">{state === "done" ? "✓" : index + 1}</span>
         <span className="grid leading-tight"><span>{steps[index]}</span>
           {state === "now" && <small className={styles.note} data-now>กำลังทำ{brand === "BAAN_KUNAPAP" && index === 1 && designNote ? ` · ${designNote}` : ""}</small>}</span>
-      </Link>;
+      </Item>;
     })}
     <Link className={styles.utility} href={href("documents")} prefetch={false} aria-current={highlighted === -1 && selected === "documents" ? "page" : undefined}>
       <span className={styles.badge} data-state="util" aria-hidden="true">≡</span><span>เอกสาร</span>

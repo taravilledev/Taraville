@@ -4,16 +4,22 @@ import { moneySummary, nextStep, projectProgress, projectSteps, type NextStepInp
 
 const all = Object.fromEntries(["financial.prepare", "financial.confirm", "receipt.issue", "contract.sign", "contract.cancel", "billing.issue",
   "acceptance.record", "refund.request", "refund.approve", "refund.pay"].map(key => [key, true]));
-const base: NextStepInput = { brand: "TARAVILLE", status: "draft", can: all, hasNetPrice: true, hasSummary: false, hasBookingReceipt: false, isBookingDue: true,
+const base: NextStepInput = { brand: "TARAVILLE", status: "draft", can: all, hasNetPrice: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, isHouseFinished: true, hasSettlement: false, isBookingPaid: false, isBookingDue: true,
   hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
   quotations: { offered: 0, accepted: 0 }, contract: "none", instalment: null };
 const at = (patch: Partial<NextStepInput>) => nextStep({ ...base, ...patch });
 
 assert.equal(at({ hasNetPrice: false })?.anchor, "edit");
-assert.equal(at({})?.kind, "reserve");
+// ADR 0087: summary with a booking amount -> reservation contract -> booking money -> sale contract.
+assert.equal(at({})?.task, "booking-summary");
+assert.equal(at({ hasSummary: true, isBookingDue: false })?.task, "booking-summary", "a reservation contract needs a booking amount");
+assert.equal(at({ hasSummary: true })?.kind, "reserve");
+assert.equal(at({ hasSummary: true, isPlotTaken: true })?.task, "close", "a taken plot cannot be reserved");
+assert.equal(at({ status: "reserved", hasSummary: true })?.task, "reserve", "an out-of-date contract is replaced first");
+assert.equal(at({ status: "reserved", hasSummary: true, isBookingPaid: true })?.task, "reserve", "even when the money is already in");
 assert.equal(at({ status: "reserved" })?.anchor, "summary");
-assert.equal(at({ status: "reserved", hasSummary: true })?.anchor, "prepare");
-assert.equal(at({ status: "reserved", hasSummary: true, hasBookingReceipt: true })?.title, "บันทึกสัญญาขายที่ลงนามแล้ว");
+assert.equal(at({ status: "reserved", hasSummary: true, hasBookingContract: true })?.anchor, "prepare");
+assert.equal(at({ status: "reserved", hasSummary: true, hasBookingContract: true, isBookingPaid: true })?.title, "ให้ลูกค้าเซ็นสัญญาจะซื้อจะขาย");
 assert.equal(at({ pendingPayments: 2, status: "reserved" })?.anchor, "pending", "pending money outranks the stage step");
 assert.equal(at({ pendingPayments: 1, can: { ...all, "financial.confirm": false } })?.allowed, false);
 assert.equal(at({ status: "cancelled", plotHeld: true })?.anchor, "release");
@@ -40,7 +46,6 @@ assert.equal(at({ ...bkp })?.anchor, "design");
 assert.equal(at({ ...bkp, hasDesignPlan: true })?.title, "จัดทำใบเสนอราคา");
 assert.equal(at({ ...bkp, hasDesignPlan: true, hasNetPrice: false })?.task, "issue-quotation", "quotation captures its own price");
 assert.equal(at({ ...bkp, hasNetPrice: false })?.anchor, "design", "design plan does not need a price");
-assert.equal(at({ status: "reserved", hasSummary: true, isBookingDue: false })?.title, "บันทึกสัญญาขายที่ลงนามแล้ว", "no booking amount to collect");
 assert.match(at({ ...bkp, hasDesignPlan: true, quotations: { offered: 1, accepted: 0 } })?.title ?? "", /ยอมรับ/);
 assert.match(at({ ...bkp, quotations: { offered: 0, accepted: 1 } })?.title ?? "", /เตรียมสัญญา/);
 assert.equal(at({ ...bkp, contract: "awaiting", quotations: { offered: 0, accepted: 1 } })?.title, "บันทึกลงนามสัญญา");
@@ -54,7 +59,7 @@ for (const [patch, current] of [
   [{ ...bkp, hasDesignPlan: true, design: { canCollect: true, feesPaid: false, hasQuotation: true, instalments: [] } }, 2],
   [{ ...bkp, contract: "awaiting" }, 3], [{ ...bkp, quotations: { offered: 0, accepted: 1 } }, 3],
   [{ ...bkp, status: "contracted" }, 4],
-  [{}, 1], [{ status: "reserved" }, 2], [{ status: "reserved", hasSummary: true }, 3], [{ status: "contracted" }, 4],
+  [{}, 1], [{ hasSummary: true }, 2], [{ status: "reserved" }, 1], [{ status: "reserved", hasSummary: true }, 2], [{ status: "reserved", hasSummary: true, hasBookingContract: true }, 3], [{ status: "contracted" }, 4],
 ] satisfies [Partial<NextStepInput>, number][]) {
   const progress = progressAt(patch);
   assert.equal(progress?.steps.length, patch.brand === "BAAN_KUNAPAP" ? 5 : 6, "BKP has five stable milestones, Taraville six (ADR 0076)");
@@ -102,4 +107,16 @@ assert.deepEqual([progressAt({ ...paid, hasHandover: true })?.current, progressA
 assert.deepEqual([progressAt({ status: "completed" })?.current, progressAt({ status: "completed" })?.complete], [5, true]);
 assert.equal(progressAt({ status: "completed" })?.steps[4], "รับชำระ");
 assert.deepEqual([progressAt({ ...paid, ...bkp })?.current, progressAt({ ...paid, ...bkp })?.complete, progressAt({ ...paid, ...bkp })?.steps[4]], [4, true, "ชำระครบ"]);
+// ADR 0087 phase 3: the transfer-day amount comes before the balance bill; an unfinished house waits before the transfer.
+const balanceRow = { label: "ยอดคงเหลือ", needsAcceptance: false, accepted: false, hasInvoice: false, outstanding: true, isCreditCovered: false };
+assert.equal(at({ status: "contracted", instalment: balanceRow })?.task, "transfer-amount");
+assert.equal(at({ status: "contracted", instalment: balanceRow, hasSettlement: true })?.task, "issue-invoice");
+assert.equal(at({ status: "contracted", isSettled: true, isHouseFinished: false })?.title, "รอบ้านสร้างเสร็จก่อนโอน");
+assert.equal(at({ status: "contracted", isSettled: true })?.task, "record-handover");
+// ADR 0087: transfer rows stay out of the house received/outstanding figures.
+const houseRow = { is_active: true, net_cents: "1000", charge_kind: "house" as const, balance: { outstanding_cents: "400", allocated_cents: "600" } };
+const feeRow = { is_active: true, net_cents: "300", charge_kind: "transfer" as const, balance: { outstanding_cents: "100", allocated_cents: "200" } };
+assert.deepEqual(moneySummary({ net: "1000", payments: [{ amount_cents: "800", totals: {} }], instalments: [houseRow, feeRow] }),
+  { net: "1000", received: "600", outstanding: "400", transfer: { total: "300", outstanding: "100" } });
+assert.equal(moneySummary({ net: "1000", payments: [], instalments: [houseRow] }).transfer, undefined);
 console.log("case-progress ok");

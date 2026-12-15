@@ -1,8 +1,9 @@
+import { AddDownPaymentTask, TransferAmountTask } from "./transfer-tasks";
 import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
 import { bkpCaseTabs, taskReturnTab } from "@/lib/sales/case-navigation";
 import { projectSteps } from "@/lib/sales/case-progress";
-import { taskLabels, type Task, type TaskName } from "@/lib/sales/tasks";
+import { taskLabel, type Task, type TaskName } from "@/lib/sales/tasks";
 import type { TaskData } from "./task-data";
 import quotation from "./quotation-editor.module.css";
 import { AssignTask, CompleteCaseTask, EditCaseTask, RecordHandoverTask, ReserveTask } from "./case-tasks";
@@ -17,7 +18,7 @@ import { panelClass } from "@/components/panel";
 
 const views: Record<TaskName, ComponentType<TaskData>> = {
   "issue-design-invoice": IssueDesignInvoiceTask, "prepare-design-payment": PrepareDesignPaymentTask, "cancel-design-invoice": CancelDesignInvoiceTask,
-  "edit-case": EditCaseTask, reserve: ReserveTask, assign: AssignTask, "record-handover": RecordHandoverTask, "complete-case": CompleteCaseTask,
+  "edit-case": EditCaseTask, reserve: ReserveTask, assign: AssignTask, "record-handover": RecordHandoverTask, "add-down-payment": AddDownPaymentTask, "transfer-amount": TransferAmountTask, "complete-case": CompleteCaseTask,
   design: DesignTask, "issue-quotation": IssueQuotationTask, "accept-quotation": AcceptQuotationTask, "prepare-contract": PrepareContractTask,
   "contract-addendum": ContractAddendumTask,
   "edit-contract": PrepareContractTask, "lock-contract": LockContractTask, "unlock-contract": UnlockContractTask,
@@ -46,12 +47,12 @@ export function TaskView({ task, data, context }: { task: Task; data: TaskData; 
   const hasPaperBody = ["issue-quotation", "prepare-contract", "edit-contract", "lock-contract", "contract-addendum", "issue-invoice", "prepare-instalment",
     "prepare-payment", "issue-design-invoice", "prepare-design-payment", "confirm-payment"].includes(task.name);
   return <section className={isFocused ? quotation.task : panelClass}>
-    {isFocused && !ownsHeader && <TaskHeader sale={data.sale} title={taskLabels[task.name]} backTab={visibleBackTab}
+    {isFocused && !ownsHeader && <TaskHeader sale={data.sale} title={taskLabel(task.name, data.sale.brand)} backTab={visibleBackTab}
       backLabel={isStageBack ? `กลับขั้น${stage} · ${data.sale.code} · ${data.sale.customer_name}` : `กลับ${backLabels[visibleBackTab]}`}
       phase={isStageBack ? stage : backLabels[visibleBackTab]} hasContext={!isStageBack} />}
     {!isFocused && <>
       <p><Link href={`/sales/${data.sale.id}?tab=${visibleBackTab}`} prefetch={false}>← กลับ{backLabels[visibleBackTab]}</Link></p>
-      <h2>{taskLabels[task.name]}</h2>
+      <h2>{taskLabel(task.name, data.sale.brand)}</h2>
     </>}
     {context}
     <div className={isFocused && !hasPaperBody ? panelClass : undefined}

@@ -1,7 +1,8 @@
 # Plan — Project cost and margin on `/summary`
 
-Decisions: ADR 0085. Built on `feat/project-cost-margin`, tested locally.
-Waits on: review. At release, apply `20261216100000_executive_summary_cost.sql` before the code (the code also runs without it).
+Decisions: ADR 0085. Status: shipped in v0.14.0 on 2026-12-11 (PR #175); migration `20261216100000_executive_summary_cost.sql` is applied to prod.
+Prod shows the cost column only once a project has cost, which needs the stock opening confirmed.
+Still open: ask the accountant whether house prices include VAT.
 
 ## Facts already confirmed — do not re-derive
 - `/summary` reads `sales_executive_summary(p_from, p_to)`; latest body is `20261117064718_executive_summary_project_tracking.sql`. Executive only, Baan Kunapap only.

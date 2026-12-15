@@ -29,7 +29,7 @@ async function ContractEditor({ searchParams }: SettingsPageProps) {
     <ContractEditorForm action={saveIssuer.bind(null, { brand, version: issuer?.version ?? 0, requestId: randomUUID() })}
       brandName={name} cancelHref={`${base}?brand=${brand}`}
       issuer={issuer ? {
-        legal_name: issuer.legal_name, address: issuer.address, tax_id: issuer.tax_id, contact: issuer.contact,
+        legal_name: issuer.legal_name, address: issuer.address, tax_id: issuer.tax_id, contact: issuer.contact, signer_name: issuer.signer_name,
         contract_text: issuer.contract_text } : undefined} />
   </SettingsShell>;
 }

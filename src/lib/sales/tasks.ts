@@ -2,9 +2,9 @@
 // Pure on purpose: the next step, the task lists and the page guard all read this one function.
 import type { DesignFacts } from "./case-progress";
 export const taskLabels = {
-  "edit-case": "แก้ข้อมูลการขาย", reserve: "ยืนยันจองแปลง", design: "กำหนดค่าออกแบบ",
+  "edit-case": "แก้ข้อมูลการขาย", reserve: "ทำสัญญาจอง", design: "กำหนดค่าออกแบบ",
   "issue-quotation": "ออกใบเสนอราคา", "accept-quotation": "บันทึกลูกค้ายอมรับใบเสนอราคา", "prepare-contract": "เตรียมสัญญาสำหรับลงนาม",
-  "sign-contract": "บันทึกลงนามสัญญา", "booking-summary": "บันทึกสรุปการจอง", "sign-property-contract": "บันทึกสัญญาขายที่ลงนามแล้ว",
+  "sign-contract": "บันทึกลงนามสัญญา", "booking-summary": "บันทึกสรุปการจอง", "sign-property-contract": "บันทึกสัญญาจะซื้อจะขายที่ลงนามแล้ว",
   "contract-addendum": "เพิ่มข้อตกลงแนบท้ายสัญญา",
   "edit-contract": "แก้ร่างสัญญา", "lock-contract": "ล็อกสัญญาเพื่อเซ็น", "unlock-contract": "ปลดล็อกเพื่อแก้ร่าง",
   "prepare-payment": "บันทึกเงินเข้า", "prepare-instalment": "บันทึกเงินเข้างวดนี้", "withdraw-payment": "ถอนรายการรับเงิน",
@@ -12,10 +12,12 @@ export const taskLabels = {
   "issue-design-invoice": "ออกใบแจ้งชำระค่าออกแบบ", "prepare-design-payment": "บันทึกรับเงินค่าออกแบบ", "cancel-design-invoice": "ยกเลิกใบแจ้งชำระค่าออกแบบ",
   "fix-receipt": "แก้ใบเสร็จที่ผิด", "issue-invoice": "ออกใบแจ้งชำระ", acceptance: "บันทึกผลตรวจรับงาน",
   "change-unit": "เปลี่ยนแปลงที่จอง", amend: "บันทึกข้อตกลงแก้ไขสัญญา", close: "บันทึกข้อตกลงปิดงาน", release: "ปล่อยแปลงหลังปิดงาน",
-  "record-handover": "บันทึกวันโอนและส่งมอบ", "complete-case": "ปิดโครงการ",
+  "record-handover": "บันทึกวันโอนและส่งมอบ", "add-down-payment": "เพิ่มงวดดาวน์", "transfer-amount": "คิดยอดวันโอน", "complete-case": "ปิดโครงการ",
   assign: "เปลี่ยนผู้รับผิดชอบงาน", "request-refund": "ขอคืนเงิน", "decide-refund": "พิจารณาคำขอคืนเงิน", "pay-refund": "บันทึกจ่ายคืนเงินจริง",
 } as const;
 export type TaskName = keyof typeof taskLabels;
+// ADR 0087: for Taraville the close task is the one-step cancel.
+export const taskLabel = (name: TaskName, brand: "BAAN_KUNAPAP" | "TARAVILLE") => name === "close" && brand === "TARAVILLE" ? "ยกเลิกการจอง/สัญญา" : taskLabels[name];
 export const taskNames = Object.keys(taskLabels) as TaskName[];
 export type Task = { name: TaskName; row?: string; label: string; group: "main" | "exception" };
 
@@ -26,7 +28,9 @@ export type TaskContext = {
   design: { canChange: boolean; amounts?: string[]; legacyReceived?: string; legacyLocked?: boolean; bills?: {
     id: string; position: number; state: string; pendingId: string | null; received: string; hasConfirmed?: boolean;
   }[] };
-  summaryCount: number; hasPayments: boolean; plotHeld: boolean; unitOptions: number;
+  // ADR 0087 phase 3: the balance and transfer charges are unbilled and nothing was transferred yet.
+  isBalanceOpen: boolean; hasSettlement: boolean; hasTransferDate: boolean;
+  canReserve: boolean; hasBookingContract: boolean; isBookingPaid: boolean; hasPayments: boolean; plotHeld: boolean; unitOptions: number;
   pendingPaymentIds: string[]; receipts: { id: string; state: string }[];
   quotations: { id: string; state: string; hasPrice?: boolean }[];
   contracts: { id: string; state: string; hasSeparateDesignFee?: boolean }[];
@@ -60,10 +64,9 @@ export function designFacts(ctx: TaskContext, flow: { feesPaid: boolean; hasQuot
 export function availableTasks(ctx: TaskContext): Task[] {
   const { can, status, brand } = ctx;
   const out: Task[] = [];
-  const add = (name: TaskName, row?: string, group: Task["group"] = "main") => out.push({ name, row, label: taskLabels[name], group });
+  const add = (name: TaskName, row?: string, group: Task["group"] = "main") => out.push({ name, row, label: taskLabel(name, brand), group });
   const prepare = can["financial.prepare"]; const preContract = status === "draft" || status === "reserved";
   if (prepare && preContract) add("edit-case");
-  if (brand === "TARAVILLE" && status === "draft" && ctx.hasNetPrice && prepare) add("reserve");
   if (brand === "BAAN_KUNAPAP") {
     if ((status === "contracted" || status === "completed") && can["financial.view"] && can["contract.amend"])
       for (const doc of ctx.contracts.filter(item => item.state === "signed")) add("contract-addendum", doc.id);
@@ -90,10 +93,15 @@ export function availableTasks(ctx: TaskContext): Task[] {
     if (can["contract.sign"] && preContract) for (const doc of ctx.contracts.filter(item => item.state === "awaiting_signature")) add("sign-contract", doc.id);
   } else {
     if (prepare && ctx.hasNetPrice && preContract) add("booking-summary");
-    if (status === "reserved" && can["contract.sign"] && ctx.summaryCount > 0) add("sign-property-contract");
+    if (prepare && preContract && ctx.canReserve && !ctx.hasBookingContract) add("reserve");
+    if (status === "reserved" && can["contract.sign"] && ctx.hasBookingContract && ctx.isBookingPaid) add("sign-property-contract");
   }
   // ADR 0076: dates stay editable until an executive closes the project; closing needs full payment and, for Taraville, a handover date.
   if (brand === "TARAVILLE" && status === "contracted" && can["contract.sign"]) add("record-handover");
+  if (brand === "TARAVILLE" && status === "contracted" && can["contract.amend"] && ctx.isBalanceOpen) {
+    add("transfer-amount");
+    if (!ctx.hasSettlement) add("add-down-payment");
+  }
   if (status === "contracted" && ctx.canComplete && ctx.isSettled && (brand === "BAAN_KUNAPAP" || ctx.hasHandover)) add("complete-case");
   if (prepare) add("prepare-payment");
   if (prepare) for (const row of ctx.instalments.filter(item => item.canReceive)) add("prepare-instalment", row.id);
@@ -111,7 +119,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
     for (const row of ctx.workAcceptance) if (can["acceptance.record"] && !row.accepted) add("acceptance", row.id);
   }
   const canAmend = status === "contracted" && can["contract.amend"] && ctx.instalments.length > 0;
-  const canClose = status !== "cancelled" && can["contract.cancel"];
+  const canClose = status !== "cancelled" && can["contract.cancel"] && !(brand === "TARAVILLE" && ctx.hasTransferDate);
   if (ctx.unitOptions > 0 && ((status === "reserved" && prepare) || (status === "contracted" && can["contract.amend"]))) add("change-unit", undefined, "exception");
   if (canAmend) add("amend", undefined, "exception");
   if (canClose) add("close", undefined, "exception");

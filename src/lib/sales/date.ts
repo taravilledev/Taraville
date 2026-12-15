@@ -5,3 +5,19 @@ export function formatDate(iso: string): string {
   const date = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
   return Number.isNaN(date.getTime()) ? iso : formatter.format(date);
 }
+
+// Whole years from an ISO birth date to an ISO date; null when either is missing or invalid (ADR 0088: age is printed, birth date is stored).
+export function ageOn(birth: string | undefined, on: string): number | null {
+  const [by, bm, bd] = (birth ?? "").split("-").map(Number); const [y, m, d] = on.slice(0, 10).split("-").map(Number);
+  if (!by || !bm || !bd || !y || !m || !d) return null;
+  const age = y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
+  return age >= 0 ? age : null;
+}
+
+// Same day n months later in ISO; a day past the month's end becomes its last day (31 Jan + 1 → 28/29 Feb).
+export function addMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + months, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);
+}

@@ -14,6 +14,10 @@ import { PhotoContractContent } from "./photo-contract-content";
 import { QuotationContent } from "./quotation-content";
 import { QuotationPages } from "./quotation-pages";
 import { ReceiptPaper } from "./receipt-paper";
+import { BookingSummaryPaper, summaryPayloadSchema } from "./booking-summary-paper";
+import { SettlementPaper, settlementPayloadSchema } from "./settlement-paper";
+import { BookingContractPaper, bookingPayloadSchema } from "./booking-contract-paper";
+import { instalmentsFromSchedule, saleContractPayloadSchema, SaleContractPaper } from "./sale-contract-paper";
 import { backTarget, DocumentBar, DocumentStatusBar } from "./document-chrome";
 import Image from "next/image";
 
@@ -29,7 +33,7 @@ async function Document({ params, searchParams }: Props) {
   if (result.error) throw new Error("โหลดเอกสารไม่ได้ กรุณาลองใหม่");
   const doc = savedDocumentSchema.parse(result.data); const issuer = doc.issuer_snapshot;
   const receipt = doc.kind === "receipt" ? documentSchema.parse(result.data).payload : null;
-  if (!["receipt", "quotation", "contract", "invoice", "refund", "amendment", "closeout", "summary"].includes(doc.kind)) notFound();
+  if (!["receipt", "quotation", "contract", "invoice", "refund", "amendment", "closeout", "summary", "booking", "settlement"].includes(doc.kind)) notFound();
   const isSynthetic = z.boolean().parse(doc.payload.is_synthetic);
   const isTextAddendum = doc.kind === "amendment" && !!doc.payload.text_addendum;
   const agreement = (isTextAddendum || ["quotation", "contract"].includes(doc.kind)) ? agreementPayloadSchema.parse(doc.payload) : null;
@@ -47,15 +51,13 @@ async function Document({ params, searchParams }: Props) {
     retained_cents: z.string().optional(), received_cents: z.string().optional(),
     remaining_cents: z.string().optional(), refund_due_cents: z.string().optional(),
   }).parse(doc.payload) : null;
-  const summary = doc.kind === "summary" ? z.object({
-    development: z.string(), plot: z.string(), total_cents: z.string(), booking_cents: z.string().nullish(),
-    contract_cents: z.string().nullish(), down_cents: z.string().nullish(), balance_cents: z.string(), conditions: z.string(), freebies: z.string(),
-    details: z.record(z.string(), z.unknown()).default({}),
-    list_cents: z.string().nullish(), promotion_cents: z.string().nullish(), discount_cents: z.string().nullish(),
-    mortgage_cents: z.string().nullish(), booking_date: z.string().nullish(), contract_date: z.string().nullish(), down_date: z.string().nullish(),
-  }).parse(doc.payload) : null;
-  const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : summary ? "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? "ข้อตกลงปิดงาน"
-    : receipt ? "ใบเสร็จรับเงิน" : refund ? "เอกสารจ่ายคืนเงิน" : doc.kind === "quotation" ? "ใบเสนอราคา" : doc.kind === "contract" ? (issuer.brand === "TARAVILLE" ? "สัญญาขาย" : "สัญญาก่อสร้าง") : invoice?.credit_settled ? "สรุปชำระด้วยเครดิตเดิม" : "ใบแจ้งชำระ";
+  const isBooking = doc.kind === "booking";
+  const settlement = doc.kind === "settlement" ? settlementPayloadSchema.parse(doc.payload) : null;
+  const summary = doc.kind === "summary" ? summaryPayloadSchema.parse(doc.payload) : null;
+  const booking = isBooking ? bookingPayloadSchema.parse(doc.payload) : null;
+  const sale = doc.kind === "contract" && issuer.brand === "TARAVILLE" ? saleContractPayloadSchema.safeParse(doc.payload).data : undefined;
+  const title = isTextAddendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : booking ? "สัญญาจอง" : summary ? "สรุปการจอง" : doc.kind === "amendment" ? "ข้อตกลงแก้ไขสัญญา" : doc.kind === "closeout" ? issuer.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"
+    : receipt ? "ใบเสร็จรับเงิน" : refund ? "เอกสารจ่ายคืนเงิน" : doc.kind === "quotation" ? "ใบเสนอราคา" : doc.kind === "contract" ? (issuer.brand === "TARAVILLE" ? "สัญญาจะซื้อจะขาย" : "สัญญาก่อสร้าง") : invoice?.credit_settled ? "สรุปชำระด้วยเครดิตเดิม" : "ใบแจ้งชำระ";
   const invoiceAdjustments = invoice && doc.adjustments.length > 0 ? <section className={styles.invoiceAdjustments}>
     <h3>การปรับยอดตามข้อตกลงภายหลัง</h3>
     <ul>{doc.adjustments.map(item => <li key={item.document_id}>
@@ -92,6 +94,27 @@ async function Document({ params, searchParams }: Props) {
     {statusBar}
     <QuotationPages payload={agreement} date={doc.document_date} number={doc.number} issuerName={issuer.legal_name} />
   </main>;
+  if (booking) return <main className={styles.page}>
+    {bar}
+    {statusBar}
+    <BookingContractPaper booking={booking} customer={doc.customer_snapshot} issuer={issuer} number={doc.number} documentDate={doc.document_date} />
+  </main>;
+  if (sale) return <main className={styles.page}>
+    {bar}
+    {statusBar}
+    <SaleContractPaper summary={sale.summary} property={sale.property} customer={doc.customer_snapshot} issuer={issuer} contractText={sale.contract_text}
+      instalments={instalmentsFromSchedule(sale.schedule)} number={doc.number} documentDate={doc.document_date} />
+  </main>;
+  if (summary) return <main className={styles.page}>
+    {bar}
+    {statusBar}
+    <BookingSummaryPaper summary={summary} customer={doc.customer_snapshot} number={doc.number} documentDate={doc.document_date} />
+  </main>;
+  if (settlement) return <main className={styles.page}>
+    {bar}
+    {statusBar}
+    <SettlementPaper settlement={settlement} customer={doc.customer_snapshot} number={doc.number} documentDate={doc.document_date} />
+  </main>;
   if (isPaperContract && agreement?.contract_paper && !isTextAddendum) return <main className={styles.page}>
     {bar}
     {statusBar}
@@ -100,7 +123,7 @@ async function Document({ params, searchParams }: Props) {
   return <main className={styles.page}>
     {bar}
     {statusBar}
-    <article className={`${styles.paper}${summary ? ` ${styles.summary}` : ""}${isQuotation ? ` ${styles.quotation}` : ""}${isPaperContract ? ` ${styles.contractDocument}` : ""}`}>
+    <article className={`${styles.paper}${isQuotation ? ` ${styles.quotation}` : ""}${isPaperContract ? ` ${styles.contractDocument}` : ""}`}>
       {isQuotation && <Image className={styles.quoteLogo} src="/brand/baan-kunapap-logo.jpg" alt="บ้านคุณภาพ" width={100} height={76} />}
       <div className={styles.header}><div><h1>{issuer.legal_name}</h1><p>{issuer.address}</p>{issuer.tax_id && <p>เลขประจำตัวผู้เสียภาษี {issuer.tax_id}</p>}<p>{issuer.contact}</p></div>
         <div><h2>{title}</h2><p>เลขที่ {doc.number ?? "ยังไม่ออกเลข"}</p><p>วันที่ {doc.document_date}</p></div></div>
@@ -131,25 +154,6 @@ async function Document({ params, searchParams }: Props) {
         {adjustment.received_cents && <p>รับสุทธิ ณ วันปิดงาน {formatMoney(adjustment.received_cents)} บาท</p>}
         {adjustment.remaining_cents && <p>ยอดคงต้องรับ ณ วันปิดงาน {formatMoney(adjustment.remaining_cents)} บาท</p>}
         {adjustment.refund_due_cents && <p>ยอดคงต้องคืน ณ วันปิดงาน {formatMoney(adjustment.refund_due_cents)} บาท</p>}
-      </>}
-      {summary && <>
-        <p>โครงการ {summary.development} · แปลง {summary.plot}</p>
-        <p>ชื่อเล่น {doc.customer_snapshot.nickname || "—"} · ฝ่ายขาย {doc.customer_snapshot.salesperson || "—"}</p>
-        <table className={styles.table}><tbody>{[
-          ["แบบบ้าน", "model"], ["จำนวนชั้น", "stories"], ["ห้องนอน", "bedrooms"], ["ห้องน้ำ", "bathrooms"],
-          ["พื้นที่ใช้สอย (ตร.ม.)", "usable_area"], ["เนื้อที่ดิน (ตร.ว.)", "land_area"],
-        ].map(([label, key]) => {
-          const value = summary.details[key];
-          return <tr key={key}><th>{label}</th><td>{typeof value === "number" || (typeof value === "string" && value) ? value : "—"}</td></tr>;
-        })}</tbody></table>
-        <table className={styles.table}><tbody>{[
-          ["ราคาขาย", summary.list_cents], ["ราคาโปรโมชั่น", summary.promotion_cents], ["ส่วนลด", summary.discount_cents],
-          ["ราคาสุทธิ", summary.total_cents], ["จอง", summary.booking_cents], ["วันทำสัญญา", summary.contract_cents],
-          ["ดาวน์รวม", summary.down_cents], ["ยอดคงเหลือ", summary.balance_cents], ["ยอดยื่นกู้", summary.mortgage_cents],
-        ].map(([label, value]) => <tr key={label}><th>{label}</th><td>{value == null ? "—" : `${formatMoney(value)} บาท`}</td></tr>)}</tbody></table>
-        <p>วันนัดจอง {summary.booking_date || "—"} · วันนัดทำสัญญา {summary.contract_date || "—"} · วันนัดดาวน์งวดแรก {summary.down_date || "—"}</p>
-        <p className={styles.content}>เงื่อนไข {summary.conditions || "—"}</p>
-        <p className={styles.content}>ของแถม {summary.freebies || "—"}</p>
       </>}
     </article>
   </main>;

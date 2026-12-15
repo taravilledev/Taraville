@@ -102,7 +102,7 @@ await invoke(agreements.issueInvoice, { due_date: "2026-12-01" });
 const moneyTasks = load("../../app/(backoffice)/sales/[id]/tasks/money-tasks.tsx", {
   "@/app/(backoffice)/walkin/action-form": { ActionForm: () => null }, "../../agreement-actions": agreements, "../../money-actions": money,
   "../../evidence-upload": {}, "./payment-paper": {}, "../acceptance-form": {}, "../../sales.module.css": { default: {} },
-  "./task-data": { idOf },
+  "./task-data": { idOf }, "@/lib/sales/reservation-models": load("./reservation-models.ts"),
   react: { ...require("react"), useId: () => "test-id" }, // the task view is called directly, outside a renderer
   // Presentational components are inert here: only the bound server actions are exercised.
   ...Object.fromEntries(["check-row", "notice", "status", "ui/field", "ui/input", "ui/textarea"].map(name => [`@/components/${name}`, new Proxy({}, { get: () => () => null })])),

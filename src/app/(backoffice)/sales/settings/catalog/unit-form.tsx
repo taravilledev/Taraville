@@ -30,11 +30,15 @@ export function UnitForm({ developmentId, unit, models, requestId, backHref }: {
         <small id={`${id}-model-help`} className="text-sm text-muted-foreground">{options.length ? "เลือกจากแบบบ้านของธาราวิลล์ ใบสรุปการขายจะแสดงรหัสแบบนี้" : "ยังไม่มีแบบบ้านของธาราวิลล์ที่เปิดใช้งาน เพิ่มได้ที่แท็บ “แบบบ้าน”"}</small></Field>
       <Field><FieldLabel htmlFor={`${id}-usable_area`}>พื้นที่ใช้สอย (ตร.ม.)</FieldLabel><Input id={`${id}-usable_area`} name="usable_area" inputMode="decimal" maxLength={20} defaultValue={detail("usable_area")} /></Field>
       <Field><FieldLabel htmlFor={`${id}-land_area`}>เนื้อที่ดิน (ตร.ว.)</FieldLabel><Input id={`${id}-land_area`} name="land_area" inputMode="decimal" maxLength={20} defaultValue={detail("land_area")} /></Field>
+      <Field><FieldLabel htmlFor={`${id}-deed_no`}>โฉนดเลขที่</FieldLabel><Input id={`${id}-deed_no`} name="deed_no" maxLength={100} defaultValue={detail("deed_no")} /></Field>
+      <Field><FieldLabel htmlFor={`${id}-house_no`}>บ้านเลขที่</FieldLabel><Input id={`${id}-house_no`} name="house_no" maxLength={100} defaultValue={detail("house_no")} /></Field>
+      <Field><FieldLabel htmlFor={`${id}-moo`}>หมู่ที่</FieldLabel><Input id={`${id}-moo`} name="moo" maxLength={100} defaultValue={detail("moo")} /></Field>
       <Field><FieldLabel htmlFor={`${id}-layout`}>ฟังก์ชันภายใน</FieldLabel><Input id={`${id}-layout`} name="layout" maxLength={500} defaultValue={detail("layout")} /></Field>
       <Field><FieldLabel htmlFor={`${id}-build_status`}>สถานะก่อสร้าง</FieldLabel><Input id={`${id}-build_status`} name="build_status" maxLength={100} placeholder="เช่น พร้อมเข้าอยู่, ก่อสร้าง 70%" defaultValue={detail("build_status")} /></Field>
       <Field><FieldLabel htmlFor={`${id}-list_price`}>ราคาทะเบียน (บาท)</FieldLabel><Input id={`${id}-list_price`} name="list_price" inputMode="decimal" defaultValue={unit?.list_price_cents != null ? formatMoney(unit.list_price_cents).replaceAll(",", "") : ""} /></Field>
     </div>
     <label className={checkRowClass}><input type="checkbox" name="is_active" defaultChecked={unit?.is_active ?? true} />เปิดใช้งาน</label>
+    <label className={checkRowClass}><input type="checkbox" name="is_finished" defaultChecked={unit?.is_finished ?? false} />บ้านสร้างเสร็จแล้ว (บันทึกวันโอนได้)</label>
     <p className="text-sm text-muted-foreground">การแก้ราคาทะเบียนไม่เปลี่ยนราคาหรือเอกสารของรายการขายที่เปิดไว้แล้ว</p>
   </ActionForm>;
 }

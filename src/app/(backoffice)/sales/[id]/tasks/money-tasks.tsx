@@ -6,6 +6,7 @@ import { EvidenceUpload } from "../../evidence-upload";
 import { PaymentPaper } from "./payment-paper";
 import { AcceptanceForm } from "../acceptance-form";
 import { checkRowClass } from "@/components/check-row";
+import { isBookingDue, isBookingPaid } from "@/lib/sales/reservation-models";
 import { idOf, type TaskData } from "./task-data";
 import { noticeClass } from "@/components/notice";
 import { Status } from "@/components/status";
@@ -13,7 +14,9 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-export function PreparePaymentTask({ sale, finance }: TaskData) {
+export function PreparePaymentTask({ sale, finance, reservation }: TaskData) {
+  // Money of the wrong kind would not count toward the booking the sale contract waits for.
+  const isWaitingForBooking = sale.status === "reserved" && isBookingDue(reservation) && !isBookingPaid(reservation);
   const kindOptions = [
     ...(sale.brand === "TARAVILLE" && sale.status === "reserved" ? [{ value: "booking", label: "เงินจอง" }] : []),
     { value: "unallocated", label: "เงินเข้าที่ยังไม่ระบุงวด" },
@@ -24,7 +27,7 @@ export function PreparePaymentTask({ sale, finance }: TaskData) {
     <PaymentPaper brand={sale.brand} mode="receipt" action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
       customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
       customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label="เงินเข้าที่ยังไม่ระบุงวด"
-      amountCents="0" amountEditable kindOptions={kindOptions} initialKind="unallocated" description=""
+      amountCents="0" amountEditable kindOptions={kindOptions} initialKind={isWaitingForBooking ? "booking" : "unallocated"} description=""
       hiddenFields={{ invoice_id: "" }} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />
   </>;
 }

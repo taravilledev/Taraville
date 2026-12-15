@@ -84,7 +84,7 @@ begin
     raise exception 'Holder without catalog.manage flags wrong: %', v_b - 'developments';
   end if;
   if jsonb_typeof(v_b->'developments') <> 'array' then raise exception 'Catalog must load for the holder'; end if;
-  perform pg_temp.expect_error($q$select public.sales_save_development(null, null, 'Web dev', null, true, gen_random_uuid())$q$, '42501');
+  perform pg_temp.expect_error($q$select public.sales_save_development(null, null, 'Web dev', null, '{}'::jsonb, null, true, gen_random_uuid())$q$, '42501');
 end $$;
 
 -- Bucket: public, jpeg/png/webp, 5 MB. Only holders add objects; nobody updates; anon cannot list or write.

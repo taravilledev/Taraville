@@ -53,7 +53,7 @@ const modelInput = (brand: string, code: string, active: boolean) => ({ p_id: nu
 const taraville = ok(await rpc("sales_save_house_model", modelInput("TARAVILLE", `TV${run}`, true)));
 const bkp = ok(await rpc("sales_save_house_model", modelInput("BAAN_KUNAPAP", `BK${run}`, true)));
 const inactive = ok(await rpc("sales_save_house_model", modelInput("TARAVILLE", `OFF${run}`, false)));
-const development = ok(await rpc("sales_save_development", { p_id: null, p_expected_version: null, p_name: `Synthetic plot-model ${run}`, p_address: "",
+const development = ok(await rpc("sales_save_development", { p_id: null, p_expected_version: null, p_name: `Synthetic plot-model ${run}`, p_address: "", p_location: {}, p_land_price_per_wah_cents: null,
   p_is_active: true, p_request_id: randomUUID() }));
 const unitInput = { p_id: null, p_expected_version: null, p_development_id: development.id, p_code: "P1", p_details: { model: "typed by hand", land_area: "60" },
   p_list_price_cents: "300000000", p_is_active: true, p_house_model_id: null, p_request_id: randomUUID() };

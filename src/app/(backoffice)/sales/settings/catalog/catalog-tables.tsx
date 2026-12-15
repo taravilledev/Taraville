@@ -40,7 +40,7 @@ export function UnitTable({ development, units, models, canEdit, filter }: {
     <thead><tr><th scope="col">บ้าน/แปลง</th><th scope="col">แบบบ้าน</th><th scope="col">พื้นที่ใช้สอย · ที่ดิน</th><th scope="col">ราคาทะเบียน (บาท)</th><th scope="col">สถานะ</th>{canEdit && <th scope="col">ดำเนินการ</th>}</tr></thead>
     <tbody>{units.map(item => {
       const state = unitStatus(development.is_active, item);
-      const detail = [text(item, "layout"), text(item, "build_status")].filter(Boolean).join(" · ");
+      const detail = [text(item, "layout"), text(item, "build_status"), item.is_finished ? "บ้านเสร็จแล้ว" : ""].filter(Boolean).join(" · ");
       return <DataRow key={item.id}>
         <td className="font-bold">{item.code}</td>
         <td>{text(item, "model") || "—"}{detail && <small className="block text-muted-foreground">{detail}</small>}</td>

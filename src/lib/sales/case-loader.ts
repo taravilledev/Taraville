@@ -1,3 +1,5 @@
+import { isBookingDue, isBookingPaid, reservationSchema } from "./reservation-models";
+import { dueNote } from "./due-note";
 import "server-only";
 import { z } from "zod";
 import type { requireStaff } from "@/lib/supabase/staff";
@@ -17,7 +19,6 @@ const workSchema = z.object({ id: z.uuid(), position: z.number().int(), progress
   acceptance_date: z.iso.date().nullable().optional(), due_date: z.iso.date().nullable().optional() }).array();
 const closeoutSchema = z.object({ document_id: z.uuid(), retained_cents: z.string(), received_cents: z.string(),
   remaining_cents: z.string(), refund_due_cents: z.string() }).nullable();
-const reservationSchema = z.object({ active: z.boolean(), options: z.object({ id: z.uuid(), label: z.string() }).array() });
 
 /** Runs one case-scoped read only when `when` holds, and fails with a message the page can show. */
 async function read<T>(supabase: Supabase, when: boolean, name: string, caseId: string, failure: string, parse: (data: unknown) => T) {
@@ -48,15 +49,18 @@ export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
   const contract = agreement?.documents.find(doc => doc.kind === "contract" && ["draft", "awaiting_signature", "signed"].includes(doc.state));
   const quotations = agreement?.documents.filter(doc => doc.kind === "quotation" && doc.payload.price_set !== false && BigInt(doc.payload.total_cents ?? "0") > BigInt(0)) ?? [];
   const net = sale.brand === "BAAN_KUNAPAP" && !contract ? null : sale.net_price_cents ?? null;
-  const summary = finance && agreement ? moneySummary({ net, payments: finance.payments, instalments: agreement.instalments, closeout }) : null;
+  const due = sale.brand === "TARAVILLE" ? dueNote({ status: sale.status, summary: reservation?.summary ?? null, bookingReceived: reservation?.booking_received_cents ?? "0",
+    instalment: row ? { label: row.label, outstanding_cents: row.balance?.outstanding_cents ?? row.net_cents, due_date: row.due_date } : null }) : null;
+  const summary = finance && agreement ? { ...moneySummary({ net, payments: finance.payments, instalments: agreement.instalments, closeout }), due } : null;
   const flow = finance && agreement && sale.brand === "BAAN_KUNAPAP" ? bkpWorkflow(finance, agreement) : null;
   // staffId only marks the viewer's own refunds, which the design facts do not read.
   const design = flow && finance && agreement ? designFacts(taskContext({ sale, finance, agreement, refunds, staffId: "", reservation, work }),
     { feesPaid: flow.done.fees, hasQuotation: flow.quotations.length > 0 }) : undefined;
   const input: NextStepInput | null = finance && agreement ? {
     brand: sale.brand, status: sale.status, can: sale.permissions, hasNetPrice: sale.net_price_cents != null,
-    hasSummary: finance.documents.some(doc => doc.kind === "summary"), hasBookingReceipt: finance.payments.some(payment => payment.kind === "booking"),
-    isBookingDue: BigInt(finance.documents.findLast(doc => doc.kind === "summary")?.booking_cents ?? "0") > BigInt(0),
+    hasSummary: reservation?.summary != null, hasBookingContract: reservation?.booking_contract_id != null, isPlotTaken: reservation?.is_taken ?? false, isHouseFinished: reservation?.is_finished ?? false,
+    hasSettlement: finance.documents.some(doc => doc.kind === "settlement" && doc.state === "issued"), isBookingPaid: isBookingPaid(reservation),
+    isBookingDue: isBookingDue(reservation),
     hasDesignPlan: finance.design_plan != null, pendingPayments: pending,
     refundsToAct: refunds.filter(refund => refund.state === "pending" || refund.state === "approved").length,
     plotHeld: reservation?.active ?? false, isSettled: agreement.is_settled,

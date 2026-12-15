@@ -17,6 +17,7 @@ export function backTarget({ caseId, kind, isBkp, isDesignInvoice, isTextAddendu
   return { href: base, label: "งาน/รายการขาย" };
 }
 
+// ponytail: the reservation contract has no paper yet — allow printing once the company form is in
 export function DocumentBar({ back }: { back: Back }) {
   return <nav className={styles.controls} aria-label="เอกสาร"><Link href={back.href} prefetch={false}>← กลับ{back.label}</Link><PrintButton /></nav>;
 }

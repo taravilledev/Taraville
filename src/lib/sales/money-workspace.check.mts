@@ -30,7 +30,7 @@ const common = {
   "@/components/notice": ui("notice.tsx"), "@/components/status": ui("status.tsx"), "@/components/panel": ui("panel.tsx"), "@/components/facts": ui("facts.tsx"), "@/components/ui/button": button,
   "./money-drawers": load("../../app/(backoffice)/sales/[id]/money-drawers.tsx", { ...drawerStubs, "@/lib/sales/tasks": tasks, "./tasks/money-tasks": taskStubs, "./tasks/confirm-payment-task": taskStubs, "./tasks/exception-tasks": taskStubs }),
   "next/link": { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } },
-  "@/lib/sales/money": load("./money.ts"), "@/lib/sales/date": load("./date.ts"), "@/lib/sales/tasks": load("./tasks.ts"),
+  "@/lib/sales/reservation-models": load("./reservation-models.ts"), "@/lib/sales/money": load("./money.ts"), "@/lib/sales/date": load("./date.ts"), "@/lib/sales/tasks": load("./tasks.ts"),
   "@/lib/sales/financial-models": financial,
 };
 const heading = load("../../app/(backoffice)/sales/[id]/workspace-heading.tsx", common);
@@ -44,7 +44,7 @@ const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")
 const sale = models.caseDetailSchema.parse({ id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP", lead_id: id(2), responsible_id: id(3), status: "contracted",
   version: 1, customer_name: "Synthetic", can_finance: true, project_id: null, unit_id: null, customer_id: id(4), responsible_name: "Synthetic", lead_owner_name: "Synthetic",
   can_edit: false, can_assign: false, permissions: { "financial.confirm": true, "receipt.issue": true } });
-const row = { id: id(5), contract_id: id(6), is_active: true, position: 1, label: "งานโครงสร้าง", gross_cents: "50000", credit_cents: "10000", net_cents: "40000",
+const row = { id: id(5), contract_id: id(6), charge_kind: "house" as const, is_active: true, position: 1, label: "งานโครงสร้าง", gross_cents: "50000", credit_cents: "10000", net_cents: "40000",
   progress_percent: 20, needs_acceptance: true, accepted_at: null, acceptance_path: null, acceptance_date: null, due_date: null, invoice_id: null,
   invoice_document_id: null, balance: null };
 const data: SummaryData = { sale, finance: financial.financialSchema.parse({ case_id: sale.id, version: 1, issuer_ready: true, can_change_design: false,
@@ -133,7 +133,7 @@ const legacy = renderToStaticMarkup(createElement(pending.PendingPayments, { dat
 assert.match(legacy, /^<section class="[^"]*" id="pending">/);
 assert.match(legacy, /Synthetic payer/);
 const summarySections = load("../../app/(backoffice)/sales/[id]/summary-sections.tsx", { ...common,
-  "./bkp-money-section": { BkpMoneySection }, "./pending-payments": pending, "./bkp-documents": { BkpDocuments: () => null },
+  "./bkp-money-section": { BkpMoneySection }, "./pending-payments": pending, "./bkp-documents": { BkpDocuments: () => null }, "./taraville-documents": { TaravilleDocuments: () => null },
 }) as typeof import("../../app/(backoffice)/sales/[id]/summary-sections");
 const legacyMoney = renderToStaticMarkup(createElement(summarySections.MoneySection, { data: { ...paymentData, sale: { ...sale, brand: "TARAVILLE" } } }));
 assert.match(legacyMoney, /^<section class="[^"]*" id="pending">/);

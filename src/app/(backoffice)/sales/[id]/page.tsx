@@ -25,6 +25,8 @@ import { noticeClass } from "@/components/notice";
 import { FixNotice } from "@/components/fix-notice";
 import { CancelProjectSection } from "@/app/(backoffice)/walkin/cancel-project-section";
 import { guidance } from "@/lib/errors/error-map";
+import { savedDocumentSchema } from "@/lib/sales/financial-models";
+import { settlementPayloadSchema } from "../documents/[id]/settlement-paper";
 import { missingContractPrerequisite } from "@/lib/sales/contract-template";
 
 export const metadata = { title: "ข้อมูลงานและรายการขาย · Taraville Group", robots: { index: false, follow: false } };
@@ -35,11 +37,13 @@ const drawerTasks: Partial<Record<TaskName, { tab: CaseTab; name: string }>> = {
   "request-refund": { tab: "money", name: "request-refund" }, "decide-refund": { tab: "money", name: "decide-refund" }, "pay-refund": { tab: "money", name: "pay-refund" } };
 const one = (value: string | string[] | undefined) => typeof value === "string" ? value : undefined;
 
-// Plot status from the reservation read; the "taken by another project" state has no data on this page, so it is not drawn.
-function plotStatus(status: string, reservation: { active: boolean } | null) {
+// Plot status from the reservation read; a draft does not hold its plot, so another project may have taken it.
+function plotStatus(status: string, reservation: { active: boolean; is_taken: boolean } | null) {
   if (!reservation) return null;
   if (reservation.active) return <div><Status tone="success">จองแล้ว · กันให้โครงการนี้</Status></div>;
-  return status === "draft" ? <div><Status tone="waiting">ว่าง · ร่างยังไม่กันแปลง</Status></div> : null;
+  if (status !== "draft") return null;
+  if (reservation.is_taken) return <div><Status tone="fix">ไม่ว่าง · โครงการอื่นจองแล้ว</Status></div>;
+  return <div><Status tone="waiting">ว่าง · ร่างยังไม่กันแปลง</Status></div>;
 }
 
 export default function CasePage(props: Props) { return <Suspense fallback={<PageSkeleton />}><CaseDetail {...props} /></Suspense>; }
@@ -69,7 +73,7 @@ async function CaseDetail({ params, searchParams }: Props) {
   // The workspace opens on the tab of the stage in progress; a task page highlights the stage it belongs to.
   const stageTab = progress ? stageTabs[sale.brand][progress.complete ? stageTabs[sale.brand].length - 1 : progress.current] : "overview";
   const tab = resolveCaseTab(hasBkpWorkspace ? [...tabs, "documents"] : tabs, requestedTab ?? (sale.can_finance ? stageTab : undefined), one(query.flow));
-  const data = { sale, finance, agreement, refunds, closeout, tasks, work, summary };
+  const data = { sale, finance, agreement, refunds, closeout, tasks, work, summary, reservation };
   const houseBrief = <HouseBriefPanel sale={sale} task={task} tab={tab} />;
   const isDesignBillingTask = !!task && ["issue-design-invoice", "prepare-design-payment", "cancel-design-invoice"].includes(task.name);
   let contractTemplate: { contract_text: string; contract_text_approved?: boolean; contractor_name?: string; contractor_address?: string; is_synthetic?: boolean } | undefined;
@@ -84,6 +88,11 @@ async function CaseDetail({ params, searchParams }: Props) {
     if (parsed.success) contractTemplate = parsed.data;
     else if (isContractTask) throw new Error("โหลดแม่แบบสัญญาไม่ได้ กรุณาลองใหม่");
   }
+  // Setting the transfer-day amount again replaces every figure, so the form starts from the one in force; a failed read must not show it blank.
+  const settlementId = task?.name === "transfer-amount" ? finance?.documents.find(doc => doc.kind === "settlement" && doc.state === "issued")?.id : undefined;
+  const settlementRead = settlementId ? await supabase.rpc("sales_document_detail", { p_document_id: settlementId }) : null;
+  if (settlementRead?.error) throw new Error("โหลดยอดวันโอนเดิมไม่ได้ กรุณาลองใหม่");
+  const settlement = settlementRead ? settlementPayloadSchema.parse(savedDocumentSchema.parse(settlementRead.data).payload) : undefined;
   const missingPrerequisite = hasBkpWorkspace && sale.status === "draft" ? missingContractPrerequisite(contractTemplate) : null;
   const isFocusedTask = !!task && usesFocusedTaskHeader(task.name, isBkp);
   const isShowingNextStep = task && step?.task === task.name && step.row === task.row;
@@ -91,15 +100,15 @@ async function CaseDetail({ params, searchParams }: Props) {
     <StageBar caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? stageTabs[sale.brand].length : progress.current : -1} selected={task ? taskReturnTab(task.name, isBkp) : tab}
       designNote={designFeeNote(finance, agreement)} />
     {plotStatus(sale.status, reservation)}
-    <StageNextStep caseId={sale.id} step={isShowingNextStep ? null : step} isExecutive={isExecutive} />
+    <StageNextStep caseId={sale.id} brand={sale.brand} step={isShowingNextStep ? null : step} isExecutive={isExecutive} />
   </> : null;
   return <AppShell staff={staff} wide><div className="grid gap-6">
-    {!isFocusedTask && <CaseHeader sale={sale} summary={!isBkp ? summary : null} showProgress={!isBkp} navigation={navigation} />}
+    {!isFocusedTask && <CaseHeader sale={sale} summary={!isBkp ? summary : null} showProgress={!isBkp && !hasStageBar} navigation={navigation} />}
     {missingPrerequisite && !isFocusedTask && <FixNotice {...guidance(missingPrerequisite, { brand: sale.brand, isExecutive })} />}
     {!isDesignBillingTask && !isFocusedTask && task?.name !== "accept-quotation" && (task || (!isBkp && tab !== "overview")) && houseBrief}
     {one(query.notice) === "task" && <p className={noticeClass} role="status">งานที่เปิดไม่ได้แล้ว เพราะสถานะหรือสิทธิ์เปลี่ยน กรุณาเลือกจากหน้านี้ใหม่</p>}
     {task ? <TaskView task={task} context={task.name === "design" ? houseBrief : undefined}
-      data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work }} /> : <>
+      data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, settlement }} /> : <>
       {tab === "overview" && <>
         {hasBkpWorkspace && <BkpOverview data={data} />}
         <OverviewSection data={data} houseBrief={houseBrief} />
