@@ -32,7 +32,7 @@ export function ContractEditorForm({ action, issuer, brandName, cancelHref }: {
         <Field>
           <FieldLabel>ข้อสัญญาจะซื้อจะขาย ต่อจากข้อ 3</FieldLabel>
           <FieldDescription>พิมพ์ต่อจากข้อ 3.7 ในสัญญาจะซื้อจะขายของ{brandName}ทุกฉบับ ไม่ต้องพิมพ์เลขข้อ ระบบใส่ให้ตามลำดับ
-            {isDefault && " · ข้อความตั้งต้นมาจากแบบฟอร์มบริษัท กรุณาเติมจำนวนงวดในข้อ 5 ก่อนบันทึก"}</FieldDescription>
+            {isDefault && " · ข้อความตั้งต้นมาจากแบบฟอร์มบริษัท ข้อ 5 เว้นจำนวนงวดไว้ เติมตอนนี้ หรือเว้นไว้เขียนมือในสัญญาแต่ละฉบับก่อนเซ็น"}</FieldDescription>
           <div className={styles.clauses}><ContractClauses clauses={clauses} onChange={setClauses} label="ข้อ" start={firstClauseNumber} /></div>
         </Field>
         <input type="hidden" name="contract_text" value={text} />

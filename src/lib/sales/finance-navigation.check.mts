@@ -52,7 +52,7 @@ const mutations = load("./mutations.ts", {
 }) as typeof import("./mutations");
 const common = { "@/lib/supabase/staff": { requireStaff: async () => session }, "@/lib/sales/mutations": mutations,
   "@/lib/sales/money": load("./money.ts"), "@/lib/sales/design-fees": load("./design-fees.ts"),
-  "@/lib/sales/contract-clauses": load("./contract-clauses.ts"), "@/lib/sales/financial-models": {}, "@/lib/sales/agreement-inputs": {}, "@/lib/sales/contract-paper": {} };
+  "@/lib/sales/financial-models": {}, "@/lib/sales/agreement-inputs": {}, "@/lib/sales/contract-paper": {} };
 const money = load("../../app/(backoffice)/sales/money-actions.ts", common) as typeof import("../../app/(backoffice)/sales/money-actions");
 const design = load("../../app/(backoffice)/sales/design-billing-actions.ts", common) as typeof import("../../app/(backoffice)/sales/design-billing-actions");
 const refunds = load("../../app/(backoffice)/sales/refund-actions.ts", common) as typeof import("../../app/(backoffice)/sales/refund-actions");

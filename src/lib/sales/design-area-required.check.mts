@@ -17,7 +17,6 @@ const { saveDesign } = load("../../app/(backoffice)/sales/money-actions.ts", {
   "@/lib/supabase/staff": { requireStaff: async () => ({}) },
   "@/lib/sales/money": load("./money.ts"),
   "@/lib/sales/design-fees": load("./design-fees.ts"),
-  "@/lib/sales/contract-clauses": {},
   "@/lib/sales/financial-models": {},
   "@/lib/sales/mutations": { salesMutation: async (_session: unknown, name: string, args: Record<string, unknown>) => {
     assert.equal(name, "sales_save_design_plan"); writes.push(args); return { error: "" };

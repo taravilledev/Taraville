@@ -6,9 +6,9 @@ import { blankClauseNumbers } from "@/lib/sales/contract-clauses";
 import type { Issuer } from "./issuer-data";
 
 export function contractStatus(issuer?: Issuer): { tone: StatusTone; label: string } {
-  if (!issuer?.contract_text.trim()) return { tone: "waiting", label: "มีข้อความตั้งต้นแล้ว · รอเติมข้อ 5 และบันทึก" };
+  if (!issuer?.contract_text.trim()) return { tone: "waiting", label: "มีข้อความตั้งต้นแล้ว · รอตรวจและบันทึก" };
   const blanks = blankClauseNumbers(issuer.contract_text);
-  if (blanks.length > 0) return { tone: "fix", label: `ข้อ ${blanks.join(", ")} ยังมีช่องว่าง · กรุณาเติมแล้วบันทึก` };
+  if (blanks.length > 0) return { tone: "waiting", label: `ใช้งานได้ · ข้อ ${blanks.join(", ")} มีช่องให้เขียนมือ` };
   return { tone: "success", label: "ใช้งานได้ · ไม่ต้องอนุมัติ" };
 }
 
