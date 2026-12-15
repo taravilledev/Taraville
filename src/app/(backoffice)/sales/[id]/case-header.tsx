@@ -36,7 +36,7 @@ export function CaseHeader({ sale, summary, navigation, showProgress = true }: {
       <div><dt>รับแล้ว (หลังหักคืนเงิน)</dt><dd>{money(summary.received)}</dd></div>
       <div><dt>ค้างชำระ</dt><dd>{money(summary.outstanding)}
         {summary.due && <small className="block text-sm font-normal text-muted-foreground">ถัดไป: {summary.due.label} {money(summary.due.cents)}{summary.due.date && ` · ภายใน ${formatDate(summary.due.date)}`}</small>}</dd></div>
-      {summary.transfer && <div><dt>ค่าโอนและมิเตอร์ (แยกจากราคาบ้าน)</dt><dd>{money(summary.transfer.total)}<small className="block text-muted-foreground">ค้าง {money(summary.transfer.outstanding)}</small></dd></div>}
+      {summary.transfer && <div><dt>ค่าใช้จ่ายวันโอน (แยกจากราคาบ้าน)</dt><dd>{money(summary.transfer.total)}<small className="block text-muted-foreground">ค้าง {money(summary.transfer.outstanding)}</small></dd></div>}
     </dl>}
   </>;
 }

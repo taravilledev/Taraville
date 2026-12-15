@@ -8,6 +8,8 @@ const cents = z.string().regex(/^-?\d+$/);
 export const settlementPayloadSchema = z.object({
   house_price_cents: cents, house_outstanding_cents: cents, transfer_fee_cents: cents, meter_cents: cents,
   freebies_difference_cents: cents, total_due_cents: cents, note: z.string(),
+  // Not on summaries issued before migration 20261227100000; printed only when charged.
+  mortgage_fee_cents: cents.nullish(), appraisal_cents: cents.nullish(),
   // Summaries issued before migration 20261226100000 do not carry these.
   development: z.string().nullish(), plot: z.string().nullish(), model: z.string().nullish(), contract_number: z.string().nullish(),
 });
@@ -55,6 +57,8 @@ export function SettlementPaper({ settlement, customer, number, documentDate }: 
         {row("ค่าบ้านคงเหลือ", settlement.house_outstanding_cents)}
         {row("ค่าโอนกรรมสิทธิ์", settlement.transfer_fee_cents)}
         {row("ค่ามิเตอร์น้ำและไฟฟ้า", settlement.meter_cents)}
+        {settlement.mortgage_fee_cents && settlement.mortgage_fee_cents !== "0" && row("ค่าจดจำนอง", settlement.mortgage_fee_cents)}
+        {settlement.appraisal_cents && settlement.appraisal_cents !== "0" && row("ค่าประเมิน", settlement.appraisal_cents)}
         {totalRow("ยอดที่ลูกค้าต้องชำระวันโอน", settlement.total_due_cents)}
       </tbody></table>
     </section>

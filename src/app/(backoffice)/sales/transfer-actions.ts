@@ -25,9 +25,11 @@ export async function setTransferAmount(context: unknown, _state: ActionState, f
   const note = z.string().trim().max(1000).safeParse(form.get("note") ?? "");
   const sign = z.enum(["add", "deduct"]).safeParse(form.get("difference_sign"));
   if (!parsed.success || !note.success || !sign.success) return { error: "คำขอนี้ไม่ถูกต้อง กรุณาเปิดหน้าใหม่" };
-  let fee, meter, difference;
-  try { fee = cents(form.get("transfer_fee")); meter = cents(form.get("meter")); difference = cents(form.get("difference")); } catch { return moneyError; }
+  let fee, meter, mortgage, appraisal, difference;
+  try { fee = cents(form.get("transfer_fee")); meter = cents(form.get("meter")); mortgage = cents(form.get("mortgage_fee")); appraisal = cents(form.get("appraisal"));
+    difference = cents(form.get("difference")); } catch { return moneyError; }
   return salesMutation(session, "sales_set_transfer_amount", { p_case_id: parsed.data.id, p_version: parsed.data.version,
-    p_transfer_fee_cents: fee, p_meter_cents: meter, p_freebies_difference_cents: sign.data === "deduct" && difference !== "0" ? `-${difference}` : difference,
+    p_transfer_fee_cents: fee, p_meter_cents: meter, p_mortgage_fee_cents: mortgage, p_appraisal_cents: appraisal,
+    p_freebies_difference_cents: sign.data === "deduct" && difference !== "0" ? `-${difference}` : difference,
     p_note: note.data, p_request_id: parsed.data.requestId }, "case");
 }
