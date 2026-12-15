@@ -107,8 +107,8 @@ assert.deepEqual(await rows(), ["เงินจอง:10000:house", "วัน�
 assert.equal(price(), "1000000");
 
 // Transfer day: fee and meters are their own rows; a negative freebies difference lowers the balance and the price.
-const transfer = async (fee: string, meter: string, difference: string) => rpc("sales_set_transfer_amount", executive, { p_case_id: sale, p_version: await version(sale),
-  p_transfer_fee_cents: fee, p_meter_cents: meter, p_freebies_difference_cents: difference, p_note: "Synthetic", p_request_id: randomUUID() });
+const transfer = async (fee: string, meter: string, difference: string, loanFees: Record<string, string> = {}) => rpc("sales_set_transfer_amount", executive, { p_case_id: sale, p_version: await version(sale),
+  p_transfer_fee_cents: fee, p_meter_cents: meter, p_freebies_difference_cents: difference, p_note: "Synthetic", p_request_id: randomUUID(), ...loanFees });
 refused(await transfer("30000", "10000", "-870001"), "invalid_transfer_amount");
 refused(await transfer("30000", "10000", "1.5"), "invalid_transfer_amount");
 const first = ok(await transfer("30000", "10000", "-5000")).document_id;
@@ -128,6 +128,12 @@ assert.deepEqual((await rows()).slice(3), ["ยอดคงเหลือ:87200
 assert.equal(price(), "1002000");
 assert.equal(sql(`select string_agg(state, ',' order by revision) from private.sales_documents where case_id='${sale}' and kind='settlement'`), "cancelled,issued");
 assert.equal(sql(`select payload->>'total_due_cents' from private.sales_documents where id='${second}'`), "1022000");
+// Mortgage and appraisal fees are charged on top; the house price stays. Setting it again without them removes both rows.
+refused(await transfer("30000", "10000", "0", { p_mortgage_fee_cents: "-1" }), "invalid_money");
+const loan = ok(await transfer("30000", "10000", "0", { p_mortgage_fee_cents: "35400", p_appraisal_cents: "3500" })).document_id;
+assert.deepEqual((await rows()).slice(4), ["ค่าโอนกรรมสิทธิ์:30000:transfer", "ค่ามิเตอร์น้ำและไฟฟ้า:10000:transfer", "ค่าจดจำนอง:35400:transfer", "ค่าประเมิน:3500:transfer"]);
+assert.equal(price(), "1000000");
+assert.equal(sql(`select payload->>'total_due_cents' from private.sales_documents where id='${loan}'`), "1068900");
 // No difference at all.
 ok(await transfer("30000", "10000", "0"));
 assert.equal(price(), "1000000");

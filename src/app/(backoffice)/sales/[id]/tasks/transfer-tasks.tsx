@@ -28,6 +28,10 @@ export function TransferAmountTask({ sale, agreement }: TaskData) {
     <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
       <Field><FieldLabel htmlFor={`${id}-fee`}>ค่าโอนกรรมสิทธิ์ (บาท)</FieldLabel><Input id={`${id}-fee`} name="transfer_fee" inputMode="decimal" /></Field>
       <Field><FieldLabel htmlFor={`${id}-meter`}>ค่ามิเตอร์น้ำและไฟฟ้า (บาท)</FieldLabel><Input id={`${id}-meter`} name="meter" inputMode="decimal" /></Field>
+      <Field><FieldLabel htmlFor={`${id}-mortgage`}>ค่าจดจำนอง (บาท)</FieldLabel><Input id={`${id}-mortgage`} name="mortgage_fee" inputMode="decimal" />
+        <FieldDescription>เฉพาะลูกค้าที่กู้ธนาคาร ไม่มีให้เว้นว่าง</FieldDescription></Field>
+      <Field><FieldLabel htmlFor={`${id}-appraisal`}>ค่าประเมิน (บาท)</FieldLabel><Input id={`${id}-appraisal`} name="appraisal" inputMode="decimal" />
+        <FieldDescription>ไม่มีให้เว้นว่าง</FieldDescription></Field>
       <Field><FieldLabel htmlFor={`${id}-sign`}>ส่วนต่างของแถม</FieldLabel><NativeSelect id={`${id}-sign`} name="difference_sign" defaultValue="add">
         <option value="add">ลูกค้าจ่ายเพิ่ม</option><option value="deduct">หักให้ลูกค้า</option></NativeSelect></Field>
       <Field><FieldLabel htmlFor={`${id}-difference`}>ยอดส่วนต่าง (บาท)</FieldLabel><Input id={`${id}-difference`} name="difference" inputMode="decimal" />
