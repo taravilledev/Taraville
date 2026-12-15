@@ -9,11 +9,11 @@ export const taskLabels = {
   "edit-contract": "แก้ร่างสัญญา", "lock-contract": "ล็อกสัญญาเพื่อเซ็น", "unlock-contract": "ปลดล็อกเพื่อแก้ร่าง",
   "prepare-payment": "บันทึกเงินเข้า", "prepare-instalment": "บันทึกเงินเข้างวดนี้", "withdraw-payment": "ถอนรายการรับเงิน",
   "confirm-payment": "ตรวจใบเสร็จและยืนยันรับเงิน",
-  "issue-design-invoice": "ออกใบแจ้งชำระค่าออกแบบ", "prepare-design-payment": "บันทึกรับเงินค่าออกแบบ", "cancel-design-invoice": "ยกเลิกใบแจ้งชำระค่าออกแบบ",
-  "fix-receipt": "แก้ใบเสร็จที่ผิด", "issue-invoice": "ออกใบแจ้งชำระ", acceptance: "บันทึกผลตรวจรับงาน",
+  "issue-design-invoice": "ออกใบแจ้งชำระค่าออกแบบ", "prepare-design-payment": "บันทึกเงินเข้าค่าออกแบบ", "cancel-design-invoice": "ยกเลิกใบแจ้งชำระค่าออกแบบ",
+  "fix-receipt": "แก้ไขใบเสร็จ", "issue-invoice": "ออกใบแจ้งชำระ", acceptance: "บันทึกผลตรวจรับงาน",
   "change-unit": "เปลี่ยนแปลงที่จอง", amend: "บันทึกข้อตกลงแก้ไขสัญญา", close: "บันทึกข้อตกลงปิดงาน", release: "ปล่อยแปลงหลังปิดงาน",
   "record-handover": "บันทึกวันโอนและส่งมอบ", "add-down-payment": "เพิ่มงวดดาวน์", "transfer-amount": "คิดยอดวันโอน", "complete-case": "ปิดโครงการ",
-  assign: "เปลี่ยนผู้รับผิดชอบงาน", "request-refund": "ขอคืนเงิน", "decide-refund": "พิจารณาคำขอคืนเงิน", "pay-refund": "บันทึกจ่ายคืนเงินจริง",
+  assign: "เปลี่ยนผู้รับผิดชอบ", "request-refund": "ขอคืนเงิน", "decide-refund": "พิจารณาคำขอคืนเงิน", "pay-refund": "บันทึกจ่ายคืนเงินจริง",
 } as const;
 export type TaskName = keyof typeof taskLabels;
 // ADR 0087: for Taraville the close task is the one-step cancel.
@@ -103,8 +103,9 @@ export function availableTasks(ctx: TaskContext): Task[] {
     if (!ctx.hasSettlement) add("add-down-payment");
   }
   if (status === "contracted" && ctx.canComplete && ctx.isSettled && (brand === "BAAN_KUNAPAP" || ctx.hasHandover)) add("complete-case");
-  if (prepare) add("prepare-payment");
-  if (prepare) for (const row of ctx.instalments.filter(item => item.canReceive)) add("prepare-instalment", row.id);
+  // The database refuses money on a cancelled case. A closed case is fully paid, but correcting a receipt can reopen an instalment.
+  if (prepare && status !== "cancelled" && status !== "completed") add("prepare-payment");
+  if (prepare && status !== "cancelled") for (const row of ctx.instalments.filter(item => item.canReceive)) add("prepare-instalment", row.id);
   if (prepare) for (const id of ctx.pendingPaymentIds) add("withdraw-payment", id);
   if (can["financial.confirm"] && can["receipt.issue"]) for (const id of ctx.pendingPaymentIds) add("confirm-payment", id);
   const canCorrectPayment = ["financial.prepare", "financial.confirm", "receipt.cancel", "receipt.issue"].every(key => can[key]);

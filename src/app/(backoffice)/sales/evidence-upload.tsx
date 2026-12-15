@@ -34,7 +34,7 @@ export function EvidenceUpload({ caseId, category = "payment", className, title 
       onChange={event => { setFile(event.target.files?.[0] ?? null); setPath(""); setError(""); }} /></Field>;
   const uploadButton = <button type="button" className={isGrouped ? cn(buttonVariants({ variant: "outline" }), "border-primary font-bold text-primary") : buttonVariants({ variant: "outline", size: "auto" })} onClick={upload} disabled={isPending || !file || !!path}>
     {isPending ? "กำลังอัปโหลด…" : path ? "อัปโหลดสำเร็จแล้ว" : isGrouped ? "2. อัปโหลดไฟล์ที่เลือก" : "อัปโหลดหลักฐาน"}</button>;
-  return <div className={cn("flex min-w-0 flex-col gap-2", className)}>
+  return <div data-slot="evidence" className={cn("flex min-w-0 flex-col gap-2", className)}>
     <input type="hidden" name="proof_path" value={path} />
     {isGrouped ? <>
       <div className="flex flex-wrap items-baseline justify-between gap-2 [&_small]:text-muted-foreground"><strong>{title}</strong><small>PDF / รูปภาพ · ไม่เกิน 10 MB</small></div>

@@ -26,7 +26,7 @@ const Effect = ({ children }: { children: string }) => <p className={noticeClass
 
 export function ChangeUnitTask({ sale, reservation }: TaskData) {
   const id = useId();
-  return <ActionForm action={changeReservedUnit.bind(null, idOf(sale))} label="ยืนยันเปลี่ยนแปลง">
+  return <ActionForm action={changeReservedUnit.bind(null, idOf(sale))} label="ยืนยันเปลี่ยนแปลงที่จอง">
     <Effect>แปลงเดิมจะถูกปล่อย และแปลงใหม่จะถูกกันไว้ให้ลูกค้ารายนี้</Effect>
     <Field><FieldLabel htmlFor={`${id}-unit`}>แปลงใหม่</FieldLabel><NativeSelect id={`${id}-unit`} name="unit" required defaultValue=""><option value="" disabled>เลือกแปลง</option>
       {(reservation?.options ?? []).map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
@@ -43,7 +43,7 @@ export function ChangeUnitTask({ sale, reservation }: TaskData) {
 export function AmendTask({ sale, agreement }: TaskData) {
   const id = useId();
   const rows = agreement?.instalments.filter(row => row.is_active) ?? [];
-  return <ActionForm action={saveAdjustment.bind(null, "amend", idOf(sale))} label="บันทึกข้อตกลงแก้ไข">
+  return <ActionForm action={saveAdjustment.bind(null, "amend", idOf(sale))} label="บันทึกข้อตกลงแก้ไขสัญญา">
     <Effect>ยอดงวดตามสัญญาจะถูกแทนด้วยข้อตกลงนี้ ใบเสร็จและเงินรับเดิมยังอยู่</Effect>
     {rows.map(row => <fieldset key={row.id} className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1"><legend>{row.label}</legend>
       <input type="hidden" name="instalment_id" value={row.id} />
@@ -65,7 +65,7 @@ export function CloseTask({ sale }: TaskData) {
     <Field><FieldLabel htmlFor={`${id}-retained`}>ยอดที่บริษัทเก็บไว้ (บาท) เฉพาะคืนบางส่วน</FieldLabel><Input id={`${id}-retained`} name="retained" inputMode="decimal" /></Field>
     <Field><FieldLabel htmlFor={`${id}-reason`}>เหตุผลที่ยกเลิก</FieldLabel><Textarea id={`${id}-reason`} name="reason" required maxLength={1000} /></Field>
     <EvidenceUpload caseId={sale.id} category="agreement" />
-    <FieldDescription>แนบเอกสารยกเลิกการจองที่ลูกค้าลงนามแล้ว</FieldDescription>
+    <p className="mt-2 text-sm text-muted-foreground">แนบเอกสารยกเลิกการจองที่ลูกค้าลงนามแล้ว</p>
     <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ตรวจสอบยอดและเอกสารยกเลิกที่ลงนามแล้ว</label>
   </ActionForm>;
   return <ActionForm action={saveAdjustment.bind(null, "close", idOf(sale))} label="ยืนยันปิดงานตามข้อตกลง">
@@ -87,7 +87,7 @@ export function ReleaseTask({ sale }: TaskData) {
 export function RequestRefundTask({ sale, finance }: Pick<TaskData, "sale" | "finance">) {
   const id = useId();
   return <ActionForm action={requestRefund.bind(null, idOf(sale))} label="ส่งคำขอคืนเงิน"><div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
-    <p className="text-sm text-muted-foreground col-span-full">คำขอและการอนุมัติยังไม่ใช่การจ่ายคืน ต้องมีผู้ใช้อีกคนอนุมัติและบันทึกการจ่ายจริงพร้อมหลักฐาน เงินที่เป็นเครดิตสัญญาแล้วต้องแก้ข้อตกลงเครดิตก่อนจ่ายคืน</p>
+    <p className="text-sm text-muted-foreground col-span-full">คำขอและการอนุมัติยังไม่ใช่การจ่ายคืน ต้องมีผู้ใช้อีกคนอนุมัติก่อน แล้วผู้มีสิทธิ์จ่ายคืนบันทึกการจ่ายจริงพร้อมหลักฐาน เงินที่เป็นเครดิตสัญญาแล้วต้องแก้ข้อตกลงเครดิตก่อนจ่ายคืน</p>
     <Field className="col-span-full"><FieldLabel htmlFor={`${id}-payment_id`}>คืนจากยอดรับ</FieldLabel><NativeSelect id={`${id}-payment_id`} name="payment_id" required defaultValue="">
       <option value="" disabled>เลือกยอดรับ</option>
       {(finance?.payments ?? []).map(payment => <option key={payment.id} value={payment.id}>

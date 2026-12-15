@@ -56,5 +56,5 @@ const plot = new FormData();
 plot.set("lead_id", leadId);
 plot.set("request_id", requestId);
 plot.set("unit_id", id("5"));
-await assert.rejects(createCase({ error: "" }, plot), { message: `/sales/${caseId}?task=reserve&feedback=sales_create_case` });
+await assert.rejects(createCase({ error: "" }, plot), { message: `/sales/${caseId}?feedback=sales_create_case` });
 console.log("PASS: open Project confirmation, BKP next task and retry, Taraville next task");

@@ -115,7 +115,7 @@ export function SignPropertyContractTask({ sale, reservation }: TaskData) {
   const id = useId();
   const summary = reservation?.summary;
   if (!summary) return null;
-  return <ActionForm action={signPropertyContract.bind(null, idOf(sale))} label="บันทึกสัญญาจะซื้อจะขาย">
+  return <ActionForm action={signPropertyContract.bind(null, idOf(sale))} label="บันทึกสัญญาจะซื้อจะขายที่ลงนามแล้ว">
     <input type="hidden" name="summary_id" value={summary.id} />
     <p>ตาม<Link href={`/sales/documents/${summary.id}`} prefetch={false}>สรุปการจอง {summary.number}</Link> · แปลง {summary.plot} · ราคาสุทธิ {formatMoney(summary.total_cents)} บาท</p>
     <p><Link href={`/sales/${sale.id}/sale-contract`} prefetch={false} target="_blank">พิมพ์สัญญาจะซื้อจะขายให้ลูกค้าลงนาม</Link></p>

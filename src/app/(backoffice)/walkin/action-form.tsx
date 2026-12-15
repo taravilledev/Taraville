@@ -17,6 +17,9 @@ export type ActionState = { error: string; field?: string; fix?: Fix };
 // Asks before saving when the named checkbox started checked and is now unchecked (e.g. switching a record inactive).
 type ConfirmText = { title: string; description: string; confirmLabel: string };
 export type UncheckConfirm = ConfirmText & { name: string };
+// Spaces fields stacked straight in the form. :where() adds no specificity, so a margin set on the child wins.
+const fieldsClass = "m-0 min-w-0 border-0 p-0 [:where(&>:not([type=hidden])+:is([data-slot=field],[data-slot=evidence],.grid))]:mt-4";
+
 export function ActionForm({ action, children, label = "บันทึกข้อมูล", pendingLabel, id, sticky = false, inline = false, destructive = false, secondaryAction, next, onFieldError, confirmUncheck, confirmSubmit }: {
   action: (state: ActionState, data: FormData) => Promise<ActionState>;
   children: ReactNode; label?: string; pendingLabel?: string; id?: string; sticky?: boolean; inline?: boolean; destructive?: boolean;
@@ -95,7 +98,7 @@ export function ActionForm({ action, children, label = "บันทึกข้
     }
   }
   return <form id={id} action={submit} onSubmit={confirmUncheck || confirmSubmit ? onSubmit : undefined} ref={form} className={inline ? "inline-flex flex-col items-start" : undefined} onReset={event => event.preventDefault()}>
-    <fieldset className="m-0 min-w-0 border-0 p-0" disabled={isPending}>{children}</fieldset>
+    <fieldset className={fieldsClass} disabled={isPending}>{children}</fieldset>
     {state.error && <p ref={error} className={formErrorClass} role="alert" tabIndex={-1}>{state.error}</p>}
     {state.error && state.fix && <a className={`${secondaryActionClass} mt-2`} href={state.fix.href}>{state.fix.label}</a>}
     <div className={inline ? undefined : sticky ? `mt-4 flex items-center justify-between gap-6 max-[640px]:flex-col max-[640px]:items-stretch ${stickyActionFooterClass}` : actionFooterClass}>

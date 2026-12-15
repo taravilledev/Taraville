@@ -27,7 +27,7 @@ export function NewCaseForm({ workspace, lead, projects, projectId, requestId, q
   if (lead.brand === "TARAVILLE") return <PlotTable leadId={lead.id} requestId={requestId} q={q} dev={dev} baseHref={`/sales/new?lead=${lead.id}`}
     plots={units.flatMap(development => development.units.map(unit => ({
       id: unit.id, developmentId: development.id, code: unit.code, location: development.name, address: development.address,
-      details: unit.details, price: unit.list_price_cents,
+      details: unit.is_finished ? { ...unit.details, build_status: "บ้านเสร็จแล้ว" } : unit.details, price: unit.list_price_cents,
     })))} />;
   return <ActionForm action={createCase} label="เปิดโครงการ">
     <input type="hidden" name="request_id" value={requestId} />
