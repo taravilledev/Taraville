@@ -40,7 +40,7 @@ const one = (value: string | string[] | undefined) => typeof value === "string" 
 // Plot status from the reservation read; a draft does not hold its plot, so another project may have taken it.
 function plotStatus(status: string, reservation: { active: boolean; is_taken: boolean } | null) {
   if (!reservation) return null;
-  if (reservation.active) return <div><Status tone="success">จองแล้ว · กันให้โครงการนี้</Status></div>;
+  if (reservation.active) return <div><Status tone="success">{status === "completed" ? "ขายแล้ว" : "จองแล้ว · กันให้โครงการนี้"}</Status></div>;
   if (status !== "draft") return null;
   if (reservation.is_taken) return <div><Status tone="fix">ไม่ว่าง · โครงการอื่นจองแล้ว</Status></div>;
   return <div><Status tone="waiting">ว่าง · ร่างยังไม่กันแปลง</Status></div>;

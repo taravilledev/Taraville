@@ -17,7 +17,7 @@ export function salesFailure(error: { code?: string; message?: string }, input: 
 }
 
 export async function salesMutation(session: Awaited<ReturnType<typeof requireStaff>>, name: string,
-  input: Record<string, unknown>, destination: "case" | "design" | "finance" | `/sales/settings/${string}` | `/stock/${string}` | `/sales/${string}?tab=${"quotation" | "contract" | "money"}`, nextTask?: "design" | "reserve", afterSave?: () => void): Promise<ActionState> {
+  input: Record<string, unknown>, destination: "case" | "design" | "finance" | `/sales/settings/${string}` | `/stock/${string}` | `/sales/${string}?tab=${"quotation" | "contract" | "money"}`, nextTask?: "design", afterSave?: () => void): Promise<ActionState> {
   const { data, error } = await session.supabase.rpc(name, input);
   if (error) return salesFailure(error, input, session.staff);
   const result = z.object({ id: z.uuid().optional() }).safeParse(data);

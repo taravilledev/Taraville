@@ -22,7 +22,7 @@ export async function createCase(_state: ActionState, form: FormData): Promise<A
   return salesMutation(session, "sales_create_case", {
     p_lead_id: parsed.data.leadId, p_project_id: parsed.data.projectId, p_unit_id: parsed.data.unitId,
     p_customer_id: parsed.data.customerId, p_request_id: parsed.data.requestId,
-  }, "case", parsed.data.projectId ? "design" : "reserve");
+  }, "case", parsed.data.projectId ? "design" : undefined);
 }
 
 export async function setCapability(_state: ActionState, form: FormData): Promise<ActionState> {

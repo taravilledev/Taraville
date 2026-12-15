@@ -34,7 +34,7 @@ export function collectionRows(caseId: string, finance: FinancialDetail, agreeme
     const hasPending = !!bill?.pending_id;
     const status = isZero ? "ไม่มีเรียกเก็บ" : isPaid ? "รับครบแล้ว" : isAdjusted ? "มีการปรับยอด" : hasPending ? "รอยืนยันรับเงิน" : legacy ? "รอตรวจเงินค่าแบบเดิม" : bill ? "รอชำระ" : "ยังไม่ออกบิล";
     const primaryAction = isZero || isPaid || isAdjusted ? undefined : hasPending ? { label: "ตรวจเงินรอยืนยัน", href: "#pending" }
-      : legacy || isDesignIncluded ? undefined : bill ? action("prepare-design-payment", bill.id, "บันทึกรับเงิน") : action("issue-design-invoice", String(position), "ออกใบแจ้งชำระ");
+      : legacy || isDesignIncluded ? undefined : bill ? action("prepare-design-payment", bill.id, "บันทึกเงินเข้า") : action("issue-design-invoice", String(position), "ออกใบแจ้งชำระ");
     const links: CollectionLink[] = [];
     if (bill) links.push({ label: "ดูบิล", href: `/sales/documents/${bill.document_id}` });
     if (bill?.receipt_document_id) links.push({ label: "ดูใบเสร็จ", href: `/sales/documents/${bill.receipt_document_id}` });

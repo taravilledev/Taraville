@@ -12,7 +12,7 @@ export function JobTitleForm({ staffId, jobTitle, requestId }: { staffId: string
   return <ActionForm action={saveJobTitle} label="บันทึกตำแหน่ง" inline>
     <input type="hidden" name="staff_id" value={staffId} />
     <input type="hidden" name="request_id" value={requestId} />
-    <Field>
+    <Field className="mb-3">
       <FieldLabel htmlFor={`${id}-title`}>ตำแหน่ง (ป้ายแสดงเท่านั้น ไม่เปลี่ยนสิทธิ์)</FieldLabel>
       <NativeSelect id={`${id}-title`} name="job_title" defaultValue={jobTitle ?? ""}>
         <option value="">ไม่ระบุ</option>

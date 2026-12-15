@@ -126,7 +126,7 @@ async function Document({ params, searchParams }: Props) {
     <article className={`${styles.paper}${isQuotation ? ` ${styles.quotation}` : ""}${isPaperContract ? ` ${styles.contractDocument}` : ""}`}>
       {isQuotation && <Image className={styles.quoteLogo} src="/brand/baan-kunapap-logo.jpg" alt="บ้านคุณภาพ" width={100} height={76} />}
       <div className={styles.header}><div><h1>{issuer.legal_name}</h1><p>{issuer.address}</p>{issuer.tax_id && <p>เลขประจำตัวผู้เสียภาษี {issuer.tax_id}</p>}<p>{issuer.contact}</p></div>
-        <div><h2>{title}</h2><p>เลขที่ {doc.number ?? "ยังไม่ออกเลข"}</p><p>วันที่ {doc.document_date}</p></div></div>
+        <div><h2>{title}</h2><p>เลขที่ {doc.number ?? "ยังไม่ออกเลข"}</p><p>วันที่ {formatDate(doc.document_date)}</p></div></div>
       <section className={styles.customer}><p><strong>ลูกค้า</strong> {quotePaper?.customer_name ?? doc.customer_snapshot.full_name}</p><p><strong>{isQuotation ? "ที่อยู่ลูกค้า" : "ที่อยู่"}</strong> {(quotePaper?.customer_address ?? doc.customer_snapshot.address) || "—"}</p>
         <p><strong>โทรศัพท์</strong> {(quotePaper?.customer_phone ?? doc.customer_snapshot.phone) || "—"}</p>
         {isQuotation && <><p><strong>สถานที่ก่อสร้าง</strong> {quotePaper?.site_address || "—"}</p><p><strong>ฝ่ายขาย</strong> {(quotePaper?.salesperson ?? doc.customer_snapshot.salesperson) || "—"}</p></>}
@@ -134,18 +134,18 @@ async function Document({ params, searchParams }: Props) {
       {receipt && <>{receipt.replaces_number && <p>ออกแทนใบเสร็จเลขที่ {receipt.replaces_number}{receipt.replacement_reason ? ` · ${receipt.replacement_reason}` : ""}</p>}
         <table className={styles.table}><thead><tr><th>รายการ</th><th>จำนวนเงิน (บาท)</th></tr></thead><tbody><tr><td>{paymentKinds[receipt.kind]}<br />{receipt.description}</td><td>{formatMoney(receipt.amount_cents)}</td></tr></tbody>
         <tfoot><tr><th>รวมรับชำระ</th><td>{formatMoney(receipt.amount_cents)}</td></tr></tfoot></table>
-        <p>รับเงินโดย {paymentMethods[receipt.method]} · วันที่รับเงินจริง {receipt.paid_date}</p>
+        <p>รับเงินโดย {paymentMethods[receipt.method]} · วันที่รับเงินจริง {formatDate(receipt.paid_date)}</p>
         <div className={styles.signatures}><div><p>ผู้ชำระเงิน</p><p>________________________</p><p>{receipt.payer_name}</p></div><div><p>ผู้รับเงิน / ผู้ออกเอกสาร</p><p>________________________</p><p>{receipt.confirmed_by_name}</p></div></div></>}
       {agreement && <>{isQuotation ? <QuotationContent payload={agreement} date={doc.document_date} /> : <AgreementContent payload={{ ...agreement, ...(isTextAddendum && !agreement.customer ? { customer: { full_name: doc.customer_snapshot.full_name, phone: doc.customer_snapshot.phone, site_address: "" } } : {}) }} number={doc.number} />}
         {!quotePaper && !isPaperContract && <div className={styles.signatures}><div><p>{issuer.brand === "TARAVILLE" ? "ผู้ซื้อ" : "ผู้ว่าจ้าง / ลูกค้า"}</p><p>________________________</p><p>{doc.customer_snapshot.full_name}</p></div><div><p>{issuer.brand === "TARAVILLE" ? "ผู้ขาย" : "ผู้รับจ้าง / บริษัท"}</p><p>________________________</p><p>{issuer.legal_name}</p></div></div>}
       </>}
       {invoice && <><table className={styles.table}><thead><tr><th>รายการ</th><th>จำนวนเงิน (บาท)</th></tr></thead><tbody><tr><td>{invoice.label}</td><td>{formatMoney(invoice.gross_cents)}</td></tr><tr><td>หักเครดิตจากเงินที่รับไว้</td><td>{formatMoney(invoice.credit_cents)}</td></tr></tbody>
-        <tfoot><tr><th>ยอดต้องชำระตามเอกสาร</th><td>{formatMoney(invoice.net_cents)}</td></tr></tfoot></table><p>ครบกำหนด {invoice.due_date}</p>
+        <tfoot><tr><th>ยอดต้องชำระตามเอกสาร</th><td>{formatMoney(invoice.net_cents)}</td></tr></tfoot></table><p>ครบกำหนด {formatDate(invoice.due_date)}</p>
         {invoice.payment_due_days === 30 && invoice.acceptance_date && <p>ชำระภายใน 30 วันปฏิทินหลังวันที่ตรวจรับจริง {formatDate(invoice.acceptance_date)}</p>}
         {invoice.credit_settled && doc.adjustments.length === 0 && <p>งวดนี้ชำระครบด้วยเครดิตเงินเดิม ไม่มีการรับเงินใหม่หรือออกใบเสร็จใหม่</p>}
       </>}
       {invoiceAdjustments}
-      {refund && <><p className={styles.content}>{refund.reason}</p><p><strong>จ่ายคืน {formatMoney(refund.amount_cents)} บาท</strong></p><p>วันที่จ่ายคืน {refund.paid_date} · {paymentMethods[refund.method]}</p><p>อ้างอิงการรับเงินและการอนุมัติคืนเงินที่บันทึกไว้ในระบบ</p></>}
+      {refund && <><p className={styles.content}>{refund.reason}</p><p><strong>จ่ายคืน {formatMoney(refund.amount_cents)} บาท</strong></p><p>วันที่จ่ายคืน {formatDate(refund.paid_date)} · {paymentMethods[refund.method]}</p><p>อ้างอิงการรับเงินและการอนุมัติคืนเงินที่บันทึกไว้ในระบบ</p></>}
       {adjustment && <>
         {adjustment.contract_number && <p>อ้างอิงสัญญา {adjustment.contract_number} · โครงการ {adjustment.development} · แปลงใหม่ {adjustment.plot}</p>}
         <p className={styles.content}>{adjustment.reason}</p><p className={styles.content}>{adjustment.agreement_text}</p>

@@ -221,9 +221,9 @@ assert.ok(cancelledSale.includes("ถูกยกเลิกแล้ว") && !
 
 // Cancel Project is rendered at the bottom of the BKP project page for an active Project only.
 const projectRow = (status: string) => ({ ...projects[0], status });
-const cancelSection = async (status: string) => {
+const cancelSection = async (status: string, saleStatus = "contracted") => {
   const supabase = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: projectRow(status), error: null }) }) }) }) };
-  const element = await CancelProjectSection({ supabase, sale: { project_id: projectId, lead_id: lead.id, id: "case", status: "contracted" } });
+  const element = await CancelProjectSection({ supabase, sale: { project_id: projectId, lead_id: lead.id, id: "case", status: saleStatus } });
   if (!element) return "";
   const stream = await renderToReadableStream(element as ReturnType<typeof createElement>);
   await stream.allReady;
@@ -231,6 +231,8 @@ const cancelSection = async (status: string) => {
 };
 assert.ok((await cancelSection("active")).includes("ยืนยันยกเลิกโครงการ"));
 assert.equal(await cancelSection("cancelled"), "");
+assert.equal(await cancelSection("active", "completed"), "", "a completed sale must be closed out before its project can be cancelled");
+assert.ok((await cancelSection("active", "cancelled")).includes("ยืนยันยกเลิกโครงการ"), "a cancelled sale can still cancel its project");
 
 lead = { ...baseLead, brand: "TARAVILLE" };
 projects = [];
