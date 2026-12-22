@@ -111,7 +111,7 @@ assert.deepEqual([progressAt({ ...paid, ...bkp })?.current, progressAt({ ...paid
 // ADR 0087 phase 3: the transfer-day amount comes before the balance bill; an unfinished house waits before the transfer.
 const balanceRow = { label: "ยอดคงเหลือ", needsAcceptance: false, accepted: false, hasInvoice: false, outstanding: true, isCreditCovered: false };
 assert.equal(at({ status: "contracted", instalment: balanceRow })?.task, "transfer-amount");
-assert.equal(at({ status: "contracted", instalment: balanceRow, hasSettlement: true })?.task, "prepare-instalment"); // ADR 0091: no invoice needed first
+assert.equal(at({ status: "contracted", instalment: balanceRow, hasSettlement: true })?.task, "receive-transfer-day"); // ADR 0091: one amount, no invoice needed first
 for (const hasInvoice of [false, true]) assert.equal(at({ status: "contracted", instalment: { ...balanceRow, label: "เงินดาวน์งวด 3", hasInvoice } })?.task, "receive-down-payment");
 assert.equal(at({ status: "contracted", isSettled: true, isHouseFinished: false })?.title, "รอบ้านสร้างเสร็จก่อนโอน");
 assert.equal(at({ status: "contracted", isSettled: true })?.task, "record-handover");

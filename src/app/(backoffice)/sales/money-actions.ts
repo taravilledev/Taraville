@@ -87,13 +87,16 @@ export async function preparePayment(context: unknown, _state: ActionState, form
   let amount: string; try { amount = parseMoney(input.data.amount); } catch { return { error: "กรอกยอดเงินเป็นบาท ทศนิยมไม่เกิน 2 ตำแหน่ง" }; }
   const isDown = form.get("is_down") === "true";
   const instalment = z.uuid().optional().safeParse(form.get("instalment_id") ?? undefined);
-  if (!instalment.success) return invalid;
+  const clearsFirst = z.enum(["house", "charges"]).optional().safeParse(form.get("clears_first") ?? undefined);
+  if (!instalment.success || !clearsFirst.success) return invalid;
+  const isTransfer = form.get("is_transfer") === "true";
   // The tick is asked only of someone who may confirm money; the database checks the rights again.
   const isReceived = form.get("funds_confirmed") === "on";
   const { amount: _amount, ...fields } = input.data; void _amount;
   return salesMutation(session, isReceived ? "sales_receive_payment" : "sales_prepare_payment", { p_case_id: parsed.data.id, p_version: parsed.data.version,
     p_request_id: parsed.data.requestId, ...(isReceived ? { p_funds_confirmed: true } : {}),
-    p_input: { ...fields, amount_cents: amount, ...(isDown ? { is_down: true } : {}), ...(instalment.data ? { instalment_id: instalment.data } : {}) } }, parsed.data.returnTab === "money" ? "finance" : "case");
+    p_input: { ...fields, amount_cents: amount, ...(isDown ? { is_down: true } : {}), ...(instalment.data ? { instalment_id: instalment.data } : {}),
+      ...(isTransfer ? { is_transfer: true, clears_first: clearsFirst.data ?? null } : {}) } }, parsed.data.returnTab === "money" ? "finance" : "case");
 }
 export async function confirmPayment(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true); const parsed = identity.safeParse(context);

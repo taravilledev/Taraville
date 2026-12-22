@@ -133,7 +133,7 @@ const legacy = renderToStaticMarkup(createElement(pending.PendingPayments, { dat
 assert.match(legacy, /^<section class="[^"]*" id="pending">/);
 assert.match(legacy, /Synthetic payer/);
 const summarySections = load("../../app/(backoffice)/sales/[id]/summary-sections.tsx", { ...common,
-  "./bkp-money-section": { BkpMoneySection }, "./pending-payments": pending, "./down-plan-panel": { DownPlanPanel: () => null }, "./bkp-documents": { BkpDocuments: () => null }, "./taraville-documents": { TaravilleDocuments: () => null },
+  "./bkp-money-section": { BkpMoneySection }, "./pending-payments": pending, "./down-plan-panel": { DownPlanPanel: () => null }, "@/lib/sales/transfer-day": load("./transfer-day.ts"), "./bkp-documents": { BkpDocuments: () => null }, "./taraville-documents": { TaravilleDocuments: () => null },
 }) as typeof import("../../app/(backoffice)/sales/[id]/summary-sections");
 const legacyMoney = renderToStaticMarkup(createElement(summarySections.MoneySection, { data: { ...paymentData, sale: { ...sale, brand: "TARAVILLE" } } }));
 assert.match(legacyMoney, /^<section class="[^"]*" id="pending">/);

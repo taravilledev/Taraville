@@ -87,7 +87,7 @@ assert.equal((await upload(staff, proof)).status, 200);
 ok(await rpc("sales_sign_property_contract", executive, { p_case_id: sale, p_version: await version(sale), p_summary_id: summary, p_down_count: 12,
   p_evidence_path: proof, p_request_id: randomUUID() }));
 type Row = { id: string; label: string; gross_cents: string; charge_kind: string; is_active: boolean; merged_cents: string | null; plan_date: string | null;
-  invoice_id: string | null; balance: { outstanding_cents: string; allocated_cents: string } | null };
+  invoice_id: string | null; invoice_document_id: string | null; balance: { outstanding_cents: string; allocated_cents: string } | null };
 const rows = async () => ok(await rpc("sales_agreement_detail", staff, { p_case_id: sale })).instalments as Row[];
 const downs = async () => (await rows()).filter(row => row.label.startsWith("เงินดาวน์"));
 const paid = async () => (await downs()).map(row => Number(row.balance?.allocated_cents ?? 0));
@@ -100,7 +100,7 @@ const prepare = async (input: Record<string, unknown>, user = staff) => rpc("sal
 const receive = async (input: Record<string, unknown>, user = staff, patch: Record<string, unknown> = {}) => rpc("sales_receive_payment", user, { p_case_id: sale,
   p_version: await version(sale), p_input: input, p_funds_confirmed: true, p_request_id: randomUUID(), ...patch });
 const issue = async (row: string) => ok(await rpc("sales_issue_invoice", executive, { p_instalment_id: row, p_version: await version(sale), p_due_date: "2026-12-31", p_request_id: randomUUID() }));
-const cancel = async (invoice: unknown, user = executive, reason = "Synthetic mistake") => rpc("sales_cancel_invoice", user, { p_invoice_id: invoice, p_version: await version(sale), p_reason: reason, p_request_id: randomUUID() });
+const cancel = async (invoice: unknown, user = executive, reason = "Synthetic mistake") => rpc("sales_cancel_invoice", user, { p_document_id: invoice, p_version: await version(sale), p_reason: reason, p_request_id: randomUUID() });
 const withdraw = async (request: unknown) => ok(await rpc("sales_reject_pending_payment", staff, { p_payment_request_id: request, p_version: await version(sale), p_reason: "Synthetic withdrawal", p_request_id: randomUUID() }));
 const day = (await contractDay()).id;
 
@@ -131,10 +131,10 @@ console.log("ok: contract-day money received in one step without an invoice");
 
 // An invoice issued by mistake is cancelled; the earlier money stays, the number stays, and a new one can be issued.
 await issue(day);
-const wrong = (await contractDay()).invoice_id;
+const { invoice_id: row, invoice_document_id: wrong } = await contractDay();
 assert.ok(wrong);
 refused(await cancel(wrong, executive, " "), "invoice_cancel_reason_required");
-const held = ok(await prepare(money("1000", { invoice_id: wrong }))).payment_request_id;
+const held = ok(await prepare(money("1000", { invoice_id: row }))).payment_request_id;
 refused(await cancel(wrong), "invoice_has_payment");
 await withdraw(held);
 ok(await cancel(wrong));
@@ -144,7 +144,7 @@ assert.deepEqual([papers("issued"), papers("cancelled")], [0, 1]);
 refused(await cancel(wrong), "invoice_has_payment");
 await issue(day);
 ok(await receive(money("1000", { invoice_id: (await contractDay()).invoice_id })));
-refused(await cancel((await contractDay()).invoice_id), "invoice_has_payment");
+refused(await cancel((await contractDay()).invoice_document_id), "invoice_has_payment");
 ok(await receive(money("14000", { invoice_id: (await contractDay()).invoice_id })));
 assert.equal((await contractDay()).balance?.outstanding_cents, "0");
 console.log("ok: an invoice is cancelled only while it holds no money");
@@ -154,7 +154,7 @@ ok(await receive(money("7000", { is_down: true })));
 assert.deepEqual((await paid()).slice(0, 3), [5000, 2000, 0]);
 const third = (await downs())[2].id;
 await issue(third);
-ok(await cancel((await downs())[2].invoice_id));
+ok(await cancel((await downs())[2].invoice_document_id));
 assert.equal((await downs())[2].balance, null);
 assert.equal((await downs())[2].id, third);
 console.log("ok: down payments are received in one step");

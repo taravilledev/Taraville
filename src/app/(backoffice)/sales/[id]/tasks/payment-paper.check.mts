@@ -28,6 +28,7 @@ const receiptPaper = load("../../documents/[id]/receipt-paper.tsx", {
   "./receipt-paper.module.css": { default: {} },
 }) as typeof import("../../documents/[id]/receipt-paper");
 const taravilleReceipt = load("../../documents/[id]/taraville-receipt-paper.tsx", {
+  "@/lib/sales/transfer-day": load("../../../../../lib/sales/transfer-day.ts"),
   "@/lib/sales/money": load("../../../../../lib/sales/money.ts"),
   "./contract-money-text": load("../../documents/[id]/contract-money-text.ts"),
   "./receipt-paper": receiptPaper,
@@ -46,7 +47,7 @@ const paper = load("./payment-paper.tsx", {
   } },
   "@/lib/sales/money": load("../../../../../lib/sales/money.ts"),
   "@/lib/sales/date": load("../../../../../lib/sales/date.ts"),
-  "@/lib/sales/down-plan": load("../../../../../lib/sales/down-plan.ts"),
+  "@/lib/sales/down-plan": load("../../../../../lib/sales/down-plan.ts"), "@/lib/sales/transfer-day": load("../../../../../lib/sales/transfer-day.ts"),
   "@/components/ui/button": ui("button"),
   "@/components/check-row": checkRow,
   "@/components/ui/native-select": ui("native-select"),
@@ -163,7 +164,7 @@ assert.match(fixedReview, /name="due_date" value="2026-12-01"/);
 const { AcceptanceForm } = load("../acceptance-form.tsx", {
   "@/app/(backoffice)/walkin/action-form": { ActionForm: ({ children }: { children: string }) => createElement("form", null, children) },
   "../agreement-actions": { recordAcceptance: () => {} }, "../evidence-upload": { EvidenceUpload: () => null }, "../sales.module.css": { default: {} },
-  "@/lib/sales/down-plan": load("../../../../../lib/sales/down-plan.ts"),
+  "@/lib/sales/down-plan": load("../../../../../lib/sales/down-plan.ts"), "@/lib/sales/transfer-day": load("../../../../../lib/sales/transfer-day.ts"),
   "@/components/ui/button": ui("button"),
   "@/components/check-row": checkRow,
   "@/components/ui/field": ui("field", { "@/components/ui/label": ui("label"), "@/components/ui/separator": ui("separator") }),

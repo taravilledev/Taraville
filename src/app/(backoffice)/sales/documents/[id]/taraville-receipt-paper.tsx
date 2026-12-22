@@ -1,3 +1,4 @@
+import { transferDayLabel } from "@/lib/sales/transfer-day";
 import type { ReactNode } from "react";
 import { formatMoney } from "@/lib/sales/money";
 import type { IssuerIdentity } from "@/lib/sales/financial-models";
@@ -23,6 +24,8 @@ type Props = {
   notice?: string;
   replacement?: string;
   invoice?: { dueDate?: string; grossCents: string; creditCents?: string; receivedCents?: string; isCreditSettled?: boolean };
+  /** One row per item the paper covers, instead of one row for the whole amount. */
+  lines?: { label: string; amount_cents: string }[] | null;
   children?: ReactNode;
 };
 
@@ -31,10 +34,12 @@ const propertyTypes = ["บ้านเดี่ยวชั้นเดีย�
 
 /** The owner's Taraville receipt form; an invoice prints on the same form. */
 export function TaravilleReceiptPaper({ issuer, customer, plot, number, date, paidDate, method, payerName, receiverName, label, description,
-  amountCents, isInstalment, isPreview, notice, replacement, invoice, children }: Props) {
+  amountCents, isInstalment, isPreview, notice, replacement, invoice, lines, children }: Props) {
   const amount = formatMoney(amountCents);
   const itemAmount = invoice ? formatMoney(invoice.grossCents) : amount;
   const title = invoice?.isCreditSettled ? "สรุปชำระด้วยเครดิตเดิม" : invoice ? "ใบแจ้งชำระ" : "ใบเสร็จรับเงิน";
+  const items = lines?.length ? lines : null;
+  const deductions = [["หักเครดิตจากเงินที่รับไว้", invoice?.creditCents], ["หักเงินที่ชำระแล้ว", invoice?.receivedCents]].filter(([, cents]) => cents && cents !== "0");
   const Heading = isPreview ? "h3" : "h1";
   return <article className={`${styles.receipt} ${styles.taraville}`} data-issued={!isPreview} aria-label={isPreview ? invoice ? "ตัวอย่างใบแจ้งชำระ" : "ตัวอย่างใบเสร็จ" : title}>
     {notice && <p className={styles.notice}>{notice}</p>}
@@ -70,10 +75,10 @@ export function TaravilleReceiptPaper({ issuer, customer, plot, number, date, pa
     <div className={styles.items}>
       <table>
         <thead><tr><th scope="col">ลำดับ</th><th scope="col">รายการ</th><th scope="col">หน่วยละ</th><th scope="col">จำนวน</th><th scope="col">หน่วย</th><th scope="col">รวมเงิน</th></tr></thead>
-        <tbody><tr><td>1</td><td>{description || label}{description && description !== label && <small>{label}</small>}</td>
-          <td>{itemAmount}</td><td>1.00</td><td>{isInstalment ? "งวด" : "รายการ"}</td><td>{itemAmount}</td></tr>
-          {invoice?.creditCents && invoice.creditCents !== "0" && <tr><td>2</td><td>หักเครดิตจากเงินที่รับไว้</td><td /><td /><td /><td>-{formatMoney(invoice.creditCents)}</td></tr>}
-          {invoice?.receivedCents && invoice.receivedCents !== "0" && <tr><td>{invoice.creditCents && invoice.creditCents !== "0" ? 3 : 2}</td><td>หักเงินที่ชำระแล้ว</td><td /><td /><td /><td>-{formatMoney(invoice.receivedCents)}</td></tr>}
+        <tbody>{items?.map((item, index) => <tr key={item.label}><td>{index + 1}</td><td>{item.label}{index === 0 && description && description !== label && description !== transferDayLabel && <small>{description}</small>}</td>
+          <td>{formatMoney(item.amount_cents)}</td><td>1.00</td><td>รายการ</td><td>{formatMoney(item.amount_cents)}</td></tr>) ?? <tr><td>1</td><td>{description || label}{description && description !== label && <small>{label}</small>}</td>
+          <td>{itemAmount}</td><td>1.00</td><td>{isInstalment ? "งวด" : "รายการ"}</td><td>{itemAmount}</td></tr>}
+          {deductions.map(([name, cents], index) => <tr key={name}><td>{(items?.length ?? 1) + index + 1}</td><td>{name}</td><td /><td /><td /><td>-{formatMoney(cents!)}</td></tr>)}
         </tbody>
       </table>
     </div>

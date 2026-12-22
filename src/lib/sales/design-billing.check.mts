@@ -73,7 +73,7 @@ const paymentPaper = load("../../app/(backoffice)/sales/[id]/tasks/payment-paper
   "@/lib/sales/money": money, "@/lib/sales/financial-models": financial,
   "@/lib/sales/date": dates,
   "../../evidence-upload": { EvidenceUpload: () => createElement("input", { type: "hidden", name: "proof_path", value: "" }) },
-  "../../documents/[id]/receipt-paper": { ReceiptPaper: () => null }, "@/lib/sales/down-plan": load("./down-plan.ts"),
+  "../../documents/[id]/receipt-paper": { ReceiptPaper: () => null }, "@/lib/sales/down-plan": load("./down-plan.ts"), "@/lib/sales/transfer-day": load("./transfer-day.ts"),
   "../../documents/[id]/taraville-receipt-paper": { TaravilleReceiptPaper: () => null },
   "./payment-paper.module.css": css, ...components,
 });

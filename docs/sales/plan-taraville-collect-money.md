@@ -42,6 +42,12 @@ Done when: contract-day money can be received with no invoice; a user without co
 
 Done when: every point can issue one invoice; transfer day prints one paper whose total equals its rows; house income in reports excludes transfer charges; a 1,830,000 payment against 1,865,000 leaves 35,000 owed on the charges or on the house, as chosen.
 
+Built in `20270101100000_taraville_booking_and_transfer_invoice.sql`; applied to local only. Check: `scripts/taraville-collection-points.check.mts`.
+- `is_down` stays and `is_transfer` joins it, with a check that a contract payment names exactly one target. Replacing `is_down` would have touched every down-payment function for no change in behaviour.
+- `sales_cancel_invoice` now takes the document, because one paper may cover several rows or none.
+- One paper is one line in the dashboard's due list, however many rows it covers.
+- A corrected transfer-day receipt with no stored choice is spread house first.
+
 ## Phase 3 — Screens
 - Rename the tab to "การเงิน", take it out of the numbered stages, and name stage 5 "ผ่อนดาวน์". Update `case-progress.ts`, `case-navigation.ts`, `project-table.tsx`, `document-chrome.tsx`.
 - One collect box component: amount, state, issue, receive. Used in the money tab for all four points and in each stage card for its own.
