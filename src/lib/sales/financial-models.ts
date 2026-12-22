@@ -8,7 +8,10 @@ export const designBillSchema = z.object({ id: z.uuid(), position: z.number().in
   has_confirmed_payment: z.boolean() });
 export const paymentKinds = { design_fee: "ค่าออกแบบ", booking: "เงินจอง", instalment: "ค่างวด", unallocated: "เงินเข้าที่ยังไม่ระบุงวด" };
 export const paymentMethods = { cash: "เงินสด", transfer: "โอนเงิน", cheque: "เช็คที่เรียกเก็บแล้ว" };
+const issuerIdentitySchema = z.object({ legal_name: z.string(), address: z.string(), tax_id: z.string(), contact: z.string() });
+export type IssuerIdentity = z.infer<typeof issuerIdentitySchema>;
 export const financialSchema = z.object({
+  plot: z.string().nullish(), issuer: issuerIdentitySchema.nullish(), // nullish: from 20261230100000
   case_id: z.uuid(), version: z.number().int().positive(), issuer_ready: z.boolean(), can_change_design: z.boolean(),
   design_plan: z.object({ tier: z.string(), usable_area: z.string().nullable(), total_cents: cents,
     instalments: cents.array().length(3), note: z.string() }).nullable(),
@@ -17,7 +20,7 @@ export const financialSchema = z.object({
   design_legacy_has_payments: z.boolean().default(false),
   pending: z.object({ id: z.uuid(), kind: z.enum(["design_fee", "booking", "instalment", "unallocated"]),
     amount_cents: cents, method: z.enum(["cash", "transfer", "cheque"]), paid_date: z.string(), payer_name: z.string(),
-    description: z.string(), proof_path: z.string().nullable() }).array(),
+    description: z.string(), proof_path: z.string().nullable(), is_transfer: z.boolean().optional(), clears_first: z.enum(["house", "charges"]).nullish() }).array(),
   payments: z.object({ id: z.uuid(), kind: z.string(), amount_cents: cents, method: z.string(), paid_date: z.string(),
     payer_name: z.string(), totals: z.record(z.string(), z.string()) }).array(),
   documents: z.object({ id: z.uuid(), kind: z.string(), number: z.string().nullable(), state: z.string(),
@@ -37,5 +40,7 @@ export const documentSchema = z.object({ id: z.uuid(), case_id: z.uuid(), kind: 
 export type FinancialDetail = z.infer<typeof financialSchema>;
 export const savedDocumentSchema = documentSchema.omit({ payload: true }).extend({
   payload: z.record(z.string(), z.unknown()),
+  plot: z.string().nullish(), // receipts and invoices, from 20261230100000
+  lines: z.object({ label: z.string(), amount_cents: cents }).array().nullish(), // what a transfer-day receipt paid for
   adjustments: z.object({ document_id: z.uuid(), number: z.string(), amount_cents: z.string().regex(/^-?\d+$/) }).array().default([]),
 });

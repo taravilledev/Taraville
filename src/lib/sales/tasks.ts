@@ -10,9 +10,11 @@ export const taskLabels = {
   "prepare-payment": "บันทึกเงินเข้า", "prepare-instalment": "บันทึกเงินเข้างวดนี้", "withdraw-payment": "ถอนรายการรับเงิน",
   "confirm-payment": "ตรวจใบเสร็จและยืนยันรับเงิน",
   "issue-design-invoice": "ออกใบแจ้งชำระค่าออกแบบ", "prepare-design-payment": "บันทึกเงินเข้าค่าออกแบบ", "cancel-design-invoice": "ยกเลิกใบแจ้งชำระค่าออกแบบ",
-  "fix-receipt": "แก้ไขใบเสร็จ", "issue-invoice": "ออกใบแจ้งชำระ", acceptance: "บันทึกผลตรวจรับงาน",
+  "fix-receipt": "แก้ไขใบเสร็จ", "issue-invoice": "ออกใบแจ้งชำระ", "cancel-invoice": "ยกเลิกใบแจ้งชำระ",
+  "issue-booking-invoice": "ออกใบแจ้งชำระเงินจอง", "issue-transfer-invoice": "ออกใบแจ้งชำระวันโอน", "receive-transfer-day": "รับเงินวันโอน", acceptance: "บันทึกผลตรวจรับงาน",
   "change-unit": "เปลี่ยนแปลงที่จอง", amend: "บันทึกข้อตกลงแก้ไขสัญญา", close: "บันทึกข้อตกลงปิดงาน", release: "ปล่อยแปลงหลังปิดงาน",
-  "record-handover": "บันทึกวันโอนและส่งมอบ", "add-down-payment": "เพิ่มงวดดาวน์", "transfer-amount": "คิดยอดวันโอน", "complete-case": "ปิดโครงการ",
+  "record-handover": "บันทึกวันโอนและส่งมอบ", "add-down-payment": "เพิ่มงวดดาวน์", "transfer-amount": "คิดยอดวันโอน",
+  "receive-down-payment": "รับเงินดาวน์", "merge-down-payments": "ลูกค้าพร้อมโอน", "restore-down-payments": "กลับไปผ่อนดาวน์ต่อ", "complete-case": "ปิดโครงการ",
   assign: "เปลี่ยนผู้รับผิดชอบ", "request-refund": "ขอคืนเงิน", "decide-refund": "พิจารณาคำขอคืนเงิน", "pay-refund": "บันทึกจ่ายคืนเงินจริง",
 } as const;
 export type TaskName = keyof typeof taskLabels;
@@ -30,11 +32,14 @@ export type TaskContext = {
   }[] };
   // ADR 0087 phase 3: the balance and transfer charges are unbilled and nothing was transferred yet.
   isBalanceOpen: boolean; hasSettlement: boolean; hasTransferDate: boolean;
+  // ADR 0090: down payments still owed, and whether the unpaid ones already moved into the balance.
+  hasUnpaidDown: boolean; isDownPlanClosed: boolean;
   canReserve: boolean; hasBookingContract: boolean; isBookingPaid: boolean; hasPayments: boolean; plotHeld: boolean; unitOptions: number;
   pendingPaymentIds: string[]; receipts: { id: string; state: string }[];
   quotations: { id: string; state: string; hasPrice?: boolean }[];
   contracts: { id: string; state: string; hasSeparateDesignFee?: boolean }[];
-  instalments: { id: string; needsAcceptance: boolean; accepted: boolean; hasInvoice: boolean; canReceive: boolean }[];
+  instalments: { id: string; needsAcceptance: boolean; accepted: boolean; hasInvoice: boolean; canReceive: boolean; isTransferDay?: boolean }[];
+  hasOpenBookingInvoice?: boolean; hasOpenTransferInvoice?: boolean; owesTransferDay?: boolean; cancellableInvoiceIds?: string[]; // ADR 0091
   workAcceptance: { id: string; accepted: boolean }[]; // acceptance rows for users without financial access
   refunds: { id: string; state: string; isMine: boolean }[];
 };
@@ -100,12 +105,23 @@ export function availableTasks(ctx: TaskContext): Task[] {
   if (brand === "TARAVILLE" && status === "contracted" && can["contract.sign"]) add("record-handover");
   if (brand === "TARAVILLE" && status === "contracted" && can["contract.amend"] && ctx.isBalanceOpen) {
     add("transfer-amount");
-    if (!ctx.hasSettlement) add("add-down-payment");
+    if (!ctx.hasSettlement && !ctx.isDownPlanClosed) add("add-down-payment");
+    // ADR 0090: what is unpaid moves into the balance, and back, until the balance is billed.
+    if (ctx.hasUnpaidDown) add("merge-down-payments");
+    if (ctx.isDownPlanClosed) add("restore-down-payments");
   }
   if (status === "contracted" && ctx.canComplete && ctx.isSettled && (brand === "BAAN_KUNAPAP" || ctx.hasHandover)) add("complete-case");
   // The database refuses money on a cancelled case. A closed case is fully paid, but correcting a receipt can reopen an instalment.
   if (prepare && status !== "cancelled" && status !== "completed") add("prepare-payment");
   if (prepare && status !== "cancelled") for (const row of ctx.instalments.filter(item => item.canReceive)) add("prepare-instalment", row.id);
+  if (prepare && brand === "TARAVILLE" && (status === "contracted" || status === "completed") && ctx.hasUnpaidDown) add("receive-down-payment");
+  // ADR 0091: the transfer day is one amount and one invoice; the booking has its own.
+  if (prepare && ctx.owesTransferDay) add("receive-transfer-day");
+  if (can["billing.issue"]) {
+    if (status === "contracted" && ctx.owesTransferDay && !ctx.hasOpenTransferInvoice) add("issue-transfer-invoice");
+    if (brand === "TARAVILLE" && status === "reserved" && ctx.hasBookingContract && !ctx.isBookingPaid && !ctx.hasOpenBookingInvoice) add("issue-booking-invoice");
+    for (const id of ctx.cancellableInvoiceIds ?? []) add("cancel-invoice", id);
+  }
   if (prepare) for (const id of ctx.pendingPaymentIds) add("withdraw-payment", id);
   if (can["financial.confirm"] && can["receipt.issue"]) for (const id of ctx.pendingPaymentIds) add("confirm-payment", id);
   const canCorrectPayment = ["financial.prepare", "financial.confirm", "receipt.cancel", "receipt.issue"].every(key => can[key]);
@@ -114,7 +130,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
   }
   if (status === "contracted") {
     for (const row of ctx.instalments) {
-      if (can["billing.issue"] && !row.hasInvoice && (!row.needsAcceptance || row.accepted)) add("issue-invoice", row.id);
+      if (can["billing.issue"] && !row.hasInvoice && !row.isTransferDay && (!row.needsAcceptance || row.accepted)) add("issue-invoice", row.id);
       if (can["acceptance.record"] && row.needsAcceptance && !row.accepted) add("acceptance", row.id);
     }
     for (const row of ctx.workAcceptance) if (can["acceptance.record"] && !row.accepted) add("acceptance", row.id);

@@ -188,12 +188,17 @@ const pay = async (row: Live) => {
       payer_name: "Synthetic payer", description: "Synthetic instalment" } }));
   ok(await rpc("sales_confirm_payment", staff, { p_payment_request_id: prepared.payment_request_id, p_version: await version(sale), p_funds_confirmed: true, p_request_id: randomUUID() }));
 };
-for (const row of (await live()).filter(row => row.charge_kind === "house")) await pay(row);
+// Booking money already has its receipt: its row is paid without an invoice, and the next step is not billing it.
+const booking = (await live()).find(row => row.label === "เงินจอง")!;
+assert.equal(booking.invoice_id, null); assert.equal(booking.balance?.outstanding_cents, "0");
+assert.equal((await live()).find(row => row.label === "วันทำสัญญา")!.balance, null, "A row the customer still owes needs an invoice");
+for (const row of (await live()).filter(row => row.charge_kind === "house" && row.id !== booking.id)) await pay(row);
 // Every house row is paid, but the meter row is still open.
 assert.ok((await live()).some(row => row.charge_kind === "transfer" && row.balance?.outstanding_cents !== "0"));
 refused(await complete(), "case_not_completable");
 for (const row of (await live()).filter(row => row.charge_kind === "transfer")) await pay(row);
 assert.equal((ok(await rpc("sales_agreement_detail", staff, { p_case_id: sale })) as { is_settled: boolean }).is_settled, true);
+assert.equal((await live()).find(row => row.id === booking.id)!.invoice_id, null, "Settled without a zero-baht invoice");
 ok(await complete());
 assert.equal(sql(`select status from private.sales_cases where id='${sale}'`), "completed");
 console.log("ok: the project closes only once the handover date is in and every row, transfer rows included, is paid");

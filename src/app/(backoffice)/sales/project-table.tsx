@@ -22,6 +22,8 @@ export const pageSize = 30;
 const doneLabel = "ปิดโครงการแล้ว";
 const closedLabel = "ปิดงาน / ยกเลิก";
 const preLabel = "ก่อนทำสัญญา";
+// Both brands together: one label per step, because the brands name the same step differently.
+const mergedSteps = ["เปิดโครงการ", preLabel, preLabel, "สัญญา", "รับชำระ", "โอนและส่งมอบ"];
 const bangkokDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok" });
 export const localDate = (timestamp: string) => formatDate(bangkokDate.format(new Date(timestamp)));
 
@@ -32,12 +34,12 @@ function stageKey(row: ProjectRow, merged: boolean) {
   if (row.status === "cancelled" || row.track?.status === "cancelled") return closedLabel;
   if (!row.track) return null;
   if (row.track.status === "done") return "รับชำระ";
-  return merged && (row.track.current === 1 || row.track.current === 2) ? preLabel : row.track.steps[row.track.current];
+  return merged ? mergedSteps[row.track.current] : row.track.steps[row.track.current];
 }
 const isOpen = (row: ProjectRow) => row.status !== "completed" && row.status !== "cancelled";
 
 function stageTabs(brand: string) {
-  const steps = brand ? projectSteps(brand as Brand) : ["เปิดโครงการ", preLabel, "สัญญา", "รับชำระ", "โอนและส่งมอบ"];
+  const steps = brand ? projectSteps(brand as Brand) : [...new Set(mergedSteps)];
   return [...steps, doneLabel, closedLabel];
 }
 
@@ -64,7 +66,7 @@ export function ProjectTable({ rows }: { rows: ProjectRow[] }) {
     <thead><tr><th scope="col">โครงการ · ลูกค้า</th><th scope="col">แบรนด์</th><th scope="col">ขั้นปัจจุบัน</th>
       <th scope="col">งานถัดไป</th><th scope="col">ผู้ดูแล</th><th scope="col">อัปเดต</th></tr></thead>
     <tbody>{rows.map(row => <DataRow key={row.id}>
-      <td><RowLink href={row.href} className="font-bold text-foreground">{row.code} · {row.customer}</RowLink></td>
+      <td><RowLink href={row.href} className="font-bold">{row.code} · {row.customer}</RowLink></td>
       <td><BrandTag brand={row.brand} /></td>
       <td>{row.track ? <StageTrack {...row.track} /> : <Status tone={caseStatusTones[row.status]}>{caseStatusLabels[row.status]}</Status>}</td>
       <td>{row.action?.allowed

@@ -131,6 +131,10 @@
 
 @layer base {
   * { border-color: var(--border); }
+  /* A link nobody styled still reads as a link (design-system.md §8); any class or [&_a] utility overrides it. */
+  a:not([class]) { color: var(--primary); text-decoration-line: underline; text-underline-offset: 4px; }
+  a:not([class]):hover { text-decoration-thickness: 2px; }
+  a:not([class]):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 }
 
 body {

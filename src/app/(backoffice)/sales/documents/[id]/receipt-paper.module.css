@@ -24,6 +24,8 @@
 .details dd { white-space: pre-line; min-width: 0; }
 .property { display: grid; align-content: start; grid-template-columns: repeat(2, minmax(0, max-content)); gap: .15em .65em; }
 .property .choice:nth-child(-n+4) { grid-column: 1 / -1; }
+.taraville .details { grid-template-columns: 1.35fr 1.2fr .95fr; }
+.taraville .property .choice:nth-child(n+2) { grid-column: auto; }
 .choice { display: inline-flex; align-items: center; gap: .3em; }
 .checkbox { display: inline-grid; place-items: center; width: 1em; height: 1em; line-height: 1; border: 1px dotted currentColor; flex-shrink: 0; }
 .choice[data-checked="true"] { font-weight: 700; }
@@ -37,6 +39,13 @@
 .items :is(th, td):nth-child(2), .items :is(th, td):nth-child(3) { text-align: center; }
 .items :is(th, td):last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .items small { display: block; }
+.taraville .items { overflow-x: auto; }
+.details + .items { margin-block-start: var(--space-2); }
+.taraville .items :is(th, td):not(:nth-child(2)) { white-space: nowrap; }
+.taraville .items :is(th, td):nth-child(1) { width: 3.5em; text-align: center; }
+.taraville .items :is(th, td):nth-child(2) { width: 45%; min-width: 10em; text-align: left; white-space: pre-wrap; }
+.taraville .items :is(th, td):nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+.taraville .items :is(th, td):nth-child(4), .taraville .items :is(th, td):nth-child(5) { text-align: center; }
 .totals { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12em, max-content); gap: var(--space-3); align-items: stretch; margin-block: .55em; }
 .words, .total { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25em .75em; padding: .45em .6em; }
 .words strong { flex: 1; text-align: center; background: var(--tint); }
@@ -49,16 +58,27 @@
 .footer > p { margin-block-start: .65em; font-size: .85em; }
 
 @media screen and (max-width: 680px) {
-  .details, .totals { grid-template-columns: 1fr; }
+  .details, .taraville .details, .totals { grid-template-columns: 1fr; }
   .property { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .property .choice:nth-child(-n+4) { grid-column: auto; }
   .items { min-height: 5em; }
   .items :is(th, td):first-child { width: 45%; }
+  /* Quantity is always 1, so a phone keeps only the item and its amount. */
+  .taraville .items :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(5)) { display: none; }
+  .taraville .signatures { grid-template-columns: 1fr; }
 }
 
 @page bkp-receipt { size: A5 landscape; margin: 9mm; }
 @media print {
-  .receipt[data-issued="true"] { page: bkp-receipt; width: auto; max-width: none; margin: 0; padding: 0; border: 0; box-shadow: none; font-size: 10pt; }
+  /* The whole document shares the receipt's page, otherwise a blank A4 sheet prints after it. */
+  body:has(.receipt[data-issued="true"]) { page: bkp-receipt; }
+  .receipt[data-issued="true"] { page: bkp-receipt; break-inside: avoid; width: auto; max-width: none; margin: 0; padding: 0; border: 0; box-shadow: none; font-size: 10pt; }
   .receipt .items { min-height: 7em; }
+  .taraville .items { min-height: 5.5em; }
+  /* An adjusted invoice needs the room to keep its new total on the page. */
+  .taraville:has(> section) .items { min-height: 0; }
+  .taraville:has(> section) .footer { margin-block-start: .4em; }
+  .taraville > section { margin-block: .4em 0; padding: 0; break-inside: avoid; }
+  .taraville > section :is(h3, ul) { margin-block: 0; }
   .receipt :is(.details, .totals, .footer, tr) { break-inside: avoid; }
 }

@@ -4,6 +4,7 @@ import { factsClass } from "@/components/facts";
 import { formCardClass, formHintClass } from "@/components/form-card";
 import { Notice } from "@/components/notice";
 import { pageHeaderClass } from "@/components/page-header";
+import { OpenLink } from "@/components/open-link";
 import { Panel } from "@/components/panel";
 import { tabLinksClass } from "@/components/tab-links";
 import { Status } from "@/components/status";
@@ -171,6 +172,11 @@ export function Primitives() {
         <input type="checkbox" />
         ตรวจสอบข้อมูลแล้ว
       </label>
+    </Block>
+
+    <Block title="Links">
+      <p>ลิงก์ในประโยค เช่น <a href="/design-system">อ่านกติกา</a> ไม่ต้องใส่ class</p>
+      <OpenLink href="/design-system" title="เปิดใบแจ้งชำระ" detail={<><span>เลขที่ตัวอย่าง</span><span>22 ธ.ค. 2569</span></>} />
     </Block>
 
     <Block title="Tab links">

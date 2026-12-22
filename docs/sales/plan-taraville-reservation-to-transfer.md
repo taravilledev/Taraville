@@ -62,3 +62,10 @@ Done when: one action cancels the case and the plot can be reserved again; an ap
 
 ## Left out
 - Uploading ID documents; automatic reservation expiry; automatic monthly bills.
+
+## Follow-up — Down-payment plan (ADR 0090)
+- Migration `20261229100000_taraville_down_plan.sql`; checks: `scripts/taraville-down-plan.check.mts`, `src/lib/sales/down-plan.check.mts`.
+- One receipt spreads over the oldest unpaid down payments (`sales_prepare_payment` with `is_down`). The split happens on confirmation.
+- `sales_merge_down_payments` / `sales_restore_down_payments` (executive) move unpaid down payments into the balance and back while the balance and transfer rows are unbilled.
+- Late instalments only warn. The house price never changes.
+- `20261230110000_taraville_booking_needs_no_bill.sql` must run after it: a row with nothing left to pay counts as paid without an invoice, so the booking row no longer blocks the next step.

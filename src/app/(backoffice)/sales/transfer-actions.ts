@@ -19,6 +19,15 @@ export async function addDownPayment(context: unknown, _state: ActionState, form
     p_amount_cents: amount, p_request_id: parsed.data.requestId }, "case");
 }
 
+export async function changeDownPlan(mode: "merge" | "restore", context: unknown): Promise<ActionState> {
+  const session = await requireStaff(true);
+  const parsed = identity.safeParse(context);
+  const name = z.enum(["merge", "restore"]).safeParse(mode);
+  if (!parsed.success || !name.success) return { error: "คำขอนี้ไม่ถูกต้อง กรุณาเปิดหน้าใหม่" };
+  return salesMutation(session, name.data === "merge" ? "sales_merge_down_payments" : "sales_restore_down_payments",
+    { p_case_id: parsed.data.id, p_version: parsed.data.version, p_request_id: parsed.data.requestId }, "case");
+}
+
 export async function setTransferAmount(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true);
   const parsed = identity.safeParse(context);

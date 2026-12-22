@@ -10,7 +10,7 @@ export const settlementPayloadSchema = z.object({
   freebies_difference_cents: cents, total_due_cents: cents, note: z.string(),
   // Not on summaries issued before migration 20261227100000; printed only when charged.
   mortgage_fee_cents: cents.nullish(), appraisal_cents: cents.nullish(),
-  // Same, from migration 20261228100000.
+  // Same, from migration 20270102100000.
   over_loan_cents: cents.nullish(), over_loan_tax_cents: cents.nullish(),
   // Summaries issued before migration 20261226100000 do not carry these.
   development: z.string().nullish(), plot: z.string().nullish(), model: z.string().nullish(), contract_number: z.string().nullish(),
