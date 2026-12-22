@@ -5,6 +5,8 @@ import { isBookingPaid, type Reservation } from "@/lib/sales/reservation-models"
 import { formatMoney } from "@/lib/sales/money";
 import { formatDate } from "@/lib/sales/date";
 import { findTask, taskHref, type Task } from "@/lib/sales/tasks";
+import type { CollectionPoint, PointKey } from "@/lib/sales/collection-points";
+import { CollectBox } from "./collect-box";
 import { panelClass } from "@/components/panel";
 import { Status } from "@/components/status";
 import { cn } from "@/lib/utils";
@@ -18,16 +20,16 @@ const newest = (a: Doc, b: Doc) => b.document_date.localeCompare(a.document_date
 
 /** One stage's papers: the one in force up front, earlier and cancelled ones folded away. */
 function StageCard({ id, title, label, docs, currentId, currentNote = "ฉบับปัจจุบัน", children }: {
-  id: string; title: string; label: string; docs: Doc[]; currentId?: string | null; currentNote?: string; children?: ReactNode;
+  id: string; title: string; label: string; docs?: Doc[]; currentId?: string | null; currentNote?: string; children?: ReactNode;
 }) {
-  const sorted = [...docs].sort(newest);
+  const sorted = [...docs ?? []].sort(newest);
   const current = sorted.find(doc => doc.id === currentId) ?? (currentId === undefined ? sorted.find(doc => doc.state !== "cancelled") : undefined);
   const earlier = sorted.filter(doc => doc !== current);
   const link = (doc: Doc) => <Link href={`/sales/documents/${doc.id}`} prefetch={false}>{label} {doc.number ?? "ไม่มีเลขที่"} · {formatDate(doc.document_date)}</Link>;
   return <section className={cardClass} id={id} aria-labelledby={`${id}-title`}>
     <h2 id={`${id}-title`}>{title}</h2>
     {current ? <p className="m-0 flex flex-wrap items-center gap-2">{link(current)}<Status tone="success">{currentNote}</Status></p>
-      : <p className="m-0 text-sm text-muted-foreground">{earlier.length ? "ยังไม่มีฉบับที่ใช้ได้" : "ยังไม่ได้ทำ"}</p>}
+      : docs && <p className="m-0 text-sm text-muted-foreground">{earlier.length ? "ยังไม่มีฉบับที่ใช้ได้" : "ยังไม่ได้ทำ"}</p>}
     {children}
     {earlier.length > 0 && <details className="text-sm [&>summary]:min-h-(--tap-min) [&>summary]:cursor-pointer [&>summary]:py-2 [&>summary]:text-muted-foreground">
       <summary>ดูฉบับก่อนหน้า ({earlier.length})</summary>
@@ -45,25 +47,36 @@ function saleContractWait(status: string, reservation: Reservation | null | unde
   return `ต้องรับเงินจองให้ครบก่อน รับแล้ว ${formatMoney(reservation.booking_received_cents)} จาก ${formatMoney(reservation.summary?.booking_cents ?? "0")} บาท`;
 }
 
-/** Taraville papers by stage, in the stage bar's order (summary → reservation contract → sale contract → transfer day). */
-export function TaravilleDocuments({ caseId, status, documents, reservation, tasks }: {
-  caseId: string; status: string; documents: Doc[]; reservation: Reservation | null | undefined; tasks: Task[];
+/** Taraville stages 2 to 6, in the stage bar's order: each card holds its papers and the money collected there (ADR 0091). */
+export function TaravilleDocuments({ caseId, status, documents, reservation, tasks, points, handover }: {
+  caseId: string; status: string; documents: Doc[]; reservation: Reservation | null | undefined; tasks: Task[]; points: CollectionPoint[];
+  handover: { transferDate: string | null | undefined; handoverDate: string | null | undefined };
 }) {
   const of = (kind: string) => documents.filter(doc => doc.kind === kind);
   const isLive = status === "draft" || status === "reserved";
   // A new summary makes the reservation contract out of date, so redoing it is offered quietly, with that consequence.
   const canRedoSummary = of("summary").length > 0 && !!findTask(tasks, "booking-summary", undefined);
   const wait = saleContractWait(status, reservation);
-  const settlements = of("settlement");
-  return <div className="grid gap-4 md:grid-cols-3">
+  const canHandover = findTask(tasks, "record-handover", undefined);
+  const collect = (key: PointKey) => { const point = points.find(item => item.key === key); return point && <CollectBox caseId={caseId} point={point} />; };
+  return <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
     <StageCard id="summary" title="สรุปการจอง" label="สรุปการจอง" docs={of("summary")} currentId={isLive ? reservation?.summary?.id ?? null : undefined}>
       {canRedoSummary && <p className="m-0 text-sm"><Link href={taskHref(caseId, "booking-summary")} prefetch={false}>แก้สรุปการจอง</Link>
         {reservation?.booking_contract_id && <span className="text-muted-foreground"> · ต้องทำสัญญาจองใหม่หลังแก้</span>}</p>}
     </StageCard>
-    <StageCard id="booking" title="สัญญาจอง" label="สัญญาจอง" docs={of("booking")} currentId={status === "reserved" ? reservation?.booking_contract_id ?? null : undefined} />
+    <StageCard id="booking" title="สัญญาจอง" label="สัญญาจอง" docs={of("booking")} currentId={status === "reserved" ? reservation?.booking_contract_id ?? null : undefined}>{collect("booking")}</StageCard>
     <StageCard id="sale-contract" title="สัญญาจะซื้อจะขาย" label="สัญญาจะซื้อจะขาย" docs={of("contract")} currentNote="ลงนามแล้ว">
       {wait && <p className="m-0 text-sm text-muted-foreground">ยังทำไม่ได้: {wait}</p>}
+      {collect("contract")}
     </StageCard>
-    {settlements.length > 0 && <StageCard id="settlement" title="สรุปยอดวันโอน" label="สรุปยอดวันโอน" docs={settlements} />}
+    <StageCard id="down-payments" title="ผ่อนดาวน์" label="">
+      {collect("down") ?? <p className="m-0 text-sm text-muted-foreground">{isLive ? "งวดดาวน์จะขึ้นหลังเซ็นสัญญาจะซื้อจะขาย" : "รายการนี้ไม่มีงวดดาวน์"}</p>}
+      {points.some(point => point.key === "down") && <p className="m-0 text-sm"><Link href={`/sales/${caseId}?tab=money#down-plan`}>ดูแผนดาวน์ทุกงวด</Link></p>}
+    </StageCard>
+    <StageCard id="transfer" title="โอนและส่งมอบ" label="สรุปยอดวันโอน" docs={of("settlement")}>
+      {collect("transfer")}
+      {(handover.transferDate || handover.handoverDate) && <p className="m-0 text-sm">โอนกรรมสิทธิ์ {handover.transferDate ? formatDate(handover.transferDate) : "—"} · ส่งมอบบ้าน {handover.handoverDate ? formatDate(handover.handoverDate) : "—"}</p>}
+      {canHandover && <p className="m-0 text-sm"><Link href={taskHref(caseId, "record-handover")} prefetch={false}>{canHandover.label}</Link></p>}
+    </StageCard>
   </div>;
 }

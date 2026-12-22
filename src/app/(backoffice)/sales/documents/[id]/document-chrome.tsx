@@ -5,10 +5,10 @@ import styles from "./document.module.css";
 type Back = { href: string; label: string };
 type Where = { caseId: string; kind: string; isBkp: boolean; isDesignInvoice: boolean; isTextAddendum: boolean };
 
-// Back target by document kind. Both brands have a money tab (Taraville calls it รับเงิน); only BKP has the other stage tabs.
+// Back target by document kind. Both brands have a money tab (Taraville calls it การเงิน); only BKP has the other stage tabs.
 export function backTarget({ caseId, kind, isBkp, isDesignInvoice, isTextAddendum }: Where): Back {
   const base = `/sales/${caseId}`;
-  const money = isBkp ? "ขั้นรับชำระ" : "หน้ารับเงิน";
+  const money = isBkp ? "ขั้นรับชำระ" : "หน้าการเงิน";
   if (kind === "receipt") return { href: `${base}?tab=money#receipts`, label: money };
   if (kind === "invoice") return isBkp && isDesignInvoice ? { href: `${base}?tab=design`, label: "ขั้นออกแบบ" } : { href: `${base}?tab=money#schedule`, label: money };
   if (!isBkp || isTextAddendum) return { href: base, label: "งาน/รายการขาย" };

@@ -22,6 +22,8 @@ export const pageSize = 30;
 const doneLabel = "ปิดโครงการแล้ว";
 const closedLabel = "ปิดงาน / ยกเลิก";
 const preLabel = "ก่อนทำสัญญา";
+// Both brands together: one label per step, because the brands name the same step differently.
+const mergedSteps = ["เปิดโครงการ", preLabel, preLabel, "สัญญา", "รับชำระ", "โอนและส่งมอบ"];
 const bangkokDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok" });
 export const localDate = (timestamp: string) => formatDate(bangkokDate.format(new Date(timestamp)));
 
@@ -32,12 +34,12 @@ function stageKey(row: ProjectRow, merged: boolean) {
   if (row.status === "cancelled" || row.track?.status === "cancelled") return closedLabel;
   if (!row.track) return null;
   if (row.track.status === "done") return "รับชำระ";
-  return merged && (row.track.current === 1 || row.track.current === 2) ? preLabel : row.track.steps[row.track.current];
+  return merged ? mergedSteps[row.track.current] : row.track.steps[row.track.current];
 }
 const isOpen = (row: ProjectRow) => row.status !== "completed" && row.status !== "cancelled";
 
 function stageTabs(brand: string) {
-  const steps = brand ? projectSteps(brand as Brand) : ["เปิดโครงการ", preLabel, "สัญญา", "รับชำระ", "โอนและส่งมอบ"];
+  const steps = brand ? projectSteps(brand as Brand) : [...new Set(mergedSteps)];
   return [...steps, doneLabel, closedLabel];
 }
 

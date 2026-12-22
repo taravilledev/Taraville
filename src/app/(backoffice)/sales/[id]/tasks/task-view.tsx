@@ -39,7 +39,7 @@ export function TaskView({ task, data, context }: { task: Task; data: TaskData; 
   const isDesignPayment = data.finance?.pending.some(payment => payment.id === task.row && payment.kind === "design_fee");
   const backTab = taskReturnTab(task.name, isBkp, isDesignPayment);
   const backLabels = { overview: data.sale.brand === "BAAN_KUNAPAP" ? "ภาพรวมโครงการ" : "หน้ารายการขาย", design: "ออกแบบ",
-    quotation: "ใบเสนอราคา", contract: "สัญญา", documents: "เอกสาร", money: isBkp ? "การเงิน" : "รายการรับเงิน" };
+    quotation: "ใบเสนอราคา", contract: "สัญญา", documents: "เอกสาร", money: "การเงิน" };
   const visibleBackTab = backTab === "money" && !data.sale.can_finance ? "overview" : backTab;
   // BKP task pages name the stage they return to, with the project beside it (design payments go back to ออกแบบ).
   const stage = isBkp ? projectSteps("BAAN_KUNAPAP")[bkpCaseTabs.findIndex(tab => tab === visibleBackTab)] : undefined;

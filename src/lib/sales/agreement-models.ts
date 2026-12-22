@@ -29,7 +29,7 @@ export const agreementSchema = z.object({
     evidence_path: z.string().nullable(), cancel_reason: z.string().nullable().optional(), payload: agreementPayloadSchema }).array(),
   instalments: scheduleRowSchema.extend({ id: z.uuid(), charge_kind: z.enum(["house", "transfer"]).default("house"), contract_id: z.uuid(), is_active: z.boolean(), merged_cents: cents.nullish(), plan_date: z.iso.date().nullish(), accepted_at: z.string().nullable(),
     acceptance_date: z.iso.date().nullable().optional(), due_date: z.iso.date().nullable().optional(),
-    acceptance_path: z.string().nullable(), invoice_id: z.uuid().nullable(), invoice_document_id: z.uuid().nullable(), can_cancel_invoice: z.boolean().optional(),
+    acceptance_path: z.string().nullable(), invoice_id: z.uuid().nullable(), invoice_document_id: z.uuid().nullable(), can_cancel_invoice: z.boolean().optional(), invoice_due_date: z.iso.date().nullish(),
     balance: z.object({ outstanding_cents: cents, allocated_cents: cents, net_cents: z.string(), is_active: z.boolean() }).nullable() }).array(),
 });
 export type AgreementDetail = z.infer<typeof agreementSchema>;

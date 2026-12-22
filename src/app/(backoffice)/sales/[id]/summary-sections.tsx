@@ -1,4 +1,5 @@
-import { isTransferRow, transferDay } from "@/lib/sales/transfer-day";
+import { collectionPoints, isPointRow } from "@/lib/sales/collection-points";
+import { CollectBox, WaitingInvoices } from "./collect-box";
 import type { Reservation } from "@/lib/sales/reservation-models";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -102,7 +103,8 @@ export function DocumentsSection({ data }: { data: SummaryData }) {
   if (sale.brand === "BAAN_KUNAPAP") return <BkpDocuments data={data} />;
   const history = agreement.documents.filter(doc => doc.kind === "amendment" || doc.kind === "closeout");
   return <>
-    {sale.brand === "TARAVILLE" && <TaravilleDocuments caseId={sale.id} status={sale.status} documents={finance.documents} reservation={data.reservation} tasks={data.tasks} />}
+    {sale.brand === "TARAVILLE" && <TaravilleDocuments caseId={sale.id} status={sale.status} documents={finance.documents} reservation={data.reservation} tasks={data.tasks} points={collectionPoints(data)}
+      handover={{ transferDate: sale.transfer_date, handoverDate: sale.handover_date }} />}
     {history.length > 0 && <section className={panelClass}><h2>{sale.brand === "TARAVILLE" ? "ข้อตกลงแก้ไขและยกเลิก" : "ข้อตกลงแก้ไขและปิดงาน"}</h2>
       {history.map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>{doc.kind === "amendment" ? "ข้อตกลงแก้ไข" : sale.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"} {doc.number}</Link></p>)}</section>}
   </>;
@@ -114,40 +116,37 @@ export function MoneySection({ data }: { data: SummaryData }) {
   // ADR 0090: Taraville down payments are shown as one plan, not as rows of their own.
   const isDown = (label: string) => sale.brand === "TARAVILLE" && label.startsWith("เงินดาวน์");
   const hasDownPlan = agreement.instalments.some(row => isDown(row.label));
-  const isPlanClosed = agreement.instalments.some(row => row.merged_cents);
-  const rows = agreement.instalments.filter(row => row.is_active && !isDown(row.label)).sort((a, b) => a.position - b.position);
-  const transfer = sale.brand === "TARAVILLE" && sale.status === "contracted" && finance.documents.some(doc => doc.kind === "settlement" && doc.state === "issued") ? transferDay(rows) : null;
-  const bookingInvoice = data.reservation?.booking_invoice;
+  // The four points show their own rows; the list keeps only what an amended contract added.
+  const points = collectionPoints(data);
+  const rows = agreement.instalments.filter(row => row.is_active && !(points.length > 0 && isPointRow(row)) && !isDown(row.label)).sort((a, b) => a.position - b.position);
+  const waiting = points.reduce((count, point) => count + point.invoices.length, 0);
+  // Booking money goes through its own box; this stays for money that belongs to no point.
+  const canPrepareOther = findTask(data.tasks, "prepare-payment", undefined) && !points.some(point => point.receive?.name === "prepare-payment");
   const receiptCount = finance.documents.filter(doc => doc.kind === "receipt").length;
   return <>
     {!finance.issuer_ready && <p className={noticeClass}>ยังไม่ได้ตั้งค่าบริษัทผู้ออกเอกสาร ให้ผู้บริหารตั้งค่าก่อนยืนยันรับเงินและออกใบเสร็จ</p>}
     <PendingPayments data={data} payments={finance.pending} />
+    {waiting > 0 && <section className={panelClass} id="waiting"><h2>รอลูกค้าจ่าย</h2>
+      <div className="grid gap-3"><WaitingInvoices caseId={sale.id} points={points} tasks={data.tasks} /></div></section>}
+    {points.length > 0 && <section className={panelClass} id="schedule"><h2>จุดเก็บเงิน</h2>
+      <div className="grid gap-3 sm:grid-cols-2">{points.map(point => <CollectBox key={point.key} caseId={sale.id} point={point} id={`collect-${point.key}`} />)}</div>
+      {!hasDownPlan && findTask(data.tasks, "add-down-payment", undefined) && <p className="mt-3"><TaskLink data={data} name="add-down-payment" /></p>}
+      {sale.status === "contracted" && agreement.is_settled && <p className={noticeClass}>ชำระครบทุกงวดตามสัญญาแล้ว</p>}
+    </section>}
     {hasDownPlan && sale.net_price_cents && <DownPlanPanel price={sale.net_price_cents} instalments={agreement.instalments}
       rowAction={id => <TaskLink data={data} name="issue-invoice" row={id} />}
       invoiceAction={id => <TaskLink data={data} name="cancel-invoice" row={id} />}
-      actions={<><TaskLink data={data} name="receive-down-payment" variant="default" /><TaskLink data={data} name="merge-down-payments" />
-        {isPlanClosed && <TaskLink data={data} name="transfer-amount" variant="default" />}<TaskLink data={data} name="restore-down-payments" /></>} />}
-    {rows.length > 0 && <section className={panelClass} id="schedule"><h2>{hasDownPlan ? "งวดอื่นตามสัญญา" : "งวดชำระตามสัญญา"}</h2>
+      actions={<><TaskLink data={data} name="add-down-payment" /><TaskLink data={data} name="merge-down-payments" /><TaskLink data={data} name="restore-down-payments" /></>} />}
+    {rows.length > 0 && <section className={panelClass} id="other-rows"><h2>งวดอื่นตามสัญญา</h2>
       <ul className="grid gap-3">{rows.map(row => <li key={row.id}>
-        <p><strong>{row.label}</strong> · สุทธิ {formatMoney(row.net_cents)} บาท{row.balance ? row.balance.outstanding_cents === "0" ? " · ครบยอดแล้ว" : ` · ค้าง ${formatMoney(row.balance.outstanding_cents)} บาท` : ""}</p>
-        <p className="text-sm text-muted-foreground">ยอดงวด {formatMoney(row.gross_cents)} · หักเงินที่รับไว้ {formatMoney(row.credit_cents)}{row.needs_acceptance && (row.accepted_at ? " · ตรวจรับและลูกค้ายอมรับแล้ว" : " · รอตรวจรับงานและหลักฐานลูกค้ายอมรับ")}</p>
-        {row.balance && <p className="text-sm text-muted-foreground">รับจัดสรรแล้ว {formatMoney(row.balance.allocated_cents)} · คงเหลือ {formatMoney(row.balance.outstanding_cents)} บาท</p>}
+        <p><strong>{row.label}</strong> สุทธิ {formatMoney(row.net_cents)} บาท{row.balance && (row.balance.outstanding_cents === "0" ? " ครบยอดแล้ว" : ` ค้าง ${formatMoney(row.balance.outstanding_cents)} บาท`)}</p>
+        {row.needs_acceptance && <p className="text-sm text-muted-foreground">{row.accepted_at ? "ตรวจรับและลูกค้ายอมรับแล้ว" : "รอตรวจรับงานและหลักฐานลูกค้ายอมรับ"}</p>}
         {row.invoice_document_id && <p><Link href={`/sales/documents/${row.invoice_document_id}`} prefetch={false}>เปิดใบแจ้งชำระ / สรุปเครดิต</Link></p>}
-        <p><TaskLink data={data} name="acceptance" row={row.id} /> <TaskLink data={data} name="issue-invoice" row={row.id} /> <TaskLink data={data} name="prepare-instalment" row={row.id} />{row.invoice_document_id && !(sale.brand === "TARAVILLE" && isTransferRow(row)) && <> <TaskLink data={data} name="cancel-invoice" row={row.invoice_document_id} /></>}</p>
+        <p><TaskLink data={data} name="acceptance" row={row.id} /> <TaskLink data={data} name="issue-invoice" row={row.id} /> <TaskLink data={data} name="prepare-instalment" row={row.id} />{row.invoice_document_id && <> <TaskLink data={data} name="cancel-invoice" row={row.invoice_document_id} /></>}</p>
       </li>)}</ul>
-      {transfer?.rows.length ? <div id="transfer-day" className="grid gap-3 rounded-sm bg-primary-tint p-4"><p>วันโอนต้องชำระรวม <strong>{formatMoney(transfer.outstanding)} บาท</strong></p>
-        <p className="flex flex-wrap gap-3 empty:hidden"><TaskLink data={data} name="receive-transfer-day" /><TaskLink data={data} name="issue-transfer-invoice" />
-          {transfer.documentId && <><Link className={buttonVariants({ variant: "outline", size: "auto" })} href={`/sales/documents/${transfer.documentId}`} prefetch={false}>เปิดใบแจ้งชำระวันโอน</Link>
-            <TaskLink data={data} name="cancel-invoice" row={transfer.documentId} /></>}</p></div> : null}
-      <p><TaskLink data={data} name="add-down-payment" /> {!isPlanClosed && <TaskLink data={data} name="transfer-amount" />}</p>
-      {sale.status === "contracted" && agreement.is_settled && <p className={noticeClass}>ชำระครบทุกงวดตามสัญญาแล้ว</p>}
     </section>}
-    {findTask(data.tasks, "prepare-payment", undefined) && <section className={panelClass} id="prepare"><h2>บันทึกเงินเข้า</h2><p><TaskLink data={data} name="prepare-payment" /></p></section>}
-    {(bookingInvoice || findTask(data.tasks, "issue-booking-invoice", undefined)) && <section className={panelClass} id="booking-invoice"><h2>ใบแจ้งชำระเงินจอง</h2>
-      {bookingInvoice && <p>{bookingInvoice.number} · ครบกำหนด {formatDate(bookingInvoice.due_date)} · {bookingInvoice.outstanding_cents === "0" ? "ชำระครบแล้ว" : `ค้าง ${formatMoney(bookingInvoice.outstanding_cents)} บาท`}</p>}
-      <p className="flex flex-wrap gap-3"><TaskLink data={data} name="issue-booking-invoice" />{bookingInvoice && <><Link className={buttonVariants({ variant: "outline", size: "auto" })} href={`/sales/documents/${bookingInvoice.document_id}`} prefetch={false}>เปิดใบแจ้งชำระ</Link>
-        <TaskLink data={data} name="cancel-invoice" row={bookingInvoice.document_id} /></>}</p></section>}
-    <details className={moneyDisclosureClass} open><summary>ประวัติใบเสร็จรับเงิน ({receiptCount})</summary>
+    {canPrepareOther && <section className={panelClass} id="prepare"><h2>เงินเข้าอื่น</h2><p><TaskLink data={data} name="prepare-payment" /></p></section>}
+    <details className={moneyDisclosureClass} id="receipts" open><summary>ประวัติใบเสร็จรับเงิน ({receiptCount})</summary>
       {!finance.documents.some(doc => doc.kind === "receipt") && <p className="text-sm text-muted-foreground">ยังไม่มีใบเสร็จ</p>}
       <ul className="grid gap-3">{finance.documents.filter(doc => doc.kind === "receipt").map(doc => <li key={doc.id}>
         <Link href={`/sales/documents/${doc.id}`} prefetch={false}>{doc.number} · {formatDate(doc.document_date)} · {doc.amount_cents ? `${formatMoney(doc.amount_cents)} บาท` : "—"}{doc.state === "cancelled" ? " · ยกเลิก" : ""}</Link>{" "}
