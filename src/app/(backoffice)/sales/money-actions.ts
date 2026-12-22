@@ -85,9 +85,10 @@ export async function preparePayment(context: unknown, _state: ActionState, form
     amount: z.string().min(1) }).safeParse(Object.fromEntries(["kind", "method", "paid_date", "payer_name", "description", "proof_path", "invoice_id", "amount"].map(key => [key, form.get(key) ?? ""])));
   if (!parsed.success || !input.success) return invalid;
   let amount: string; try { amount = parseMoney(input.data.amount); } catch { return { error: "กรอกยอดเงินเป็นบาท ทศนิยมไม่เกิน 2 ตำแหน่ง" }; }
+  const isDown = form.get("is_down") === "true";
   const { amount: _amount, ...fields } = input.data; void _amount;
   return salesMutation(session, "sales_prepare_payment", { p_case_id: parsed.data.id, p_version: parsed.data.version,
-    p_request_id: parsed.data.requestId, p_input: { ...fields, amount_cents: amount } }, parsed.data.returnTab === "money" ? "finance" : "case");
+    p_request_id: parsed.data.requestId, p_input: { ...fields, amount_cents: amount, ...(isDown ? { is_down: true } : {}) } }, parsed.data.returnTab === "money" ? "finance" : "case");
 }
 export async function confirmPayment(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true); const parsed = identity.safeParse(context);

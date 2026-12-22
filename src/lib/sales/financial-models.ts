@@ -8,7 +8,10 @@ export const designBillSchema = z.object({ id: z.uuid(), position: z.number().in
   has_confirmed_payment: z.boolean() });
 export const paymentKinds = { design_fee: "ค่าออกแบบ", booking: "เงินจอง", instalment: "ค่างวด", unallocated: "เงินเข้าที่ยังไม่ระบุงวด" };
 export const paymentMethods = { cash: "เงินสด", transfer: "โอนเงิน", cheque: "เช็คที่เรียกเก็บแล้ว" };
+const issuerIdentitySchema = z.object({ legal_name: z.string(), address: z.string(), tax_id: z.string(), contact: z.string() });
+export type IssuerIdentity = z.infer<typeof issuerIdentitySchema>;
 export const financialSchema = z.object({
+  plot: z.string().nullish(), issuer: issuerIdentitySchema.nullish(), // nullish: from 20261230100000
   case_id: z.uuid(), version: z.number().int().positive(), issuer_ready: z.boolean(), can_change_design: z.boolean(),
   design_plan: z.object({ tier: z.string(), usable_area: z.string().nullable(), total_cents: cents,
     instalments: cents.array().length(3), note: z.string() }).nullable(),
@@ -37,5 +40,6 @@ export const documentSchema = z.object({ id: z.uuid(), case_id: z.uuid(), kind: 
 export type FinancialDetail = z.infer<typeof financialSchema>;
 export const savedDocumentSchema = documentSchema.omit({ payload: true }).extend({
   payload: z.record(z.string(), z.unknown()),
+  plot: z.string().nullish(), // receipts and invoices, from 20261230100000
   adjustments: z.object({ document_id: z.uuid(), number: z.string(), amount_cents: z.string().regex(/^-?\d+$/) }).array().default([]),
 });

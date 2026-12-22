@@ -12,7 +12,8 @@ export const taskLabels = {
   "issue-design-invoice": "ออกใบแจ้งชำระค่าออกแบบ", "prepare-design-payment": "บันทึกเงินเข้าค่าออกแบบ", "cancel-design-invoice": "ยกเลิกใบแจ้งชำระค่าออกแบบ",
   "fix-receipt": "แก้ไขใบเสร็จ", "issue-invoice": "ออกใบแจ้งชำระ", acceptance: "บันทึกผลตรวจรับงาน",
   "change-unit": "เปลี่ยนแปลงที่จอง", amend: "บันทึกข้อตกลงแก้ไขสัญญา", close: "บันทึกข้อตกลงปิดงาน", release: "ปล่อยแปลงหลังปิดงาน",
-  "record-handover": "บันทึกวันโอนและส่งมอบ", "add-down-payment": "เพิ่มงวดดาวน์", "transfer-amount": "คิดยอดวันโอน", "complete-case": "ปิดโครงการ",
+  "record-handover": "บันทึกวันโอนและส่งมอบ", "add-down-payment": "เพิ่มงวดดาวน์", "transfer-amount": "คิดยอดวันโอน",
+  "receive-down-payment": "รับเงินดาวน์", "merge-down-payments": "ลูกค้าพร้อมโอน", "restore-down-payments": "กลับไปผ่อนดาวน์ต่อ", "complete-case": "ปิดโครงการ",
   assign: "เปลี่ยนผู้รับผิดชอบ", "request-refund": "ขอคืนเงิน", "decide-refund": "พิจารณาคำขอคืนเงิน", "pay-refund": "บันทึกจ่ายคืนเงินจริง",
 } as const;
 export type TaskName = keyof typeof taskLabels;
@@ -30,6 +31,8 @@ export type TaskContext = {
   }[] };
   // ADR 0087 phase 3: the balance and transfer charges are unbilled and nothing was transferred yet.
   isBalanceOpen: boolean; hasSettlement: boolean; hasTransferDate: boolean;
+  // ADR 0090: down payments still owed, and whether the unpaid ones already moved into the balance.
+  hasUnpaidDown: boolean; isDownPlanClosed: boolean;
   canReserve: boolean; hasBookingContract: boolean; isBookingPaid: boolean; hasPayments: boolean; plotHeld: boolean; unitOptions: number;
   pendingPaymentIds: string[]; receipts: { id: string; state: string }[];
   quotations: { id: string; state: string; hasPrice?: boolean }[];
@@ -100,12 +103,16 @@ export function availableTasks(ctx: TaskContext): Task[] {
   if (brand === "TARAVILLE" && status === "contracted" && can["contract.sign"]) add("record-handover");
   if (brand === "TARAVILLE" && status === "contracted" && can["contract.amend"] && ctx.isBalanceOpen) {
     add("transfer-amount");
-    if (!ctx.hasSettlement) add("add-down-payment");
+    if (!ctx.hasSettlement && !ctx.isDownPlanClosed) add("add-down-payment");
+    // ADR 0090: what is unpaid moves into the balance, and back, until the balance is billed.
+    if (ctx.hasUnpaidDown) add("merge-down-payments");
+    if (ctx.isDownPlanClosed) add("restore-down-payments");
   }
   if (status === "contracted" && ctx.canComplete && ctx.isSettled && (brand === "BAAN_KUNAPAP" || ctx.hasHandover)) add("complete-case");
   // The database refuses money on a cancelled case. A closed case is fully paid, but correcting a receipt can reopen an instalment.
   if (prepare && status !== "cancelled" && status !== "completed") add("prepare-payment");
   if (prepare && status !== "cancelled") for (const row of ctx.instalments.filter(item => item.canReceive)) add("prepare-instalment", row.id);
+  if (prepare && brand === "TARAVILLE" && status === "contracted" && ctx.hasUnpaidDown) add("receive-down-payment");
   if (prepare) for (const id of ctx.pendingPaymentIds) add("withdraw-payment", id);
   if (can["financial.confirm"] && can["receipt.issue"]) for (const id of ctx.pendingPaymentIds) add("confirm-payment", id);
   const canCorrectPayment = ["financial.prepare", "financial.confirm", "receipt.cancel", "receipt.issue"].every(key => can[key]);

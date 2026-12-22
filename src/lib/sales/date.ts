@@ -14,6 +14,9 @@ export function ageOn(birth: string | undefined, on: string): number | null {
   return age >= 0 ? age : null;
 }
 
+// Today's ISO date for the company, whatever the server's time zone.
+export const todayInBangkok = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
 // Same day n months later in ISO; a day past the month's end becomes its last day (31 Jan + 1 → 28/29 Feb).
 export function addMonths(iso: string, months: number): string {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);

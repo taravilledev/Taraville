@@ -27,6 +27,12 @@ const receiptPaper = load("../../documents/[id]/receipt-paper.tsx", {
   "./contract-money-text": load("../../documents/[id]/contract-money-text.ts"),
   "./receipt-paper.module.css": { default: {} },
 }) as typeof import("../../documents/[id]/receipt-paper");
+const taravilleReceipt = load("../../documents/[id]/taraville-receipt-paper.tsx", {
+  "@/lib/sales/money": load("../../../../../lib/sales/money.ts"),
+  "./contract-money-text": load("../../documents/[id]/contract-money-text.ts"),
+  "./receipt-paper": receiptPaper,
+  "./receipt-paper.module.css": { default: {} },
+}) as typeof import("../../documents/[id]/taraville-receipt-paper");
 const paper = load("./payment-paper.tsx", {
   react: { ...require("react"), useState: (initial: unknown) => {
     const index = cursor++;
@@ -40,11 +46,14 @@ const paper = load("./payment-paper.tsx", {
   } },
   "@/lib/sales/money": load("../../../../../lib/sales/money.ts"),
   "@/lib/sales/date": load("../../../../../lib/sales/date.ts"),
+  "@/lib/sales/down-plan": load("../../../../../lib/sales/down-plan.ts"),
+  "@/components/ui/button": ui("button"),
   "@/components/check-row": checkRow,
   "@/components/ui/native-select": ui("native-select"),
   "@/lib/sales/financial-models": { paymentMethods: { cash: "เงินสด", transfer: "โอนเงิน", cheque: "เช็คที่เรียกเก็บแล้ว" } },
   "../../evidence-upload": { EvidenceUpload: () => createElement("input", { type: "hidden", name: "proof_path", value: "test-proof" }) },
   "../../documents/[id]/receipt-paper": receiptPaper,
+  "../../documents/[id]/taraville-receipt-paper": taravilleReceipt,
   "../../sales.module.css": { default: {} }, "./payment-paper.module.css": { default: {} },
 }) as typeof import("./payment-paper");
 let writes = 0;
@@ -95,6 +104,21 @@ assert.ok(!normalReceipt.includes("baan-kunapap-logo"), "Taraville never uses BK
 const preview = renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...receiptProps, date: "2026-11-09", payerName: "<script>", method: "cash" }));
 assert.ok(preview.includes("&lt;script&gt;") && preview.includes("2569"));
 assert.ok(!preview.includes("<input") && !preview.includes("<form"));
+const taraville = { ...receiptProps, brand: "TARAVILLE" as const, plot: "D18(999/63)",
+  issuer: { legal_name: "Synthetic Taraville Co.", address: "Synthetic office", contact: "000", tax_id: "0000000000000" } };
+const taravillePreview = renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...taraville, date: "2026-12-22", payerName: "Other payer", method: "transfer" }));
+assert.match(taravillePreview, /Synthetic Taraville Co\..*Synthetic office 000 เลขประจำตัวผู้เสียภาษีอากร 0000000000000/);
+assert.match(taravillePreview, /แปลงที่<\/dt><dd><strong>D18\(999\/63\)/);
+assert.match(taravillePreview, /ยังไม่ออกเลข.*✓<\/span>โอน.*ผู้ชำระ Other payer.*ยอดรับที่รอยืนยัน/);
+assert.match(renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...taraville, issuer: null, plot: null })), /ธาราวิลล์.*แปลงที่<\/dt><dd><strong>—/, "Works before the migration");
+const taravilleInvoice = renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...taraville, mode: "invoice", date: "2027-01-05", amountCents: "750000", grossCents: "1000000", creditCents: "250000" }));
+// ADR 0091: an invoice issued after part of the money came in shows what it takes off.
+const partPaid = renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...taraville, mode: "invoice", date: "2027-01-05", amountCents: "100000", grossCents: "500000", creditCents: "0", receivedCents: "400000" }));
+assert.match(partPaid, /<td>2<\/td><td>หักเงินที่ชำระแล้ว<\/td>.*-4,000\.00/);
+assert.doesNotMatch(taravilleInvoice, /หักเงินที่ชำระแล้ว/);
+assert.match(taravilleInvoice, /ใบแจ้งชำระ<\/h3>.*Synthetic Taraville Co\..*D18\(999\/63\).*วันครบกำหนด<\/dt><dd><strong>5\/1\/2570/);
+assert.match(taravilleInvoice, /10,000\.00.*หักเครดิต.*-2,500\.00.*เจ็ดพันห้าร้อยบาทถ้วน.*ยอดต้องชำระ.*7,500\.00.*ผู้ออกเอกสาร/);
+assert.doesNotMatch(taravilleInvoice, /ผู้รับเงิน|วิธีชำระ|เรียกเก็บเงินตามเช็ค/, "An invoice never reads as money received");
 const issuedReceipt = renderToStaticMarkup(createElement(receiptPaper.ReceiptPaper, {
   issuer: { legal_name: "Synthetic issuer", address: "Synthetic office", contact: "", tax_id: "0000000000000" },
   customer: { full_name: "<script>", salesperson: "Synthetic salesperson" }, number: "TEST-R1", date: "2026-11-09", paidDate: "2026-11-08",
@@ -139,6 +163,8 @@ assert.match(fixedReview, /name="due_date" value="2026-12-01"/);
 const { AcceptanceForm } = load("../acceptance-form.tsx", {
   "@/app/(backoffice)/walkin/action-form": { ActionForm: ({ children }: { children: string }) => createElement("form", null, children) },
   "../agreement-actions": { recordAcceptance: () => {} }, "../evidence-upload": { EvidenceUpload: () => null }, "../sales.module.css": { default: {} },
+  "@/lib/sales/down-plan": load("../../../../../lib/sales/down-plan.ts"),
+  "@/components/ui/button": ui("button"),
   "@/components/check-row": checkRow,
   "@/components/ui/field": ui("field", { "@/components/ui/label": ui("label"), "@/components/ui/separator": ui("separator") }),
   "@/components/ui/input": ui("input"), "@/components/ui/textarea": ui("textarea"),
