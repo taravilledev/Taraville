@@ -30,6 +30,8 @@ type Props = PaymentPaperPreviewProps & {
   fixedDueDate?: string;
   /** Unpaid down payments, oldest first: the paper says which of them the typed amount covers. */
   downPlan?: { unpaid: { number: number; outstanding: string }[]; late: string };
+  /** Taraville: this person may confirm money, so sending the form also issues the receipt (ADR 0091). */
+  isReceiveNow?: boolean;
   /** Extra form content below the paper (e.g. required confirmations); it submits with the form. */
   aside?: ReactNode;
 };
@@ -74,7 +76,7 @@ function DownPlanHint({ plan, amount, onFill }: { plan: NonNullable<Props["downP
 
 export function PaymentPaper({ mode, brand, action, caseId, customerName, customerAddress, customerPhone, salesperson, label, amountCents, finalLabel,
   grossCents, creditCents, receivedCents, hiddenFields = {}, amountEditable = false, kindOptions, initialKind = "unallocated", description: initialDescription = label,
-  fixedDueDate, acceptanceDate, downPlan, aside, issuer, plot }: Props) {
+  fixedDueDate, acceptanceDate, downPlan, aside, issuer, plot, isReceiveNow = false }: Props) {
   const [isReview, setIsReview] = useState(false);
   const [date, setDate] = useState(mode === "invoice" ? fixedDueDate ?? "" : today());
   const [method, setMethod] = useState<Method>("cash");
@@ -101,10 +103,10 @@ export function PaymentPaper({ mode, brand, action, caseId, customerName, custom
   }
   const currentLabel = kindOptions?.find(option => option.value === kind)?.label ?? label;
   return <div className={styles.editor}><p className={styles.hint}>แก้ช่องบนเอกสาร แล้วตรวจตัวอย่างก่อนยืนยัน</p>
-    <ActionForm action={submit} label={isReview ? finalLabel : "ดูตัวอย่างเอกสาร"}
+    <ActionForm action={submit} label={isReview ? isReceiveNow ? "รับเงินและออกใบเสร็จ" : finalLabel : "ดูตัวอย่างเอกสาร"}
       secondaryAction={isReview ? { label: "กลับไปแก้บนเอกสาร", onClick: () => setIsReview(false) } : undefined}>
       {Object.entries(hiddenFields).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-      {isReview ? <><h3 ref={heading} tabIndex={-1}>ตรวจเอกสารก่อน{mode === "invoice" ? "ออกใบแจ้งชำระ" : "ส่งตรวจยืนยัน"}</h3>
+      {isReview ? <><h3 ref={heading} tabIndex={-1}>ตรวจเอกสารก่อน{mode === "invoice" ? "ออกใบแจ้งชำระ" : isReceiveNow ? "รับเงินและออกใบเสร็จ" : "ส่งตรวจยืนยัน"}</h3>
         <PaymentPaperPreview mode={mode} brand={brand} customerName={customerName} customerAddress={customerAddress} customerPhone={customerPhone} salesperson={salesperson}
           label={currentLabel} amountCents={previewAmount} receiptKind={hiddenFields.kind ?? kind}
           date={date} method={method} payerName={payerName} description={description} grossCents={grossCents} creditCents={creditCents} receivedCents={receivedCents} acceptanceDate={acceptanceDate} issuer={issuer} plot={plot} />
@@ -113,6 +115,7 @@ export function PaymentPaper({ mode, brand, action, caseId, customerName, custom
           <input type="hidden" name="description" value={description} /></>}
         {amountEditable && <input type="hidden" name="amount" value={amount} />}{kindOptions && <input type="hidden" name="kind" value={kind} />}
         {mode === "invoice" && <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ตรวจงวด ยอดเงิน และวันครบกำหนดแล้ว</label>}
+        {isReceiveNow && <label className={checkRowClass}><input type="checkbox" name="funds_confirmed" required />ตรวจสอบยอด วันที่ วิธีรับเงิน และได้รับเงินจริงแล้ว</label>}
       </> : <article className={styles.paper} aria-label={mode === "invoice" ? "แก้ไขใบแจ้งชำระบนเอกสาร" : "เตรียมใบเสร็จบนเอกสาร"}>
         <Letterhead mode={mode} brand={brand} issuer={issuer} /><dl className={styles.facts}><div><dt>ลูกค้า</dt><dd>{customerName}</dd></div>
           {customerAddress && <div><dt>ที่อยู่</dt><dd>{customerAddress}</dd></div>}
@@ -128,13 +131,13 @@ export function PaymentPaper({ mode, brand, action, caseId, customerName, custom
         </td><td>{amountEditable ? <label>จำนวนเงินรับ (บาท)<input name="amount" inputMode="decimal" required value={amount} maxLength={20} onChange={event => setAmount(event.target.value)} /></label> : formatMoney(grossCents ?? amountCents)}</td></tr>
           {creditCents && creditCents !== "0" && <tr><td>หักเครดิตเงินที่รับไว้แล้ว</td><td>{formatMoney(creditCents)}</td></tr>}
           {receivedCents && receivedCents !== "0" && <tr><td>หักเงินที่ชำระแล้ว</td><td>{formatMoney(receivedCents)}</td></tr>}</tbody>
-          <tfoot><tr><th scope="row">{mode === "invoice" ? "ยอดเรียกเก็บ" : "ยอดรับที่รอยืนยัน"}</th><td>{amountEditable ? amount || "—" : formatMoney(amountCents)}</td></tr></tfoot></table>
-        <p className={styles.note}>{mode === "invoice" ? fixedDueDate ? "วันครบกำหนดคำนวณตามเงื่อนไขสัญญา · ยังไม่นับเป็นเงินรับจริง" : "เลือกวันครบกำหนดก่อนออกบิล · ยังไม่นับเป็นเงินรับจริง" : amountEditable ? "ยังไม่นับเป็นเงินรับจริง ต้องให้ผู้มีสิทธิ์ยืนยันก่อนออกใบเสร็จ" : "รับเต็มยอดบิลครั้งเดียวและแก้ยอดไม่ได้ · ยังไม่นับเป็นเงินรับจริง"}</p>
+          <tfoot><tr><th scope="row">{mode === "invoice" ? "ยอดเรียกเก็บ" : isReceiveNow ? "ยอดรับ" : "ยอดรับที่รอยืนยัน"}</th><td>{amountEditable ? amount || "—" : formatMoney(amountCents)}</td></tr></tfoot></table>
+        <p className={styles.note}>{mode === "invoice" ? fixedDueDate ? "วันครบกำหนดคำนวณตามเงื่อนไขสัญญา · ยังไม่นับเป็นเงินรับจริง" : "เลือกวันครบกำหนดก่อนออกบิล · ยังไม่นับเป็นเงินรับจริง" : isReceiveNow ? "ใบเสร็จออกเลขเมื่อกดรับเงินในขั้นถัดไป" : amountEditable ? "ยังไม่นับเป็นเงินรับจริง ต้องให้ผู้มีสิทธิ์ยืนยันก่อนออกใบเสร็จ" : "รับเต็มยอดบิลครั้งเดียวและแก้ยอดไม่ได้ · ยังไม่นับเป็นเงินรับจริง"}</p>
       </article>}
       {downPlan && <DownPlanHint plan={downPlan} amount={previewAmount} onFill={isReview ? undefined : value => setAmount(formatMoney(value).replaceAll(",", ""))} />}
       {aside}
       {mode === "receipt" && <aside className={styles.evidence} hidden={isReview}><h3>หลักฐานการรับเงิน</h3><EvidenceUpload caseId={caseId} />
-        <p>โอนเงินและเช็คต้องแนบหลักฐานก่อนส่งตรวจยืนยัน</p></aside>}
+        <p>โอนเงินและเช็คต้องแนบหลักฐานก่อน{isReceiveNow ? "ออกใบเสร็จ" : "ส่งตรวจยืนยัน"}</p></aside>}
     </ActionForm>
   </div>;
 }

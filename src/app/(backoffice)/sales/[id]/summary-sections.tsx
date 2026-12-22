@@ -120,7 +120,7 @@ export function MoneySection({ data }: { data: SummaryData }) {
     {!finance.issuer_ready && <p className={noticeClass}>ยังไม่ได้ตั้งค่าบริษัทผู้ออกเอกสาร ให้ผู้บริหารตั้งค่าก่อนยืนยันรับเงินและออกใบเสร็จ</p>}
     <PendingPayments data={data} payments={finance.pending} />
     {hasDownPlan && sale.net_price_cents && <DownPlanPanel price={sale.net_price_cents} instalments={agreement.instalments}
-      rowAction={id => <TaskLink data={data} name="issue-invoice" row={id} />}
+      rowAction={id => <><TaskLink data={data} name="issue-invoice" row={id} /> <TaskLink data={data} name="cancel-invoice" row={id} /></>}
       actions={<><TaskLink data={data} name="receive-down-payment" variant="default" /><TaskLink data={data} name="merge-down-payments" />
         {isPlanClosed && <TaskLink data={data} name="transfer-amount" variant="default" />}<TaskLink data={data} name="restore-down-payments" /></>} />}
     {rows.length > 0 && <section className={panelClass} id="schedule"><h2>{hasDownPlan ? "งวดอื่นตามสัญญา" : "งวดชำระตามสัญญา"}</h2>
@@ -129,7 +129,7 @@ export function MoneySection({ data }: { data: SummaryData }) {
         <p className="text-sm text-muted-foreground">ยอดงวด {formatMoney(row.gross_cents)} · หักเงินที่รับไว้ {formatMoney(row.credit_cents)}{row.needs_acceptance && (row.accepted_at ? " · ตรวจรับและลูกค้ายอมรับแล้ว" : " · รอตรวจรับงานและหลักฐานลูกค้ายอมรับ")}</p>
         {row.balance && <p className="text-sm text-muted-foreground">รับจัดสรรแล้ว {formatMoney(row.balance.allocated_cents)} · คงเหลือ {formatMoney(row.balance.outstanding_cents)} บาท</p>}
         {row.invoice_document_id && <p><Link href={`/sales/documents/${row.invoice_document_id}`} prefetch={false}>เปิดใบแจ้งชำระ / สรุปเครดิต</Link></p>}
-        <p><TaskLink data={data} name="acceptance" row={row.id} /> <TaskLink data={data} name="issue-invoice" row={row.id} /> <TaskLink data={data} name="prepare-instalment" row={row.id} /></p>
+        <p><TaskLink data={data} name="acceptance" row={row.id} /> <TaskLink data={data} name="issue-invoice" row={row.id} /> <TaskLink data={data} name="prepare-instalment" row={row.id} /> <TaskLink data={data} name="cancel-invoice" row={row.id} /></p>
       </li>)}</ul>
       <p><TaskLink data={data} name="add-down-payment" /> {!isPlanClosed && <TaskLink data={data} name="transfer-amount" />}</p>
       {sale.status === "contracted" && agreement.is_settled && <p className={noticeClass}>ชำระครบทุกงวดตามสัญญาแล้ว</p>}

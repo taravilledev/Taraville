@@ -10,7 +10,7 @@ export const taskLabels = {
   "prepare-payment": "บันทึกเงินเข้า", "prepare-instalment": "บันทึกเงินเข้างวดนี้", "withdraw-payment": "ถอนรายการรับเงิน",
   "confirm-payment": "ตรวจใบเสร็จและยืนยันรับเงิน",
   "issue-design-invoice": "ออกใบแจ้งชำระค่าออกแบบ", "prepare-design-payment": "บันทึกเงินเข้าค่าออกแบบ", "cancel-design-invoice": "ยกเลิกใบแจ้งชำระค่าออกแบบ",
-  "fix-receipt": "แก้ไขใบเสร็จ", "issue-invoice": "ออกใบแจ้งชำระ", acceptance: "บันทึกผลตรวจรับงาน",
+  "fix-receipt": "แก้ไขใบเสร็จ", "issue-invoice": "ออกใบแจ้งชำระ", "cancel-invoice": "ยกเลิกใบแจ้งชำระ", acceptance: "บันทึกผลตรวจรับงาน",
   "change-unit": "เปลี่ยนแปลงที่จอง", amend: "บันทึกข้อตกลงแก้ไขสัญญา", close: "บันทึกข้อตกลงปิดงาน", release: "ปล่อยแปลงหลังปิดงาน",
   "record-handover": "บันทึกวันโอนและส่งมอบ", "add-down-payment": "เพิ่มงวดดาวน์", "transfer-amount": "คิดยอดวันโอน",
   "receive-down-payment": "รับเงินดาวน์", "merge-down-payments": "ลูกค้าพร้อมโอน", "restore-down-payments": "กลับไปผ่อนดาวน์ต่อ", "complete-case": "ปิดโครงการ",
@@ -37,7 +37,7 @@ export type TaskContext = {
   pendingPaymentIds: string[]; receipts: { id: string; state: string }[];
   quotations: { id: string; state: string; hasPrice?: boolean }[];
   contracts: { id: string; state: string; hasSeparateDesignFee?: boolean }[];
-  instalments: { id: string; needsAcceptance: boolean; accepted: boolean; hasInvoice: boolean; canReceive: boolean }[];
+  instalments: { id: string; needsAcceptance: boolean; accepted: boolean; hasInvoice: boolean; canReceive: boolean; canCancelInvoice?: boolean }[];
   workAcceptance: { id: string; accepted: boolean }[]; // acceptance rows for users without financial access
   refunds: { id: string; state: string; isMine: boolean }[];
 };
@@ -122,6 +122,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
   if (status === "contracted") {
     for (const row of ctx.instalments) {
       if (can["billing.issue"] && !row.hasInvoice && (!row.needsAcceptance || row.accepted)) add("issue-invoice", row.id);
+      if (can["billing.issue"] && row.canCancelInvoice) add("cancel-invoice", row.id);
       if (can["acceptance.record"] && row.needsAcceptance && !row.accepted) add("acceptance", row.id);
     }
     for (const row of ctx.workAcceptance) if (can["acceptance.record"] && !row.accepted) add("acceptance", row.id);

@@ -86,9 +86,14 @@ export async function preparePayment(context: unknown, _state: ActionState, form
   if (!parsed.success || !input.success) return invalid;
   let amount: string; try { amount = parseMoney(input.data.amount); } catch { return { error: "กรอกยอดเงินเป็นบาท ทศนิยมไม่เกิน 2 ตำแหน่ง" }; }
   const isDown = form.get("is_down") === "true";
+  const instalment = z.uuid().optional().safeParse(form.get("instalment_id") ?? undefined);
+  if (!instalment.success) return invalid;
+  // The tick is asked only of someone who may confirm money; the database checks the rights again.
+  const isReceived = form.get("funds_confirmed") === "on";
   const { amount: _amount, ...fields } = input.data; void _amount;
-  return salesMutation(session, "sales_prepare_payment", { p_case_id: parsed.data.id, p_version: parsed.data.version,
-    p_request_id: parsed.data.requestId, p_input: { ...fields, amount_cents: amount, ...(isDown ? { is_down: true } : {}) } }, parsed.data.returnTab === "money" ? "finance" : "case");
+  return salesMutation(session, isReceived ? "sales_receive_payment" : "sales_prepare_payment", { p_case_id: parsed.data.id, p_version: parsed.data.version,
+    p_request_id: parsed.data.requestId, ...(isReceived ? { p_funds_confirmed: true } : {}),
+    p_input: { ...fields, amount_cents: amount, ...(isDown ? { is_down: true } : {}), ...(instalment.data ? { instalment_id: instalment.data } : {}) } }, parsed.data.returnTab === "money" ? "finance" : "case");
 }
 export async function confirmPayment(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true); const parsed = identity.safeParse(context);
