@@ -109,7 +109,8 @@ async function CaseDetail({ params, searchParams }: Props) {
     {!isDesignBillingTask && !isFocusedTask && task?.name !== "accept-quotation" && (task || (!isBkp && tab !== "overview")) && houseBrief}
     {one(query.notice) === "task" && <p className={noticeClass} role="status">งานที่เปิดไม่ได้แล้ว เพราะสถานะหรือสิทธิ์เปลี่ยน กรุณาเลือกจากหน้านี้ใหม่</p>}
     {task ? <TaskView task={task} context={task.name === "design" ? houseBrief : undefined}
-      data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, settlement }} /> : <>
+      data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, settlement,
+        canMergeDown: !!findTask(tasks, "merge-down-payments", undefined) }} /> : <>
       {tab === "overview" && <>
         {hasBkpWorkspace && <BkpOverview data={data} />}
         <OverviewSection data={data} houseBrief={houseBrief} />

@@ -7,7 +7,7 @@ const exports: Record<string, unknown> = {};
 runInNewContext(ts.transpileModule(readFileSync(new URL("./down-plan.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText, { exports }, { timeout: 1000 });
-const { downFollowUp, downPlan, houseOnTransferDay, houseOutstanding, spreadDown } = exports as typeof import("./down-plan");
+const { downFollowUp, downPlan, earlierUnpaid, houseOnTransferDay, houseOutstanding, spreadDown } = exports as typeof import("./down-plan");
 
 const row = (position: number, label: string, gross: number, patch: Record<string, unknown> = {}) => ({ id: `row-${position}`, contract_id: "c", position, label, charge_kind: "house",
   gross_cents: String(gross), credit_cents: "0", net_cents: String(gross), is_active: true, merged_cents: null, plan_date: null, balance: null, ...patch }) as never;
@@ -29,6 +29,9 @@ assert.equal(houseOutstanding(closed).toString(), "7800");
 // Contract-day money still owed is not part of the transfer day; neither are the charges.
 const late = [row(1, "วันทำสัญญา", 1000), ...closed, row(6, "ค่าโอนกรรมสิทธิ์", 90, { charge_kind: "transfer" })];
 assert.deepEqual([houseOutstanding(late).toString(), houseOnTransferDay(late).toString()], ["8800", "7800"]);
+const earlier = earlierUnpaid([row(1, "วันทำสัญญา", 1000), ...open.slice(2)]);
+assert.deepEqual([earlier.total.toString(), earlier.down.toString(), earlier.parts.map(part => `${part.label}:${part.amount}`).join()], ["1800", "800", "วันทำสัญญา:1000,เงินดาวน์ 2 งวด:800"]);
+assert.equal(earlierUnpaid(closed).total.toString(), "0"); // moved into the transfer day: nothing to warn about
 assert.equal(downPlan([row(5, "ยอดคงเหลือ", 7000)], "2026-12-22"), null);
 
 // The panel lists three late instalments, sums the rest, and names the next one due.

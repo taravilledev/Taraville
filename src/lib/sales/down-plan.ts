@@ -11,6 +11,15 @@ export const houseOutstanding = (instalments: Instalment[]) => instalments.filte
 /** The part of it billed on the transfer day; money still owed from an earlier step, such as the contract day, is not in it. */
 export const houseOnTransferDay = (instalments: Instalment[]) => houseOutstanding(instalments.filter(row => row.label === "ยอดคงเหลือ"));
 
+/** House money still owed from before the transfer day: the summary counts it, the transfer-day invoice and receipt do not. */
+export function earlierUnpaid(instalments: Instalment[]) {
+  const rows = instalments.filter(row => isHouse(row) && row.label !== "ยอดคงเหลือ" && owed(row) > zero).sort((a, b) => a.position - b.position);
+  const down = rows.filter(row => row.label.startsWith("เงินดาวน์"));
+  return { total: houseOutstanding(rows), down: houseOutstanding(down),
+    parts: [...rows.filter(row => !down.includes(row)).map(row => ({ label: row.label, amount: owed(row) })),
+      ...(down.length ? [{ label: `เงินดาวน์ ${down.length} งวด`, amount: houseOutstanding(down) }] : [])] };
+}
+
 /** ADR 0090: the down payments of a Taraville contract as one plan. Null when the contract has none. */
 export function downPlan(instalments: Instalment[], today: string) {
   const rows: DownRow[] = instalments.filter(row => isHouse(row) && row.label.startsWith("เงินดาวน์") && (row.is_active || row.merged_cents))

@@ -1,11 +1,15 @@
 import { useId } from "react";
+import Link from "next/link";
+import { Notice } from "@/components/notice";
+import { buttonVariants } from "@/components/ui/button";
+import { taskHref } from "@/lib/sales/tasks";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { formatMoney } from "@/lib/sales/money";
 import { addDownPayment, changeDownPlan, setTransferAmount } from "../../transfer-actions";
 import { preparePayment } from "../../money-actions";
 import { issuePointInvoice } from "../../agreement-actions";
 import { transferDay, transferDayLabel } from "@/lib/sales/transfer-day";
-import { downPlan, houseOutstanding } from "@/lib/sales/down-plan";
+import { downPlan, earlierUnpaid, houseOutstanding } from "@/lib/sales/down-plan";
 import { todayInBangkok } from "@/lib/sales/date";
 import { receivesNow } from "./money-tasks";
 import { PaymentPaper } from "./payment-paper";
@@ -40,23 +44,39 @@ export function ReceiveDownPaymentTask({ sale, finance, agreement }: TaskData) {
     hiddenFields={{ kind: "instalment", invoice_id: "", is_down: "true" }} isReceiveNow={receivesNow({ sale, finance })} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />;
 }
 
-export function ReceiveTransferDayTask({ sale, finance, agreement }: TaskData) {
+/** The transfer-day summary counts earlier unpaid money but this amount does not, so staff hear about it before the customer gets two totals. */
+function EarlierUnpaidNotice({ sale, agreement, canMergeDown }: TaskData) {
+  const earlier = earlierUnpaid(agreement?.instalments ?? []);
+  if (earlier.total === BigInt(0)) return null;
+  const canMerge = canMergeDown && earlier.down > BigInt(0);
+  return <Notice className="mb-4 grid justify-items-start gap-2 tabular-nums">
+    <p><strong>ยังมีงวดก่อนหน้าค้าง {formatMoney(earlier.total.toString())} บาท ไม่รวมในยอดด้านล่าง</strong></p>
+    <p>{earlier.parts.map(part => `${part.label} ${formatMoney(part.amount.toString())} บาท`).join(" และ ")}</p>
+    <p>ใบสรุปยอดวันโอนรวมเงินก้อนนี้ไว้แล้ว ยอดสองใบจึงไม่เท่ากัน{canMerge && " ถ้าจะให้ลูกค้าจ่ายดาวน์ที่ค้างในวันโอน ให้กดลูกค้าพร้อมโอนก่อน หลังออกใบหรือรับเงินวันโอนแล้วจะรวมไม่ได้"}</p>
+    <p className="flex flex-wrap gap-3">{canMerge && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={taskHref(sale.id, "merge-down-payments")} prefetch={false}>ลูกค้าพร้อมโอน</Link>}
+      <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={`/sales/${sale.id}?tab=money#schedule`} prefetch={false}>ไปเก็บงวดที่ค้าง</Link></p>
+  </Notice>;
+}
+
+export function ReceiveTransferDayTask(data: TaskData) {
+  const { sale, finance, agreement } = data;
   const day = transferDay(agreement?.instalments ?? []);
   if (!day.rows.length) return null;
-  return <PaymentPaper brand={sale.brand} mode="receipt" issuer={finance?.issuer} plot={finance?.plot} action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
+  return <><EarlierUnpaidNotice {...data} /><PaymentPaper brand={sale.brand} mode="receipt" issuer={finance?.issuer} plot={finance?.plot} action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
     customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
     customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={transferDayLabel} amountCents={day.outstanding} amountEditable
     transferRows={day.rows} hiddenFields={{ kind: "instalment", invoice_id: "", is_transfer: "true" }}
-    isReceiveNow={receivesNow({ sale, finance })} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />;
+    isReceiveNow={receivesNow({ sale, finance })} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" /></>;
 }
 
-export function IssueTransferInvoiceTask({ sale, finance, agreement }: TaskData) {
+export function IssueTransferInvoiceTask(data: TaskData) {
+  const { sale, finance, agreement } = data;
   const day = transferDay(agreement?.instalments ?? []);
   if (!day.rows.length) return null;
-  return <PaymentPaper brand={sale.brand} mode="invoice" issuer={finance?.issuer} plot={finance?.plot} action={issuePointInvoice.bind(null, "transfer", idOf(sale))} caseId={sale.id}
+  return <><EarlierUnpaidNotice {...data} /><PaymentPaper brand={sale.brand} mode="invoice" issuer={finance?.issuer} plot={finance?.plot} action={issuePointInvoice.bind(null, "transfer", idOf(sale))} caseId={sale.id}
     customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
     customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={`ยอดชำระวันโอน ${day.rows.length} รายการ`} grossCents={day.gross} creditCents={day.credit}
-    receivedCents={day.received} amountCents={day.outstanding} lines={day.rows.map(row => ({ label: row.label, amount_cents: row.gross }))} finalLabel="ยืนยันออกใบแจ้งชำระ" />;
+    receivedCents={day.received} amountCents={day.outstanding} lines={day.rows.map(row => ({ label: row.label, amount_cents: row.gross }))} finalLabel="ยืนยันออกใบแจ้งชำระ" /></>;
 }
 
 const sumRow = "flex justify-between gap-4 py-2";

@@ -10,6 +10,7 @@ export type TaskData = {
   sale: SalesCase; finance: FinancialDetail | null; agreement: AgreementDetail | null; staffId: string; isExecutive?: boolean;
   reservation: Reservation | null; refunds: Refund[];
   contractTemplate?: { contract_text: string; contract_text_approved?: boolean; contractor_name?: string; contractor_address?: string; is_synthetic?: boolean };
+  canMergeDown?: boolean; // unpaid down payments can still move into the transfer day
   settlement?: Settlement; // the transfer-day summary in force, when the task replaces it
   owners: { id: string; full_name: string }[]; row?: string;
   work?: { id: string; requires_acceptance_date?: boolean }[];
