@@ -51,6 +51,11 @@ export function installmentAmounts(total: string, basisPoints: number[], designC
   }));
 }
 
+// Tax on the part of the loan above the real purchase price: 4.3%, half a satang rounds up.
+export function overLoanTax(excessCents: string): string {
+  return ((cents(excessCents) * BigInt(43) + BigInt(500)) / BigInt(1000)).toString();
+}
+
 // Splits the down payment into equal instalments; any satang left over goes on the last one.
 export function downInstalments(downCents: string, count: number) {
   const total = BigInt(downCents);

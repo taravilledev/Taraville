@@ -43,6 +43,7 @@ Done when: zero or part booking money is refused through the API as well as hidd
 - Add-down-payment action (`contract.amend`): move the balance row one position later, insert the new row before it, reduce the balance by the same amount. Refuse if the balance is already billed or too small.
 - `sales_instalments.charge_kind` (`house` | `transfer`), default `house`. Transfer fee and meters become `transfer` rows; leave those rows out of the contract sum in `sales_amend_contract`, and out of house income in reports. Review every reader of `sales_instalments`, including `executive_dashboard_overview`, `sales_work_queue` and `moneySummary()`.
 - Transfer-day action: take the fee, meters and a signed freebies difference; change the balance row by the difference; create the charge rows and a `settlement` document (new kind and prefix). Refuse once any of these rows is billed.
+- Over-loan tax (2026-12-22): when the loan is above the real purchase price the buyer pays 4.3% of the excess, as its own `transfer` row. Staff enters the excess, the form works out the tax and Staff may type over it. The house price does not change. The base is the excess only, not the full declared price.
 - Amount due = unpaid house rows + unpaid transfer rows. Example: 3,000,000 − 200,000 + 30,000 + 10,000 = 2,840,000.
 
 Check: one script for the arithmetic and refusals (positive, negative and zero difference; balance already billed; unfinished plot; price unchanged by fees).
