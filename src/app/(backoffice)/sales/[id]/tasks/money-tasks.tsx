@@ -24,7 +24,7 @@ export function PreparePaymentTask({ sale, finance, reservation }: TaskData) {
   return <>
     {sale.brand === "BAAN_KUNAPAP" && <p className="text-sm text-muted-foreground">รับค่าออกแบบผ่านบิลรายงวดในหน้าการเงิน</p>}
     {sale.brand === "TARAVILLE" && sale.status === "reserved" && <p className="text-sm text-muted-foreground">ก่อนเตรียมรับเงินจอง ให้บันทึกยอดจองในสรุปการจองของแปลงและราคาปัจจุบัน</p>}
-    <PaymentPaper brand={sale.brand} mode="receipt" action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
+    <PaymentPaper brand={sale.brand} mode="receipt" issuer={finance?.issuer} plot={finance?.plot} action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
       customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
       customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label="เงินเข้าที่ยังไม่ระบุงวด"
       amountCents="0" amountEditable kindOptions={kindOptions} initialKind={isWaitingForBooking ? "booking" : "unallocated"} description=""
@@ -35,7 +35,7 @@ export function PreparePaymentTask({ sale, finance, reservation }: TaskData) {
 export function PrepareInstalmentTask({ sale, finance, agreement, row }: TaskData) {
   const item = agreement?.instalments.find(candidate => candidate.id === row);
   if (!item?.balance) return null;
-  return <PaymentPaper brand={sale.brand} mode="receipt" action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
+  return <PaymentPaper brand={sale.brand} mode="receipt" issuer={finance?.issuer} plot={finance?.plot} action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
     customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
     customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={item.label}
     amountCents={item.balance.outstanding_cents} amountEditable hiddenFields={{ kind: "instalment", invoice_id: item.invoice_id ?? "" }}
@@ -82,7 +82,7 @@ export function FixReceiptTask({ sale, finance, row }: TaskData) {
   </>;
 }
 
-export function IssueInvoiceTask({ sale, agreement, row }: TaskData) {
+export function IssueInvoiceTask({ sale, finance, agreement, row }: TaskData) {
   const item = agreement?.instalments.find(candidate => candidate.id === row);
   if (!item) return null;
   const contract = agreement?.documents.find(doc => doc.id === item.contract_id);
@@ -90,10 +90,10 @@ export function IssueInvoiceTask({ sale, agreement, row }: TaskData) {
   if (hasAcceptanceDue && (!item.acceptance_date || !item.due_date)) return <p className={noticeClass}>ยังไม่มีวันที่ตรวจรับจริงและวันครบกำหนดของงวดนี้ กรุณาตรวจข้อมูลการตรวจรับก่อนออกบิล</p>;
   return <>
     {item.net_cents === "0" && <p className="text-sm text-muted-foreground">ชำระครบด้วยเครดิตเดิม ไม่รับเงินใหม่และไม่ออกใบเสร็จซ้ำ</p>}
-    <PaymentPaper brand={sale.brand} mode="invoice" action={issueInvoice.bind(null, idOf(sale, item.id))} caseId={sale.id}
-      customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={item.label} amountCents={item.net_cents}
+    <PaymentPaper brand={sale.brand} mode="invoice" issuer={finance?.issuer} plot={finance?.plot} action={issueInvoice.bind(null, idOf(sale, item.id))} caseId={sale.id}
+      customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={item.label} amountCents={item.balance?.outstanding_cents ?? item.net_cents}
       customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
-      grossCents={item.gross_cents} creditCents={item.credit_cents}
+      grossCents={item.gross_cents} creditCents={item.credit_cents} receivedCents={item.balance?.allocated_cents}
       fixedDueDate={hasAcceptanceDue ? item.due_date ?? undefined : undefined} acceptanceDate={hasAcceptanceDue ? item.acceptance_date ?? undefined : undefined}
       finalLabel={item.net_cents === "0" ? "บันทึกงวดที่ชำระครบด้วยเครดิตเดิม" : "ยืนยันออกใบแจ้งชำระ"} />
   </>;

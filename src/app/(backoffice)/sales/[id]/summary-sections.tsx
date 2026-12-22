@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/sales/date";
 import { findTask, taskHref, taskLabels, type Task, type TaskName } from "@/lib/sales/tasks";
 import { BkpDocuments } from "./bkp-documents";
 import { TaravilleDocuments } from "./taraville-documents";
+import { DownPlanPanel } from "./down-plan-panel";
 import { PendingPayments } from "./pending-payments";
 export { PendingPayments } from "./pending-payments";
 import { factsClass } from "@/components/facts";
@@ -38,9 +39,9 @@ const managementActions: Partial<Record<TaskName, { title: string; description: 
 };
 
 /** A link to a task, shown only when the registry says the reader may open it. */
-function TaskLink({ data, name, row, children }: { data: SummaryData; name: TaskName; row?: string; children?: ReactNode }) {
+function TaskLink({ data, name, row, children, variant = "outline" }: { data: SummaryData; name: TaskName; row?: string; children?: ReactNode; variant?: "default" | "outline" }) {
   if (!findTask(data.tasks, name, row)) return null;
-  return <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={taskHref(data.sale.id, name, row)} prefetch={false}>{children ?? taskLabels[name]}</Link>;
+  return <Link className={buttonVariants({ variant, size: "auto" })} href={taskHref(data.sale.id, name, row)} prefetch={false}>{children ?? taskLabels[name]}</Link>;
 }
 
 export function OverviewSection({ data, houseBrief }: { data: SummaryData; houseBrief: ReactNode }) {
@@ -109,12 +110,20 @@ export function DocumentsSection({ data }: { data: SummaryData }) {
 export function MoneySection({ data }: { data: SummaryData }) {
   const { sale, finance, agreement, closeout, refunds } = data;
   if (!finance || !agreement) return null;
-  const rows = agreement.instalments.filter(row => row.is_active).sort((a, b) => a.position - b.position);
+  // ADR 0090: Taraville down payments are shown as one plan, not as rows of their own.
+  const isDown = (label: string) => sale.brand === "TARAVILLE" && label.startsWith("เงินดาวน์");
+  const hasDownPlan = agreement.instalments.some(row => isDown(row.label));
+  const isPlanClosed = agreement.instalments.some(row => row.merged_cents);
+  const rows = agreement.instalments.filter(row => row.is_active && !isDown(row.label)).sort((a, b) => a.position - b.position);
   const receiptCount = finance.documents.filter(doc => doc.kind === "receipt").length;
   return <>
     {!finance.issuer_ready && <p className={noticeClass}>ยังไม่ได้ตั้งค่าบริษัทผู้ออกเอกสาร ให้ผู้บริหารตั้งค่าก่อนยืนยันรับเงินและออกใบเสร็จ</p>}
     <PendingPayments data={data} payments={finance.pending} />
-    {rows.length > 0 && <section className={panelClass} id="schedule"><h2>งวดชำระตามสัญญา</h2>
+    {hasDownPlan && sale.net_price_cents && <DownPlanPanel price={sale.net_price_cents} instalments={agreement.instalments}
+      rowAction={id => <TaskLink data={data} name="issue-invoice" row={id} />}
+      actions={<><TaskLink data={data} name="receive-down-payment" variant="default" /><TaskLink data={data} name="merge-down-payments" />
+        {isPlanClosed && <TaskLink data={data} name="transfer-amount" variant="default" />}<TaskLink data={data} name="restore-down-payments" /></>} />}
+    {rows.length > 0 && <section className={panelClass} id="schedule"><h2>{hasDownPlan ? "งวดอื่นตามสัญญา" : "งวดชำระตามสัญญา"}</h2>
       <ul className="grid gap-3">{rows.map(row => <li key={row.id}>
         <p><strong>{row.label}</strong> · สุทธิ {formatMoney(row.net_cents)} บาท{row.balance ? row.balance.outstanding_cents === "0" ? " · ครบยอดแล้ว" : ` · ค้าง ${formatMoney(row.balance.outstanding_cents)} บาท` : ""}</p>
         <p className="text-sm text-muted-foreground">ยอดงวด {formatMoney(row.gross_cents)} · หักเงินที่รับไว้ {formatMoney(row.credit_cents)}{row.needs_acceptance && (row.accepted_at ? " · ตรวจรับและลูกค้ายอมรับแล้ว" : " · รอตรวจรับงานและหลักฐานลูกค้ายอมรับ")}</p>
@@ -122,7 +131,7 @@ export function MoneySection({ data }: { data: SummaryData }) {
         {row.invoice_document_id && <p><Link href={`/sales/documents/${row.invoice_document_id}`} prefetch={false}>เปิดใบแจ้งชำระ / สรุปเครดิต</Link></p>}
         <p><TaskLink data={data} name="acceptance" row={row.id} /> <TaskLink data={data} name="issue-invoice" row={row.id} /> <TaskLink data={data} name="prepare-instalment" row={row.id} /></p>
       </li>)}</ul>
-      <p><TaskLink data={data} name="add-down-payment" /> <TaskLink data={data} name="transfer-amount" /></p>
+      <p><TaskLink data={data} name="add-down-payment" /> {!isPlanClosed && <TaskLink data={data} name="transfer-amount" />}</p>
       {sale.status === "contracted" && agreement.is_settled && <p className={noticeClass}>ชำระครบทุกงวดตามสัญญาแล้ว</p>}
     </section>}
     {findTask(data.tasks, "prepare-payment", undefined) && <section className={panelClass} id="prepare"><h2>บันทึกเงินเข้า</h2><p><TaskLink data={data} name="prepare-payment" /></p></section>}

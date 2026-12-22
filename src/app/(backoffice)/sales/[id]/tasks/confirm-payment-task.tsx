@@ -13,7 +13,7 @@ import { buttonVariants } from "@/components/ui/button";
 export function ConfirmPaymentTask({ sale, finance, row, isDrawer = false }: Pick<TaskData, "sale" | "finance" | "row"> & { isDrawer?: boolean }) {
   const payment = finance?.pending.find(item => item.id === row);
   if (!payment || !finance?.issuer_ready) return <p role="status">ยังยืนยันไม่ได้ กรุณาตรวจรายการและการตั้งค่าบริษัทผู้ออกเอกสาร</p>;
-  const preview = <PaymentPaperPreview mode="receipt" brand={sale.brand} customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address}
+  const preview = <PaymentPaperPreview mode="receipt" brand={sale.brand} issuer={finance.issuer} plot={finance.plot} customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address}
       customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson} receiptKind={payment.kind}
       label={paymentKinds[payment.kind]} amountCents={payment.amount_cents} date={payment.paid_date} method={payment.method}
       payerName={payment.payer_name} description={payment.description} />;
