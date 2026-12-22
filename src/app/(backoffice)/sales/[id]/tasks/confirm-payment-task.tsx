@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { clearsFirstLabels, spreadTransfer, transferDay } from "@/lib/sales/transfer-day";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { confirmPayment } from "../../money-actions";
 import { PaymentPaperPreview } from "./payment-paper";
@@ -10,16 +11,19 @@ import { panelClass } from "@/components/panel";
 import { buttonVariants } from "@/components/ui/button";
 
 /** In a drawer (`isDrawer`) the paper preview folds away and the withdraw link goes (the row has its own withdraw drawer); the full page shows both. */
-export function ConfirmPaymentTask({ sale, finance, row, isDrawer = false }: Pick<TaskData, "sale" | "finance" | "row"> & { isDrawer?: boolean }) {
+export function ConfirmPaymentTask({ sale, finance, agreement, row, isDrawer = false }: Pick<TaskData, "sale" | "finance" | "row"> & { agreement?: TaskData["agreement"]; isDrawer?: boolean }) {
   const payment = finance?.pending.find(item => item.id === row);
   if (!payment || !finance?.issuer_ready) return <p role="status">ยังยืนยันไม่ได้ กรุณาตรวจรายการและการตั้งค่าบริษัทผู้ออกเอกสาร</p>;
-  const preview = <PaymentPaperPreview mode="receipt" brand={sale.brand} customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address}
+  const lines = payment.is_transfer && agreement
+    ? spreadTransfer(transferDay(agreement.instalments).rows, payment.amount_cents, payment.clears_first ?? "house").lines : undefined;
+  const preview = <PaymentPaperPreview mode="receipt" brand={sale.brand} issuer={finance.issuer} plot={finance.plot} customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address}
       customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson} receiptKind={payment.kind}
       label={paymentKinds[payment.kind]} amountCents={payment.amount_cents} date={payment.paid_date} method={payment.method}
-      payerName={payment.payer_name} description={payment.description} />;
+      payerName={payment.payer_name} description={payment.description} lines={lines} />;
   return <div className="grid gap-6">
     {isDrawer ? <details className="overflow-x-auto"><summary className="cursor-pointer py-2 text-sm font-semibold">ดูตัวอย่างใบเสร็จก่อนออกเลข</summary>{preview}</details> : preview}
     <section className={panelClass}><h3>ตรวจรับเงินจริงก่อนออกใบเสร็จ</h3>
+      {payment.is_transfer && payment.clears_first && <p>ถ้ายอดไม่ครบ ผู้รับเงินเลือกตัด<strong>{clearsFirstLabels[payment.clears_first]}</strong></p>}
       {payment.proof_path ? <p><Link href={`/sales/${sale.id}/evidence?path=${encodeURIComponent(payment.proof_path)}`} target="_blank" prefetch={false}>เปิดหลักฐานการรับเงิน</Link></p> : <p>รายการเงินสด · ไม่มีไฟล์หลักฐานแนบ</p>}
       <ActionForm action={confirmPayment.bind(null, idOf(sale, payment.id, finance.version))} label="ยืนยันรับเงินจริงและออกใบเสร็จ">
         <p className="text-sm text-muted-foreground">เมื่อยืนยันแล้วจึงนับยอดรับจริงและออกเลขใบเสร็จ ไม่สามารถแก้ยอดบนเอกสารตัวอย่างนี้</p>

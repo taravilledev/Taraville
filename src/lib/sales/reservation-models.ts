@@ -6,6 +6,7 @@ export const reservationSchema = z.object({ active: z.boolean(), options: z.obje
   summary: z.object({ id: z.uuid(), number: z.string(), development: z.string(), plot: z.string(), total_cents: cents, booking_cents: cents.nullable(),
     down_count: z.number().int().nullish(), contract_cents: cents.nullish(), contract_date: z.iso.date().nullish() }).nullable(),
   booking_contract_id: z.uuid().nullable(), is_taken: z.boolean(),
+  booking_invoice: z.object({ document_id: z.uuid(), number: z.string(), due_date: z.iso.date(), outstanding_cents: cents, can_cancel: z.boolean() }).nullish(),
   booking_received_cents: cents, is_finished: z.boolean().default(false) });
 export type Reservation = z.infer<typeof reservationSchema>;
 /** A reservation contract needs an agreed booking amount. */

@@ -35,6 +35,10 @@ const common = {
 };
 const heading = load("../../app/(backoffice)/sales/[id]/workspace-heading.tsx", common);
 const pending = load("../../app/(backoffice)/sales/[id]/pending-payments.tsx", common) as typeof import("../../app/(backoffice)/sales/[id]/pending-payments");
+const collectionPointsModel = load("./collection-points.ts", { "./tasks": common["@/lib/sales/tasks"], "./transfer-day": load("./transfer-day.ts") });
+const openLink = load("../../components/open-link.tsx", { "next/link": common["next/link"], "lucide-react": new Proxy({}, { get: () => () => null }), "@/lib/utils": utils });
+const collectBox = load("../../app/(backoffice)/sales/[id]/collect-box.tsx", { "next/link": common["next/link"], "@/lib/sales/tasks": common["@/lib/sales/tasks"], "@/lib/sales/money": common["@/lib/sales/money"], "@/lib/sales/date": common["@/lib/sales/date"],
+  "@/components/ui/button": ui("ui/button.tsx"), "@/components/status": ui("status.tsx"), "@/components/open-link": openLink });
 const collectionModel = load("./finance-collection.ts", { "./tasks": common["@/lib/sales/tasks"], "./money": common["@/lib/sales/money"], "./date": common["@/lib/sales/date"] });
 const collectionView = load("../../app/(backoffice)/sales/[id]/finance-collection.tsx", common);
 const { BkpMoneySection } = load("../../app/(backoffice)/sales/[id]/bkp-money-section.tsx", { ...common,
@@ -133,11 +137,16 @@ const legacy = renderToStaticMarkup(createElement(pending.PendingPayments, { dat
 assert.match(legacy, /^<section class="[^"]*" id="pending">/);
 assert.match(legacy, /Synthetic payer/);
 const summarySections = load("../../app/(backoffice)/sales/[id]/summary-sections.tsx", { ...common,
-  "./bkp-money-section": { BkpMoneySection }, "./pending-payments": pending, "./bkp-documents": { BkpDocuments: () => null }, "./taraville-documents": { TaravilleDocuments: () => null },
+  "./bkp-money-section": { BkpMoneySection }, "./pending-payments": pending, "./down-plan-panel": { DownPlanPanel: () => null }, "@/lib/sales/collection-points": collectionPointsModel, "./collect-box": collectBox, "@/components/open-link": openLink, "lucide-react": {}, "./bkp-documents": { BkpDocuments: () => null }, "./taraville-documents": { TaravilleDocuments: () => null },
 }) as typeof import("../../app/(backoffice)/sales/[id]/summary-sections");
 const legacyMoney = renderToStaticMarkup(createElement(summarySections.MoneySection, { data: { ...paymentData, sale: { ...sale, brand: "TARAVILLE" } } }));
 assert.match(legacyMoney, /^<section class="[^"]*" id="pending">/);
-assert.match(legacyMoney, /id="schedule"/);
+assert.match(legacyMoney, /id="other-rows"/, "A row that belongs to no collection point keeps its own line");
+const pointMoney = renderToStaticMarkup(createElement(summarySections.MoneySection, { data: { ...paymentData, sale: { ...sale, brand: "TARAVILLE" },
+  agreement: { ...data.agreement!, instalments: [{ ...invoicedRow, label: "วันทำสัญญา" }] }, tasks: [{ name: "prepare-instalment", label: "Collect", row: row.id, group: "main" }] } }));
+assert.ok(pointMoney.indexOf('id="waiting"') > 0 && pointMoney.indexOf('id="waiting"') < pointMoney.indexOf('id="schedule"'), "An open invoice waits above the collection points");
+assert.equal(pointMoney.match(/>รับเงิน</g)?.length, 2, "Receive sits on the waiting invoice and on its point");
+assert.doesNotMatch(pointMoney, /id="other-rows"/);
 assert.match(legacyMoney, /<details[^>]*open=""[^>]*><summary>ประวัติใบเสร็จรับเงิน/);
-assert.doesNotMatch(legacyMoney, /aria-label="งวดและรับเงิน"|สรุปยอดโครงการ/, "Taraville keeps its existing money presentation");
+assert.doesNotMatch(legacyMoney, /aria-label="งวดและรับเงิน"|สรุปยอดโครงการ/, "Taraville does not use the BKP money workspace");
 console.log("PASS: unified finance composition, pending-first, action/status/date hierarchy, permissions, actionable history and Taraville preservation");

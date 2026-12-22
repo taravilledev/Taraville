@@ -44,5 +44,5 @@ export function DataRow({ children }: { children: ReactNode }) {
 
 /** The link that stretches over its DataRow, so the whole row is the click target. */
 export function RowLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
-  return <Link className={cn("no-underline after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-primary focus-visible:after:-outline-offset-2", className)} href={href} prefetch={false}>{children}</Link>;
+  return <Link className={cn("text-primary no-underline after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:outline-primary focus-visible:after:-outline-offset-2", className)} href={href} prefetch={false}>{children}</Link>;
 }

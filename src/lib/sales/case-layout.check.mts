@@ -41,10 +41,14 @@ const moneyWorkspaceImports = { "next/link": link, "@/lib/sales/models": models,
   "./workspace-section.module.css": css, "./finance-collection.module.css": css, ...components, ...styles };
 const moneyWorkspaceHeading = load("../../app/(backoffice)/sales/[id]/workspace-heading.tsx", moneyWorkspaceImports);
 const moneyPendingPayments = load("../../app/(backoffice)/sales/[id]/pending-payments.tsx", moneyWorkspaceImports);
+const collectionPointsModel = load("./collection-points.ts", { "./tasks": tasks, "./transfer-day": load("./transfer-day.ts") });
+const openLink = load("../../components/open-link.tsx", { "next/link": link, "lucide-react": new Proxy({}, { get: () => () => null }), "@/lib/utils": utils });
+const collectBox = load("../../app/(backoffice)/sales/[id]/collect-box.tsx", { "next/link": link, "@/lib/sales/tasks": tasks, "@/lib/sales/money": money, "@/lib/sales/date": dates,
+  "@/components/ui/button": ui("ui/button.tsx"), "@/components/status": ui("status.tsx"), "@/components/open-link": openLink });
 const collectionModel = load("./finance-collection.ts", { "./tasks": tasks, "./money": money, "./date": dates });
 const financeCollection = load("../../app/(backoffice)/sales/[id]/finance-collection.tsx", moneyWorkspaceImports);
 const { BkpMoneySection } = load("../../app/(backoffice)/sales/[id]/bkp-money-section.tsx", { ...moneyWorkspaceImports,
-  "./workspace-heading": moneyWorkspaceHeading, "./pending-payments": moneyPendingPayments,
+  "./workspace-heading": moneyWorkspaceHeading, "./pending-payments": moneyPendingPayments, "./down-plan-panel": { DownPlanPanel: () => null }, "@/lib/sales/collection-points": collectionPointsModel, "./collect-box": collectBox, "@/components/open-link": openLink, "lucide-react": {},
   "@/lib/sales/finance-collection": collectionModel, "./finance-collection": financeCollection }) as typeof import("../../app/(backoffice)/sales/[id]/bkp-money-section");
 const { OverviewSection, PendingPayments } = load("../../app/(backoffice)/sales/[id]/summary-sections.tsx", {
   "next/link": link, "@/lib/sales/financial-models": load("./financial-models.ts", { "./models": models }),
@@ -52,7 +56,7 @@ const { OverviewSection, PendingPayments } = load("../../app/(backoffice)/sales/
   "@/lib/sales/reservation-models": load("./reservation-models.ts"), "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
   "@/app/(backoffice)/walkin/action-form": { ActionForm: ({ children }: { children: unknown }) => createElement("form", null, children as string) },
   "../money-actions": { confirmPayment: () => {} }, "./bkp-documents": { BkpDocuments: () => null }, "./taraville-documents": { TaravilleDocuments: () => null }, "../sales.module.css": css,
-  "./pending-payments": moneyPendingPayments, "./workspace-section.module.css": css, ...components, ...styles,
+  "./pending-payments": moneyPendingPayments, "./down-plan-panel": { DownPlanPanel: () => null }, "@/lib/sales/collection-points": collectionPointsModel, "./collect-box": collectBox, "@/components/open-link": openLink, "lucide-react": {}, "./workspace-section.module.css": css, ...components, ...styles,
 }) as typeof import("../../app/(backoffice)/sales/[id]/summary-sections");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const sale = { id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP" as const, lead_id: id(2), responsible_id: id(3), status: "draft" as const,

@@ -8,7 +8,7 @@ import * as styles from "./task-header-styles";
 import { buttonVariants } from "@/components/ui/button";
 
 export const focusedDocumentTasks: readonly TaskName[] = ["contract-addendum", "issue-quotation", "prepare-contract", "edit-contract",
-  "lock-contract", "unlock-contract", "sign-contract", "acceptance", "issue-invoice", "prepare-instalment", "prepare-payment",
+  "lock-contract", "unlock-contract", "sign-contract", "acceptance", "issue-invoice", "issue-booking-invoice", "issue-transfer-invoice", "receive-transfer-day", "prepare-instalment", "prepare-payment",
   "issue-design-invoice", "prepare-design-payment", "confirm-payment"];
 
 export function usesFocusedTaskHeader(name: TaskName, isBkp: boolean) {

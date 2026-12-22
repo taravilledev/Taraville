@@ -53,11 +53,11 @@ export function SaleHome({ queue, openLeads, mine, filter }: Props) {
         <Link className={buttonVariants({ variant: "outline", size: "auto" })} href="/sales?ownership=mine" prefetch={false}>ดูทั้งหมดในหน้าโครงการ ›</Link></div>
       {mine.length ? <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 p-0">{mine.map(({ id, code, customer_name, brand, work }) =>
         <li key={id} className="flex min-w-0 flex-col items-start gap-2 rounded-lg border bg-card p-3.5">
-          <Link className="font-bold tabular-nums" href={`/sales/${id}`} prefetch={false}>{code}</Link>
+          <Link className="font-bold tabular-nums text-primary underline underline-offset-4" href={`/sales/${id}`} prefetch={false}>{code}</Link>
           <span className="max-w-full truncate text-sm text-muted-foreground">{customer_name}</span>
           <BrandTag brand={brand} />
           {work && <StageTrack {...work.track} />}
-          {work?.action?.allowed && <Link className="mt-auto text-sm font-semibold" href={work.action.href} prefetch={false}>{work.action.title} ›</Link>}
+          {work?.action?.allowed && <Link className="mt-auto text-sm font-semibold text-primary underline underline-offset-4" href={work.action.href} prefetch={false}>{work.action.title} ›</Link>}
         </li>)}</ul> : <p className="text-sm text-muted-foreground">ไม่พบโครงการที่คุณดูแลในรายการนี้</p>}
     </section>
   </>;

@@ -24,17 +24,17 @@ type Props = {
   children?: ReactNode;
 };
 
-const methods = [["cash", "เงินสด"], ["transfer", "โอน"], ["cheque", "เช็ค"]] as const;
+export const methods = [["cash", "เงินสด"], ["transfer", "โอน"], ["cheque", "เช็ค"]] as const;
 const buildingTypes = ["บ้านเดี่ยว", "ทาวน์โฮม", "อาคารพาณิชย์", "อื่น ๆ", "ขาย", "ต่อเติม"];
 const dateFormat = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" });
 
-function documentDate(value?: string) {
+export function documentDate(value?: string) {
   if (!value) return "—";
   const date = new Date(`${value}T12:00:00Z`);
   return Number.isNaN(date.getTime()) ? formatDate(value) : dateFormat.format(date);
 }
 
-function CheckMark({ label, checked = false }: { label: string; checked?: boolean }) {
+export function CheckMark({ label, checked = false }: { label: string; checked?: boolean }) {
   return <span className={styles.choice} data-checked={checked}>
     <span className={styles.checkbox} aria-hidden="true">{checked ? "✓" : ""}</span>{label}
   </span>;

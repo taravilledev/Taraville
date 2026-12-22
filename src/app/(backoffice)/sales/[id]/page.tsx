@@ -11,6 +11,7 @@ import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { CaseHeader } from "./case-header";
 import { BkpOverview, BkpAgreementSection } from "./bkp-workflow";
+import { collectionPoints } from "@/lib/sales/collection-points";
 import { StageBar, stageTabs } from "./stage-bar";
 import { StageNextStep } from "./stage-next-step";
 import { designFeeNote } from "./design-fee-note";
@@ -71,7 +72,7 @@ async function CaseDetail({ params, searchParams }: Props) {
   const tabs: readonly CaseTab[] = sale.can_finance ? isBkp ? bkpCaseTabs : ["overview", "documents", "money"] : ["overview"];
   const requestedTab = one(query.tab);
   // The workspace opens on the tab of the stage in progress; a task page highlights the stage it belongs to.
-  const stageTab = progress ? stageTabs[sale.brand][progress.complete ? stageTabs[sale.brand].length - 1 : progress.current] : "overview";
+  const stageTab = progress?.complete && !isBkp ? "overview" : progress ? stageTabs[sale.brand][progress.complete ? stageTabs[sale.brand].length - 1 : progress.current] : "overview";
   const tab = resolveCaseTab(hasBkpWorkspace ? [...tabs, "documents"] : tabs, requestedTab ?? (sale.can_finance ? stageTab : undefined), one(query.flow));
   const data = { sale, finance, agreement, refunds, closeout, tasks, work, summary, reservation };
   const houseBrief = <HouseBriefPanel sale={sale} task={task} tab={tab} />;
@@ -97,7 +98,7 @@ async function CaseDetail({ params, searchParams }: Props) {
   const isFocusedTask = !!task && usesFocusedTaskHeader(task.name, isBkp);
   const isShowingNextStep = task && step?.task === task.name && step.row === task.row;
   const navigation = hasStageBar ? <>
-    <StageBar caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? stageTabs[sale.brand].length : progress.current : -1} selected={task ? taskReturnTab(task.name, isBkp) : tab}
+    <StageBar waiting={collectionPoints(data).reduce((count, point) => count + point.invoices.length, 0)} caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? stageTabs[sale.brand].length : progress.current : -1} selected={task ? taskReturnTab(task.name, isBkp) : tab}
       designNote={designFeeNote(finance, agreement)} />
     {plotStatus(sale.status, reservation)}
     <StageNextStep caseId={sale.id} brand={sale.brand} step={isShowingNextStep ? null : step} isExecutive={isExecutive} />
@@ -108,7 +109,8 @@ async function CaseDetail({ params, searchParams }: Props) {
     {!isDesignBillingTask && !isFocusedTask && task?.name !== "accept-quotation" && (task || (!isBkp && tab !== "overview")) && houseBrief}
     {one(query.notice) === "task" && <p className={noticeClass} role="status">งานที่เปิดไม่ได้แล้ว เพราะสถานะหรือสิทธิ์เปลี่ยน กรุณาเลือกจากหน้านี้ใหม่</p>}
     {task ? <TaskView task={task} context={task.name === "design" ? houseBrief : undefined}
-      data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, settlement }} /> : <>
+      data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, settlement,
+        canMergeDown: !!findTask(tasks, "merge-down-payments", undefined) }} /> : <>
       {tab === "overview" && <>
         {hasBkpWorkspace && <BkpOverview data={data} />}
         <OverviewSection data={data} houseBrief={houseBrief} />

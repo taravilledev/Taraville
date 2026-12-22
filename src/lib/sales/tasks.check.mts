@@ -11,7 +11,7 @@ const nothing = Object.fromEntries(keys.map(key => [key, false]));
 const ID = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 
 const ctxBase: TaskContext = { brand: "TARAVILLE", status: "draft", can: everything, canAssign: false, hasNetPrice: true, isSettled: false, hasHandover: false, canComplete: false, design: { canChange: true },
-  isBalanceOpen: false, hasSettlement: false, hasTransferDate: false, canReserve: false, hasBookingContract: false, isBookingPaid: false, hasPayments: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
+  isBalanceOpen: false, hasUnpaidDown: false, isDownPlanClosed: false, hasSettlement: false, hasTransferDate: false, canReserve: false, hasBookingContract: false, isBookingPaid: false, hasPayments: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
   instalments: [], workAcceptance: [], refunds: [] };
 const stepBase: NextStepInput = { brand: "TARAVILLE", status: "draft", can: everything, hasNetPrice: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, isHouseFinished: true, hasSettlement: false, isBookingPaid: false,
   isBookingDue: true, hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
@@ -158,7 +158,7 @@ for (const denied of addendumDeniedContexts) assert.equal(findTask(availableTask
 console.log("Contract addendum requires a signed BKP contract and both capabilities");
 
 // ADR 0076: record dates (Taraville, contracted, contract.sign) and close (executive, paid up, Taraville also needs a handover date).
-const has = (patch: Partial<TaskContext>, name: "record-handover" | "complete-case") => findTask(availableTasks({ ...ctxBase, ...patch }), name, undefined) !== undefined;
+const has = (patch: Partial<TaskContext>, name: import("./tasks").TaskName) => findTask(availableTasks({ ...ctxBase, ...patch }), name, undefined) !== undefined;
 assert.ok(has({ status: "contracted" }, "record-handover"));
 assert.ok(!has({ status: "contracted", can: { ...everything, "contract.sign": false } }, "record-handover"), "needs contract.sign");
 for (const status of ["draft", "reserved", "completed", "cancelled"] as const) assert.ok(!has({ status }, "record-handover"), `no dates while ${status}`);
@@ -167,6 +167,18 @@ const closable = { status: "contracted", isSettled: true, hasHandover: true, can
 assert.ok(has(closable, "complete-case"));
 assert.ok(!has({ ...closable, canComplete: false }, "complete-case"), "executives only");
 assert.ok(!has({ ...closable, isSettled: false }, "complete-case"), "must be paid up");
+// ADR 0090: receiving a down payment is staff work; closing or reopening the plan is not, and each shows only when it can be used.
+const owing = { status: "contracted" as const, isBalanceOpen: true, hasUnpaidDown: true };
+for (const name of ["receive-down-payment", "merge-down-payments", "add-down-payment"] as const) assert.ok(has(owing, name), name);
+assert.ok(!has(owing, "restore-down-payments"));
+// A corrected receipt can reopen a closed sale's money: it can be received, but not billed again.
+const reopened = { status: "completed" as const, hasUnpaidDown: true, owesTransferDay: true };
+assert.ok(has(reopened, "receive-down-payment") && has(reopened, "receive-transfer-day") && !has(reopened, "issue-transfer-invoice") && !has(reopened, "merge-down-payments"));
+const staffOnly = { ...owing, can: { ...everything, "contract.amend": false } };
+assert.ok(has(staffOnly, "receive-down-payment") && !has(staffOnly, "merge-down-payments"));
+const merged = { ...owing, hasUnpaidDown: false, isDownPlanClosed: true };
+assert.ok(has(merged, "restore-down-payments") && !has(merged, "merge-down-payments") && !has(merged, "receive-down-payment") && !has(merged, "add-down-payment"));
+assert.ok(!has({ ...merged, isBalanceOpen: false }, "restore-down-payments"), "a billed balance locks the plan");
 assert.ok(!has({ ...closable, hasHandover: false }, "complete-case"), "Taraville needs the handover date");
 assert.ok(has({ ...closable, hasHandover: false, brand: "BAAN_KUNAPAP" }, "complete-case"), "BKP needs no dates");
 assert.ok(!has({ ...closable, status: "completed" }, "complete-case"), "closed once");

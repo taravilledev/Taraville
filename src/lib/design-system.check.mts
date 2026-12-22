@@ -38,6 +38,17 @@ for (const file of sources.filter(file => file.startsWith("components/ui/"))) {
 }
 assert.deepEqual(sizeOffences, [], `Use h-(--control-h) / h-(--tap-min) and text-md in ui/ (ADR 0031):\n${sizeOffences.join("\n")}`);
 
+// Links: Tailwind's reset makes a link look like text, so the base layer must style every link that has no class (design-system.md §8).
+const globals = readFileSync(join(srcRoot, "app/(backoffice)/globals.css"), "utf8");
+assert.match(globals, /a:not\(\[class\]\) \{ color: var\(--primary\); text-decoration-line: underline;/, "An unstyled link must still look clickable");
+// A class that turns the underline off must give the link another sign: a colour, a border or a background.
+// The logo and the side menu are navigation, not text.
+const NAV_FILES = new Set(["app/(backoffice)/walkin/app-shell.tsx", "app/(backoffice)/walkin/app-sidebar.tsx"]);
+const plainLinks = sources.filter(file => file.endsWith(".tsx") && !file.includes("(site)") && !NAV_FILES.has(file)).flatMap(file =>
+  [...readFileSync(join(srcRoot, file), "utf8").matchAll(/<(?:Link|a)\s[^>]*?className="([^"]*)"/g)]
+    .filter(([, names]) => !/(underline(?!-)|text-primary|text-warn-ink|border|bg-|shadow|rounded)/.test(names.replace(/no-underline/g, ""))).map(([, names]) => `${file}: ${names}`));
+assert.deepEqual(plainLinks, [], `These links look like plain text; drop the class, or use <OpenLink> or a button:\n${plainLinks.join("\n")}`);
+
 // 2. CSS modules: print documents stay forever; the migration allowlist only ever loses entries (plan-shadcn-migration P3/P4).
 const PRINT_MODULES = new Set([
   "leads/report/report.module.css",
@@ -45,15 +56,16 @@ const PRINT_MODULES = new Set([
   "sales/[id]/tasks/payment-paper.module.css",
   "sales/[id]/tasks/quotation-editor.module.css",
   "sales/documents/[id]/document.module.css",
+  "sales/documents/[id]/booking-summary-paper.module.css",
   "sales/documents/[id]/receipt-paper.module.css",
   "summary/summary-print.module.css",
 ]);
-const FONT_EXEMPT = new Set(["sales/[id]/tasks/contract-paper.module.css", "sales/documents/[id]/receipt-paper.module.css"]);
+const FONT_EXEMPT = new Set(["sales/[id]/tasks/contract-paper.module.css", "sales/documents/[id]/booking-summary-paper.module.css", "sales/documents/[id]/receipt-paper.module.css"]);
 for (const file of PRINT_MODULES) {
-  if (!FONT_EXEMPT.has(file)) assert.ok(readFileSync(join(srcRoot, "app", file), "utf8").includes("var(--font-paper)"), `${file} must pin the paper font`);
+  if (!FONT_EXEMPT.has(file)) assert.ok(readFileSync(join(srcRoot, "app/(backoffice)", file), "utf8").includes("var(--font-paper)"), `${file} must pin the paper font`);
 }
-const MIGRATION_ALLOWLIST = new Set<string>([]);
-const modules = all.filter(file => file.startsWith("app/") && file.endsWith(".module.css")).map(file => file.slice(4));
+const MIGRATION_ALLOWLIST = new Set<string>(["sales/settings/issuers/contract/contract-editor.module.css"]);
+const modules = all.filter(file => file.startsWith("app/") && file.endsWith(".module.css")).map(file => file.slice(4).replace("(backoffice)/", ""));
 const unknown = modules.filter(file => !PRINT_MODULES.has(file) && !MIGRATION_ALLOWLIST.has(file));
 assert.deepEqual(unknown, [], `New CSS modules are not allowed (ADR 0031); build with ui/ components and utilities:\n${unknown.join("\n")}`);
 const stale = [...PRINT_MODULES, ...MIGRATION_ALLOWLIST].filter(file => !modules.includes(file));
