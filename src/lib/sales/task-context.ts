@@ -18,7 +18,7 @@ export function taskContext({ sale, finance, agreement, refunds, staffId, reserv
   const down = sale.brand === "TARAVILLE" ? downPlan(agreement?.instalments ?? [], "") : null;
   const hasSettlement = finance?.documents.some(doc => doc.kind === "settlement" && doc.state === "issued") ?? false;
   const isTransferDay = (row: (typeof rows)[number]) => sale.brand === "TARAVILLE" && isTransferRow(row);
-  const transfer = sale.brand === "TARAVILLE" && sale.status === "contracted" && hasSettlement ? transferDay(rows) : null;
+  const transfer = sale.brand === "TARAVILLE" && (sale.status === "contracted" || sale.status === "completed") && hasSettlement ? transferDay(rows) : null;
   // ADR 0091: Taraville money needs no invoice first. The transfer day is received as one amount, and down payments have their plan.
   const isOpenWithoutInvoice = (row: (typeof rows)[number]) => sale.brand === "TARAVILLE" && !isTransferDay(row) && !row.label.startsWith("เงินดาวน์")
     && (!row.needs_acceptance || row.accepted_at != null)

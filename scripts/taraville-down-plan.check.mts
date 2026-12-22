@@ -194,3 +194,11 @@ ok(await rpc("sales_issue_invoice", executive, { p_instalment_id: (await balance
 refused(await change("restore"), "balance_already_billed");
 refused(await change("merge"), "balance_already_billed");
 console.log("ok: a second move adds up, and a billed balance locks the plan");
+
+// A closed sale: a corrected down payment is owed again and can be received. The status is set directly: only the money rule is under test.
+sql(`update private.sales_cases set status='completed' where id='${sale}'`);
+const closing = sql(`select document_id from private.sales_receipts r join private.sales_payments p on p.id=r.payment_id where r.case_id='${sale}' and r.is_active and p.amount_cents=12000`);
+ok(await correct(closing, "11000"));
+await receive("1000");
+assert.equal((await downs()).filter(row => row.balance && row.balance.outstanding_cents !== "0").length, 0);
+console.log("ok: a closed sale can still have a down payment corrected and the rest received");
