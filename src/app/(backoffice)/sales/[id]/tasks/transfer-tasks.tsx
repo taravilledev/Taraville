@@ -5,6 +5,7 @@ import { addDownPayment, changeDownPlan, setTransferAmount } from "../../transfe
 import { preparePayment } from "../../money-actions";
 import { downPlan, houseOutstanding } from "@/lib/sales/down-plan";
 import { todayInBangkok } from "@/lib/sales/date";
+import { receivesNow } from "./money-tasks";
 import { PaymentPaper } from "./payment-paper";
 import { idOf, type TaskData } from "./task-data";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -34,7 +35,7 @@ export function ReceiveDownPaymentTask({ sale, finance, agreement }: TaskData) {
     customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
     customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label="เงินดาวน์" amountCents="0" amountEditable
     downPlan={{ unpaid: plan.rows.filter(row => row.outstanding > BigInt(0)).map(row => ({ number: row.number, outstanding: row.outstanding.toString() })), late: plan.late.toString() }}
-    hiddenFields={{ kind: "instalment", invoice_id: "", is_down: "true" }} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />;
+    hiddenFields={{ kind: "instalment", invoice_id: "", is_down: "true" }} isReceiveNow={receivesNow({ sale, finance })} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />;
 }
 
 const sumRow = "flex justify-between gap-4 py-2";

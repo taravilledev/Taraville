@@ -1,6 +1,7 @@
 import { useId } from "react";
+import { formatMoney } from "@/lib/sales/money";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
-import { issueInvoice } from "../../agreement-actions";
+import { cancelInvoice, issueInvoice } from "../../agreement-actions";
 import { correctPayment, correctReceipt, preparePayment, withdrawPayment } from "../../money-actions";
 import { EvidenceUpload } from "../../evidence-upload";
 import { PaymentPaper } from "./payment-paper";
@@ -13,6 +14,10 @@ import { Status } from "@/components/status";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+
+/** ADR 0091: for Taraville, someone allowed to confirm money and issue receipts receives it in one step. */
+export const receivesNow = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => sale.brand === "TARAVILLE" && finance?.issuer_ready === true
+  && ["financial.prepare", "financial.confirm", "receipt.issue"].every(key => sale.permissions[key]);
 
 export function PreparePaymentTask({ sale, finance, reservation }: TaskData) {
   // Money of the wrong kind would not count toward the booking the sale contract waits for.
@@ -28,18 +33,19 @@ export function PreparePaymentTask({ sale, finance, reservation }: TaskData) {
       customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
       customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label="เงินเข้าที่ยังไม่ระบุงวด"
       amountCents="0" amountEditable kindOptions={kindOptions} initialKind={isWaitingForBooking ? "booking" : "unallocated"} description=""
-      hiddenFields={{ invoice_id: "" }} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />
+      hiddenFields={{ invoice_id: "" }} isReceiveNow={receivesNow({ sale, finance })} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />
   </>;
 }
 
 export function PrepareInstalmentTask({ sale, finance, agreement, row }: TaskData) {
   const item = agreement?.instalments.find(candidate => candidate.id === row);
-  if (!item?.balance) return null;
+  if (!item) return null;
   return <PaymentPaper brand={sale.brand} mode="receipt" issuer={finance?.issuer} plot={finance?.plot} action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
     customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
     customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={item.label}
-    amountCents={item.balance.outstanding_cents} amountEditable hiddenFields={{ kind: "instalment", invoice_id: item.invoice_id ?? "" }}
-    finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />;
+    amountCents={item.balance?.outstanding_cents ?? item.net_cents} amountEditable
+    hiddenFields={{ kind: "instalment", invoice_id: item.invoice_id ?? "", ...(item.invoice_id ? {} : { instalment_id: item.id }) }}
+    isReceiveNow={receivesNow({ sale, finance })} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />;
 }
 
 export function WithdrawPaymentTask({ sale, finance, row }: Pick<TaskData, "sale" | "finance" | "row">) {
@@ -97,6 +103,18 @@ export function IssueInvoiceTask({ sale, finance, agreement, row }: TaskData) {
       fixedDueDate={hasAcceptanceDue ? item.due_date ?? undefined : undefined} acceptanceDate={hasAcceptanceDue ? item.acceptance_date ?? undefined : undefined}
       finalLabel={item.net_cents === "0" ? "บันทึกงวดที่ชำระครบด้วยเครดิตเดิม" : "ยืนยันออกใบแจ้งชำระ"} />
   </>;
+}
+
+export function CancelInvoiceTask({ sale, agreement, row }: TaskData) {
+  const id = useId();
+  const item = agreement?.instalments.find(candidate => candidate.id === row);
+  if (!item?.invoice_id || !item.can_cancel_invoice) return null;
+  return <ActionForm action={cancelInvoice.bind(null, idOf(sale, item.invoice_id))} label="ยืนยันยกเลิกใบแจ้งชำระ">
+    <p>{item.label} · ค้างชำระ {formatMoney(item.balance?.outstanding_cents ?? item.net_cents)} บาท</p>
+    <p className="text-sm text-muted-foreground">เลขเดิมเก็บไว้ในประวัติเป็น “ยกเลิก” เงินที่รับไว้แล้วไม่เปลี่ยน และออกใบใหม่ได้</p>
+    <Field><FieldLabel htmlFor={`${id}-reason`}>เหตุผลที่ยกเลิก</FieldLabel><Textarea id={`${id}-reason`} name="reason" maxLength={1000} required /></Field>
+    <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ยืนยันยกเลิกใบแจ้งชำระฉบับนี้</label>
+  </ActionForm>;
 }
 
 export function AcceptanceTask({ sale, agreement, work, row }: Pick<TaskData, "sale" | "agreement" | "work" | "row">) {

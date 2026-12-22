@@ -88,6 +88,13 @@ export async function issueInvoice(context: unknown, _state: ActionState, form: 
   return salesMutation(session, "sales_issue_invoice", { p_instalment_id: parsed.data.id, p_version: parsed.data.version,
     p_due_date: due.data, p_request_id: parsed.data.requestId }, parsed.data.returnTab === "money" ? "finance" : "case");
 }
+export async function cancelInvoice(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
+  const session = await requireStaff(true); const parsed = identity.safeParse(context);
+  const reason = z.string().trim().min(1).max(1000).safeParse(form.get("reason"));
+  if (!parsed.success || !reason.success || form.get("confirmed") !== "on") return invalid;
+  return salesMutation(session, "sales_cancel_invoice", { p_invoice_id: parsed.data.id, p_version: parsed.data.version,
+    p_reason: reason.data, p_request_id: parsed.data.requestId }, "finance");
+}
 
 export async function addContractAddendum(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true);

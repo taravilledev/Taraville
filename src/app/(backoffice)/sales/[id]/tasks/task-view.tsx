@@ -8,7 +8,7 @@ import type { TaskData } from "./task-data";
 import quotation from "./quotation-editor.module.css";
 import { AssignTask, CompleteCaseTask, EditCaseTask, RecordHandoverTask, ReserveTask } from "./case-tasks";
 import { AcceptQuotationTask, BookingSummaryTask, DesignTask, IssueQuotationTask, PrepareContractTask, SignContractTask, SignPropertyContractTask, LockContractTask, UnlockContractTask, ContractAddendumTask } from "./document-tasks";
-import { AcceptanceTask, FixReceiptTask, IssueInvoiceTask, PrepareInstalmentTask, PreparePaymentTask, WithdrawPaymentTask } from "./money-tasks";
+import { AcceptanceTask, CancelInvoiceTask, FixReceiptTask, IssueInvoiceTask, PrepareInstalmentTask, PreparePaymentTask, WithdrawPaymentTask } from "./money-tasks";
 import { AmendTask, ChangeUnitTask, CloseTask, DecideRefundTask, PayRefundTask, ReleaseTask, RequestRefundTask } from "./exception-tasks";
 
 import { IssueDesignInvoiceTask, PrepareDesignPaymentTask, CancelDesignInvoiceTask } from "./design-billing-tasks";
@@ -26,7 +26,7 @@ const views: Record<TaskName, ComponentType<TaskData>> = {
   "sign-contract": SignContractTask, "booking-summary": BookingSummaryTask, "sign-property-contract": SignPropertyContractTask,
   "prepare-payment": PreparePaymentTask, "prepare-instalment": PrepareInstalmentTask, "withdraw-payment": WithdrawPaymentTask,
   "confirm-payment": ConfirmPaymentTask,
-  "fix-receipt": FixReceiptTask, "issue-invoice": IssueInvoiceTask, acceptance: AcceptanceTask,
+  "fix-receipt": FixReceiptTask, "issue-invoice": IssueInvoiceTask, "cancel-invoice": CancelInvoiceTask, acceptance: AcceptanceTask,
   "change-unit": ChangeUnitTask, amend: AmendTask, close: CloseTask, release: ReleaseTask,
   "request-refund": RequestRefundTask, "decide-refund": DecideRefundTask, "pay-refund": PayRefundTask,
 };

@@ -25,9 +25,11 @@ Built in `20261230120000_invoice_paper_optional.sql`; applied to local only.
 Done when: receiving down money creates one receipt and no invoice number; `taraville-down-plan`, `transfer-day`, `cancellation` and `sales-money` checks pass.
 
 ## Phase 1 — Receive without an invoice, and cancel one
-- Replace `is_down` on payment requests with the collection point (`contract` | `down` | `transfer`), spreading over that point's rows in order. `is_down` has not reached production, so change its migration instead of adding a second one.
-- Add `sales_cancel_invoice` for Taraville: refused once money is allocated or pending.
+- A payment for one instalment without an invoice names the instalment (`instalment_id`); the server opens its `sales_invoices` row without a document. Down payments keep `is_down`. The collection point is not needed until one payment spreads over the transfer-day rows (phase 2).
+- Add `sales_cancel_invoice` for Taraville: refused once money is allocated or pending. Money received before the invoice was issued stays on the row and does not block the cancel.
 - Add a receive action that prepares and confirms in one transaction when the user holds `financial.prepare`, `financial.confirm` and `receipt.issue`; otherwise it only prepares.
+
+Built in `20261231100000_taraville_receive_without_invoice.sql`; applied to local only. Check: `scripts/taraville-receive-without-invoice.check.mts`.
 
 Done when: contract-day money can be received with no invoice; a user without confirm rights still lands in the pending list; cancelling an invoice with money is refused through the API.
 
@@ -35,6 +37,7 @@ Done when: contract-day money can be received with no invoice; a user without co
 - Booking invoice: an `invoice` document with the collection point in its payload and no `sales_invoices` row. Paid state comes from booking money received. Replacing or cancelling the reservation contract cancels it.
 - Add open booking invoices to the dashboard's due list.
 - Transfer-day invoice: one document shared by the balance and transfer rows. Drop the UNIQUE on `document_id`. The paper lists each row.
+- Replace `is_down` on payment requests with the collection point (`down` | `transfer`), spreading over that point's rows in order. If `is_down` has reached production by then, add a migration instead of changing its own.
 - Short transfer-day payment: the receiver picks "ค่าบ้านก่อน" (default) or "ค่าใช้จ่ายวันโอนก่อน". Store the choice on the payment request, show it on the confirm step, and list what was paid on the receipt. Ask only when the amount is less than what is due; the server requires the choice then.
 
 Done when: every point can issue one invoice; transfer day prints one paper whose total equals its rows; house income in reports excludes transfer charges; a 1,830,000 payment against 1,865,000 leaves 35,000 owed on the charges or on the house, as chosen.

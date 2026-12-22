@@ -38,7 +38,8 @@ assert.equal(at({ ...paid, brand: "BAAN_KUNAPAP" as const })?.title, "รอผ�
 for (const brand of ["TARAVILLE", "BAAN_KUNAPAP"] as const) assert.deepEqual([at({ brand, status: "completed" })?.title, at({ brand, status: "completed" })?.kind], ["ปิดโครงการแล้ว", "done"]);
 const row = { label: "งวดงาน 1", needsAcceptance: true, accepted: false, hasInvoice: false, outstanding: true, isCreditCovered: false };
 assert.match(at({ status: "contracted", instalment: row })?.title ?? "", /^ตรวจรับงาน/);
-assert.match(at({ status: "contracted", instalment: { ...row, accepted: true } })?.title ?? "", /^ออกใบแจ้งชำระ/);
+assert.match(at({ status: "contracted", brand: "BAAN_KUNAPAP", instalment: { ...row, accepted: true } })?.title ?? "", /^ออกใบแจ้งชำระ/);
+assert.equal(at({ status: "contracted", instalment: { ...row, accepted: true } })?.task, "prepare-instalment", "ADR 0091: Taraville receives without an invoice");
 assert.match(at({ status: "contracted", instalment: { ...row, accepted: true, isCreditCovered: true } })?.title ?? "", /^บันทึกงวดที่ชำระครบด้วยเครดิตเดิม/);
 assert.match(at({ status: "contracted", instalment: { ...row, accepted: true, hasInvoice: true } })?.title ?? "", /^รับชำระ/);
 const bkp = { brand: "BAAN_KUNAPAP" as const };
@@ -110,7 +111,7 @@ assert.deepEqual([progressAt({ ...paid, ...bkp })?.current, progressAt({ ...paid
 // ADR 0087 phase 3: the transfer-day amount comes before the balance bill; an unfinished house waits before the transfer.
 const balanceRow = { label: "ยอดคงเหลือ", needsAcceptance: false, accepted: false, hasInvoice: false, outstanding: true, isCreditCovered: false };
 assert.equal(at({ status: "contracted", instalment: balanceRow })?.task, "transfer-amount");
-assert.equal(at({ status: "contracted", instalment: balanceRow, hasSettlement: true })?.task, "issue-invoice");
+assert.equal(at({ status: "contracted", instalment: balanceRow, hasSettlement: true })?.task, "prepare-instalment"); // ADR 0091: no invoice needed first
 for (const hasInvoice of [false, true]) assert.equal(at({ status: "contracted", instalment: { ...balanceRow, label: "เงินดาวน์งวด 3", hasInvoice } })?.task, "receive-down-payment");
 assert.equal(at({ status: "contracted", isSettled: true, isHouseFinished: false })?.title, "รอบ้านสร้างเสร็จก่อนโอน");
 assert.equal(at({ status: "contracted", isSettled: true })?.task, "record-handover");
