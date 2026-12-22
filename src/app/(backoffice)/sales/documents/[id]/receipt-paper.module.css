@@ -75,6 +75,15 @@
   .receipt[data-issued="true"] { page: bkp-receipt; break-inside: avoid; width: auto; max-width: none; margin: 0; padding: 0; border: 0; box-shadow: none; font-size: 10pt; }
   .receipt .items { min-height: 7em; }
   .taraville .items { min-height: 5.5em; }
+  /* Tight enough for a two-line issuer, a long address and the six rows of a transfer day with the signatures on the same A5 page. */
+  .taraville[data-issued="true"] { font-size: 9.5pt; line-height: 1.3; }
+  .taraville .header { margin-block-end: var(--space-2); }
+  .taraville .details { padding-block: var(--space-2); }
+  .taraville .items :is(th, td) { padding-block: .15em; }
+  .taraville .totals { margin-block: .3em; }
+  .taraville .payment { padding-block: .2em; }
+  .taraville .footer { margin-block-start: .3em; }
+  .taraville .footer > p { margin-block-start: .2em; }
   /* An adjusted invoice needs the room to keep its new total on the page. */
   .taraville:has(> section) .items { min-height: 0; }
   .taraville:has(> section) .footer { margin-block-start: .4em; }
