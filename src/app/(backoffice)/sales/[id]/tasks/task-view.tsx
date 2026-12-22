@@ -1,4 +1,4 @@
-import { AddDownPaymentTask, MergeDownPaymentsTask, ReceiveDownPaymentTask, RestoreDownPaymentsTask, TransferAmountTask } from "./transfer-tasks";
+import { AddDownPaymentTask, MergeDownPaymentsTask, IssueTransferInvoiceTask, ReceiveDownPaymentTask, ReceiveTransferDayTask, RestoreDownPaymentsTask, TransferAmountTask } from "./transfer-tasks";
 import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
 import { bkpCaseTabs, taskReturnTab } from "@/lib/sales/case-navigation";
@@ -8,7 +8,7 @@ import type { TaskData } from "./task-data";
 import quotation from "./quotation-editor.module.css";
 import { AssignTask, CompleteCaseTask, EditCaseTask, RecordHandoverTask, ReserveTask } from "./case-tasks";
 import { AcceptQuotationTask, BookingSummaryTask, DesignTask, IssueQuotationTask, PrepareContractTask, SignContractTask, SignPropertyContractTask, LockContractTask, UnlockContractTask, ContractAddendumTask } from "./document-tasks";
-import { AcceptanceTask, CancelInvoiceTask, FixReceiptTask, IssueInvoiceTask, PrepareInstalmentTask, PreparePaymentTask, WithdrawPaymentTask } from "./money-tasks";
+import { AcceptanceTask, CancelInvoiceTask, FixReceiptTask, IssueBookingInvoiceTask, IssueInvoiceTask, PrepareInstalmentTask, PreparePaymentTask, WithdrawPaymentTask } from "./money-tasks";
 import { AmendTask, ChangeUnitTask, CloseTask, DecideRefundTask, PayRefundTask, ReleaseTask, RequestRefundTask } from "./exception-tasks";
 
 import { IssueDesignInvoiceTask, PrepareDesignPaymentTask, CancelDesignInvoiceTask } from "./design-billing-tasks";
@@ -26,7 +26,8 @@ const views: Record<TaskName, ComponentType<TaskData>> = {
   "sign-contract": SignContractTask, "booking-summary": BookingSummaryTask, "sign-property-contract": SignPropertyContractTask,
   "prepare-payment": PreparePaymentTask, "prepare-instalment": PrepareInstalmentTask, "withdraw-payment": WithdrawPaymentTask,
   "confirm-payment": ConfirmPaymentTask,
-  "fix-receipt": FixReceiptTask, "issue-invoice": IssueInvoiceTask, "cancel-invoice": CancelInvoiceTask, acceptance: AcceptanceTask,
+  "fix-receipt": FixReceiptTask, "issue-invoice": IssueInvoiceTask, "cancel-invoice": CancelInvoiceTask, "issue-booking-invoice": IssueBookingInvoiceTask,
+  "issue-transfer-invoice": IssueTransferInvoiceTask, "receive-transfer-day": ReceiveTransferDayTask, acceptance: AcceptanceTask,
   "change-unit": ChangeUnitTask, amend: AmendTask, close: CloseTask, release: ReleaseTask,
   "request-refund": RequestRefundTask, "decide-refund": DecideRefundTask, "pay-refund": PayRefundTask,
 };
@@ -45,7 +46,7 @@ export function TaskView({ task, data, context }: { task: Task; data: TaskData; 
   const isStageBack = !!stage && visibleBackTab !== "overview";
   const isFocused = usesFocusedTaskHeader(task.name, isBkp);
   const ownsHeader = ["issue-quotation", "prepare-contract", "edit-contract", "lock-contract"].includes(task.name);
-  const hasPaperBody = ["issue-quotation", "prepare-contract", "edit-contract", "lock-contract", "contract-addendum", "issue-invoice", "prepare-instalment",
+  const hasPaperBody = ["issue-quotation", "prepare-contract", "edit-contract", "lock-contract", "contract-addendum", "issue-invoice", "issue-booking-invoice", "issue-transfer-invoice", "receive-transfer-day", "prepare-instalment",
     "prepare-payment", "issue-design-invoice", "prepare-design-payment", "confirm-payment"].includes(task.name);
   return <section className={isFocused ? quotation.task : panelClass}>
     {isFocused && !ownsHeader && <TaskHeader sale={data.sale} title={taskLabel(task.name, data.sale.brand)} backTab={visibleBackTab}

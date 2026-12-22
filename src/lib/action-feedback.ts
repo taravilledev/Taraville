@@ -46,6 +46,8 @@ const successMessages = {
   sales_record_acceptance_dated: "บันทึกการตรวจรับงานแล้ว",
   sales_issue_invoice: "ออกใบแจ้งชำระแล้ว",
   sales_issue_design_invoice: "ออกใบแจ้งชำระค่าออกแบบแล้ว",
+  sales_issue_booking_invoice: "ออกใบแจ้งชำระเงินจองแล้ว",
+  sales_issue_transfer_invoice: "ออกใบแจ้งชำระวันโอนแล้ว",
   sales_cancel_invoice: "ยกเลิกใบแจ้งชำระแล้ว",
   sales_cancel_design_invoice: "ยกเลิกใบแจ้งชำระค่าออกแบบแล้ว",
   sales_prepare_design_payment: "บันทึกยอดรับค่าออกแบบ · รอยืนยัน",

@@ -7,6 +7,7 @@ import { formatMoney, parseMoney } from "@/lib/sales/money";
 import { paymentMethods, type IssuerIdentity } from "@/lib/sales/financial-models";
 import { formatDate } from "@/lib/sales/date";
 import { spreadDown } from "@/lib/sales/down-plan";
+import { clearsFirstLabels, spreadTransfer, type ClearsFirst, type TransferRow } from "@/lib/sales/transfer-day";
 import { Button } from "@/components/ui/button";
 import { EvidenceUpload } from "../../evidence-upload";
 import { ReceiptPaper } from "../../documents/[id]/receipt-paper";
@@ -22,7 +23,7 @@ export type PaymentPaperPreviewProps = {
   date?: string; method?: Method; payerName?: string; description?: string; grossCents?: string; creditCents?: string; receivedCents?: string;
   acceptanceDate?: string; customerPhone?: string; salesperson?: string; receiptKind?: string;
   /** Printed on Taraville papers only. */
-  issuer?: IssuerIdentity | null; plot?: string | null;
+  issuer?: IssuerIdentity | null; plot?: string | null; lines?: { label: string; amount_cents: string }[];
 };
 type Props = PaymentPaperPreviewProps & {
   action: Action; caseId: string; finalLabel: string; hiddenFields?: Record<string, string>;
@@ -30,6 +31,8 @@ type Props = PaymentPaperPreviewProps & {
   fixedDueDate?: string;
   /** Unpaid down payments, oldest first: the paper says which of them the typed amount covers. */
   downPlan?: { unpaid: { number: number; outstanding: string }[]; late: string };
+  /** What the transfer day still owes: a short amount asks which side it clears first (ADR 0091). */
+  transferRows?: TransferRow[];
   /** Taraville: this person may confirm money, so sending the form also issues the receipt (ADR 0091). */
   isReceiveNow?: boolean;
   /** Extra form content below the paper (e.g. required confirmations); it submits with the form. */
@@ -41,7 +44,7 @@ function Letterhead({ mode, brand = "BAAN_KUNAPAP", issuer }: Pick<Props, "mode"
   return <header className={styles.letterhead}>{brand === "BAAN_KUNAPAP" ? <Image src="/brand/baan-kunapap-logo.jpg" alt="บ้านคุณภาพ" width={80} height={61} /> : <strong>{issuer?.legal_name || "ธาราวิลล์"}</strong>}
     <h3>{mode === "invoice" ? "ใบแจ้งชำระ" : "ใบเสร็จรับเงิน"}</h3><p>ตัวอย่าง · ยังไม่ออกเลขเอกสาร</p></header>;
 }
-export function PaymentPaperPreview({ mode, brand, customerName, customerAddress, customerPhone, salesperson, label, amountCents, date, method, payerName, description, grossCents, creditCents, receivedCents, acceptanceDate, receiptKind, issuer, plot }: PaymentPaperPreviewProps) {
+export function PaymentPaperPreview({ mode, brand, customerName, customerAddress, customerPhone, salesperson, label, amountCents, date, method, payerName, description, grossCents, creditCents, receivedCents, acceptanceDate, receiptKind, issuer, plot, lines }: PaymentPaperPreviewProps) {
   if (brand !== "TARAVILLE") return <ReceiptPaper isPreview
     notice={mode === "invoice" ? "ตัวอย่างใบแจ้งชำระ · ยังไม่ออกเลข · ยังไม่เรียกเก็บ" : "ตัวอย่างใบเสร็จ · ยังไม่ออกเลข · ยังไม่ยืนยันรับเงินจริง"}
     customer={{ full_name: customerName, address: customerAddress, phone: customerPhone, salesperson }}
@@ -56,7 +59,18 @@ export function PaymentPaperPreview({ mode, brand, customerName, customerAddress
     label={label} description={description} amountCents={amountCents}
     date={isInvoice ? today() : undefined} paidDate={isInvoice ? undefined : date} method={method} payerName={payerName}
     invoice={isInvoice ? { dueDate: date, grossCents: grossCents ?? amountCents, creditCents, receivedCents, isCreditSettled: amountCents === "0" && !!creditCents && creditCents !== "0" } : undefined}
-    isInstalment={isInvoice || receiptKind === "instalment"} />;
+    lines={lines} isInstalment={isInvoice || receiptKind === "instalment"} />;
+}
+
+function TransferChoice({ left, value, onChange }: { left: { house: string; charges: string }; value: ClearsFirst; onChange?: (value: ClearsFirst) => void }) {
+  const rest = [["ค่าบ้าน", left.house], ["ค่าใช้จ่ายวันโอน", left.charges]].filter(([, cents]) => cents !== "0").map(([name, cents]) => `${name} ${formatMoney(cents)} บาท`).join(" และ ");
+  return <div className={onChange ? styles.evidence : "grid gap-2"}>
+    {onChange ? <fieldset className="grid gap-2"><legend className="mb-2 font-semibold">ยอดรับไม่ครบ ให้ตัดรายการไหนก่อน</legend>
+      {(Object.keys(clearsFirstLabels) as ClearsFirst[]).map(key => <label key={key} className={checkRowClass}>
+        <input type="radio" name="clears_first" value={key} checked={value === key} onChange={() => onChange(key)} />{clearsFirstLabels[key]}</label>)}
+    </fieldset> : <><input type="hidden" name="clears_first" value={value} /><p>ตัด{clearsFirstLabels[value]}</p></>}
+    <p aria-live="polite">หลังรับเงินนี้ยังค้าง {rest}</p>
+  </div>;
 }
 
 function DownPlanHint({ plan, amount, onFill }: { plan: NonNullable<Props["downPlan"]>; amount: string; onFill?: (cents: string) => void }) {
@@ -76,7 +90,7 @@ function DownPlanHint({ plan, amount, onFill }: { plan: NonNullable<Props["downP
 
 export function PaymentPaper({ mode, brand, action, caseId, customerName, customerAddress, customerPhone, salesperson, label, amountCents, finalLabel,
   grossCents, creditCents, receivedCents, hiddenFields = {}, amountEditable = false, kindOptions, initialKind = "unallocated", description: initialDescription = label,
-  fixedDueDate, acceptanceDate, downPlan, aside, issuer, plot, isReceiveNow = false }: Props) {
+  fixedDueDate, acceptanceDate, downPlan, aside, issuer, plot, isReceiveNow = false, transferRows, lines }: Props) {
   const [isReview, setIsReview] = useState(false);
   const [date, setDate] = useState(mode === "invoice" ? fixedDueDate ?? "" : today());
   const [method, setMethod] = useState<Method>("cash");
@@ -88,6 +102,8 @@ export function PaymentPaper({ mode, brand, action, caseId, customerName, custom
   useEffect(() => { if (isReview) heading.current?.focus(); }, [isReview]);
   let previewAmount = amountCents;
   if (amountEditable) { try { previewAmount = parseMoney(amount); } catch { previewAmount = "0"; } }
+  const [clearsFirst, setClearsFirst] = useState<ClearsFirst>("house");
+  const transfer = transferRows && previewAmount !== "0" ? spreadTransfer(transferRows, previewAmount, clearsFirst) : null;
   async function submit(state: ActionState, data: FormData): Promise<ActionState> {
     if (isReview) return action(state, data);
     const submittedDate = String(data.get(mode === "invoice" ? "due_date" : "paid_date") ?? "");
@@ -97,6 +113,7 @@ export function PaymentPaper({ mode, brand, action, caseId, customerName, custom
     if (mode === "receipt" && method !== "cash" && !data.get("proof_path")) return { error: "แนบหลักฐานเงินโอนหรือเช็คก่อนดูตัวอย่าง" };
     if (amountEditable && previewAmount === "0") return { error: "กรอกยอดรับมากกว่า 0 และทศนิยมไม่เกิน 2 ตำแหน่ง" };
     if (downPlan && spreadDown(downPlan.unpaid, previewAmount).over !== "0") return { error: "ยอดรับมากกว่าดาวน์ที่ยังไม่ชำระ กรุณาตรวจยอดที่รับ" };
+    if (transfer && transfer.over !== "0") return { error: "ยอดรับมากกว่ายอดวันโอนที่ค้างอยู่ กรุณาตรวจยอดที่รับ" };
     setDate(submittedDate);
     setIsReview(true);
     return { error: "" };
@@ -109,7 +126,7 @@ export function PaymentPaper({ mode, brand, action, caseId, customerName, custom
       {isReview ? <><h3 ref={heading} tabIndex={-1}>ตรวจเอกสารก่อน{mode === "invoice" ? "ออกใบแจ้งชำระ" : isReceiveNow ? "รับเงินและออกใบเสร็จ" : "ส่งตรวจยืนยัน"}</h3>
         <PaymentPaperPreview mode={mode} brand={brand} customerName={customerName} customerAddress={customerAddress} customerPhone={customerPhone} salesperson={salesperson}
           label={currentLabel} amountCents={previewAmount} receiptKind={hiddenFields.kind ?? kind}
-          date={date} method={method} payerName={payerName} description={description} grossCents={grossCents} creditCents={creditCents} receivedCents={receivedCents} acceptanceDate={acceptanceDate} issuer={issuer} plot={plot} />
+          date={date} method={method} payerName={payerName} description={description} grossCents={grossCents} creditCents={creditCents} receivedCents={receivedCents} acceptanceDate={acceptanceDate} issuer={issuer} plot={plot} lines={transfer?.lines ?? lines} />
         <input type="hidden" name={mode === "invoice" ? "due_date" : "paid_date"} value={date} />
         {mode === "receipt" && <><input type="hidden" name="method" value={method} /><input type="hidden" name="payer_name" value={payerName} />
           <input type="hidden" name="description" value={description} /></>}
@@ -134,6 +151,7 @@ export function PaymentPaper({ mode, brand, action, caseId, customerName, custom
           <tfoot><tr><th scope="row">{mode === "invoice" ? "ยอดเรียกเก็บ" : isReceiveNow ? "ยอดรับ" : "ยอดรับที่รอยืนยัน"}</th><td>{amountEditable ? amount || "—" : formatMoney(amountCents)}</td></tr></tfoot></table>
         <p className={styles.note}>{mode === "invoice" ? fixedDueDate ? "วันครบกำหนดคำนวณตามเงื่อนไขสัญญา · ยังไม่นับเป็นเงินรับจริง" : "เลือกวันครบกำหนดก่อนออกบิล · ยังไม่นับเป็นเงินรับจริง" : isReceiveNow ? "ใบเสร็จออกเลขเมื่อกดรับเงินในขั้นถัดไป" : amountEditable ? "ยังไม่นับเป็นเงินรับจริง ต้องให้ผู้มีสิทธิ์ยืนยันก่อนออกใบเสร็จ" : "รับเต็มยอดบิลครั้งเดียวและแก้ยอดไม่ได้ · ยังไม่นับเป็นเงินรับจริง"}</p>
       </article>}
+      {transfer?.needsChoice && <TransferChoice left={transfer} value={clearsFirst} onChange={isReview ? undefined : setClearsFirst} />}
       {downPlan && <DownPlanHint plan={downPlan} amount={previewAmount} onFill={isReview ? undefined : value => setAmount(formatMoney(value).replaceAll(",", ""))} />}
       {aside}
       {mode === "receipt" && <aside className={styles.evidence} hidden={isReview}><h3>หลักฐานการรับเงิน</h3><EvidenceUpload caseId={caseId} />

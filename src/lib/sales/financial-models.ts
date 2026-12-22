@@ -20,7 +20,7 @@ export const financialSchema = z.object({
   design_legacy_has_payments: z.boolean().default(false),
   pending: z.object({ id: z.uuid(), kind: z.enum(["design_fee", "booking", "instalment", "unallocated"]),
     amount_cents: cents, method: z.enum(["cash", "transfer", "cheque"]), paid_date: z.string(), payer_name: z.string(),
-    description: z.string(), proof_path: z.string().nullable() }).array(),
+    description: z.string(), proof_path: z.string().nullable(), is_transfer: z.boolean().optional(), clears_first: z.enum(["house", "charges"]).nullish() }).array(),
   payments: z.object({ id: z.uuid(), kind: z.string(), amount_cents: cents, method: z.string(), paid_date: z.string(),
     payer_name: z.string(), totals: z.record(z.string(), z.string()) }).array(),
   documents: z.object({ id: z.uuid(), kind: z.string(), number: z.string().nullable(), state: z.string(),
@@ -41,5 +41,6 @@ export type FinancialDetail = z.infer<typeof financialSchema>;
 export const savedDocumentSchema = documentSchema.omit({ payload: true }).extend({
   payload: z.record(z.string(), z.unknown()),
   plot: z.string().nullish(), // receipts and invoices, from 20261230100000
+  lines: z.object({ label: z.string(), amount_cents: cents }).array().nullish(), // what a transfer-day receipt paid for
   adjustments: z.object({ document_id: z.uuid(), number: z.string(), amount_cents: z.string().regex(/^-?\d+$/) }).array().default([]),
 });

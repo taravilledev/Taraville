@@ -14,8 +14,8 @@ const status = (row: DownRow) => row.outstanding > BigInt(0)
 const cell = "px-4 py-2.5";
 
 /** ADR 0090: the down payments as one plan, with what the customer would owe for the house if they transferred now. */
-export function DownPlanPanel({ price, instalments, actions, rowAction }: {
-  price: string; instalments: AgreementDetail["instalments"]; actions: ReactNode; rowAction: (id: string) => ReactNode;
+export function DownPlanPanel({ price, instalments, actions, rowAction, invoiceAction }: {
+  price: string; instalments: AgreementDetail["instalments"]; actions: ReactNode; rowAction: (id: string) => ReactNode; invoiceAction?: (documentId: string) => ReactNode;
 }) {
   const plan = downPlan(instalments, todayInBangkok());
   if (!plan) return null;
@@ -54,7 +54,7 @@ export function DownPlanPanel({ price, instalments, actions, rowAction }: {
           <td className={cell}>{row.number}</td><td className={cell}>{row.planDate ? formatDate(row.planDate) : "ยังไม่ระบุ"}</td>
           <td className={cn(cell, "text-right")}>{money(row.full)}</td><td className={cn(cell, "text-right")}>{money(row.paid)}</td><td className={cn(cell, "text-right")}>{money(row.outstanding)}</td>
           <td className={cell}>{status(row)}</td>
-          <td className={cell}>{invoice ? <Link href={`/sales/documents/${invoice}`} prefetch={false}>เปิดใบแจ้งชำระ</Link> : rowAction(row.id)}</td></tr>; })}</tbody></table></div>
+          <td className={cell}>{invoice ? <span className="flex flex-wrap items-center gap-3"><Link href={`/sales/documents/${invoice}`} prefetch={false}>เปิดใบแจ้งชำระ</Link>{invoiceAction?.(invoice)}</span> : rowAction(row.id)}</td></tr>; })}</tbody></table></div>
     </details>
   </section>;
 }

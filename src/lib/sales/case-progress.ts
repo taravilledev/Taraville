@@ -76,6 +76,8 @@ export function nextStep(input: NextStepInput): NextStep | null {
       return step("คิดยอดวันโอน", "money", can["contract.amend"], { task: "transfer-amount", hint: "ใส่ค่าใช้จ่ายวันโอนและส่วนต่างของแถม ก่อนออกใบแจ้งชำระยอดคงเหลือ" });
     // ADR 0090: down payments are received against the plan, whether or not the next one has a bill.
     if (input.brand === "TARAVILLE" && row.label.startsWith("เงินดาวน์")) return step("รับเงินดาวน์", "money", can["financial.prepare"], { anchor: "down-plan", task: "receive-down-payment" });
+    // ADR 0091: the balance and the transfer charges are received as one amount.
+    if (input.brand === "TARAVILLE" && input.hasSettlement && row.label !== "วันทำสัญญา") return step("รับเงินวันโอน", "money", can["financial.prepare"], { anchor: "transfer-day", task: "receive-transfer-day" });
     if (row.needsAcceptance && !row.accepted) return step(`ตรวจรับงาน ${row.label}`, "money", can["acceptance.record"], { anchor: "schedule", task: "acceptance", row: row.id });
     // ADR 0091: a Taraville invoice is optional, so the step is receiving the money.
     if (!row.hasInvoice && (input.brand !== "TARAVILLE" || row.isCreditCovered)) return step(`${row.isCreditCovered ? "บันทึกงวดที่ชำระครบด้วยเครดิตเดิม" : "ออกใบแจ้งชำระ"} ${row.label}`, "money", can["billing.issue"], { anchor: "schedule", task: "issue-invoice", row: row.id });

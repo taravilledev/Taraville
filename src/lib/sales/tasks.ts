@@ -10,7 +10,8 @@ export const taskLabels = {
   "prepare-payment": "บันทึกเงินเข้า", "prepare-instalment": "บันทึกเงินเข้างวดนี้", "withdraw-payment": "ถอนรายการรับเงิน",
   "confirm-payment": "ตรวจใบเสร็จและยืนยันรับเงิน",
   "issue-design-invoice": "ออกใบแจ้งชำระค่าออกแบบ", "prepare-design-payment": "บันทึกเงินเข้าค่าออกแบบ", "cancel-design-invoice": "ยกเลิกใบแจ้งชำระค่าออกแบบ",
-  "fix-receipt": "แก้ไขใบเสร็จ", "issue-invoice": "ออกใบแจ้งชำระ", "cancel-invoice": "ยกเลิกใบแจ้งชำระ", acceptance: "บันทึกผลตรวจรับงาน",
+  "fix-receipt": "แก้ไขใบเสร็จ", "issue-invoice": "ออกใบแจ้งชำระ", "cancel-invoice": "ยกเลิกใบแจ้งชำระ",
+  "issue-booking-invoice": "ออกใบแจ้งชำระเงินจอง", "issue-transfer-invoice": "ออกใบแจ้งชำระวันโอน", "receive-transfer-day": "รับเงินวันโอน", acceptance: "บันทึกผลตรวจรับงาน",
   "change-unit": "เปลี่ยนแปลงที่จอง", amend: "บันทึกข้อตกลงแก้ไขสัญญา", close: "บันทึกข้อตกลงปิดงาน", release: "ปล่อยแปลงหลังปิดงาน",
   "record-handover": "บันทึกวันโอนและส่งมอบ", "add-down-payment": "เพิ่มงวดดาวน์", "transfer-amount": "คิดยอดวันโอน",
   "receive-down-payment": "รับเงินดาวน์", "merge-down-payments": "ลูกค้าพร้อมโอน", "restore-down-payments": "กลับไปผ่อนดาวน์ต่อ", "complete-case": "ปิดโครงการ",
@@ -37,7 +38,8 @@ export type TaskContext = {
   pendingPaymentIds: string[]; receipts: { id: string; state: string }[];
   quotations: { id: string; state: string; hasPrice?: boolean }[];
   contracts: { id: string; state: string; hasSeparateDesignFee?: boolean }[];
-  instalments: { id: string; needsAcceptance: boolean; accepted: boolean; hasInvoice: boolean; canReceive: boolean; canCancelInvoice?: boolean }[];
+  instalments: { id: string; needsAcceptance: boolean; accepted: boolean; hasInvoice: boolean; canReceive: boolean; isTransferDay?: boolean }[];
+  hasOpenBookingInvoice?: boolean; hasOpenTransferInvoice?: boolean; owesTransferDay?: boolean; cancellableInvoiceIds?: string[]; // ADR 0091
   workAcceptance: { id: string; accepted: boolean }[]; // acceptance rows for users without financial access
   refunds: { id: string; state: string; isMine: boolean }[];
 };
@@ -113,6 +115,13 @@ export function availableTasks(ctx: TaskContext): Task[] {
   if (prepare && status !== "cancelled" && status !== "completed") add("prepare-payment");
   if (prepare && status !== "cancelled") for (const row of ctx.instalments.filter(item => item.canReceive)) add("prepare-instalment", row.id);
   if (prepare && brand === "TARAVILLE" && status === "contracted" && ctx.hasUnpaidDown) add("receive-down-payment");
+  // ADR 0091: the transfer day is one amount and one invoice; the booking has its own.
+  if (prepare && ctx.owesTransferDay) add("receive-transfer-day");
+  if (can["billing.issue"]) {
+    if (ctx.owesTransferDay && !ctx.hasOpenTransferInvoice) add("issue-transfer-invoice");
+    if (brand === "TARAVILLE" && status === "reserved" && ctx.hasBookingContract && !ctx.isBookingPaid && !ctx.hasOpenBookingInvoice) add("issue-booking-invoice");
+    for (const id of ctx.cancellableInvoiceIds ?? []) add("cancel-invoice", id);
+  }
   if (prepare) for (const id of ctx.pendingPaymentIds) add("withdraw-payment", id);
   if (can["financial.confirm"] && can["receipt.issue"]) for (const id of ctx.pendingPaymentIds) add("confirm-payment", id);
   const canCorrectPayment = ["financial.prepare", "financial.confirm", "receipt.cancel", "receipt.issue"].every(key => can[key]);
@@ -121,8 +130,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
   }
   if (status === "contracted") {
     for (const row of ctx.instalments) {
-      if (can["billing.issue"] && !row.hasInvoice && (!row.needsAcceptance || row.accepted)) add("issue-invoice", row.id);
-      if (can["billing.issue"] && row.canCancelInvoice) add("cancel-invoice", row.id);
+      if (can["billing.issue"] && !row.hasInvoice && !row.isTransferDay && (!row.needsAcceptance || row.accepted)) add("issue-invoice", row.id);
       if (can["acceptance.record"] && row.needsAcceptance && !row.accepted) add("acceptance", row.id);
     }
     for (const row of ctx.workAcceptance) if (can["acceptance.record"] && !row.accepted) add("acceptance", row.id);

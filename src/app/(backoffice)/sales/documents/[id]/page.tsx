@@ -43,6 +43,7 @@ async function Document({ params, searchParams }: Props) {
   const quotePaper = isQuotation ? agreement?.paper : undefined;
   const invoice = doc.kind === "invoice" ? z.object({ label: z.string(), gross_cents: z.string().regex(/^\d+$/), credit_cents: z.string().regex(/^\d+$/),
     net_cents: z.string().regex(/^\d+$/), due_date: z.string(), credit_settled: z.boolean(), received_cents: z.string().regex(/^\d+$/).optional(),
+    lines: z.object({ label: z.string(), amount_cents: z.string().regex(/^\d+$/) }).array().nullish(),
     acceptance_date: z.iso.date().nullish(), payment_due_days: z.literal(30).nullish() }).parse(doc.payload) : null;
   const refund = doc.kind === "refund" ? z.object({ amount_cents: z.string().regex(/^\d+$/), reason: z.string(),
     method: z.enum(["cash", "transfer", "cheque"]), paid_date: z.string() }).parse(doc.payload) : null;
@@ -83,7 +84,7 @@ async function Document({ params, searchParams }: Props) {
   if (receipt) return <main className={styles.page}>
     {bar}
     {statusBar}
-    <TaravilleReceiptPaper issuer={issuer} customer={doc.customer_snapshot} plot={doc.plot} number={doc.number} date={doc.document_date}
+    <TaravilleReceiptPaper lines={doc.lines} issuer={issuer} customer={doc.customer_snapshot} plot={doc.plot} number={doc.number} date={doc.document_date}
       paidDate={receipt.paid_date} method={receipt.method} payerName={receipt.payer_name} receiverName={receipt.confirmed_by_name}
       amountCents={receipt.amount_cents} label={paymentKinds[receipt.kind]} description={receipt.description} isInstalment={receipt.kind === "instalment"}
       replacement={receipt.replaces_number ? `ออกแทนใบเสร็จเลขที่ ${receipt.replaces_number}${receipt.replacement_reason ? ` · ${receipt.replacement_reason}` : ""}` : undefined} />
@@ -103,7 +104,7 @@ async function Document({ params, searchParams }: Props) {
     {statusBar}
     <TaravilleReceiptPaper issuer={issuer} customer={doc.customer_snapshot} plot={doc.plot} number={doc.number} date={doc.document_date}
       amountCents={invoice.net_cents} label={invoice.label} isInstalment
-      invoice={{ dueDate: invoice.due_date, grossCents: invoice.gross_cents, creditCents: invoice.credit_cents, receivedCents: invoice.received_cents, isCreditSettled: invoice.credit_settled }}>
+      invoice={{ dueDate: invoice.due_date, grossCents: invoice.gross_cents, creditCents: invoice.credit_cents, receivedCents: invoice.received_cents, isCreditSettled: invoice.credit_settled }} lines={invoice.lines}>
       {invoiceAdjustments}
     </TaravilleReceiptPaper>
   </main>;
