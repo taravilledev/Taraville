@@ -66,7 +66,7 @@ export function ProjectTable({ rows }: { rows: ProjectRow[] }) {
     <thead><tr><th scope="col">โครงการ · ลูกค้า</th><th scope="col">แบรนด์</th><th scope="col">ขั้นปัจจุบัน</th>
       <th scope="col">งานถัดไป</th><th scope="col">ผู้ดูแล</th><th scope="col">อัปเดต</th></tr></thead>
     <tbody>{rows.map(row => <DataRow key={row.id}>
-      <td><RowLink href={row.href} className="font-bold text-foreground">{row.code} · {row.customer}</RowLink></td>
+      <td><RowLink href={row.href} className="font-bold">{row.code} · {row.customer}</RowLink></td>
       <td><BrandTag brand={row.brand} /></td>
       <td>{row.track ? <StageTrack {...row.track} /> : <Status tone={caseStatusTones[row.status]}>{caseStatusLabels[row.status]}</Status>}</td>
       <td>{row.action?.allowed

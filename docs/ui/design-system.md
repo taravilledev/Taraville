@@ -150,14 +150,16 @@ Decided by the owner during the redesign grilling (ADR 0060, git-ignored). They 
 
 | Style | Use |
 |---|---|
-| in-sentence underline | inside a sentence |
+| in-sentence underline | inside a sentence or a table cell: a plain `<Link>` with no class; `globals.css` colours and underlines it |
 | continue button with › | the next step |
-| row link with › | a list row that opens something |
+| row link with › | opens a document or another page from a card or a list: `<OpenLink>` (`src/components/open-link.tsx`), icon, name, number and date |
 | short text link + icon | a secondary action |
 | whole table row | open the record |
 
+Opening something is a link; doing something (record, edit, issue, cancel) is a button, `buttonVariants({ variant: "outline", size: "auto" })` when it is not the page's main action. Nothing clickable may look like plain text: a link with no class gets the in-sentence style from `globals.css`, and `design-system.check.mts` keeps that rule in place.
+
 **Icons.**
-- Icons appear only in the sidebar, stat cards, section headings on home and work-list pages, and task-kind rows.
+- Icons appear only in the sidebar, stat cards, section headings on home and work-list pages, task-kind rows, and `<OpenLink>` rows (paper = document, receipt = receipt, calendar = down-payment plan).
 - One meaning = one icon across the app (banknote = money in, clock = waiting, people = Leads, folder = projects, bars = report).
 - A stat card puts its icon in a 28px tile. The tile is tinted by meaning; the card background stays white.
 

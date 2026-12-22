@@ -24,7 +24,7 @@ export function LeadTable({ leads, workTags, ownerName, filters }: Props) {
         const workTag = workTags.get(lead.id);
         return <DataRow key={lead.id}>
           <td className={full}>
-            <RowLink className="block font-semibold text-foreground" href={`/leads/${lead.id}`}>{name}</RowLink>
+            <RowLink className="block font-semibold" href={`/leads/${lead.id}`}>{name}</RowLink>
             <span className="text-xs text-muted-foreground tabular-nums">{lead.phone}</span>
             {lead.privacy_mode === "synthetic" && <Badge variant="secondary" className="ml-2 rounded-sm px-2 py-0 font-semibold text-muted-foreground">ข้อมูลสมมติ</Badge>}
           </td>

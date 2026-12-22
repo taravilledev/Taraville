@@ -24,7 +24,7 @@ export function ProjectTable({ developments, base }: { developments: Development
     <tbody>{developments.map(item => {
       const free = item.units.filter(unit => unitStatus(item.is_active, unit) === "available").length;
       return <DataRow key={item.id}>
-        <td><RowLink href={base + "?project=" + item.id} className="font-bold text-foreground">{item.name}</RowLink>
+        <td><RowLink href={base + "?project=" + item.id} className="font-bold">{item.name}</RowLink>
           {item.address && <small className="block text-muted-foreground">{item.address}</small>}</td>
         <td>{item.units.length} แปลง<span className="text-muted-foreground"> · ว่าง {free}</span></td>
         <td><Status tone={item.is_active ? "success" : "inactive"}>{item.is_active ? "เปิดใช้งาน" : "ปิดใช้งาน"}</Status></td>

@@ -2,6 +2,7 @@ import { collectionPoints, isPointRow } from "@/lib/sales/collection-points";
 import { CollectBox, WaitingInvoices } from "./collect-box";
 import type { Reservation } from "@/lib/sales/reservation-models";
 import Link from "next/link";
+import { Receipt } from "lucide-react";
 import type { ReactNode } from "react";
 import { refundStates, type SalesCase } from "@/lib/sales/models";
 import type { FinancialDetail } from "@/lib/sales/financial-models";
@@ -20,6 +21,7 @@ import * as ws from "./workspace-styles";
 import { panelClass } from "@/components/panel";
 import { noticeClass } from "@/components/notice";
 import { Status } from "@/components/status";
+import { OpenLink } from "@/components/open-link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -106,7 +108,8 @@ export function DocumentsSection({ data }: { data: SummaryData }) {
     {sale.brand === "TARAVILLE" && <TaravilleDocuments caseId={sale.id} status={sale.status} documents={finance.documents} reservation={data.reservation} tasks={data.tasks} points={collectionPoints(data)}
       handover={{ transferDate: sale.transfer_date, handoverDate: sale.handover_date }} />}
     {history.length > 0 && <section className={panelClass}><h2>{sale.brand === "TARAVILLE" ? "ข้อตกลงแก้ไขและยกเลิก" : "ข้อตกลงแก้ไขและปิดงาน"}</h2>
-      {history.map(doc => <p key={doc.id}><Link href={`/sales/documents/${doc.id}`} prefetch={false}>{doc.kind === "amendment" ? "ข้อตกลงแก้ไข" : sale.brand === "TARAVILLE" ? "เอกสารยกเลิกการจอง" : "ข้อตกลงปิดงาน"} {doc.number}</Link></p>)}</section>}
+      <div className="grid gap-3">{history.map(doc => <OpenLink key={doc.id} href={`/sales/documents/${doc.id}`} detail={doc.number}
+        title={doc.kind === "amendment" ? "เปิดข้อตกลงแก้ไข" : sale.brand === "TARAVILLE" ? "เปิดเอกสารยกเลิกการจอง" : "เปิดข้อตกลงปิดงาน"} />)}</div></section>}
   </>;
 }
 
@@ -141,15 +144,16 @@ export function MoneySection({ data }: { data: SummaryData }) {
       <ul className="grid gap-3">{rows.map(row => <li key={row.id}>
         <p><strong>{row.label}</strong> สุทธิ {formatMoney(row.net_cents)} บาท{row.balance && (row.balance.outstanding_cents === "0" ? " ครบยอดแล้ว" : ` ค้าง ${formatMoney(row.balance.outstanding_cents)} บาท`)}</p>
         {row.needs_acceptance && <p className="text-sm text-muted-foreground">{row.accepted_at ? "ตรวจรับและลูกค้ายอมรับแล้ว" : "รอตรวจรับงานและหลักฐานลูกค้ายอมรับ"}</p>}
-        {row.invoice_document_id && <p><Link href={`/sales/documents/${row.invoice_document_id}`} prefetch={false}>เปิดใบแจ้งชำระ / สรุปเครดิต</Link></p>}
+        {row.invoice_document_id && <OpenLink className="my-3" href={`/sales/documents/${row.invoice_document_id}`} title="เปิดใบแจ้งชำระ / สรุปเครดิต" />}
         <p><TaskLink data={data} name="acceptance" row={row.id} /> <TaskLink data={data} name="issue-invoice" row={row.id} /> <TaskLink data={data} name="prepare-instalment" row={row.id} />{row.invoice_document_id && <> <TaskLink data={data} name="cancel-invoice" row={row.invoice_document_id} /></>}</p>
       </li>)}</ul>
     </section>}
     {canPrepareOther && <section className={panelClass} id="prepare"><h2>เงินเข้าอื่น</h2><p><TaskLink data={data} name="prepare-payment" /></p></section>}
     <details className={moneyDisclosureClass} id="receipts" open><summary>ประวัติใบเสร็จรับเงิน ({receiptCount})</summary>
       {!finance.documents.some(doc => doc.kind === "receipt") && <p className="text-sm text-muted-foreground">ยังไม่มีใบเสร็จ</p>}
-      <ul className="grid gap-3">{finance.documents.filter(doc => doc.kind === "receipt").map(doc => <li key={doc.id}>
-        <Link href={`/sales/documents/${doc.id}`} prefetch={false}>{doc.number} · {formatDate(doc.document_date)} · {doc.amount_cents ? `${formatMoney(doc.amount_cents)} บาท` : "—"}{doc.state === "cancelled" ? " · ยกเลิก" : ""}</Link>{" "}
+      <ul className="grid gap-3">{finance.documents.filter(doc => doc.kind === "receipt").map(doc => <li className="flex flex-wrap items-center gap-3" key={doc.id}>
+        <OpenLink className="min-w-64 flex-1" href={`/sales/documents/${doc.id}`} icon={Receipt} title={`ใบเสร็จ ${doc.amount_cents ? `${formatMoney(doc.amount_cents)} บาท` : "—"}`}
+          detail={<><span>{doc.number}</span><span>{formatDate(doc.document_date)}</span>{doc.state === "cancelled" && <span className="font-semibold text-danger-ink">ยกเลิกแล้ว</span>}</>} />
         <TaskLink data={data} name="fix-receipt" row={doc.id} /></li>)}</ul>
     </details>
     {closeout && <section className={panelClass}><h2>ยอดปิดงานปัจจุบัน</h2>
@@ -159,14 +163,14 @@ export function MoneySection({ data }: { data: SummaryData }) {
         <div><dt>ยังต้องรับ</dt><dd>{formatMoney(closeout.remaining_cents)} บาท</dd></div>
         <div><dt>ยังต้องคืน</dt><dd>{formatMoney(closeout.refund_due_cents)} บาท</dd></div>
       </dl>
-      <Link href={`/sales/documents/${closeout.document_id}`} prefetch={false}>{sale.brand === "TARAVILLE" ? "เปิดเอกสารยกเลิกการจอง" : "เปิดข้อตกลงปิดงาน"}</Link>
+      <OpenLink className="mt-3" href={`/sales/documents/${closeout.document_id}`} title={sale.brand === "TARAVILLE" ? "เปิดเอกสารยกเลิกการจอง" : "เปิดข้อตกลงปิดงาน"} />
     </section>}
     {(finance.payments.length > 0 || refunds.length > 0) && <details className={moneyDisclosureClass} id="refunds" open><summary>คืนเงินจริง ({refunds.length})</summary>
       {!refunds.length && <p className="text-sm text-muted-foreground">ยังไม่มีคำขอคืนเงิน</p>}
       <ul className="grid gap-3">{refunds.map(refund => <li key={refund.id}>
         <p>{formatMoney(refund.amount_cents)} บาท · <Status tone={refundStates[refund.state].tone}>{refundStates[refund.state].label}</Status> · {refund.requested_by_name}</p>
         <p className="text-sm text-muted-foreground">{refund.reason}{refund.decision_note ? ` · ผลพิจารณา: ${refund.decision_note}` : ""}</p>
-        {refund.document_id && <p><Link href={`/sales/documents/${refund.document_id}`} prefetch={false}>เปิดเอกสารจ่ายคืน</Link></p>}
+        {refund.document_id && <OpenLink className="my-3" href={`/sales/documents/${refund.document_id}`} title="เปิดเอกสารจ่ายคืน" />}
         <p><TaskLink data={data} name="decide-refund" row={refund.id} /> <TaskLink data={data} name="pay-refund" row={refund.id} /></p>
       </li>)}</ul>
       <p><TaskLink data={data} name="request-refund" /></p>

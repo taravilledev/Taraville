@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { OpenLink } from "@/components/open-link";
 import { Status, type StatusTone } from "@/components/status";
 import type { CollectionPoint } from "@/lib/sales/collection-points";
 import { formatDate } from "@/lib/sales/date";
@@ -27,7 +28,8 @@ export function CollectBox({ caseId, point, id }: { caseId: string; point: Colle
     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="m-0 text-base font-semibold">{point.label}</h3><Status tone={tone}>{state}</Status></div>
     <div><p className={amountClass}>{point.outstanding === "0" ? formatMoney(point.total) : `ค้าง ${formatMoney(point.outstanding)}`} บาท</p>
       {point.outstanding !== "0" && point.outstanding !== point.total && <p className="m-0 text-sm text-muted-foreground tabular-nums">จากยอด {formatMoney(point.total)} บาท</p>}</div>
-    {point.invoices.map(invoice => <p key={invoice.id} className="m-0 text-sm"><Link href={`/sales/documents/${invoice.id}`} prefetch={false}>ใบแจ้งชำระ {invoice.number ?? "ไม่มีเลขที่"}</Link>{invoice.dueDate && ` ครบกำหนด ${formatDate(invoice.dueDate)}`}</p>)}
+    {point.invoices.map(invoice => <OpenLink key={invoice.id} href={`/sales/documents/${invoice.id}`} title="เปิดใบแจ้งชำระ"
+      detail={<><span>{invoice.number ?? "ไม่มีเลขที่"}</span>{invoice.dueDate && <span className="whitespace-normal!">ครบกำหนด <span className="whitespace-nowrap">{formatDate(invoice.dueDate)}</span></span>}</>} />)}
     {point.note && <p className="m-0 text-sm text-muted-foreground">{point.note}</p>}
     <div className="flex flex-wrap gap-2 empty:hidden">
       <TaskButton caseId={caseId} task={point.receive}>รับเงิน</TaskButton>

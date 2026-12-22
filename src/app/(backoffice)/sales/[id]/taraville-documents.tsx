@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CalendarDays } from "lucide-react";
 import type { ReactNode } from "react";
 import type { FinancialDetail } from "@/lib/sales/financial-models";
 import { isBookingPaid, type Reservation } from "@/lib/sales/reservation-models";
@@ -9,11 +10,15 @@ import type { CollectionPoint, PointKey } from "@/lib/sales/collection-points";
 import { CollectBox } from "./collect-box";
 import { panelClass } from "@/components/panel";
 import { Status } from "@/components/status";
+import { OpenLink } from "@/components/open-link";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type Doc = FinancialDetail["documents"][number];
 // The stage bar links to these cards by id; the one it points at is outlined (:target).
-const cardClass = cn(panelClass, "grid content-start gap-3 scroll-mt-6 target:ring-2 target:ring-primary [&_h2]:m-0 [&_h2]:text-md");
+const cardClass = cn(panelClass, "grid grid-cols-[minmax(0,1fr)] content-start gap-3 scroll-mt-6 target:ring-2 target:ring-primary [&_h2]:m-0 [&_h2]:text-md");
+
+const actionClass = buttonVariants({ variant: "outline", size: "auto" });
 
 // Newest first: by date, then by number.
 const newest = (a: Doc, b: Doc) => b.document_date.localeCompare(a.document_date) || (b.number ?? "").localeCompare(a.number ?? "");
@@ -27,8 +32,9 @@ function StageCard({ id, title, label, docs, currentId, currentNote = "ฉบั
   const earlier = sorted.filter(doc => doc !== current);
   const link = (doc: Doc) => <Link href={`/sales/documents/${doc.id}`} prefetch={false}>{label} {doc.number ?? "ไม่มีเลขที่"} · {formatDate(doc.document_date)}</Link>;
   return <section className={cardClass} id={id} aria-labelledby={`${id}-title`}>
-    <h2 id={`${id}-title`}>{title}</h2>
-    {current ? <p className="m-0 flex flex-wrap items-center gap-2">{link(current)}<Status tone="success">{currentNote}</Status></p>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 id={`${id}-title`}>{title}</h2>{current && <Status tone="success">{currentNote}</Status>}</div>
+    {current ? <OpenLink href={`/sales/documents/${current.id}`} title={`เปิด${label}`}
+      detail={<><span>{current.number ?? "ไม่มีเลขที่"}</span><span>{formatDate(current.document_date)}</span></>} />
       : docs && <p className="m-0 text-sm text-muted-foreground">{earlier.length ? "ยังไม่มีฉบับที่ใช้ได้" : "ยังไม่ได้ทำ"}</p>}
     {children}
     {earlier.length > 0 && <details className="text-sm [&>summary]:min-h-(--tap-min) [&>summary]:cursor-pointer [&>summary]:py-2 [&>summary]:text-muted-foreground">
@@ -61,8 +67,8 @@ export function TaravilleDocuments({ caseId, status, documents, reservation, tas
   const collect = (key: PointKey) => { const point = points.find(item => item.key === key); return point && <CollectBox caseId={caseId} point={point} />; };
   return <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
     <StageCard id="summary" title="สรุปการจอง" label="สรุปการจอง" docs={of("summary")} currentId={isLive ? reservation?.summary?.id ?? null : undefined}>
-      {canRedoSummary && <p className="m-0 text-sm"><Link href={taskHref(caseId, "booking-summary")} prefetch={false}>แก้สรุปการจอง</Link>
-        {reservation?.booking_contract_id && <span className="text-muted-foreground"> · ต้องทำสัญญาจองใหม่หลังแก้</span>}</p>}
+      {canRedoSummary && <div className="grid justify-items-start gap-2"><Link className={actionClass} href={taskHref(caseId, "booking-summary")} prefetch={false}>แก้สรุปการจอง</Link>
+        {reservation?.booking_contract_id && <p className="m-0 text-sm text-muted-foreground">ต้องทำสัญญาจองใหม่หลังแก้</p>}</div>}
     </StageCard>
     <StageCard id="booking" title="สัญญาจอง" label="สัญญาจอง" docs={of("booking")} currentId={status === "reserved" ? reservation?.booking_contract_id ?? null : undefined}>{collect("booking")}</StageCard>
     <StageCard id="sale-contract" title="สัญญาจะซื้อจะขาย" label="สัญญาจะซื้อจะขาย" docs={of("contract")} currentNote="ลงนามแล้ว">
@@ -71,12 +77,12 @@ export function TaravilleDocuments({ caseId, status, documents, reservation, tas
     </StageCard>
     <StageCard id="down-payments" title="ผ่อนดาวน์" label="">
       {collect("down") ?? <p className="m-0 text-sm text-muted-foreground">{isLive ? "งวดดาวน์จะขึ้นหลังเซ็นสัญญาจะซื้อจะขาย" : "รายการนี้ไม่มีงวดดาวน์"}</p>}
-      {points.some(point => point.key === "down") && <p className="m-0 text-sm"><Link href={`/sales/${caseId}?tab=money#down-plan`}>ดูแผนดาวน์ทุกงวด</Link></p>}
+      {points.some(point => point.key === "down") && <OpenLink href={`/sales/${caseId}?tab=money#down-plan`} title="ดูแผนดาวน์ทุกงวด" icon={CalendarDays} />}
     </StageCard>
     <StageCard id="transfer" title="โอนและส่งมอบ" label="สรุปยอดวันโอน" docs={of("settlement")}>
       {collect("transfer")}
       {(handover.transferDate || handover.handoverDate) && <p className="m-0 text-sm">โอนกรรมสิทธิ์ {handover.transferDate ? formatDate(handover.transferDate) : "—"} · ส่งมอบบ้าน {handover.handoverDate ? formatDate(handover.handoverDate) : "—"}</p>}
-      {canHandover && <p className="m-0 text-sm"><Link href={taskHref(caseId, "record-handover")} prefetch={false}>{canHandover.label}</Link></p>}
+      {canHandover && <Link className={cn(actionClass, "justify-self-start")} href={taskHref(caseId, "record-handover")} prefetch={false}>{canHandover.label}</Link>}
     </StageCard>
   </div>;
 }
