@@ -30,6 +30,13 @@ export function downPlan(instalments: Instalment[], today: string) {
     lateCount: late.length, late: late.reduce((total, row) => total + row.outstanding, zero) };
 }
 
+/** What to chase first: the oldest late instalments, what is left of them as one sum, and the next one to come. */
+export function downFollowUp(rows: DownRow[], limit = 3) {
+  const late = rows.filter(row => row.isLate), more = late.slice(limit);
+  return { late: late.slice(0, limit), moreCount: more.length, more: more.reduce((sum, row) => sum + row.outstanding, zero),
+    next: rows.find(row => row.outstanding > zero && !row.isLate) ?? null };
+}
+
 /** Which instalments an amount covers, oldest first: the same rule the database applies when the money is confirmed. */
 export function spreadDown(unpaid: { number: number; outstanding: string }[], amount: string) {
   let left = BigInt(amount);

@@ -7,7 +7,7 @@ const exports: Record<string, unknown> = {};
 runInNewContext(ts.transpileModule(readFileSync(new URL("./down-plan.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText, { exports }, { timeout: 1000 });
-const { downPlan, houseOnTransferDay, houseOutstanding, spreadDown } = exports as typeof import("./down-plan");
+const { downFollowUp, downPlan, houseOnTransferDay, houseOutstanding, spreadDown } = exports as typeof import("./down-plan");
 
 const row = (position: number, label: string, gross: number, patch: Record<string, unknown> = {}) => ({ id: `row-${position}`, contract_id: "c", position, label, charge_kind: "house",
   gross_cents: String(gross), credit_cents: "0", net_cents: String(gross), is_active: true, merged_cents: null, plan_date: null, balance: null, ...patch }) as never;
@@ -30,6 +30,14 @@ assert.equal(houseOutstanding(closed).toString(), "7800");
 const late = [row(1, "วันทำสัญญา", 1000), ...closed, row(6, "ค่าโอนกรรมสิทธิ์", 90, { charge_kind: "transfer" })];
 assert.deepEqual([houseOutstanding(late).toString(), houseOnTransferDay(late).toString()], ["8800", "7800"]);
 assert.equal(downPlan([row(5, "ยอดคงเหลือ", 7000)], "2026-12-22"), null);
+
+// The panel lists three late instalments, sums the rest, and names the next one due.
+const follow = (today: string) => { const f = downFollowUp(downPlan([1, 2, 3, 4, 5, 6].map(n => row(n, `เงินดาวน์งวด ${n}`, 500, { ...(n === 1 ? billed(500, 300) : {}), plan_date: `2027-0${n}-28` })), today)!.rows);
+  return [f.late.map(item => item.number).join("+"), f.moreCount, f.more.toString(), f.next?.number ?? null]; };
+assert.deepEqual(follow("2027-01-28"), ["", 0, "0", 1]); // due today is not late
+assert.deepEqual(follow("2027-06-01"), ["1+2+3", 2, "1000", 6]);
+assert.deepEqual(follow("2027-07-01"), ["1+2+3", 3, "1500", null]);
+assert.deepEqual([downFollowUp(after.rows).late.length, downFollowUp(after.rows).next], [0, null]);
 
 const unpaid = [{ number: 2, outstanding: "300" }, { number: 3, outstanding: "500" }];
 assert.deepEqual({ ...spreadDown(unpaid, "300") }, { first: 2, last: 2, short: "0", over: "0" });
