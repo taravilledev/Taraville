@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { AgreementDetail } from "@/lib/sales/agreement-models";
-import { downPlan, houseOutstanding, type DownRow } from "@/lib/sales/down-plan";
+import { downPlan, houseOnTransferDay, houseOutstanding, type DownRow } from "@/lib/sales/down-plan";
 import { formatMoney } from "@/lib/sales/money";
 import { formatDate, todayInBangkok } from "@/lib/sales/date";
 import { panelClass } from "@/components/panel";
@@ -20,14 +20,17 @@ export function DownPlanPanel({ price, instalments, actions, rowAction, invoiceA
   const plan = downPlan(instalments, todayInBangkok());
   if (!plan) return null;
   const due = houseOutstanding(instalments);
+  // Once the plan is closed the transfer day has its own amount, the same one its collect box shows.
+  const payable = plan.isClosed ? houseOnTransferDay(instalments) : due;
   const invoices = new Map(instalments.map(row => [row.id, row.invoice_document_id]));
   return <section className={cn(panelClass, "@container grid gap-5")} id="down-plan">
     <h2 className="mb-0!">เงินดาวน์และยอดวันโอน</h2>
     <dl className="flex flex-wrap items-end gap-x-6 gap-y-3 tabular-nums">
       <div><dt className="text-muted-foreground">ราคาบ้าน</dt><dd className="text-lg font-semibold">{formatMoney(price)}</dd></div>
       <div><dt className="text-muted-foreground">หัก ชำระแล้ว</dt><dd className="text-lg font-semibold">{money(BigInt(price) - due)}</dd></div>
+      {due > payable && <div><dt className="text-muted-foreground">หัก งวดก่อนหน้าที่ยังค้าง</dt><dd className="text-lg font-semibold">{money(due - payable)}</dd></div>}
       <div><dt className="font-semibold text-primary">{plan.isClosed ? "ค่าบ้านที่ต้องชำระวันโอน" : "ถ้าโอนวันนี้ ต้องชำระค่าบ้าน"}</dt>
-        <dd className="text-2xl font-bold text-primary">{money(due)} บาท</dd></div>
+        <dd className="text-2xl font-bold text-primary">{money(payable)} บาท</dd></div>
     </dl>
     <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1"><h3 className="font-semibold">แผนดาวน์ {plan.rows.length} งวด</h3>
       <p className="tabular-nums">รับแล้ว <strong>{money(plan.paid)}</strong> จาก {money(plan.full)} บาท</p></div>

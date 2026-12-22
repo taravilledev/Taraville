@@ -8,6 +8,8 @@ const owed = (row: Instalment) => !row.is_active ? zero : BigInt(row.balance?.ou
 
 /** What the customer still owes for the house, on any row: the figure that decides the transfer day. */
 export const houseOutstanding = (instalments: Instalment[]) => instalments.filter(isHouse).reduce((sum, row) => sum + owed(row), zero);
+/** The part of it billed on the transfer day; money still owed from an earlier step, such as the contract day, is not in it. */
+export const houseOnTransferDay = (instalments: Instalment[]) => houseOutstanding(instalments.filter(row => row.label === "ยอดคงเหลือ"));
 
 /** ADR 0090: the down payments of a Taraville contract as one plan. Null when the contract has none. */
 export function downPlan(instalments: Instalment[], today: string) {
