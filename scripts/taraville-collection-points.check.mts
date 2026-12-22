@@ -171,6 +171,18 @@ assert.deepEqual(await owed(sale), [0, 0, 0]);
 refused(await onCase("sales_issue_transfer_invoice", sale, invoice), "nothing_to_bill");
 console.log("ok: a short payment clears the house first, and a corrected one is spread again");
 
+// ---- A closed sale: a corrected receipt reopens the transfer day, and the rest can be received, but nothing new is billed.
+const correct = async (id: unknown, document: unknown, amount: string) => { const path = `${id}/payment/${randomUUID()}.png`;
+  assert.equal((await upload(staff, path)).status, 200);
+  return ok(await rpc("sales_correct_payment", executive, { p_document_id: document, p_version: await version(id), p_amount_cents: amount, p_reason: "Synthetic slip", p_evidence_path: path, p_request_id: randomUUID() })).document_id; };
+sql(`update private.sales_cases set status='completed' where id='${sale}'`); // only the money rule is under test
+await correct(sale, fixed, "181000000");
+assert.deepEqual(await owed(sale), [10000, 0, 0]);
+refused(await onCase("sales_issue_transfer_invoice", sale, invoice), "transfer_amount_required");
+ok(await receive(sale, transfer("1000000")));
+assert.deepEqual(await owed(sale), [0, 0, 0]);
+console.log("ok: a closed sale can still have its transfer-day receipt corrected and the rest received");
+
 const other = ok(await rpc("sales_create_case", staff, { p_lead_id: houses[1].lead, p_project_id: null, p_unit_id: houses[1].unit, p_customer_id: null, p_request_id: randomUUID() })).id;
 const otherSummary = await reserve(other, "1000000");
 ok(await receive(other, money("booking", "1000000")));

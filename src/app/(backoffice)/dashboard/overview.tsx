@@ -78,7 +78,7 @@ export function DashboardOverview({ data, groups, brand }: { data: DashboardOver
         </div>
         {data.leads.length > 0 ? <ul className={styles.list}>{data.leads.map(lead => <li className={styles.leadRow} key={lead.id}>
           <span className="grid min-w-0 gap-0.5">
-            <Link href={`/leads/${lead.id}`} className="font-semibold text-foreground" prefetch={false}>{lead.customer}</Link>
+            <Link href={`/leads/${lead.id}`} className="font-semibold text-primary underline underline-offset-4" prefetch={false}>{lead.customer}</Link>
             <span className="text-xs text-muted-foreground">รับเมื่อ {dateOf(lead.created_at)} · ผู้ดูแล {lead.owner || "—"}</span>
           </span>
           <BrandTag brand={lead.brand} />

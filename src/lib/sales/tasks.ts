@@ -114,11 +114,11 @@ export function availableTasks(ctx: TaskContext): Task[] {
   // The database refuses money on a cancelled case. A closed case is fully paid, but correcting a receipt can reopen an instalment.
   if (prepare && status !== "cancelled" && status !== "completed") add("prepare-payment");
   if (prepare && status !== "cancelled") for (const row of ctx.instalments.filter(item => item.canReceive)) add("prepare-instalment", row.id);
-  if (prepare && brand === "TARAVILLE" && status === "contracted" && ctx.hasUnpaidDown) add("receive-down-payment");
+  if (prepare && brand === "TARAVILLE" && (status === "contracted" || status === "completed") && ctx.hasUnpaidDown) add("receive-down-payment");
   // ADR 0091: the transfer day is one amount and one invoice; the booking has its own.
   if (prepare && ctx.owesTransferDay) add("receive-transfer-day");
   if (can["billing.issue"]) {
-    if (ctx.owesTransferDay && !ctx.hasOpenTransferInvoice) add("issue-transfer-invoice");
+    if (status === "contracted" && ctx.owesTransferDay && !ctx.hasOpenTransferInvoice) add("issue-transfer-invoice");
     if (brand === "TARAVILLE" && status === "reserved" && ctx.hasBookingContract && !ctx.isBookingPaid && !ctx.hasOpenBookingInvoice) add("issue-booking-invoice");
     for (const id of ctx.cancellableInvoiceIds ?? []) add("cancel-invoice", id);
   }

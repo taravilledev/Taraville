@@ -5,20 +5,20 @@ import type { SalesCase } from "@/lib/sales/models";
 import * as styles from "./stage-bar-styles";
 
 type Brand = SalesCase["brand"];
-type Props = { caseId: string; brand: Brand; current: number; selected: CaseTab; designNote?: string | null };
+type Props = { caseId: string; brand: Brand; current: number; selected: CaseTab; designNote?: string | null; waiting?: number };
 
 /** The tab each stage opens. Taraville has no tab per stage: stages share tabs (ADR 0065). */
 export const stageTabs: Record<Brand, readonly CaseTab[]> = {
   BAAN_KUNAPAP: bkpCaseTabs,
-  TARAVILLE: ["overview", "documents", "documents", "documents", "money", "overview"],
+  TARAVILLE: ["overview", "documents", "documents", "documents", "documents", "documents"],
 };
 // Taraville stages that share a tab open at their own card, so each step lands somewhere different.
 const stageAnchors: Partial<Record<Brand, readonly (string | undefined)[]>> = {
-  TARAVILLE: [undefined, "summary", "booking", "sale-contract", undefined, "handover"],
+  TARAVILLE: [undefined, "summary", "booking", "sale-contract", "down-payments", "transfer"],
 };
 
 /** Stage bar: one tab per stage plus the documents utility tab. `current` is -1 when the project has no live stage (cancelled), the stage count when complete. */
-export function StageBar({ caseId, brand, current, selected, designNote }: Props) {
+export function StageBar({ caseId, brand, current, selected, designNote, waiting = 0 }: Props) {
   const steps = projectSteps(brand);
   const tabs = stageTabs[brand];
   const href = (tab: CaseTab) => `/sales/${caseId}?tab=${tab}`;
@@ -37,6 +37,11 @@ export function StageBar({ caseId, brand, current, selected, designNote }: Props
           {state === "now" && <small className={styles.note} data-now>กำลังทำ{brand === "BAAN_KUNAPAP" && index === 1 && designNote ? ` · ${designNote}` : ""}</small>}</span>
       </Item>;
     })}
+    {/* ADR 0091: Taraville money is an overview of every stage, not a stage of its own. */}
+    {brand === "TARAVILLE" && <Link className={`${styles.utility} max-md:order-first max-md:ml-0`} href={href("money")} prefetch={false} aria-current={selected === "money" ? "page" : undefined}>
+      <span className={styles.badge} data-state="util" aria-hidden="true">฿</span><span className="grid leading-tight"><span>การเงิน</span>
+        {waiting > 0 && <small className={styles.note}>รอลูกค้าจ่าย {waiting} ใบ</small>}</span>
+    </Link>}
     <Link className={styles.utility} href={href("documents")} prefetch={false} aria-current={highlighted === -1 && selected === "documents" ? "page" : undefined}>
       <span className={styles.badge} data-state="util" aria-hidden="true">≡</span><span>เอกสาร</span>
     </Link>

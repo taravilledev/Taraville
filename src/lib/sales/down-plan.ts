@@ -8,6 +8,8 @@ const owed = (row: Instalment) => !row.is_active ? zero : BigInt(row.balance?.ou
 
 /** What the customer still owes for the house, on any row: the figure that decides the transfer day. */
 export const houseOutstanding = (instalments: Instalment[]) => instalments.filter(isHouse).reduce((sum, row) => sum + owed(row), zero);
+/** The part of it billed on the transfer day; money still owed from an earlier step, such as the contract day, is not in it. */
+export const houseOnTransferDay = (instalments: Instalment[]) => houseOutstanding(instalments.filter(row => row.label === "ยอดคงเหลือ"));
 
 /** ADR 0090: the down payments of a Taraville contract as one plan. Null when the contract has none. */
 export function downPlan(instalments: Instalment[], today: string) {
@@ -26,6 +28,13 @@ export function downPlan(instalments: Instalment[], today: string) {
     merged: rows.reduce((total, row) => total + (row.isMerged ? row.full - row.paid - row.outstanding : zero), zero),
     unpaidCount: rows.filter(row => row.outstanding > zero).length, isClosed: rows.some(row => row.isMerged),
     lateCount: late.length, late: late.reduce((total, row) => total + row.outstanding, zero) };
+}
+
+/** What to chase first: the oldest late instalments, what is left of them as one sum, and the next one to come. */
+export function downFollowUp(rows: DownRow[], limit = 3) {
+  const late = rows.filter(row => row.isLate), more = late.slice(limit);
+  return { late: late.slice(0, limit), moreCount: more.length, more: more.reduce((sum, row) => sum + row.outstanding, zero),
+    next: rows.find(row => row.outstanding > zero && !row.isLate) ?? null };
 }
 
 /** Which instalments an amount covers, oldest first: the same rule the database applies when the money is confirmed. */

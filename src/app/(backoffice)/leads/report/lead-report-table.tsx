@@ -47,7 +47,7 @@ export function LeadReportTable({ leads, isSale, hasFilter, clearHref }: Props) 
         </tr></thead>
         <tbody>{rows.map(lead => <DataRow key={lead.id}>
           <td className={`whitespace-nowrap tabular-nums ${full}`}><time dateTime={lead.created_at}>{thaiDate(lead.created_at)}</time></td>
-          <td className={full}><RowLink className="font-semibold text-foreground" href={`/leads/${lead.id}`}>{lead.name}</RowLink></td>
+          <td className={full}><RowLink className="font-semibold" href={`/leads/${lead.id}`}>{lead.name}</RowLink></td>
           <td className="whitespace-nowrap tabular-nums">{lead.phone}</td>
           <td><BrandTag brand={lead.brand} /></td>
           <td><Status tone={STAGE_GROUP_TONES[stageGroupOf(lead.stage)]}>{stageGroupLabel(lead.stage)}</Status></td>

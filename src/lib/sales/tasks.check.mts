@@ -171,6 +171,9 @@ assert.ok(!has({ ...closable, isSettled: false }, "complete-case"), "must be pai
 const owing = { status: "contracted" as const, isBalanceOpen: true, hasUnpaidDown: true };
 for (const name of ["receive-down-payment", "merge-down-payments", "add-down-payment"] as const) assert.ok(has(owing, name), name);
 assert.ok(!has(owing, "restore-down-payments"));
+// A corrected receipt can reopen a closed sale's money: it can be received, but not billed again.
+const reopened = { status: "completed" as const, hasUnpaidDown: true, owesTransferDay: true };
+assert.ok(has(reopened, "receive-down-payment") && has(reopened, "receive-transfer-day") && !has(reopened, "issue-transfer-invoice") && !has(reopened, "merge-down-payments"));
 const staffOnly = { ...owing, can: { ...everything, "contract.amend": false } };
 assert.ok(has(staffOnly, "receive-down-payment") && !has(staffOnly, "merge-down-payments"));
 const merged = { ...owing, hasUnpaidDown: false, isDownPlanClosed: true };

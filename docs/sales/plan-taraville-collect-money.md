@@ -54,6 +54,11 @@ Built in `20270101100000_taraville_booking_and_transfer_invoice.sql`; applied to
 - "รอลูกค้าจ่าย" box per open invoice: number, due date, remaining, receive, open paper, cancel.
 - Keep evidence upload, the document preview and the down-payment plan panel.
 
+Built on `src/lib/sales/collection-points.ts` (the four points) and `collect-box.tsx`. `20270101110000_taraville_invoice_due_date.sql` adds the invoice due date to the sale's instalments; applied to local only. Check: `src/lib/sales/collection-points.check.mts`.
+
+- A sale stays on the stage whose money is owed: สัญญาจอง until the booking is paid, สัญญาจะซื้อจะขาย until contract-day money is in.
+- On a phone the การเงิน tab comes first in the bar, so it shows without scrolling sideways.
+
 Done when: each point can be collected from its stage card and from the money tab with the same result, on desktop and phone width.
 
 ## Not in this plan
