@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { formatMoney } from "@/lib/sales/money";
+import { formatMoney, overLoanTax } from "@/lib/sales/money";
 import { formatDate } from "@/lib/sales/date";
 import type { customerSnapshotSchema } from "@/lib/sales/models";
 import styles from "./booking-summary-paper.module.css";
@@ -10,6 +10,8 @@ export const settlementPayloadSchema = z.object({
   freebies_difference_cents: cents, total_due_cents: cents, note: z.string(),
   // Not on summaries issued before migration 20261227100000; printed only when charged.
   mortgage_fee_cents: cents.nullish(), appraisal_cents: cents.nullish(),
+  // Same, from migration 20270102100000.
+  over_loan_cents: cents.nullish(), over_loan_tax_cents: cents.nullish(),
   // Summaries issued before migration 20261226100000 do not carry these.
   development: z.string().nullish(), plot: z.string().nullish(), model: z.string().nullish(), contract_number: z.string().nullish(),
 });
@@ -26,6 +28,7 @@ export function SettlementPaper({ settlement, customer, number, documentDate }: 
 }) {
   const price = BigInt(settlement.house_price_cents);
   const difference = BigInt(settlement.freebies_difference_cents);
+  const overLoan = settlement.over_loan_cents ?? "0", tax = settlement.over_loan_tax_cents ?? "0";
   const row = (label: string, value: string | bigint) => <tr><th>{label}</th><td>{money(value)} บาท</td></tr>;
   const totalRow = (label: string, value: string) => <tr><th><strong>{label}</strong></th><td><strong>{money(value)} บาท</strong></td></tr>;
   return <article className={styles.paper}>
@@ -60,6 +63,7 @@ export function SettlementPaper({ settlement, customer, number, documentDate }: 
         {row("ค่ามิเตอร์น้ำและไฟฟ้า", settlement.meter_cents)}
         {settlement.mortgage_fee_cents && settlement.mortgage_fee_cents !== "0" && row("ค่าจดจำนอง", settlement.mortgage_fee_cents)}
         {settlement.appraisal_cents && settlement.appraisal_cents !== "0" && row("ค่าประเมิน", settlement.appraisal_cents)}
+        {tax !== "0" && row(tax === overLoanTax(overLoan) ? `ภาษีส่วนต่าง 4.3% (จาก ${money(overLoan)})` : "ภาษีส่วนต่าง", tax)}
         {totalRow("ยอดที่ลูกค้าต้องชำระวันโอน", settlement.total_due_cents)}
       </tbody></table>
     </section>
