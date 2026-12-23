@@ -69,6 +69,9 @@ export async function saveLead(context: MutationContext, _state: ActionState, fo
   revalidatePath("/dashboard");
   revalidatePath("/leads");
   revalidatePath(`/leads/${lead.data.id}`);
+  // An edit also renames the lead's open projects (private.walkin_update_lead).
+  revalidatePath("/sales", "layout");
+  revalidatePath("/summary");
   // A new lead lands on the saved screen, which is its own confirmation; an edit returns to the lead with a toast.
   if (!context.id) redirect(`/walkin?saved=${lead.data.id}`);
   redirect(withSuccessFeedback(`/leads/${lead.data.id}?saved=1`, "lead_updated"));
