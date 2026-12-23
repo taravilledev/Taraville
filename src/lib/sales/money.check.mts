@@ -7,7 +7,7 @@ const exports: Record<string, unknown> = {};
 runInNewContext(ts.transpileModule(readFileSync(new URL("./money.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText, { exports }, { timeout: 1000 });
-const { parseMoney, formatMoney, netSalePrice, installmentAmounts, downInstalments } = exports as typeof import("./money");
+const { parseMoney, formatMoney, netSalePrice, installmentAmounts, downInstalments, overLoanTax } = exports as typeof import("./money");
 assert.equal(parseMoney("3540000.01"), "354000001");
 assert.equal(formatMoney("354000001"), "3,540,000.01");
 for (const invalid of ["-1", "1.001", "NaN", "1e3", "1,000", "92233720368547758.08"]) assert.throws(() => parseMoney(invalid));
@@ -29,4 +29,10 @@ assert.throws(() => installmentAmounts("100", [5000]));
 assert.throws(() => installmentAmounts("100", [10000], "101"));
 assert.deepEqual({ ...downInstalments("12000000", 12) }, { each: "1000000", last: "1000000" });
 assert.deepEqual({ ...downInstalments("1000", 3) }, { each: "333", last: "334" });
-console.log("PASS: down instalments, exact satang, promotion zero, credit conservation and zero-net instalments");
+assert.equal(overLoanTax("24000000"), "1032000"); // 240,000.00 -> 10,320.00
+assert.equal(overLoanTax("0"), "0");
+assert.equal(overLoanTax("11"), "0"); // 0.473 satang
+assert.equal(overLoanTax("12"), "1"); // 0.516 satang
+assert.throws(() => overLoanTax("-1"));
+
+console.log("PASS: over-loan tax, down instalments, exact satang, promotion zero, credit conservation and zero-net instalments");

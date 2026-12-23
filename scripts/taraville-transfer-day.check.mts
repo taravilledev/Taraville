@@ -134,8 +134,15 @@ const loan = ok(await transfer("30000", "10000", "0", { p_mortgage_fee_cents: "3
 assert.deepEqual((await rows()).slice(4), ["ค่าโอนกรรมสิทธิ์:30000:transfer", "ค่ามิเตอร์น้ำและไฟฟ้า:10000:transfer", "ค่าจดจำนอง:35400:transfer", "ค่าประเมิน:3500:transfer"]);
 assert.equal(price(), "1000000");
 assert.equal(sql(`select payload->>'total_due_cents' from private.sales_documents where id='${loan}'`), "1068900");
-// No difference at all.
+// The over-loan tax is charged as entered (Staff may type over 4.3%); the excess itself is only recorded and the house price stays.
+refused(await transfer("30000", "10000", "0", { p_over_loan_tax_cents: "-1" }), "invalid_money");
+const taxed = ok(await transfer("30000", "10000", "0", { p_mortgage_fee_cents: "35400", p_appraisal_cents: "3500", p_over_loan_cents: "240000", p_over_loan_tax_cents: "10320" })).document_id;
+assert.deepEqual((await rows()).slice(7), ["ค่าประเมิน:3500:transfer", "ภาษีส่วนต่าง:10320:transfer"]);
+assert.equal(price(), "1000000");
+assert.equal(sql(`select concat_ws(',',payload->>'total_due_cents',payload->>'over_loan_cents',payload->>'over_loan_tax_cents') from private.sales_documents where id='${taxed}'`), "1079220,240000,10320");
+// No difference at all; setting it again without the tax removes its row.
 ok(await transfer("30000", "10000", "0"));
+assert.deepEqual((await rows()).slice(4), ["ค่าโอนกรรมสิทธิ์:30000:transfer", "ค่ามิเตอร์น้ำและไฟฟ้า:10000:transfer"]);
 assert.equal(price(), "1000000");
 refused(await addDown("1000"), "balance_already_billed");
 assert.equal((ok(await rpc("sales_agreement_detail", staff, { p_case_id: sale })) as { is_settled: boolean }).is_settled, false);

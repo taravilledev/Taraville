@@ -121,7 +121,7 @@ async function sign(id: unknown, summaryId: unknown) {
   assert.equal((await upload(staff, proof)).status, 200);
   ok(await onCase("sales_sign_property_contract", id, { p_summary_id: summaryId, p_down_count: 0, p_evidence_path: proof }));
 }
-const setTransfer = (id: unknown) => onCase("sales_set_transfer_amount", id, { p_transfer_fee_cents: "2000000", p_meter_cents: "1500000", p_freebies_difference_cents: "0", p_note: "Synthetic" });
+const setTransfer = (id: unknown, patch: Record<string, unknown> = {}) => onCase("sales_set_transfer_amount", id, { p_transfer_fee_cents: "2000000", p_meter_cents: "1500000", p_freebies_difference_cents: "0", p_note: "Synthetic", ...patch });
 type Row = { label: string; is_active: boolean; charge_kind: string; net_cents: string; invoice_document_id: string | null; can_cancel_invoice: boolean; balance: { outstanding_cents: string } | null };
 const rows = async (id: unknown) => (ok(await rpc("sales_agreement_detail", staff, { p_case_id: id })).instalments as Row[]).filter(row => row.is_active && (row.charge_kind === "transfer" || row.label === "ยอดคงเหลือ"));
 const owed = async (id: unknown) => (await rows(id)).map(row => Number(row.balance?.outstanding_cents ?? row.net_cents) / 100);
@@ -139,6 +139,16 @@ assert.deepEqual((await rows(sale)).map(row => [row.invoice_document_id, row.can
 refused(await onCase("sales_issue_transfer_invoice", sale, invoice), "invoice_already_issued");
 ok(await cancel(sale, wrong));
 assert.deepEqual((await rows(sale)).map(row => row.balance), [null, null, null], "cancelling the paper frees every row on it");
+// The over-loan tax is one more line on the same paper; setting the amount again without it takes the line away.
+ok(await setTransfer(sale, { p_over_loan_cents: "24000000", p_over_loan_tax_cents: "1032000" }));
+const taxed = ok(await onCase("sales_issue_transfer_invoice", sale, invoice)).document_id;
+const taxedPaper = (await document(taxed)).payload as unknown as { lines: { label: string; amount_cents: string }[]; net_cents: string };
+assert.deepEqual(taxedPaper.lines.at(-1), { label: "ภาษีส่วนต่าง", amount_cents: "1032000" });
+assert.equal(taxedPaper.net_cents, "187532000");
+refused(await setTransfer(sale), "balance_already_billed");
+ok(await cancel(sale, taxed));
+ok(await setTransfer(sale));
+assert.deepEqual(await owed(sale), [1830000, 20000, 15000]);
 const paper = ok(await onCase("sales_issue_transfer_invoice", sale, longDue)).document_id;
 assert.deepEqual(await due(sale), ["ยอดชำระวันโอน:186500000"], "one paper is one line in the due list");
 const { payload } = await document(paper) as unknown as { payload: { lines: { label: string; amount_cents: string }[]; net_cents: string } };
