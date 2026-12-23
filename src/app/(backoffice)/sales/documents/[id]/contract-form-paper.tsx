@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { z } from "zod";
-import { firstClauseNumber, splitClauses } from "@/lib/sales/contract-clauses";
+import { firstClauseNumber, missedCountGap, splitClauses } from "@/lib/sales/contract-clauses";
 import { annexText, dashedId, hasBuyerAddress, splitItems, type PaperField, type PaperValues } from "@/lib/sales/contract-form";
 import { addMonths, ageOn, formatDate, formatLongDate } from "@/lib/sales/date";
 import { formatMoney } from "@/lib/sales/money";
@@ -49,9 +49,10 @@ export function ContractFormPaper({ facts, values, controls = printed }: { facts
   const location = property?.location ?? {}, sellerAt = seller.address_parts;
   const age = ageOn(values.birth_date, values.contract_date);
   const conditions = splitItems(summary.conditions), freebies = splitItems(summary.freebies);
-  const clauses = splitClauses(facts.contractText);
-  const clause = (text: string, index: number) => <p key={index} className={styles.indent}>
-    {link("text", "clause", <span className={styles.clauseNumber}>ข้อ {firstClauseNumber + index}.</span>, index)} {text}</p>;
+  const clauses = splitClauses(facts.contractText), gap = missedCountGap(clauses);
+  const clause = (text: string, index: number) => <p key={index} className={styles.indent} data-open={gap?.index === index || undefined}>
+    {link("text", "clause", <span className={styles.clauseNumber}>ข้อ {firstClauseNumber + index}.</span>, index)}
+    {" "}{gap?.index === index ? <>{gap.before}{place("missed_count")}{gap.after}</> : text}</p>;
   const sellerName = <>{company("legal_name", seller.legal_name)} โดย {company("signer_name", seller.signer_name)}</>;
   const instalment = (number: number) => {
     const isDue = instalments && number <= instalments.count;

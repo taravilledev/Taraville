@@ -13,7 +13,7 @@ const plotFields = { deed_no: field("เลขโฉนด ระวาง เ�
 // Signed by hand on the day, so a blank name is normal and is not listed as missing.
 const contractFields = {
   place: field("สถานที่ทำสัญญา", 18), contract_date: field("วันที่ทำสัญญา", 10), seller_card_kind: field("บัตรที่ผู้จะขายถือ", 3), seller_card_no: field("เลขที่บัตรผู้จะขาย", 3),
-  seller_age: field("อายุผู้จะขาย", 3), object: field("สิ่งที่จะซื้อจะขาย", 18), house_count: field("จำนวนหลัง", 2),
+  seller_age: field("อายุผู้จะขาย", 3), object: field("สิ่งที่จะซื้อจะขาย", 18), house_count: field("จำนวนหลัง", 2), missed_count: field("ผิดนัดติดต่อกันกี่งวด", 2),
   witness_1: field("ชื่อพยานคนที่ 1", 18, true), witness_2: field("ชื่อพยานคนที่ 2", 18, true), typist: field("ชื่อผู้พิมพ์", 18, true),
 };
 export const paperFields = { ...buyerFields, ...plotFields, ...contractFields };
@@ -43,10 +43,11 @@ export function paperValues({ customer, property, form, development, today }: Fa
 }
 
 const short = z.string().trim().max(200);
+const isCount = (text: string) => /^[1-9]\d?$/.test(text);
 /** The posted paper, split into the three homes `sales_save_property_contract_form` saves together. */
 export const paperInputSchema = z.object({ ...Object.fromEntries(paperFieldKeys.map(key => [key, short])),
   full_name: short.min(1), phone: z.string().trim().max(80), id_card_no: z.string().transform(value => value.replace(/[\s-]/g, "")).pipe(z.string().regex(/^(\d{13})?$/)),
-  birth_date: z.union([z.iso.date(), z.literal("")]), contract_date: z.iso.date(), deed_no: z.string().trim().max(100), house_no: z.string().trim().max(100), moo: z.string().trim().max(100),
+  birth_date: z.union([z.iso.date(), z.literal("")]), contract_date: z.iso.date(), missed_count: z.string().trim().refine(value => !value || isCount(value)), deed_no: z.string().trim().max(100), house_no: z.string().trim().max(100), moo: z.string().trim().max(100),
   land_area: z.string().trim().regex(/^(?:\d{1,9}(?:\.\d{1,3})?)?$/) }).transform(input => {
   const values = input as unknown as PaperValues;
   const pick = (fields: object) => Object.fromEntries(Object.keys(fields).map(key => [key, values[key as PaperField]]));
@@ -61,8 +62,10 @@ export const dashedId = (value: string) => {
   return [id.slice(0, 1), id.slice(1, 5), id.slice(5, 10), id.slice(10, 12), id.slice(12)].filter(Boolean).join("-");
 };
 export const hasBuyerAddress = (values: PaperValues) => buyerAddressKeys.some(key => values[key].trim());
-/** Blank places that would print as a line to fill in by hand. A one-line address prints instead of its blank parts. */
-export const blankFields = (values: PaperValues, address: string) => paperFieldKeys.filter(key => !values[key].trim() && !paperFields[key].isOptional
+/** Blank places that would print as a line to fill in by hand. A one-line address prints instead of its blank parts,
+ * and a contract text that states the count of missed instalments has no place for one. */
+export const blankFields = (values: PaperValues, address: string, hasMissedCount: boolean) => paperFieldKeys.filter(key => !values[key].trim() && !paperFields[key].isOptional
+  && (key !== "missed_count" || hasMissedCount)
   && !(key.startsWith("address_") && address.trim() && !hasBuyerAddress(values)));
 /** Why the paper cannot be printed yet; a blank place other than the name and the date only prints as a line. */
 export function paperProblem(values: PaperValues, today: string): { error: string; field: PaperField } | null {
@@ -72,6 +75,7 @@ export function paperProblem(values: PaperValues, today: string): { error: strin
   if (id > 0 && id < 13) return { error: `เลขบัตรประชาชนยังขาดอีก ${13 - id} หลัก`, field: "id_card_no" };
   if (values.birth_date && (values.birth_date < "1900-01-01" || values.birth_date > today || values.birth_date > values.contract_date)) return { error: "วันเกิดไม่ถูกต้อง", field: "birth_date" };
   if (values.land_area.trim() && !/^\d{1,9}(\.\d{1,3})?$/.test(values.land_area.trim())) return { error: "เนื้อที่ดินต้องเป็นตัวเลข เช่น 50 หรือ 50.5", field: "land_area" };
+  if (values.missed_count.trim() && !isCount(values.missed_count.trim())) return { error: "จำนวนงวดที่ผิดนัดต้องเป็นตัวเลข 1 ถึง 99", field: "missed_count" };
   return null;
 }
 
