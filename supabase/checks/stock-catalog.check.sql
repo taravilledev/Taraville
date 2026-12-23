@@ -52,7 +52,7 @@ begin
   if (select count(*) from private.stock_expense_categories where label = 'ค่าขนส่ง' and is_active and created_by is null) <> 1 then
     raise exception 'Expense categories must be seeded with exactly one active ค่าขนส่ง';
   end if;
-  foreach v_sig in array array['stock_save_unit(uuid,text,boolean,uuid)', 'stock_save_expense_category(uuid,text,boolean,uuid)',
+  foreach v_sig in array array['stock_save_unit(uuid,text,boolean,uuid)', 'stock_save_expense_category(uuid,text,boolean,uuid,text,text)',
     'stock_save_product(uuid,text,uuid,integer,boolean,bigint,uuid)', 'stock_save_supplier(uuid,text,text,text,text,text,boolean,bigint,uuid)',
     'stock_catalog()'] loop
     if has_function_privilege('anon', 'public.' || v_sig, 'EXECUTE') or has_function_privilege('public', 'public.' || v_sig, 'EXECUTE')

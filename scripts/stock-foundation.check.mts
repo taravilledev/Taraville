@@ -283,9 +283,9 @@ function ok0(result: Result) {
 }
 const mine = searchOptions.find(p => p.id === projectId);
 assert.ok(mine, "registered Project is searchable by site name");
-assert.deepEqual(Object.keys(mine).sort(), ["code", "id", "location", "origin", "plots", "site_name", "status", "version"]);
+assert.deepEqual(Object.keys(mine).sort(), ["code", "cost_company", "cost_kind", "id", "location", "origin", "plots", "site_name", "status", "version"]);
 assert.deepEqual({ ...mine, plots: undefined }, { id: projectId, code: registered.code, site_name: `${siteName} v2`, location: "Moved",
-  status: "active", origin: "stock", version: 2, plots: undefined });
+  status: "active", origin: "stock", version: 2, cost_kind: null, cost_company: null, plots: undefined });
 assert.deepEqual(mine.plots, [{ id: plot.id, name: `Plot ${run} B`, is_active: false }], "inactive plots are listed with their flag");
 // cancel (Executive only) -> read-only Project, hidden unless include_cancelled
 fails(await rpc("walkin_cancel_project", maint, { p_project_id: projectId, p_expected_version: 2, p_request_id: rid(), p_reason: "x" }), 403, "42501", "access_denied");

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireStockStaff } from "@/lib/supabase/staff";
 import { salesFailure, salesMutation } from "@/lib/sales/mutations";
+import { COST_KINDS } from "@/lib/stock/cost-view";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
 
 const invalid = { error: "กรุณาตรวจสอบข้อมูลในแบบฟอร์ม" };
@@ -40,6 +41,19 @@ export async function updateProject(context: unknown, _state: ActionState, form:
   return salesMutation(session, "stock_update_project", {
     p_project_id: ids.data.projectId, p_version: ids.data.version, p_site_name: fields.data.site,
     p_location: fields.data.location, p_request_id: ids.data.requestId,
+  }, `/stock/projects/${ids.data.projectId}`);
+}
+
+export async function setProjectCostInfo(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
+  const session = await requireStockStaff(true);
+  const ids = z.object({ projectId: z.uuid(), version, requestId }).safeParse(context);
+  const kind = z.enum(COST_KINDS).safeParse(form.get("cost_kind"));
+  if (!ids.success) return invalid;
+  if (!kind.success) return { error: "กรุณาเลือกบริษัทและประเภท" };
+  return salesMutation(session, "stock_set_project_cost_info", {
+    p_project_id: ids.data.projectId, p_version: ids.data.version, p_cost_kind: kind.data,
+    // This release books Baan Kunapap's own sites and customers' houses, which belong to no company book (ADR 0094 decision 10).
+    p_cost_company: kind.data === "development" ? "BAAN_KUNAPAP" : null, p_request_id: ids.data.requestId,
   }, `/stock/projects/${ids.data.projectId}`);
 }
 

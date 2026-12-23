@@ -2,13 +2,15 @@
 
 import { useId, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
+import { successMessage } from "@/lib/action-feedback";
 import { noticeClass } from "@/components/notice";
 import { destructiveActionClass, secondaryActionClass, textActionClass } from "@/components/action-link-styles";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { ReversalState } from "@/lib/stock/reversal";
 
-/** "กลับรายการ…" opens a panel with the explanation and a required reason; confirming calls the server action, which redirects on success. */
+/** "กลับรายการ…" opens a panel with the explanation and a required reason; confirming calls the server action, which redirects on success or says it is `saved`. */
 export function ReverseForm({ id, title, action, children }: {
   id: string; title: string; children: ReactNode; action: (input: { id: string; reason: string; requestId: string }) => Promise<ReversalState>;
 }) {
@@ -20,7 +22,11 @@ export function ReverseForm({ id, title, action, children }: {
 
   function submit() {
     setState(null);
-    startTransition(async () => { setState(await action({ id, reason, requestId: crypto.randomUUID() })); });
+    startTransition(async () => {
+      const result = await action({ id, reason, requestId: crypto.randomUUID() });
+      setState(result);
+      if (result?.saved) toast.success(successMessage(result.saved));
+    });
   }
 
   if (!open) return <button type="button" className={`${secondaryActionClass} no-print`} onClick={() => setOpen(true)}>กลับรายการ…</button>;

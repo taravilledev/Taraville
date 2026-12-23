@@ -135,7 +135,7 @@ export function BillEditor({ setup, bill, save, remove, confirm }: {
               <option value="">เลือกสินค้า</option>{setup.products.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</NativeSelect>
               : row.kind === "expense" ? <NativeSelect aria-label="หมวดค่าใช้จ่าย" value={row.categoryId} onChange={event => change(row.key, { categoryId: event.target.value })}>
               <option value="">เลือกหมวด</option>{setup.categories.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</NativeSelect> : "ส่วนลด"}</td>
-            <td className="py-2 pr-2">{row.kind !== "discount" && <><Input aria-label="จำนวน" inputMode="decimal" value={row.quantity} onChange={event => change(row.key, { quantity: event.target.value })} />
+            <td className="py-2 pr-2">{row.kind !== "discount" && <><Input aria-label="จำนวน" inputMode="decimal" value={row.quantity} onFocus={event => event.target.select()} onChange={event => change(row.key, { quantity: event.target.value })} />
               {product && <span className="text-muted-foreground">{product.unit}</span>}</>}</td>
             <td className="py-2 pr-2">{row.kind === "discount"
               ? <Input aria-label="ยอดส่วนลด (บาท)" inputMode="decimal" placeholder="ยอดส่วนลด" value={row.discount} onChange={event => change(row.key, { discount: event.target.value })} />

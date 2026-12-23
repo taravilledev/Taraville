@@ -25,6 +25,9 @@
   --warn-ink: #92400e;
   --warn-tint: #fef3c7;
   --warn-line: #fcd34d;
+  /* Construction cost groups (ADR 0094): labour is --primary, อื่น ๆ is the neutral. Marks only, never text. */
+  --cost-material: #b7791f;
+  --cost-other: #a8a29e;
   --brand-tv: #30b448;
   --brand-tv-accent: #f08424;
   --brand-bk: #303c54;
@@ -99,6 +102,8 @@
   --color-warn-ink: var(--warn-ink);
   --color-warn-tint: var(--warn-tint);
   --color-warn-line: var(--warn-line);
+  --color-cost-material: var(--cost-material);
+  --color-cost-other: var(--cost-other);
   --color-brand-tv: var(--brand-tv);
   --color-brand-tv-accent: var(--brand-tv-accent);
   --color-brand-bk: var(--brand-bk);
