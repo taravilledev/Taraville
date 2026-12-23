@@ -157,6 +157,14 @@ const feePaid = ok(await rpc("sales_prepare_payment", staff, { p_case_id: sale, 
 ok(await rpc("sales_confirm_payment", staff, { p_payment_request_id: feePaid.payment_request_id, p_version: await version(sale), p_funds_confirmed: true, p_request_id: randomUUID() }));
 assert.equal(BigInt(await received()), before);
 refused(await transfer("30000", "10000", "0"), "balance_already_billed");
+// Money for the transfer charges leaves the statement right.
+const statement = sql(`select id from private.sales_documents where case_id='${sale}' and kind='settlement' and state='issued'`);
+const isOutdated = async () => {
+  const onPaper = (ok(await rpc("sales_document_detail", staff, { p_document_id: statement })) as { is_outdated: boolean }).is_outdated;
+  assert.equal((ok(await rpc("sales_financial_detail", staff, { p_case_id: sale })) as { settlement_outdated: boolean }).settlement_outdated, onPaper, "The case page and the paper agree");
+  return onPaper;
+};
+assert.equal(await isOutdated(), false);
 console.log("ok: down payment from the balance; transfer-day amount with negative, positive and zero difference; set again undoes the last");
 
 // Marking the plot finished allows the transfer date; the catalog form can leave the flag out and keep it.
@@ -192,7 +200,26 @@ const pay = async (row: Live) => {
 const booking = (await live()).find(row => row.label === "เงินจอง")!;
 assert.equal(booking.invoice_id, null); assert.equal(booking.balance?.outstanding_cents, "0");
 assert.equal((await live()).find(row => row.label === "วันทำสัญญา")!.balance, null, "A row the customer still owes needs an invoice");
+// The statement asked for the balance, so paying it changes nothing; paying an earlier instalment makes its figure old.
+await pay((await live()).find(row => row.label === "ยอดคงเหลือ")!);
+assert.equal(await isOutdated(), false);
+await pay((await live()).find(row => row.label === "วันทำสัญญา")!);
+assert.equal(await isOutdated(), true);
 for (const row of (await live()).filter(row => row.charge_kind === "house" && row.id !== booking.id)) await pay(row);
+// A receipt names the house from the sale; a plot linked to a house plan keeps only the plan's code there, so the plan's name wins.
+const receipt = sql(`select id from private.sales_documents where case_id='${sale}' and kind='receipt' order by created_at desc limit 1`);
+const houseName = async () => {
+  const onPaper = (ok(await rpc("sales_document_detail", staff, { p_document_id: receipt })) as { house_name: string | null }).house_name;
+  assert.equal((ok(await rpc("sales_financial_detail", staff, { p_case_id: sale })) as { house_name: string | null }).house_name, onPaper, "The form and the paper agree");
+  return onPaper;
+};
+assert.equal(await houseName(), null);
+sql(`update private.sales_cases set details=details||'{"model":" บ้านเดี่ยวชั้นเดียว "}' where id='${sale}'`);
+assert.equal(await houseName(), "บ้านเดี่ยวชั้นเดียว");
+const plan = randomUUID();
+sql(`insert into private.sales_house_models(id,brand,code,name,created_by) values('${plan}','TARAVILLE','T${plan.slice(0, 6)}','Synthetic บ้านเดี่ยว 2 ชั้น','${executive.id}');
+  update private.sales_units set house_model_id='${plan}' where id='${unit}'`);
+assert.equal(await houseName(), "Synthetic บ้านเดี่ยว 2 ชั้น");
 // Every house row is paid, but the meter row is still open.
 assert.ok((await live()).some(row => row.charge_kind === "transfer" && row.balance?.outstanding_cents !== "0"));
 refused(await complete(), "case_not_completable");

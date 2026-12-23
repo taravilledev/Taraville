@@ -28,6 +28,7 @@ const receiptPaper = load("../../documents/[id]/receipt-paper.tsx", {
   "./receipt-paper.module.css": { default: {} },
 }) as typeof import("../../documents/[id]/receipt-paper");
 const taravilleReceipt = load("../../documents/[id]/taraville-receipt-paper.tsx", {
+  "@/lib/sales/house-type": load("../../../../../lib/sales/house-type.ts"),
   "@/lib/sales/transfer-day": load("../../../../../lib/sales/transfer-day.ts"),
   "@/lib/sales/money": load("../../../../../lib/sales/money.ts"),
   "./contract-money-text": load("../../documents/[id]/contract-money-text.ts"),
@@ -110,6 +111,7 @@ const taravillePreview = renderToStaticMarkup(createElement(paper.PaymentPaperPr
 assert.match(taravillePreview, /Synthetic Taraville Co\..*Synthetic office 000 เลขประจำตัวผู้เสียภาษีอากร 0000000000000/);
 assert.match(taravillePreview, /แปลงที่<\/dt><dd><strong>D18\(999\/63\)/);
 assert.match(taravillePreview, /ยังไม่ออกเลข.*✓<\/span>โอน.*ผู้ชำระ Other payer.*ยอดรับที่รอยืนยัน/);
+assert.match(renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...taraville, houseName: "บ้านเดี่ยว 2 ชั้น" })), /data-checked="true"[^>]*><span[^>]*>✓<\/span>บ้านเดี่ยว 2 ชั้น/, "The preview ticks the house type");
 assert.match(renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...taraville, issuer: null, plot: null })), /ธาราวิลล์.*แปลงที่<\/dt><dd><strong>—/, "Works before the migration");
 assert.ok(!taravillePreview.includes("baan-kunapap-logo"), "Taraville never uses BKP logo");
 const invoicePaper = (amountCents: string, invoice: { grossCents: string; creditCents: string; receivedCents?: string }) => renderToStaticMarkup(createElement(taravilleReceipt.TaravilleReceiptPaper, {
