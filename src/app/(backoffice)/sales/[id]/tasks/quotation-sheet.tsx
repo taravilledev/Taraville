@@ -11,10 +11,10 @@ export function QuotationBrand() {
   </header>;
 }
 
-export function QuotationPreview({ input }: { input: z.infer<typeof quotationInputSchema> }) {
+export function QuotationPreview({ input, isDesignFree }: { input: z.infer<typeof quotationInputSchema>; isDesignFree?: boolean }) {
   const paper = input.paper!;
   return <section aria-label="ตัวอย่างใบเสนอราคา"><QuotationPages
-    payload={{ ...input, total_cents: input.total_cents ?? "0", price_set: input.total_cents !== null, design_fee_separate: true }} date={paper.document_date}
+    payload={{ ...input, total_cents: input.total_cents ?? "0", price_set: input.total_cents !== null, design_fee_separate: true, design_fee_free: isDesignFree }} date={paper.document_date}
     notice="ตัวอย่างก่อนบันทึก · ยังไม่ออกเลขใบเสนอราคา" />
   </section>;
 }

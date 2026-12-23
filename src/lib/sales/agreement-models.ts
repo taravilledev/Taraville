@@ -9,7 +9,7 @@ export const scheduleRowSchema = z.object({ position: z.number().int(), label: z
   basis_points: z.number().int().optional(), work_description: z.string().optional() });
 export const agreementPayloadSchema = z.object({
   description: z.string().optional(), total_cents: cents.optional(), credit_cents: cents.optional(),
-  design_fee_separate: z.boolean().optional(),
+  design_fee_separate: z.boolean().optional(), design_fee_free: z.boolean().optional(),
   contract_text: z.string().optional(), schedule: scheduleRowSchema.array().optional(),
   house: quoteHouseSchema.optional(), spec_rows: quoteSpecSchema.array().optional(), exclusions: z.string().array().optional(),
   details: z.record(z.string(), z.unknown()).optional(), price_set: z.boolean().optional(),

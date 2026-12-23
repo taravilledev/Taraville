@@ -14,6 +14,7 @@ import { checkRowClass } from "@/components/check-row";
 import { idOf, type TaskData } from "./task-data";
 import { PaymentMethodFields } from "./payment-method-fields";
 import { DesignPackages } from "./design-packages";
+import { isFreeDesign } from "@/lib/sales/design-fees";
 import { formatMoney } from "@/lib/sales/money";
 import * as acceptance from "./quotation-acceptance-styles";
 import { buttonVariants } from "@/components/ui/button";
@@ -30,7 +31,7 @@ export function DesignTask({ sale, finance }: Pick<TaskData, "sale" | "finance">
 }
 
 export function IssueQuotationTask({ sale, agreement, finance }: TaskData) {
-  return <QuotationEditor sale={sale} agreement={agreement} designArea={finance?.design_plan?.usable_area}
+  return <QuotationEditor sale={sale} agreement={agreement} designArea={finance?.design_plan?.usable_area} isDesignFree={!!finance?.design_plan && isFreeDesign(finance.design_plan.instalments)}
     action={issueQuotation.bind(null, idOf(sale))} />;
 }
 
@@ -54,7 +55,7 @@ export function PrepareContractTask({ sale, agreement, finance, row, contractTem
   const draft = agreement.documents.find(doc => doc.id === row && doc.state === "draft");
   const credit = finance?.payments.filter(payment => payment.kind === "design_fee")
     .reduce((sum, payment) => sum + BigInt(payment.totals.free_cents ?? "0"), BigInt(0)).toString() ?? "0";
-  return <ContractWizard sale={sale} agreement={agreement} draftId={draft?.id} creditCents={credit}
+  return <ContractWizard sale={sale} agreement={agreement} draftId={draft?.id} creditCents={credit} isDesignFree={!!finance?.design_plan && isFreeDesign(finance.design_plan.instalments)}
     contractDefaults={{ contractor_name: contractTemplate?.contractor_name ?? "", contractor_address: contractTemplate?.contractor_address ?? "" }}
     action={prepareContract.bind(null, { ...idOf(sale), documentId: draft?.id ?? null, documentVersion: draft?.version ?? null })} />;
 }

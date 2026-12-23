@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ActionForm, type ActionState } from "@/app/(backoffice)/walkin/action-form";
 import { useConfirm } from "@/components/confirm-dialog";
 import { NativeSelect } from "@/components/ui/native-select";
+import { freeDesignText } from "@/lib/sales/design-fees";
 import type { AgreementDetail } from "@/lib/sales/agreement-models";
 import { ContractField, ContractClauses, partyFields } from "./contract-party-fields";
 import { contractEndDate, contractPaperMissing, emptyContractPaper, type ContractPaper } from "@/lib/sales/contract-paper";
@@ -47,8 +48,8 @@ function initialRows(draft?: Quotation): Row[] {
     percent: index ? "18" : "10", progress: index ? String(index * 20) : "", work_description: "" }));
 }
 
-export function ContractWizard({ sale, agreement, draftId, action, creditCents: availableDesignCredit = "0", contractDefaults }: {
-  sale: SalesCase; agreement: AgreementDetail; draftId?: string; creditCents?: string; contractDefaults?: Partial<ContractPaper>;
+export function ContractWizard({ sale, agreement, draftId, action, creditCents: availableDesignCredit = "0", isDesignFree, contractDefaults }: {
+  sale: SalesCase; agreement: AgreementDetail; draftId?: string; creditCents?: string; isDesignFree?: boolean; contractDefaults?: Partial<ContractPaper>;
   action: (state: ActionState, data: FormData) => Promise<ActionState>;
 }) {
   const draft = agreement.documents.find(document => document.id === draftId && document.state === "draft");
@@ -90,7 +91,7 @@ export function ContractWizard({ sale, agreement, draftId, action, creditCents: 
   let amounts: ReturnType<typeof installmentAmounts> = [];
   try { amounts = installmentAmounts(total, schedule.map(row => row.basis_points), creditCents); } catch { /* Review displays invalid totals. */ }
   const preview = { ...quotation?.payload, customer, start_date: startDate, contract_paper: input.contract_paper,
-    total_cents: total, credit_cents: creditCents, schedule: schedule.map((row, index) => ({ ...row, position: index,
+    design_fee_free: hasSeparateDesignFee && isDesignFree, total_cents: total, credit_cents: creditCents, schedule: schedule.map((row, index) => ({ ...row, position: index,
       gross_cents: amounts[index]?.gross ?? "0", credit_cents: amounts[index]?.credit ?? "0", net_cents: amounts[index]?.net ?? "0", needs_acceptance: index > 0 })) };
 
   useEffect(() => { if (isReview) reviewHeading.current?.focus(); }, [isReview]);
@@ -161,7 +162,7 @@ export function ContractWizard({ sale, agreement, draftId, action, creditCents: 
           <p>วันสิ้นสุดก่อสร้าง: {contractEndDate(startDate, details.duration_days) || "—"}</p>
         </div>
         <h4>{hasSeparateDesignFee ? "ราคาสัญญาค่าก่อสร้าง" : "ราคาสัญญารวมค่าออกแบบ"} {formatMoney(total)} บาท</h4>
-        <p>{hasSeparateDesignFee ? "ค่าออกแบบเรียกเก็บแยกในแท็บการเงิน" : `เครดิตค่าออกแบบที่รับแล้ว ${formatMoney(creditCents)} บาท`}</p>
+        <p>{hasSeparateDesignFee ? isDesignFree ? freeDesignText : "ค่าออกแบบเรียกเก็บแยกในแท็บการเงิน" : `เครดิตค่าออกแบบที่รับแล้ว ${formatMoney(creditCents)} บาท`}</p>
         {quotation?.payload.house && <p>{quotation.payload.house.model} · {quotation.payload.house.usable_area} ตร.ม.</p>}
         <p className={paper.hint}>สเปกและข้อยกเว้นใช้ตามใบเสนอราคาฉบับนี้ เปลี่ยนราคาผ่านใบเสนอราคาฉบับใหม่เท่านั้น</p>
         <p><Link className={buttonVariants({ variant: "outline", size: "auto" })} href={`/sales/${sale.id}?task=issue-quotation`} prefetch={false}>จัดทำใบเสนอราคาฉบับใหม่</Link></p>

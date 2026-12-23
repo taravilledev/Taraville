@@ -15,16 +15,17 @@ function load(path: string, imports: Record<string, unknown> = {}) {
   return exports;
 }
 const money = load("./money.ts");
+const fees = load("./design-fees.ts");
 const contractPaper = load("./contract-paper.ts") as typeof import("./contract-paper");
 const schema = load("./agreement-inputs.ts", { "./contract-paper": contractPaper }) as typeof import("./agreement-inputs");
 const css = { default: {} };
 const moneyText = load("../../app/(backoffice)/sales/documents/[id]/contract-money-text.ts") as typeof import("../../app/(backoffice)/sales/documents/[id]/contract-money-text");
 const photoContent = load("../../app/(backoffice)/sales/documents/[id]/photo-contract-content.tsx", {
-  "@/lib/sales/money": money, "@/lib/sales/contract-paper": contractPaper, "../../[id]/tasks/contract-paper.module.css": css, "./contract-money-text": moneyText,
+  "@/lib/sales/money": money, "@/lib/sales/design-fees": fees, "@/lib/sales/contract-paper": contractPaper, "../../[id]/tasks/contract-paper.module.css": css, "./contract-money-text": moneyText,
 }) as typeof import("../../app/(backoffice)/sales/documents/[id]/photo-contract-content");
 const partyFields = load("../../app/(backoffice)/sales/[id]/tasks/contract-party-fields.tsx", { "./contract-paper.module.css": css });
 const agreementContent = load("../../app/(backoffice)/sales/documents/[id]/agreement-content.tsx", {
-  "@/lib/sales/money": money, "./document.module.css": css, "./photo-contract-content": photoContent, "../../[id]/tasks/contract-paper.module.css": css,
+  "@/lib/sales/money": money, "@/lib/sales/design-fees": fees, "./document.module.css": css, "./photo-contract-content": photoContent, "../../[id]/tasks/contract-paper.module.css": css,
 }) as typeof import("../../app/(backoffice)/sales/documents/[id]/agreement-content");
 const utils = load("../utils.ts");
 const ui = (file: string) => load(`../../components/${file}`, { "@/lib/utils": utils });
@@ -34,7 +35,7 @@ const taskHeader = load("../../app/(backoffice)/sales/[id]/tasks/task-header.tsx
 });
 const { ContractWizard } = load("../../app/(backoffice)/sales/[id]/tasks/contract-wizard.tsx", {
   "next/link": { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } },
-  "@/app/(backoffice)/walkin/action-form": { ActionForm: () => null }, "@/lib/sales/money": money, "@/lib/sales/models": load("./models.ts"),
+  "@/app/(backoffice)/walkin/action-form": { ActionForm: () => null }, "@/lib/sales/money": money, "@/lib/sales/design-fees": fees, "@/lib/sales/models": load("./models.ts"),
   "@/components/ui/button": ui("ui/button.tsx"), "@/components/ui/native-select": ui("ui/native-select.tsx"), "@/components/confirm-dialog": { useConfirm: () => ({ confirm: async () => true, confirmDialog: null }) },
   "@/lib/sales/agreement-inputs": schema, "@/lib/sales/contract-paper": contractPaper, "./contract-party-fields": partyFields,
   "../../documents/[id]/photo-contract-content": photoContent, "../../documents/[id]/agreement-content": agreementContent,
@@ -104,6 +105,11 @@ const three = photo(newPaper);
 const noticed = renderToStaticMarkup(createElement(photoContent.PhotoContractContent, {
   payload: { ...draft.payload, contract_paper: newPaper, schedule: rows }, notice: "SYNTHETIC STATUS NOTICE",
 }));
+const feeWording = (isFree: boolean) => renderToStaticMarkup(createElement(photoContent.PhotoContractContent, {
+  payload: { ...draft.payload, contract_paper: newPaper, schedule: rows, design_fee_separate: true, ...(isFree && { design_fee_free: true }) } }));
+assert.equal(feeWording(true).split(fees.freeDesignText as string).length - 1, 2, "A free design reads so in clause 2.1 and the payment summary");
+assert.doesNotMatch(feeWording(true), /ค่าออกแบบชำระแยก/);
+assert.ok(!feeWording(false).includes(fees.freeDesignText as string) && feeWording(false).includes("ค่าออกแบบชำระแยก"));
 assert.equal((noticed.match(/SYNTHETIC STATUS NOTICE/g) ?? []).length, 3, "Document state remains visible on every standalone contract sheet");
 assert.equal((three.match(/<article/g) ?? []).length, 3);
 for (const text of ["รอตรวจข้อความบริษัท", "BKP-C-TEST", "First witness", "Second witness", "Extra &lt;script&gt;", "วันที่ชำระ", "สัดส่วนค่าจ้าง (% เงิน)", "% งาน"]) assert.ok(three.includes(text), text);
