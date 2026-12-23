@@ -17,9 +17,7 @@ export function StageNextStep({ caseId, brand, step, isExecutive }: { caseId: st
       {!step.allowed && <StepBlockedNotice isExecutive={isExecutive} />}
     </div>
     {step.allowed && <div className="flex flex-wrap gap-3">
-      {/* The sale contract is printed for the customer to sign before the signed copy is recorded (ADR 0089). */}
-      {step.task === "sign-property-contract" && <a className={buttonVariants({ size: "auto" })} href={`/sales/${caseId}/sale-contract`} target="_blank" rel="noopener">พิมพ์สัญญาจะซื้อจะขาย</a>}
-      <Link className={buttonVariants({ size: "auto", variant: step.task === "sign-property-contract" ? "outline" : "default" })} href={href} prefetch={false}>
+      <Link className={buttonVariants({ size: "auto" })} href={href} prefetch={false}>
         {step.task ? taskLabel(step.task, brand) : step.kind === "reserve" ? "ทำสัญญาจอง" : "ไปทำขั้นนี้"}</Link>
     </div>}
   </section>;

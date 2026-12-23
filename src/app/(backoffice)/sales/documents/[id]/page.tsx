@@ -18,6 +18,8 @@ import { BookingSummaryPaper, summaryPayloadSchema } from "./booking-summary-pap
 import { SettlementPaper, settlementPayloadSchema } from "./settlement-paper";
 import { BookingContractPaper, bookingPayloadSchema } from "./booking-contract-paper";
 import { TaravilleReceiptPaper } from "./taraville-receipt-paper";
+import { ContractFormPaper } from "./contract-form-paper";
+import { readSignedContract } from "./property-contract";
 import { instalmentsFromSchedule, saleContractPayloadSchema, SaleContractPaper } from "./sale-contract-paper";
 import { backTarget, DocumentBar, DocumentStatusBar } from "./document-chrome";
 import Image from "next/image";
@@ -121,8 +123,9 @@ async function Document({ params, searchParams }: Props) {
   if (sale) return <main className={styles.page}>
     {bar}
     {statusBar}
-    <SaleContractPaper summary={sale.summary} property={sale.property} customer={doc.customer_snapshot} issuer={issuer} contractText={sale.contract_text}
-      instalments={instalmentsFromSchedule(sale.schedule)} number={doc.number} documentDate={doc.document_date} />
+    {sale.form ? <ContractFormPaper {...readSignedContract(sale, sale.form, doc.customer_snapshot, issuer, doc.document_date)} />
+      : <SaleContractPaper summary={sale.summary} property={sale.property} customer={doc.customer_snapshot} issuer={issuer} contractText={sale.contract_text}
+        instalments={instalmentsFromSchedule(sale.schedule)} number={doc.number} documentDate={doc.document_date} />}
   </main>;
   if (summary) return <main className={styles.page}>
     {bar}

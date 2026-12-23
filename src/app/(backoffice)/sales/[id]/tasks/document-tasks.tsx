@@ -3,8 +3,7 @@ import { ContractAddendumForm } from "./contract-addendum-form";
 import { addContractAddendum } from "../../agreement-actions";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 
-import { acceptQuotation, issueQuotation, prepareContract, signContract, signPropertyContract, unlockContract } from "../../agreement-actions";
-import { saveBookingSummary } from "../../adjustment-actions";
+import { acceptQuotation, issueQuotation, prepareContract, signContract, unlockContract } from "../../agreement-actions";
 import { saveDesign } from "../../money-actions";
 import { EvidenceUpload } from "../../evidence-upload";
 import { QuotationEditor } from "./quotation-editor";
@@ -12,15 +11,12 @@ import { ContractWizard } from "./contract-wizard";
 import Link from "next/link";
 import { checkRowClass } from "@/components/check-row";
 import { idOf, type TaskData } from "./task-data";
-import { PaymentMethodFields } from "./payment-method-fields";
 import { DesignPackages } from "./design-packages";
 import { isFreeDesign } from "@/lib/sales/design-fees";
 import { formatMoney } from "@/lib/sales/money";
 import * as acceptance from "./quotation-acceptance-styles";
 import { buttonVariants } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 
 export function DesignTask({ sale, finance }: Pick<TaskData, "sale" | "finance">) {
@@ -89,41 +85,6 @@ export function SignContractTask({ sale, agreement, row }: Pick<TaskData, "sale"
         <EvidenceUpload caseId={sale.id} category="agreement" className={acceptance.evidence} title="สัญญาและตารางงวดที่ลงนามแล้ว" /></div>
       <label className={acceptance.confirmation}><input type="checkbox" name="confirmed" required />ตรวจสอบสัญญา {document.number ?? `ฉบับที่ ${document.revision}`} และตารางงวดที่ลงนามแล้ว ตรงกับหลักฐานที่อัปโหลด</label>
     </div>
-  </ActionForm>;
-}
-
-export function BookingSummaryTask({ sale }: TaskData) {
-  const id = useId();
-  return <ActionForm action={saveBookingSummary.bind(null, idOf(sale))} label="บันทึกสรุปการจอง">
-    <p>สรุปจากข้อมูลการขายล่าสุด ยังไม่กันแปลงจนกว่าจะทำสัญญาจอง{sale.status === "reserved" ? " บันทึกใหม่แล้วต้องทำสัญญาจองใหม่" : ""}</p>
-    {sale.net_price_cents != null && <p>ราคาสุทธิ {formatMoney(sale.net_price_cents)} บาท</p>}
-    <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
-      <Field><FieldLabel htmlFor={`${id}-booking`}>ยอดจอง (บาท)</FieldLabel><Input id={`${id}-booking`} name="booking" inputMode="decimal" required /></Field>
-      <Field><FieldLabel htmlFor={`${id}-contract`}>ยอดวันทำสัญญา (บาท)</FieldLabel><Input id={`${id}-contract`} name="contract" inputMode="decimal" /></Field>
-      <Field><FieldLabel htmlFor={`${id}-down`}>ยอดดาวน์รวม (บาท)</FieldLabel><Input id={`${id}-down`} name="down" inputMode="decimal" /></Field>
-      <Field><FieldLabel htmlFor={`${id}-down_count`}>ผ่อนดาวน์กี่งวด</FieldLabel><Input id={`${id}-down_count`} name="down_count" inputMode="numeric" pattern="[1-9][0-9]?" /></Field>
-      <PaymentMethodFields />
-      <Field><FieldLabel htmlFor={`${id}-booking_date`}>วันนัดจอง</FieldLabel><Input id={`${id}-booking_date`} name="booking_date" type="date" /></Field>
-      <Field><FieldLabel htmlFor={`${id}-contract_date`}>วันนัดทำสัญญา</FieldLabel><Input id={`${id}-contract_date`} name="contract_date" type="date" /></Field>
-      <Field><FieldLabel htmlFor={`${id}-down_date`}>วันนัดดาวน์งวดแรก</FieldLabel><Input id={`${id}-down_date`} name="down_date" type="date" /></Field>
-      <Field><FieldLabel htmlFor={`${id}-conditions`}>เงื่อนไข</FieldLabel><Textarea id={`${id}-conditions`} name="conditions" maxLength={5000} /></Field>
-      <Field><FieldLabel htmlFor={`${id}-freebies`}>ของแถม</FieldLabel><Textarea id={`${id}-freebies`} name="freebies" maxLength={5000} /></Field>
-    </div>
-  </ActionForm>;
-}
-
-export function SignPropertyContractTask({ sale, reservation }: TaskData) {
-  const id = useId();
-  const summary = reservation?.summary;
-  if (!summary) return null;
-  return <ActionForm action={signPropertyContract.bind(null, idOf(sale))} label="บันทึกสัญญาจะซื้อจะขายที่ลงนามแล้ว">
-    <input type="hidden" name="summary_id" value={summary.id} />
-    <p>ตาม<Link href={`/sales/documents/${summary.id}`} prefetch={false}>สรุปการจอง {summary.number}</Link> · แปลง {summary.plot} · ราคาสุทธิ {formatMoney(summary.total_cents)} บาท</p>
-    <p><Link href={`/sales/${sale.id}/sale-contract`} prefetch={false} target="_blank">พิมพ์สัญญาจะซื้อจะขายให้ลูกค้าลงนาม</Link></p>
-    <Field><FieldLabel htmlFor={`${id}-down_count`}>จำนวนงวดดาวน์ (0 หากไม่มี)</FieldLabel><Input id={`${id}-down_count`} name="down_count" type="number" min={0} max={98} step={1}
-      defaultValue={summary.down_count ?? undefined} required /></Field>
-    <EvidenceUpload caseId={sale.id} category="agreement" />
-    <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ตรวจสอบสัญญาที่ลงนามและยอดเงินจองแล้ว</label>
   </ActionForm>;
 }
 

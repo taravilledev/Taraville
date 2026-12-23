@@ -17,7 +17,7 @@ export function salesFailure(error: { code?: string; message?: string }, input: 
 }
 
 export async function salesMutation(session: Awaited<ReturnType<typeof requireStaff>>, name: string,
-  input: Record<string, unknown>, destination: "case" | "design" | "finance" | `/sales/settings/${string}` | `/stock/${string}` | `/sales/${string}?tab=${"quotation" | "contract" | "money"}`, nextTask?: "design", afterSave?: () => void): Promise<ActionState> {
+  input: Record<string, unknown>, destination: "stay" | "case" | "design" | "finance" | `/sales/settings/${string}` | `/stock/${string}` | `/sales/${string}?tab=${"quotation" | "contract" | "money"}`, nextTask?: "design", afterSave?: () => void): Promise<ActionState> {
   const { data, error } = await session.supabase.rpc(name, input);
   if (error) return salesFailure(error, input, session.staff);
   const result = z.object({ id: z.uuid().optional() }).safeParse(data);
@@ -27,6 +27,7 @@ export async function salesMutation(session: Awaited<ReturnType<typeof requireSt
   revalidatePath("/stock", "layout");
   revalidatePath("/dashboard");
   revalidatePath("/summary");
+  if (destination === "stay") return { error: "", saved: name }; // the form is open over a page, which refreshes with this response
   const href = destination === "design" ? `/sales/${result.data.id}?tab=design#design-fees`
     : destination === "finance" ? `/sales/${result.data.id}?tab=money`
     : destination === "case" ? `/sales/${result.data.id}${nextTask ? `?task=${nextTask}` : ""}` : destination;

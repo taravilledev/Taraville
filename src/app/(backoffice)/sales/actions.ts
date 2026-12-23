@@ -71,7 +71,7 @@ export async function saveCase(context: unknown, _state: ActionState, form: Form
   return salesMutation(session, "sales_save_case", {
     p_case_id: parsed.data.id, p_expected_version: parsed.data.version, p_request_id: parsed.data.requestId,
     p_input: { ...prices, details: { ...existing.data.details, ...details.data }, customer_snapshot: snapshot.data },
-  }, "case");
+  }, form.has("stay") ? "stay" : "case");
 }
 
 export async function assignCase(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
@@ -120,7 +120,7 @@ export async function saveDevelopment(context: unknown, _state: ActionState, for
     p_id: parsed.data.id, p_expected_version: parsed.data.version, p_name: fields.data.name, p_address: fields.data.address,
     p_location: fields.data.location, p_land_price_per_wah_cents: landPrice,
     p_is_active: form.get("is_active") === "on", p_request_id: parsed.data.requestId,
-  }, parsed.data.id ? `/sales/settings/catalog?project=${parsed.data.id}` : "/sales/settings/catalog");
+  }, form.has("stay") ? "stay" : parsed.data.id ? `/sales/settings/catalog?project=${parsed.data.id}` : "/sales/settings/catalog");
 }
 
 export async function saveUnit(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {

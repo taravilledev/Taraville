@@ -7,7 +7,9 @@ import { taskLabel, type Task, type TaskName } from "@/lib/sales/tasks";
 import type { TaskData } from "./task-data";
 import quotation from "./quotation-editor.module.css";
 import { AssignTask, CompleteCaseTask, EditCaseTask, RecordHandoverTask, ReserveTask } from "./case-tasks";
-import { AcceptQuotationTask, BookingSummaryTask, DesignTask, IssueQuotationTask, PrepareContractTask, SignContractTask, SignPropertyContractTask, LockContractTask, UnlockContractTask, ContractAddendumTask } from "./document-tasks";
+import { AcceptQuotationTask, DesignTask, IssueQuotationTask, PrepareContractTask, SignContractTask, LockContractTask, UnlockContractTask, ContractAddendumTask } from "./document-tasks";
+import { BookingSummaryTask } from "./booking-summary-task";
+import { PropertyContractTask } from "./property-contract-task";
 import { AcceptanceTask, CancelInvoiceTask, FixReceiptTask, IssueBookingInvoiceTask, IssueInvoiceTask, PrepareInstalmentTask, PreparePaymentTask, WithdrawPaymentTask } from "./money-tasks";
 import { AmendTask, ChangeUnitTask, CloseTask, DecideRefundTask, PayRefundTask, ReleaseTask, RequestRefundTask } from "./exception-tasks";
 
@@ -23,7 +25,7 @@ const views: Record<TaskName, ComponentType<TaskData>> = {
   design: DesignTask, "issue-quotation": IssueQuotationTask, "accept-quotation": AcceptQuotationTask, "prepare-contract": PrepareContractTask,
   "contract-addendum": ContractAddendumTask,
   "edit-contract": PrepareContractTask, "lock-contract": LockContractTask, "unlock-contract": UnlockContractTask,
-  "sign-contract": SignContractTask, "booking-summary": BookingSummaryTask, "sign-property-contract": SignPropertyContractTask,
+  "sign-contract": SignContractTask, "booking-summary": BookingSummaryTask, "sign-property-contract": PropertyContractTask,
   "prepare-payment": PreparePaymentTask, "prepare-instalment": PrepareInstalmentTask, "withdraw-payment": WithdrawPaymentTask,
   "confirm-payment": ConfirmPaymentTask,
   "fix-receipt": FixReceiptTask, "issue-invoice": IssueInvoiceTask, "cancel-invoice": CancelInvoiceTask, "issue-booking-invoice": IssueBookingInvoiceTask,
@@ -32,7 +34,10 @@ const views: Record<TaskName, ComponentType<TaskData>> = {
   "request-refund": RequestRefundTask, "decide-refund": DecideRefundTask, "pay-refund": PayRefundTask,
 };
 
-/** One task per view. The wrapper is keyed by the case version so a saved form never keeps old input under cacheComponents. */
+/**
+ * One task per view. The wrapper is keyed by the case version so a saved form never keeps old input under cacheComponents.
+ * The sale contract saves in place and keeps what is typed over a fresh version by itself, so it is not keyed (ADR 0093).
+ */
 export function TaskView({ task, data, context }: { task: Task; data: TaskData; context?: ReactNode }) {
   const View = views[task.name];
   const isBkp = data.sale.brand === "BAAN_KUNAPAP";
@@ -47,7 +52,8 @@ export function TaskView({ task, data, context }: { task: Task; data: TaskData; 
   const isFocused = usesFocusedTaskHeader(task.name, isBkp);
   const ownsHeader = ["issue-quotation", "prepare-contract", "edit-contract", "lock-contract"].includes(task.name);
   const hasPaperBody = ["issue-quotation", "prepare-contract", "edit-contract", "lock-contract", "contract-addendum", "issue-invoice", "issue-booking-invoice", "issue-transfer-invoice", "receive-transfer-day", "prepare-instalment",
-    "prepare-payment", "issue-design-invoice", "prepare-design-payment", "confirm-payment"].includes(task.name);
+    "prepare-payment", "issue-design-invoice", "prepare-design-payment", "confirm-payment", "sign-property-contract"].includes(task.name);
+  const versions = task.name === "sign-property-contract" ? "" : `${data.sale.version}:${data.finance?.version ?? 0}`;
   return <section className={isFocused ? quotation.task : panelClass}>
     {isFocused && !ownsHeader && <TaskHeader sale={data.sale} title={taskLabel(task.name, data.sale.brand)} backTab={visibleBackTab}
       backLabel={isStageBack ? `กลับขั้น${stage} · ${data.sale.code} · ${data.sale.customer_name}` : `กลับ${backLabels[visibleBackTab]}`}
@@ -58,6 +64,6 @@ export function TaskView({ task, data, context }: { task: Task; data: TaskData; 
     </>}
     {context}
     <div className={isFocused && !hasPaperBody ? panelClass : undefined}
-      key={`${data.sale.version}:${data.finance?.version ?? 0}:${task.name}:${task.row ?? ""}`}><View {...data} row={task.row} /></div>
+      key={`${versions}:${task.name}:${task.row ?? ""}`}><View {...data} row={task.row} /></div>
   </section>;
 }

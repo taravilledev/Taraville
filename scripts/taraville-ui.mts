@@ -68,7 +68,7 @@ export const onSale = async (name: string, payload: Record<string, unknown>) => 
 export const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS1sAAAAASUVORK5CYII=", "base64");
 
 // ---- The screens.
-const latest = (kind: string) => sql(`select id from private.sales_documents where case_id='${sale}' and kind='${kind}' and state='issued' order by created_at desc, number desc limit 1`);
+const latest = (kind: string) => sql(`select id from private.sales_documents where case_id='${sale}' and kind='${kind}' and state in ('issued','signed') order by created_at desc, number desc limit 1`);
 const browser = await chromium.launch({ channel: "chrome" });
 export const page = await browser.newPage({ baseURL: app });
 page.setDefaultTimeout(15000);
@@ -79,7 +79,8 @@ page.on("console", message => { if (message.type() === "error") problems.push(me
 const bare = (text: string) => text.replace(/\s+/g, "");
 export const paperShows = async (kind: string, lines: string[]) => {
   await page.goto(`/sales/documents/${latest(kind)}`);
-  const text = bare(await page.locator("article").first().innerText());
+  await page.locator("article").first().waitFor();
+  const text = bare((await page.locator("article").allInnerTexts()).join("")); // the sale contract is several sheets
   for (const line of lines) assert.ok(text.includes(bare(line)), `"${line}" is not on the ${kind}: ${text}`);
 };
 export const submit = async (name: string) => {

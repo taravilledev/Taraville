@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 
 // Side drawer from 768px, bottom sheet below. The body scrolls under a sticky header; `footer` sticks to the bottom.
-const drawerClass =
+export const drawerClass =
   // max-w-none: the browser's own dialog max-width would otherwise leave a gap beside the bottom sheet.
   "m-0 ml-auto h-dvh max-h-dvh w-[min(28rem,100vw)] max-w-none rounded-none border-0 border-l open:flex open:flex-col [&>div:last-child]:flex-1 " +
   "max-md:mt-auto max-md:h-auto max-md:max-h-[85dvh] max-md:w-full max-md:rounded-t-lg max-md:border-l-0 max-md:border-t"

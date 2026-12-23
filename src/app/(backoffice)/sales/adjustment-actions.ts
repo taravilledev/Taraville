@@ -29,7 +29,7 @@ export async function changeReservedUnit(context: unknown, _state: ActionState, 
   return salesMutation(session, "sales_change_reserved_unit", {
     p_case_id: parsed.data.id, p_version: parsed.data.version, p_request_id: parsed.data.requestId,
     p_unit_id: fields.data.unit, p_price_cents: price, p_reason: fields.data.reason, p_evidence_path: fields.data.proof,
-  }, "case");
+  }, form.has("stay") ? "stay" : "case");
 }
 
 export async function saveBookingSummary(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
@@ -53,11 +53,13 @@ export async function saveBookingSummary(context: unknown, _state: ActionState, 
       return [`${key}_cents`, raw ? parseMoney(raw) : null];
     }));
   } catch { return { error: "กรอกยอดเป็นบาท ทศนิยมไม่เกินสองตำแหน่ง" }; }
+  // Without a count the down payment cannot be spread, and the sale contract cannot be printed.
+  if (amounts.down_cents && BigInt(amounts.down_cents) > BigInt(0) && !terms.data.down_count) return { error: "กรอกจำนวนงวดดาวน์ ให้ตรงกับยอดดาวน์รวม", field: "down_count" };
   if (!amounts.booking_cents || BigInt(amounts.booking_cents) <= BigInt(0)) return { error: "กรอกยอดจองมากกว่า 0 บาท" };
   return salesMutation(session, "sales_save_booking_summary", {
     p_case_id: parsed.data.id, p_version: parsed.data.version, p_request_id: parsed.data.requestId,
     p_input: { ...terms.data, ...amounts, mortgage_cents: mortgage },
-  }, "case");
+  }, form.has("stay") ? "stay" : "case");
 }
 
 export async function confirmReservation(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
@@ -67,7 +69,7 @@ export async function confirmReservation(context: unknown, _state: ActionState, 
   return salesMutation(session, "sales_confirm_reservation", {
     p_case_id: parsed.data.id, p_version: parsed.data.version, p_request_id: parsed.data.requestId,
     p_summary_id: parsed.data.summaryId, p_has_id_card: true, p_has_house_registration: true,
-  }, "case");
+  }, form.has("stay") ? "stay" : "case");
 }
 
 export async function saveReservation(mode: "release", context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
