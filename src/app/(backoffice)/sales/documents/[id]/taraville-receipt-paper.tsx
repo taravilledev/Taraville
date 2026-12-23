@@ -27,6 +27,8 @@ type Props = {
   /** One row per item the paper covers, instead of one row for the whole amount. */
   lines?: { label: string; amount_cents: string }[] | null;
   children?: ReactNode;
+  /** The receiving and invoice forms fill these places on the paper, so a form and its printed paper cannot drift apart. */
+  edit?: { dueDate?: ReactNode; payment?: ReactNode; item?: ReactNode; amount?: ReactNode; total?: ReactNode };
 };
 
 // Left unticked, as on the owner's paper: the system does not record these types.
@@ -34,14 +36,14 @@ const propertyTypes = ["บ้านเดี่ยวชั้นเดีย�
 
 /** The owner's Taraville receipt form; an invoice prints on the same form. */
 export function TaravilleReceiptPaper({ issuer, customer, plot, number, date, paidDate, method, payerName, receiverName, label, description,
-  amountCents, isInstalment, isPreview, notice, replacement, invoice, lines, children }: Props) {
+  amountCents, isInstalment, isPreview, notice, replacement, invoice, lines, children, edit }: Props) {
   const amount = formatMoney(amountCents);
   const itemAmount = invoice ? formatMoney(invoice.grossCents) : amount;
   const title = invoice?.isCreditSettled ? "สรุปชำระด้วยเครดิตเดิม" : invoice ? "ใบแจ้งชำระ" : "ใบเสร็จรับเงิน";
   const items = lines?.length ? lines : null;
   const deductions = [["หักเครดิตจากเงินที่รับไว้", invoice?.creditCents], ["หักเงินที่ชำระแล้ว", invoice?.receivedCents]].filter(([, cents]) => cents && cents !== "0");
   const Heading = isPreview ? "h3" : "h1";
-  return <article className={`${styles.receipt} ${styles.taraville}`} data-issued={!isPreview} aria-label={isPreview ? invoice ? "ตัวอย่างใบแจ้งชำระ" : "ตัวอย่างใบเสร็จ" : title}>
+  return <article className={`${styles.receipt} ${styles.taraville}`} data-issued={!isPreview} aria-label={edit ? `${title}ที่กำลังกรอก` : isPreview ? invoice ? "ตัวอย่างใบแจ้งชำระ" : "ตัวอย่างใบเสร็จ" : title}>
     {notice && <p className={styles.notice}>{notice}</p>}
     <header className={styles.header}>
       <Heading>{title}</Heading>
@@ -63,10 +65,10 @@ export function TaravilleReceiptPaper({ issuer, customer, plot, number, date, pa
       <dl>
         <div><dt>เลขที่เอกสาร</dt><dd>{number ?? (isPreview ? "ยังไม่ออกเลข" : "—")}</dd></div>
         <div><dt>วันที่</dt><dd>{documentDate(date ?? paidDate)}</dd></div>
-        {invoice && <div><dt>วันครบกำหนด</dt><dd><strong>{documentDate(invoice.dueDate)}</strong></dd></div>}
+        {invoice && <div><dt>วันครบกำหนด</dt><dd>{edit?.dueDate ?? <strong>{documentDate(invoice.dueDate)}</strong>}</dd></div>}
       </dl>
     </div>
-    {!invoice && <div className={styles.payment} aria-label={method ? `วิธีชำระ ${methods.find(([key]) => key === method)?.[1]}` : "วิธีชำระยังไม่ระบุ"}>
+    {edit?.payment ? <div className={styles.payment}>{edit.payment}</div> : !invoice && <div className={styles.payment} aria-label={method ? `วิธีชำระ ${methods.find(([key]) => key === method)?.[1]}` : "วิธีชำระยังไม่ระบุ"}>
       {methods.map(([key, name]) => <CheckMark key={key} label={name} checked={method === key} />)}
       {payerName && payerName !== customer.full_name && <span>ผู้ชำระ {payerName}</span>}
       {paidDate && date && paidDate !== date && <span>รับเงินจริง {documentDate(paidDate)}</span>}
@@ -76,15 +78,15 @@ export function TaravilleReceiptPaper({ issuer, customer, plot, number, date, pa
       <table>
         <thead><tr><th scope="col">ลำดับ</th><th scope="col">รายการ</th><th scope="col">หน่วยละ</th><th scope="col">จำนวน</th><th scope="col">หน่วย</th><th scope="col">รวมเงิน</th></tr></thead>
         <tbody>{items?.map((item, index) => <tr key={item.label}><td>{index + 1}</td><td>{item.label}{index === 0 && description && description !== label && description !== transferDayLabel && <small>{description}</small>}</td>
-          <td>{formatMoney(item.amount_cents)}</td><td>1.00</td><td>รายการ</td><td>{formatMoney(item.amount_cents)}</td></tr>) ?? <tr><td>1</td><td>{description || label}{description && description !== label && <small>{label}</small>}</td>
-          <td>{itemAmount}</td><td>1.00</td><td>{isInstalment ? "งวด" : "รายการ"}</td><td>{itemAmount}</td></tr>}
+          <td>{formatMoney(item.amount_cents)}</td><td>1.00</td><td>รายการ</td><td>{formatMoney(item.amount_cents)}</td></tr>) ?? <tr><td>1</td><td>{edit?.item ?? (description || label)}{description && description !== label && <small>{label}</small>}</td>
+          <td>{itemAmount}</td><td>1.00</td><td>{isInstalment ? "งวด" : "รายการ"}</td><td>{edit?.amount ?? itemAmount}</td></tr>}
           {deductions.map(([name, cents], index) => <tr key={name}><td>{(items?.length ?? 1) + index + 1}</td><td>{name}</td><td /><td /><td /><td>-{formatMoney(cents!)}</td></tr>)}
         </tbody>
       </table>
     </div>
     <div className={styles.totals}>
       <div className={styles.words}><strong>( {contractMoneyText(amountCents)} )</strong></div>
-      <div className={styles.total}><span>{invoice ? "ยอดต้องชำระ" : isPreview ? "ยอดรับที่รอยืนยัน" : "รวมทั้งสิ้น"} (บาท)</span><strong>{amount}</strong></div>
+      <div className={styles.total}><span>{invoice ? "ยอดต้องชำระ" : isPreview && !edit ? "ยอดรับที่รอยืนยัน" : "รวมทั้งสิ้น"} (บาท)</span>{edit?.total ?? <strong>{amount}</strong>}</div>
     </div>
     <footer className={styles.footer}>
       <div className={styles.signatures}>

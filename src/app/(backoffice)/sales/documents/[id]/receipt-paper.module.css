@@ -21,6 +21,7 @@
 .details dl { display: grid; align-content: start; gap: .2em; min-width: 0; }
 .details dl div { display: flex; gap: .5em; align-items: baseline; }
 .details dt { flex-shrink: 0; }
+.details dl div:has(input) { flex-wrap: wrap; }
 .details dd { white-space: pre-line; min-width: 0; }
 .property { display: grid; align-content: start; grid-template-columns: repeat(2, minmax(0, max-content)); gap: .15em .65em; }
 .property .choice:nth-child(-n+4) { grid-column: 1 / -1; }

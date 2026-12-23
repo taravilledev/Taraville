@@ -89,8 +89,7 @@ export const submit = async (name: string) => {
 };
 export const amount = page.getByLabel("จำนวนเงินรับ (บาท)");
 export const receive = async () => {
-  await page.getByRole("button", { name: "ดูตัวอย่างเอกสาร" }).click();
-  await page.getByRole("checkbox", { name: /ตรวจสอบยอด/ }).check();
+  await page.getByRole("checkbox", { name: /ได้รับเงินจริงแล้ว/ }).check();
   await submit("รับเงินและออกใบเสร็จ");
 };
 
