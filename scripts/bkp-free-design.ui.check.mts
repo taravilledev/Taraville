@@ -163,6 +163,7 @@ try {
     assert.equal(await page.locator("article").count(), 3, "three contract sheets");
     assert.equal((await body()).split(wording).length - 1, 2, `clause 2.1 and the payment summary: ${await body()}`);
     assert.doesNotMatch(await body(), /ค่าออกแบบชำระแยกตาม/);
+    assert.match(await body(), /ทั้งนี้งวดมัดจำเป็นไปตามเงื่อนไขของรายการนั้น/);
   };
   await contractReads();
   await shot("contract");

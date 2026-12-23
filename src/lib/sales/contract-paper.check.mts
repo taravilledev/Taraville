@@ -106,10 +106,12 @@ const noticed = renderToStaticMarkup(createElement(photoContent.PhotoContractCon
   payload: { ...draft.payload, contract_paper: newPaper, schedule: rows }, notice: "SYNTHETIC STATUS NOTICE",
 }));
 const feeWording = (isFree: boolean) => renderToStaticMarkup(createElement(photoContent.PhotoContractContent, {
-  payload: { ...draft.payload, contract_paper: newPaper, schedule: rows, design_fee_separate: true, ...(isFree && { design_fee_free: true }) } }));
+  payload: { ...draft.payload, contract_paper: { ...newPaper, payment_due_days: 30 }, schedule: rows, design_fee_separate: true, ...(isFree && { design_fee_free: true }) } }));
 assert.equal(feeWording(true).split(fees.freeDesignText as string).length - 1, 2, "A free design reads so in clause 2.1 and the payment summary");
 assert.doesNotMatch(feeWording(true), /ค่าออกแบบชำระแยก/);
 assert.ok(!feeWording(false).includes(fees.freeDesignText as string) && feeWording(false).includes("ค่าออกแบบชำระแยก"));
+assert.ok(feeWording(true).includes("ทั้งนี้งวดมัดจำเป็นไปตามเงื่อนไขของรายการนั้น"), "A free design has no design fee terms to point to");
+assert.ok(feeWording(false).includes("ทั้งนี้งวดมัดจำและค่าออกแบบเป็นไปตามเงื่อนไขของรายการนั้น"));
 assert.equal((noticed.match(/SYNTHETIC STATUS NOTICE/g) ?? []).length, 3, "Document state remains visible on every standalone contract sheet");
 assert.equal((three.match(/<article/g) ?? []).length, 3);
 for (const text of ["รอตรวจข้อความบริษัท", "BKP-C-TEST", "First witness", "Second witness", "Extra &lt;script&gt;", "วันที่ชำระ", "สัดส่วนค่าจ้าง (% เงิน)", "% งาน"]) assert.ok(three.includes(text), text);
