@@ -4,7 +4,7 @@ import type { DesignFacts } from "./case-progress";
 export const taskLabels = {
   "edit-case": "แก้ข้อมูลการขาย", reserve: "ทำสัญญาจอง", design: "กำหนดค่าออกแบบ",
   "issue-quotation": "ออกใบเสนอราคา", "accept-quotation": "บันทึกลูกค้ายอมรับใบเสนอราคา", "prepare-contract": "เตรียมสัญญาสำหรับลงนาม",
-  "sign-contract": "บันทึกลงนามสัญญา", "booking-summary": "บันทึกสรุปการจอง", "sign-property-contract": "บันทึกสัญญาจะซื้อจะขายที่ลงนามแล้ว",
+  "sign-contract": "บันทึกลงนามสัญญา", "booking-summary": "บันทึกสรุปการจอง", "sign-property-contract": "ทำสัญญาจะซื้อจะขาย",
   "contract-addendum": "เพิ่มข้อตกลงแนบท้ายสัญญา",
   "edit-contract": "แก้ร่างสัญญา", "lock-contract": "ล็อกสัญญาเพื่อเซ็น", "unlock-contract": "ปลดล็อกเพื่อแก้ร่าง",
   "prepare-payment": "บันทึกเงินเข้า", "prepare-instalment": "บันทึกเงินเข้างวดนี้", "withdraw-payment": "ถอนรายการรับเงิน",
@@ -66,6 +66,9 @@ export function designFacts(ctx: TaskContext, flow: { feesPaid: boolean; hasQuot
   }) };
 }
 
+/** Whether this person may work on the sale contract of this case, ready to sign or not. */
+export const isContractOpen = (ctx: Pick<TaskContext, "brand" | "status" | "can">) => ctx.brand === "TARAVILLE" && ctx.status === "reserved" && !!ctx.can["contract.sign"];
+
 export function availableTasks(ctx: TaskContext): Task[] {
   const { can, status, brand } = ctx;
   const out: Task[] = [];
@@ -99,7 +102,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
   } else {
     if (prepare && ctx.hasNetPrice && preContract) add("booking-summary");
     if (prepare && preContract && ctx.canReserve && !ctx.hasBookingContract) add("reserve");
-    if (status === "reserved" && can["contract.sign"] && ctx.hasBookingContract && ctx.isBookingPaid) add("sign-property-contract");
+    if (isContractOpen(ctx) && ctx.hasBookingContract && ctx.isBookingPaid) add("sign-property-contract");
   }
   // ADR 0076: dates stay editable until an executive closes the project; closing needs full payment and, for Taraville, a handover date.
   if (brand === "TARAVILLE" && status === "contracted" && can["contract.sign"]) add("record-handover");

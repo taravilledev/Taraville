@@ -5,7 +5,7 @@ import { salesCase } from "@/lib/sales/queries";
 import { loadCaseData } from "@/lib/sales/case-loader";
 import { bkpCaseTabs, resolveCaseTab, taskReturnTab } from "@/lib/sales/case-navigation";
 import { type CaseTab } from "@/lib/sales/case-progress";
-import { availableTasks, findTask, type TaskName } from "@/lib/sales/tasks";
+import { availableTasks, findTask, isContractOpen, taskLabels, type TaskName } from "@/lib/sales/tasks";
 import { taskContext } from "@/lib/sales/task-context";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
@@ -56,9 +56,12 @@ async function CaseDetail({ params, searchParams }: Props) {
   const assignments = sale.can_assign ? await supabase.from("staff").select("id,full_name").eq("is_active", true).in("role", ["sale", "executive"]).order("full_name") : { data: [], error: null };
   if (assignments.error) throw new Error("โหลดผู้รับผิดชอบไม่ได้ กรุณาลองใหม่");
   const owners = z.object({ id: z.uuid(), full_name: z.string() }).array().parse(assignments.data);
-  const tasks = availableTasks(taskContext({ sale, finance, agreement, refunds, staffId: staff.id, reservation, work }));
+  const context = taskContext({ sale, finance, agreement, refunds, staffId: staff.id, reservation, work });
+  const tasks = availableTasks(context);
   const name = one(query.task);
-  const task = name ? findTask(tasks, name, one(query.row)) : undefined;
+  // A change made from the sale contract can put it back behind a new summary or reservation; it stays open to redo them there (ADR 0093).
+  const isRedoing = name === "sign-property-contract" && isContractOpen(context) && !!reservation?.last_summary;
+  const task = name ? findTask(tasks, name, one(query.row)) ?? (isRedoing ? { name, label: taskLabels[name], group: "main" as const } : undefined) : undefined;
   // A stale or no-longer-allowed task link returns to the summary with the reason.
   if (name && !task) redirect(`/sales/${sale.id}?notice=task`);
   // On BKP these short forms live in a drawer on their stage tab; the next-step card and old links land there.
@@ -109,7 +112,7 @@ async function CaseDetail({ params, searchParams }: Props) {
     {!isDesignBillingTask && !isFocusedTask && task?.name !== "accept-quotation" && (task || (!isBkp && tab !== "overview")) && houseBrief}
     {one(query.notice) === "task" && <p className={noticeClass} role="status">งานที่เปิดไม่ได้แล้ว เพราะสถานะหรือสิทธิ์เปลี่ยน กรุณาเลือกจากหน้านี้ใหม่</p>}
     {task ? <TaskView task={task} context={task.name === "design" ? houseBrief : undefined}
-      data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, settlement,
+      data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, settlement, tasks,
         canMergeDown: !!findTask(tasks, "merge-down-payments", undefined) }} /> : <>
       {tab === "overview" && <>
         {hasBkpWorkspace && <BkpOverview data={data} />}

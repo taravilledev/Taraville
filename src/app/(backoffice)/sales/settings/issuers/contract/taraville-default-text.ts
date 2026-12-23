@@ -1,6 +1,6 @@
 // Clauses 4–13 of the company's sale contract form (ADR 0089 decision 3), offered while the Taraville text is still empty.
 // Stored one clause per line without its number: the paper numbers them from 4.
-// The clause 5 instalment count is left as a blank for the company to fill in before saving.
+// The clause 5 instalment count stays a dotted gap: each contract has its own number there (missedCountGap).
 export const taravilleDefaultClauses = [
   "หากผู้จะซื้อผิดนัดชำระเงินหรือชำระให้ไม่เต็มจำนวนตามข้อ 3. ผู้จะซื้อยินยอมให้ผู้จะขายใช้สิทธิบอกเลิกสัญญาและริบเงินที่ผู้จะซื้อได้ชำระให้แก่ผู้จะขายมาแล้วทั้งหมดได้โดยไม่ต้องบอกกล่าว",
   "หากผู้จะซื้อไม่ชำระเงินตามสัญญาในข้อ 3.5 ติดต่อกัน .......... งวด โดยไม่แจ้งเหตุอันสมควรให้แก่ผู้จะขายทราบ ผู้จะซื้อยินยอมให้ผู้จะขายริบเงินที่ชำระไว้ทั้งหมดได้ทันที และให้ถือว่าเป็นการบอกเลิกสัญญานี้โดยไม่จำเป็นต้องบอกกล่าว",

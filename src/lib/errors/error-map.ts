@@ -11,7 +11,7 @@ export type FixContext = { caseId?: string; leadId?: string; brand?: string; sta
 export type ErrorScope = "sales" | "walkin";
 type Group = { codes: string[]; message: string; fix?: FixKind; walkin?: string };
 
-const staleCase = "ข้อมูลเปลี่ยนแล้ว กรุณาเปิดหน้าใหม่ก่อนบันทึกอีกครั้ง";
+export const staleCase = "ข้อมูลเปลี่ยนแล้ว กรุณาเปิดหน้าใหม่ก่อนบันทึกอีกครั้ง";
 const staleLead = "ข้อมูลถูกแก้ไขไปแล้ว กรุณาเปิดรายการล่าสุดก่อนแก้ไขอีกครั้ง";
 const badData = "ข้อมูลหรือยอดเงินไม่ถูกต้อง กรุณาตรวจสอบก่อนบันทึก";
 const badRequest = "คำขอนี้ไม่ถูกต้องหรือหมดอายุแล้ว กรุณาเปิดหน้าใหม่แล้วลองอีกครั้ง หากยังไม่ได้ให้แจ้งผู้บริหาร";
@@ -210,6 +210,8 @@ const groups: Group[] = [
   { codes: ["cancel_before_release"], fix: "task:close", message: "ต้องบันทึกปิดงานก่อน จึงปล่อยแปลงได้" },
   { codes: ["summary_unavailable", "property_contract_unavailable"], message: "ไม่พบสรุปการจองหรือสัญญาจะซื้อจะขายนี้ หรือสถานะเปลี่ยนแล้ว กรุณาเปิดหน้าใหม่" },
   { codes: ["invalid_summary_terms", "invalid_downpayment_count", "booking_credit_exceeds_agreement"], message: "เงื่อนไขการจองหรืองวดดาวน์ไม่ถูกต้อง กรุณาตรวจยอดและจำนวนงวดแล้วบันทึกใหม่" },
+  { codes: ["invalid_contract_form"], message: "ข้อมูลบนสัญญาไม่ถูกต้อง กรุณาตรวจวันที่ทำสัญญาและเนื้อที่ดิน" },
+  { codes: ["contract_date_in_future"], message: "ยังไม่ถึงวันที่ทำสัญญาที่พิมพ์ไว้ บันทึกสัญญาที่ลงนามแล้วได้ตั้งแต่วันนั้นเป็นต้นไป" },
   { codes: ["current_summary_required"], message: "สรุปการจองไม่ตรงกับแปลงหรือราคาปัจจุบัน กรุณาบันทึกสรุปการจองใหม่" },
   { codes: ["current_booking_contract_required"], fix: "task:reserve", message: "ต้องมีสัญญาจองที่ตรงกับแปลงและราคาปัจจุบันก่อน จึงบันทึกสัญญาจะซื้อจะขายได้" },
   { codes: ["full_booking_money_required"], fix: "tab:money", message: "ต้องรับเงินจองครบตามสรุปการจองก่อน จึงบันทึกสัญญาจะซื้อจะขายได้" },

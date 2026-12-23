@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { designAreaPattern, designPackages, designTierForArea, sumDesignInstalments } from "@/lib/sales/design-fees";
+import { designAreaPattern, designPackages, designTierForArea, isFreeDesign, sumDesignInstalments } from "@/lib/sales/design-fees";
 import { formatMoney, parseMoney } from "@/lib/sales/money";
 import { checkRowClass } from "@/components/check-row";
 import { cn } from "@/lib/utils";
@@ -24,12 +24,15 @@ export function DesignPackages({ initialArea, plan }: {
   const id = useId();
   const [area, setArea] = useState(initialArea);
   const [choice, setChoice] = useState(plan?.tier ?? "");
+  const [isFree, setIsFree] = useState(!!plan && isFreeDesign(plan.instalments));
+  // A free plan's zeros must not come back as the package's instalments when staff switch to a paid package.
+  const paidPlan = plan && !isFreeDesign(plan.instalments) ? plan : null;
   const [override, setOverride] = useState(() => {
-    const preset = designPackages.find(item => item.id === plan?.tier);
-    return !!plan && !!preset && preset.amounts.some((amount, index) => String(amount * 100) !== plan.instalments[index]);
+    const preset = designPackages.find(item => item.id === paidPlan?.tier);
+    return !!paidPlan && !!preset && preset.amounts.some((amount, index) => String(amount * 100) !== paidPlan.instalments[index]);
   });
-  const [draft, setDraft] = useState(() => plan ? {
-    tier: plan.tier, amounts: plan.instalments.map(amount => formatMoney(amount).replaceAll(",", "")),
+  const [draft, setDraft] = useState(() => paidPlan ? {
+    tier: paidPlan.tier, amounts: paidPlan.instalments.map(amount => formatMoney(amount).replaceAll(",", "")),
   } : null);
   const firstAmount = useRef<HTMLInputElement>(null);
   const areaTier = designTierForArea(area);
@@ -37,10 +40,10 @@ export function DesignPackages({ initialArea, plan }: {
   const selected = designPackages.find(item => item.id === tier);
   const amounts = draft?.tier === tier ? draft.amounts : selected?.amounts.map(String) ?? ["", "", ""];
   const standardTotal = selected ? BigInt(selected.total * 100) : null;
-  const target = override && plan?.tier === tier ? sumDesignInstalments(plan.instalments) : standardTotal;
+  const target = override && paidPlan?.tier === tier ? sumDesignInstalments(paidPlan.instalments) : standardTotal;
   let error = "";
   let enteredTotal = "";
-  if (override && selected && target !== null) {
+  if (!isFree && override && selected && target !== null) {
     try {
       const total = sumDesignInstalments(amounts.map(parseMoney));
       enteredTotal = formatMoney(String(total));
@@ -51,7 +54,12 @@ export function DesignPackages({ initialArea, plan }: {
   }
   useEffect(() => {
     firstAmount.current?.setCustomValidity(error);
-  }, [error, tier, override]);
+  }, [error, tier, override, isFree]);
+
+  function pickPackage(id: string) {
+    setIsFree(false);
+    setChoice(id);
+  }
 
   function amountInput(index: number, fieldId?: string) {
     const props = {
@@ -69,14 +77,16 @@ export function DesignPackages({ initialArea, plan }: {
     <fieldset className="m-0 min-w-0 border-0 p-0 [&>p]:mb-3 [&_legend]:mb-3 [&_legend]:font-bold">
       <legend>เลือกแพ็กเกจค่าออกแบบ</legend>
       <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">{designPackages.map(item => {
-        const isSelected = tier === item.id;
+        const isSelected = !isFree && tier === item.id;
+        const isAreaMatch = areaTier === item.id;
         const isEditing = isSelected && override;
         return <div key={item.id} className={packageClass}>
           <label className="flex items-center gap-2 font-semibold has-[input:enabled]:after:absolute has-[input:enabled]:after:inset-0 has-[input:enabled]:after:cursor-pointer has-[input:enabled]:after:content-[''] [&_input]:accent-primary">
-            <input type="radio" name="design_package" value={item.id} checked={isSelected} disabled={!!areaTier} required={!areaTier} onChange={() => setChoice(item.id)} />
+            <input type="radio" name="design_package" value={item.id} checked={isSelected} disabled={!!areaTier && !isAreaMatch} required={!areaTier} onChange={() => pickPackage(item.id)} />
             {item.range}
           </label>
           <strong>{isEditing && target !== standardTotal && target !== null ? formatMoney(String(target)) : number.format(item.total)} บาท</strong>
+          {isFree && isAreaMatch && <small className="text-sm text-primary">ตรงกับพื้นที่ของเคสนี้ กดเพื่อกลับไปเก็บตามปกติ</small>}
           {isSelected && <label className="relative z-10 flex min-h-(--tap-min) cursor-pointer items-center gap-2">
             <input type="checkbox" checked={override} onChange={event => setOverride(event.target.checked)} />
             ปรับยอดงวด
@@ -89,16 +99,29 @@ export function DesignPackages({ initialArea, plan }: {
           {isEditing && error && <p className="text-sm text-warn-ink" role="alert">{error}</p>}
           {item.id !== "under150" && <small className="text-sm text-muted-foreground">รวมรายการคำนวณวิศวกร</small>}
         </div>;
-      })}</div>
-      {!areaTier && <label className={cn(checkRowClass, "mt-2")}><input type="radio" name="design_package" value="custom" checked={tier === "custom"} required onChange={() => setChoice("custom")} />กำหนดแพ็กเกจเฉพาะงาน</label>}
+      })}
+        <div className={cn(packageClass, "col-span-full")}>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <label className="flex items-center gap-2 font-semibold after:absolute after:inset-0 after:cursor-pointer after:content-[''] [&_input]:accent-primary">
+              <input type="radio" name="design_package" value="free" checked={isFree} onChange={() => setIsFree(true)} />
+              ออกแบบฟรี
+            </label>
+            <strong className="text-lg">0 บาท</strong>
+          </div>
+          <p className="text-sm text-muted-foreground">ไม่เก็บค่าออกแบบทั้ง 3 งวด ลูกค้ายังได้รับงานครบเหมือนแพ็กเกจตามพื้นที่</p>
+          {isFree && selected && <dl><div><dt>ราคาปกติ ({selected.range})</dt><dd><s className="text-muted-foreground">{number.format(selected.total)} บาท</s></dd></div></dl>}
+        </div>
+      </div>
+      {(!areaTier || areaTier === "custom") && <label className={cn(checkRowClass, "mt-2")}><input type="radio" name="design_package" value="custom" checked={!isFree && tier === "custom"} required onChange={() => pickPackage("custom")} />กำหนดแพ็กเกจเฉพาะงาน</label>}
     </fieldset>
-    <Field><FieldLabel htmlFor={`${id}-usable_area`}>พื้นที่ใช้สอยจริง (ตร.ม.)</FieldLabel><Input id={`${id}-usable_area`} aria-describedby={`${id}-usable_area-hint`} name="usable_area" inputMode="decimal" pattern={designAreaPattern} required value={area} disabled={!tier && !area}
+    <Field><FieldLabel htmlFor={`${id}-usable_area`}>พื้นที่ใช้สอยจริง (ตร.ม.)</FieldLabel><Input id={`${id}-usable_area`} aria-describedby={`${id}-usable_area-hint`} name="usable_area" inputMode="decimal" pattern={designAreaPattern} required value={area} disabled={!tier && !isFree && !area}
         onChange={event => setArea(event.target.value)} placeholder="เช่น 175.5" /><FieldDescription id={`${id}-usable_area-hint`}>ต้องกรอกพื้นที่ใช้สอยจริงก่อนบันทึกและไปขั้นต่อไป ระบบจะเปลี่ยนแพ็กเกจเมื่อพื้นที่อยู่คนละช่วง</FieldDescription></Field>
-    {areaTier && <p className="text-sm text-muted-foreground" role="status">{selected ? `พื้นที่ ${area} ตร.ม. อยู่ในช่วง ${selected.range}` : `พื้นที่ ${area} ตร.ม. ใช้ข้อตกลงค่าออกแบบเฉพาะงาน`}</p>}
+    {areaTier && <p className="text-sm text-muted-foreground" role="status">{selected ? `พื้นที่ ${area} ตร.ม. อยู่ในช่วง ${selected.range}` : `พื้นที่ ${area} ตร.ม. ใช้ข้อตกลงค่าออกแบบเฉพาะงาน`}{isFree && " · เคสนี้ออกแบบฟรี"}</p>}
     <p className="text-sm text-muted-foreground">สิ่งที่ได้รับทุกแพ็กเกจมาตรฐาน ได้แก่ แบบแปลน, 3D, แบบขออนุญาตก่อสร้าง และ BOQ สำหรับยื่นธนาคาร</p>
     <input type="hidden" name="tier" value={tier} />
-    {(tier === "custom" || (override && selected)) && <input type="hidden" name="custom" value="on" />}
-    {tier === "custom" && <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
+    {isFree && <input type="hidden" name="free" value="on" />}
+    {!isFree && (tier === "custom" || (override && selected)) && <input type="hidden" name="custom" value="on" />}
+    {!isFree && tier === "custom" && <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
       {milestones.map((milestone, index) => <Field key={milestone}>
         <FieldLabel htmlFor={`${id}-instalment-${index + 1}`}>{milestone} (บาท)</FieldLabel>{amountInput(index, `${id}-instalment-${index + 1}`)}
       </Field>)}

@@ -27,11 +27,32 @@
 .standardText li::marker { content: "ข้อ " counter(list-item) ". "; font-weight: 700; }
 .missing { max-width: 210mm; margin: 0 auto var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); background: var(--paper); }
 .signGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-4); margin-top: var(--space-6); text-align: center; }
+/* The sale contract filled in on the paper (ADR 0093): three sheets, then one per attached agreement. */
+.value { font-weight: 400; padding-inline: 0.35em; border-bottom: 1px dotted var(--ink); }
+.clauseNumber { white-space: nowrap; }
+.topic { text-align: center; font-weight: 700; }
+.agreed { list-style: decimal; margin: var(--space-2) 0; padding-left: calc(var(--space-6) * 2); }
+.sheet { font-size: 16px; line-height: 1.6; }
+.sheet .signGrid [data-last] { grid-column: 2; }
+.sheet[data-form] p { line-height: 32px; }
+.sheet[data-form] [data-open] { line-height: 48px; }
+.screenNote { font-family: var(--font-body); font-size: var(--text-sm); color: var(--muted-foreground); }
+.sheetNote { margin-bottom: var(--space-3); text-align: center; }
 @media (max-width: 640px) {
   .signGrid { grid-template-columns: minmax(0, 1fr); }
   .facts { grid-template-columns: minmax(0, 1fr); }
   .facts .wide { grid-column: auto; }
   .table th, .table td { display: block; }
   .signatures { flex-direction: column; }
+  .sheet .signGrid [data-last] { grid-column: auto; }
+  .agreed { padding-left: var(--space-6); }
 }
 @media print { .paper { border: 0; padding: 0; max-width: none; margin: 0; } .block { break-inside: avoid; } .missing { display: none; } .signGrid { break-inside: avoid; } }
+@media print {
+  .sheet { padding-top: 3mm; font-size: 11.5pt; line-height: 1.5; } /* Thai tone marks rise above the line and would print on the page before */
+  :global(#main-content):has(.sheet) { width: 100%; margin: 0; padding: 0; }
+  .sheet:not(:last-child) { break-after: page; }
+  .sheet .signGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sheet .signGrid [data-last] { grid-column: 2; }
+}
+@page { size: A4; margin: 14mm; }

@@ -3,12 +3,31 @@
 import { z } from "zod";
 import { contractAddendumSchema } from "@/lib/sales/contract-paper";
 import { requireStaff } from "@/lib/supabase/staff";
+import { staleCase } from "@/lib/errors/error-map";
 import { salesMutation } from "@/lib/sales/mutations";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
+import { paperFieldKeys, paperFields, paperInputSchema, type PaperField } from "@/lib/sales/contract-form";
 import { agreementFormInput, contractInputSchema, quotationInputSchema } from "@/lib/sales/agreement-inputs";
 
 const identity = z.object({ id: z.uuid(), version: z.number().int().positive().max(Number.MAX_SAFE_INTEGER), requestId: z.uuid(), returnTab: z.literal("money").optional() });
 const invalid = { error: "กรุณาตรวจสอบข้อมูลในแบบฟอร์ม" };
+/** The sale contract as filled in on the paper: the buyer, the plot and the contract's own places are saved together (ADR 0093). */
+export async function savePropertyContractForm(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
+  const session = await requireStaff(true);
+  const parsed = identity.extend({ unitVersion: z.number().int().positive() }).safeParse(context);
+  const input = paperInputSchema.safeParse(Object.fromEntries(paperFieldKeys.map(key => [key, form.get(key) ?? ""])));
+  if (!parsed.success) return invalid;
+  if (!input.success) {
+    const field = input.error.issues[0]?.path[0] as PaperField | undefined;
+    return field && field in paperFields ? { error: `ตรวจสอบช่อง${paperFields[field].label}`, field } : invalid;
+  }
+  const result = await salesMutation(session, "sales_save_property_contract_form", {
+    p_case_id: parsed.data.id, p_version: parsed.data.version, p_unit_version: parsed.data.unitVersion, p_input: input.data, p_request_id: parsed.data.requestId,
+  }, "stay");
+  // The contract loads the new version by itself and keeps what was typed, so it must not send anyone to reopen the page.
+  return result.error === staleCase ? { error: "มีคนแก้ข้อมูลนี้ก่อนหน้า หน้านี้โหลดข้อมูลล่าสุดให้แล้ว และที่คุณพิมพ์ไว้ยังอยู่ ตรวจแล้วกดบันทึกอีกครั้ง" } : result;
+}
+
 export async function signPropertyContract(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true);
   const parsed = identity.safeParse(context);

@@ -6,15 +6,18 @@ import { useConfirm } from "@/components/confirm-dialog";
 const snapshot = (form: HTMLFormElement) => JSON.stringify(Array.from(new FormData(form).entries()));
 
 // Dirty = the form's current values differ from the values it loaded with, so retyping the same text is not a change.
-export function UnsavedChangesGuard({ formId }: { formId: string }) {
+// A form that saves in place knows better than its first values, and passes `isDirty` itself.
+export function UnsavedChangesGuard({ formId, isDirty: known }: { formId: string; isDirty?: boolean }) {
   const { confirm, confirmDialog } = useConfirm();
   const isLeaving = useRef(false);
+  const latest = useRef(known);
+  useEffect(() => { latest.current = known; }, [known]);
 
   useEffect(() => {
     const form = document.getElementById(formId);
     if (!(form instanceof HTMLFormElement)) return;
     const baseline = snapshot(form);
-    const isDirty = () => snapshot(form) !== baseline;
+    const isDirty = () => latest.current ?? snapshot(form) !== baseline;
     const beforeUnload = (event: BeforeUnloadEvent) => { if (!isLeaving.current && isDirty()) { event.preventDefault(); event.returnValue = ""; } };
     const leave = (event: MouseEvent) => {
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;

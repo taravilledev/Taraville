@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { agreementPayloadSchema } from "@/lib/sales/agreement-models";
 import { contractEndDate, type ContractPaper } from "@/lib/sales/contract-paper";
+import { freeDesignText } from "@/lib/sales/design-fees";
 import { formatMoney } from "@/lib/sales/money";
 import { contractMoneyText } from "./contract-money-text";
 import styles from "../../[id]/tasks/contract-paper.module.css";
@@ -67,7 +68,7 @@ export function PhotoContractContent({ payload, number, notice }: { payload: Pay
         <p className={styles.subClause}>1.1) สถานที่ก่อสร้าง ตั้งอยู่ที่ {line(customer?.site_address)}</p>
         <p className={styles.subClause}>1.2) กำหนดงานแล้วเสร็จ {line(paper.duration_days)} วัน โดยเริ่มตั้งแต่วันที่ {line(dateText(payload.start_date))} ถึงวันที่ {line(dateText(end))}</p>
         <p><strong>ข้อ 2.</strong> ผู้ว่าจ้างตกลงชำระค่าจ้างตามรายละเอียดในข้อ 1 รวมทั้งสิ้น {amount(total)} โดยมีรายละเอียดการชำระดังนี้</p>
-        <p className={styles.subClause}>2.1) {payload.design_fee_separate ? "ค่าออกแบบชำระแยกตามใบแจ้งชำระค่าออกแบบ" : <>ค่าออกแบบที่รับชำระแล้ว {amount(credit)} เป็นส่วนหนึ่งของค่าจ้างรวม และนำไปหักเป็นเครดิตตามตารางงวดแนบท้าย</>}</p>
+        <p className={styles.subClause}>2.1) {payload.design_fee_free ? freeDesignText : payload.design_fee_separate ? "ค่าออกแบบชำระแยกตามใบแจ้งชำระค่าออกแบบ" : <>ค่าออกแบบที่รับชำระแล้ว {amount(credit)} เป็นส่วนหนึ่งของค่าจ้างรวม และนำไปหักเป็นเครดิตตามตารางงวดแนบท้าย</>}</p>
         {deposit && <p className={styles.subClause}>2.2) งวดมัดจำวันลงนามสัญญา {amount(deposit.gross_cents)}</p>}
         <p className={styles.subClause}>2.3) ค่าจ้างงวดงานที่เหลือ {amount(workGross.toString())} แบ่งเป็น {line(String(workRows.length))} งวด ตามความคืบหน้าของงานดังนี้</p>
         <div className={styles.paymentClauses}>{workRows.map((row, index) => <p key={row.position}>
@@ -76,7 +77,7 @@ export function PhotoContractContent({ payload, number, notice }: { payload: Pay
           {row.basis_points != null && <> หรือ {line(String(row.basis_points / 100))}% ของค่าจ้างรวม</>}
           {row.work_description && <span className={styles.workDescription}>{row.work_description}</span>}
         </p>)}</div>
-        {hasPaymentTerm && <p className={styles.paymentTerm}>การชำระงวดงานที่ต้องตรวจรับ ให้ชำระภายใน 30 วันปฏิทินนับจากวันที่ตรวจรับงานจริงตามที่บันทึกไว้ในระบบ ทั้งนี้งวดมัดจำและค่าออกแบบเป็นไปตามเงื่อนไขของรายการนั้น</p>}
+        {hasPaymentTerm && <p className={styles.paymentTerm}>การชำระงวดงานที่ต้องตรวจรับ ให้ชำระภายใน 30 วันปฏิทินนับจากวันที่ตรวจรับงานจริงตามที่บันทึกไว้ในระบบ ทั้งนี้งวดมัดจำ{!payload.design_fee_free && "และค่าออกแบบ"}เป็นไปตามเงื่อนไขของรายการนั้น</p>}
       </div>
       {pageNumber(1)}
     </article>
@@ -118,7 +119,7 @@ export function PhotoContractContent({ payload, number, notice }: { payload: Pay
           <td>{formatMoney(row.gross_cents)}</td><td aria-label="เว้นไว้เขียนบนกระดาษ"></td>
         </tr>)}</tbody><tfoot><tr><th scope="row" colSpan={3}>รวมค่าจ้างตามสัญญา</th><td>{formatMoney(total)}</td><td /></tr></tfoot>
       </table></div>
-      <div className={styles.creditSummary}><p>{payload.design_fee_separate ? "ค่าออกแบบชำระแยกตามใบแจ้งชำระค่าออกแบบ" : `หักเครดิตค่าออกแบบที่รับชำระแล้ว ${formatMoney(credit)} บาท`}</p><p><strong>ยอดชำระเพิ่มรวม {formatMoney(net.toString())} บาท</strong></p>
+      <div className={styles.creditSummary}><p>{payload.design_fee_free ? freeDesignText : payload.design_fee_separate ? "ค่าออกแบบชำระแยกตามใบแจ้งชำระค่าออกแบบ" : `หักเครดิตค่าออกแบบที่รับชำระแล้ว ${formatMoney(credit)} บาท`}</p><p><strong>ยอดชำระเพิ่มรวม {formatMoney(net.toString())} บาท</strong></p>
         {rows.some(row => row.credit_cents !== "0") && <p>การใช้เครดิตรายงวด: {rows.filter(row => row.credit_cents !== "0").map(row => `${row.label} หัก ${formatMoney(row.credit_cents)} บาท คงชำระ ${formatMoney(row.net_cents)} บาท`).join(" · ")}</p>}
         <p>สัดส่วนค่าจ้าง (% เงิน): {rows.map(row => `${row.label} ${row.basis_points == null ? "—" : `${row.basis_points / 100}%`}`).join(" · ")}</p>
       </div>

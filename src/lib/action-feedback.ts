@@ -38,6 +38,7 @@ const successMessages = {
   sales_save_contract_draft: "บันทึกร่างสัญญาแล้ว",
   sales_lock_contract: "ล็อกและออกเลขสัญญาแล้ว",
   sales_unlock_contract: "ปลดล็อกสัญญาแล้ว",
+  sales_save_property_contract_form: "บันทึกสัญญาแล้ว",
   sales_sign_property_contract: "บันทึกการลงนามสัญญาแล้ว",
   sales_sign_contract: "บันทึกการลงนามสัญญาแล้ว",
   sales_amend_contract: "บันทึกการแก้ไขสัญญาแล้ว",

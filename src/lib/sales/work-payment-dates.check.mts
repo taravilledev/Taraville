@@ -21,7 +21,7 @@ assert.ok(paper.contractPaperMissing({ ...old, extra_clauses: ["Synthetic clause
 assert.ok(!paper.contractPaperMissing({ ...old, extra_clauses: ["Synthetic clause — รอตรวจต้นฉบับ"] }, true).includes("ข้อสัญญาเพิ่มเติมที่รอตรวจต้นฉบับ"));
 const calls: { name: string; input: Record<string, unknown> }[] = [];
 const { recordAcceptance } = load("../../app/(backoffice)/sales/agreement-actions.ts", {
-  "@/lib/sales/contract-paper": paper, "@/lib/sales/agreement-inputs": {},
+  "@/lib/sales/contract-paper": paper, "@/lib/sales/agreement-inputs": {}, "@/lib/sales/contract-form": {}, "@/lib/errors/error-map": {},
   "@/lib/supabase/staff": { requireStaff: async () => ({}) },
   "@/lib/sales/mutations": { salesMutation: async (_session: unknown, name: string, input: Record<string, unknown>) => { calls.push({ name, input }); return { error: "" }; } },
 }) as typeof import("../../app/(backoffice)/sales/agreement-actions");

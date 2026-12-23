@@ -6,7 +6,7 @@ import { primaryActionClass, secondaryActionClass } from "@/components/action-li
 import { formErrorClass } from "@/components/form-feedback";
 import { Panel } from "@/components/panel";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { firstClauseNumber, joinClauses, splitClauses } from "@/lib/sales/contract-clauses";
+import { firstClauseNumber, joinClauses, missedCountGap, splitClauses } from "@/lib/sales/contract-clauses";
 import { ContractClauses } from "../../../[id]/tasks/contract-party-fields";
 import { taravilleDefaultClauses } from "./taraville-default-text";
 import styles from "./contract-editor.module.css";
@@ -32,7 +32,8 @@ export function ContractEditorForm({ action, issuer, brandName, cancelHref }: {
         <Field>
           <FieldLabel>ข้อสัญญาจะซื้อจะขาย ต่อจากข้อ 3</FieldLabel>
           <FieldDescription>พิมพ์ต่อจากข้อ 3.7 ในสัญญาจะซื้อจะขายของ{brandName}ทุกฉบับ ไม่ต้องพิมพ์เลขข้อ ระบบใส่ให้ตามลำดับ
-            {isDefault && " · ข้อความตั้งต้นมาจากแบบฟอร์มบริษัท ข้อ 5 เว้นจำนวนงวดไว้ เติมตอนนี้ หรือเว้นไว้เขียนมือในสัญญาแต่ละฉบับก่อนเซ็น"}</FieldDescription>
+            {missedCountGap(clauses) && " · จุดไข่ปลาหน้าคำว่า “งวด” เป็นช่องให้กรอกจำนวนในสัญญาแต่ละฉบับ ถ้าทุกฉบับใช้เลขเดียวกันให้พิมพ์เลขแทน"}
+            {isDefault && " · ข้อความตั้งต้นมาจากแบบฟอร์มบริษัท"}</FieldDescription>
           <div className={styles.clauses}><ContractClauses clauses={clauses} onChange={setClauses} label="ข้อ" start={firstClauseNumber} /></div>
         </Field>
         <input type="hidden" name="contract_text" value={text} />

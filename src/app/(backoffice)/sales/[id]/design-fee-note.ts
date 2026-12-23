@@ -1,5 +1,5 @@
 import { bkpWorkflow } from "@/lib/sales/bkp-workflow";
-import { nextDesignPayment } from "@/lib/sales/design-fees";
+import { isFreeDesign, nextDesignPayment } from "@/lib/sales/design-fees";
 import type { FinancialDetail } from "@/lib/sales/financial-models";
 import type { AgreementDetail } from "@/lib/sales/agreement-models";
 
@@ -7,6 +7,7 @@ import type { AgreementDetail } from "@/lib/sales/agreement-models";
 export function designFeeNote(finance: FinancialDetail, agreement: AgreementDetail): string {
   if (!finance.design_plan) return "ยังไม่กำหนดแพ็กเกจ";
   const instalments = finance.design_plan.instalments;
+  if (isFreeDesign(instalments)) return "ออกแบบฟรี";
   const count = instalments.filter(amount => amount !== "0").length;
   const next = nextDesignPayment(instalments, bkpWorkflow(finance, agreement).received);
   const paid = next ? instalments.slice(0, next.position - 1).filter(amount => amount !== "0").length : count;

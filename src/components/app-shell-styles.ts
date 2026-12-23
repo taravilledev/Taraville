@@ -4,7 +4,7 @@ export const shellMainClass =
   "mx-auto w-[min(100%-48px,var(--content-w))] flex-1 pt-6 pb-[max(2rem,env(safe-area-inset-bottom))] " +
   "min-[1180px]:w-[min(100%-80px,1040px)] max-[640px]:w-[calc(100%-28px)] max-[640px]:pt-4"
 
-export const shellFooterClass = "border-t bg-card p-4 text-center text-xs text-muted-foreground"
+export const shellFooterClass = "print:hidden border-t bg-card p-4 text-center text-xs text-muted-foreground"
 
 export const accountMenuClass =
   "absolute top-[calc(100%+0.5rem)] right-0 z-20 min-w-[230px] rounded-md border bg-card p-2 shadow-[var(--shadow-menu)] " +

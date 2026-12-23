@@ -99,9 +99,8 @@ assert.ok(receiptReview.includes('name="proof_path"'), "Upload stays mounted thr
 assert.ok(receiptReview.includes('name="method" value="transfer"'));
 assert.doesNotMatch(receiptReview, /name="funds_confirmed"/, "Preparation never confirms money");
 states.length = 0;
-const normalReceipt = render({ ...receiptProps, brand: "TARAVILLE", amountEditable: true, kindOptions: [{ value: "unallocated", label: "เงินเข้า" }] });
+const normalReceipt = render({ ...receiptProps, amountEditable: true, kindOptions: [{ value: "unallocated", label: "เงินเข้า" }] });
 assert.ok(normalReceipt.includes('name="amount"') && normalReceipt.includes('name="kind"'));
-assert.ok(!normalReceipt.includes("baan-kunapap-logo"), "Taraville never uses BKP logo");
 const preview = renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...receiptProps, date: "2026-11-09", payerName: "<script>", method: "cash" }));
 assert.ok(preview.includes("&lt;script&gt;") && preview.includes("2569"));
 assert.ok(!preview.includes("<input") && !preview.includes("<form"));
@@ -112,9 +111,12 @@ assert.match(taravillePreview, /Synthetic Taraville Co\..*Synthetic office 000 �
 assert.match(taravillePreview, /แปลงที่<\/dt><dd><strong>D18\(999\/63\)/);
 assert.match(taravillePreview, /ยังไม่ออกเลข.*✓<\/span>โอน.*ผู้ชำระ Other payer.*ยอดรับที่รอยืนยัน/);
 assert.match(renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...taraville, issuer: null, plot: null })), /ธาราวิลล์.*แปลงที่<\/dt><dd><strong>—/, "Works before the migration");
-const taravilleInvoice = renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...taraville, mode: "invoice", date: "2027-01-05", amountCents: "750000", grossCents: "1000000", creditCents: "250000" }));
+assert.ok(!taravillePreview.includes("baan-kunapap-logo"), "Taraville never uses BKP logo");
+const invoicePaper = (amountCents: string, invoice: { grossCents: string; creditCents: string; receivedCents?: string }) => renderToStaticMarkup(createElement(taravilleReceipt.TaravilleReceiptPaper, {
+  isPreview: true, issuer: taraville.issuer, plot: taraville.plot, customer: { full_name: "Synthetic customer" }, label: taraville.label, amountCents, isInstalment: true, invoice: { dueDate: "2027-01-05", ...invoice } }));
+const taravilleInvoice = invoicePaper("750000", { grossCents: "1000000", creditCents: "250000" });
 // ADR 0091: an invoice issued after part of the money came in shows what it takes off.
-const partPaid = renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...taraville, mode: "invoice", date: "2027-01-05", amountCents: "100000", grossCents: "500000", creditCents: "0", receivedCents: "400000" }));
+const partPaid = invoicePaper("100000", { grossCents: "500000", creditCents: "0", receivedCents: "400000" });
 assert.match(partPaid, /<td>2<\/td><td>หักเงินที่ชำระแล้ว<\/td>.*-4,000\.00/);
 assert.doesNotMatch(taravilleInvoice, /หักเงินที่ชำระแล้ว/);
 assert.match(taravilleInvoice, /ใบแจ้งชำระ<\/h3>.*Synthetic Taraville Co\..*D18\(999\/63\).*วันครบกำหนด<\/dt><dd><strong>5\/1\/2570/);

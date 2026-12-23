@@ -66,6 +66,22 @@ const noPlan = render({ design_plan: null });
 assert.match(noPlan, /ยังไม่ได้เลือกแพ็กเกจ/);
 assert.match(noPlan, /เลือกแพ็กเกจและกรอกพื้นที่ใช้สอยจริง/);
 assert.match(initial, /tab=documents/);
+const freePlan = { tier: "under150", usable_area: "60.000", total_cents: "0", instalments: ["0", "0", "0"], note: "" };
+const free = render({ design_plan: freePlan });
+assert.match(free, /ออกแบบฟรี · ต่ำกว่า 150 ตร\.ม\./);
+assert.match(free, /ราคาปกติ <s>12,000\.00 บาท<\/s>/);
+assert.match(free, /ไม่มีงวดเรียกเก็บ/);
+assert.doesNotMatch(free, /งวด 1\/3|ออกใบแจ้งชำระ<\/a>/, "A free design offers no instalment to bill");
+const { DesignPackages } = app("tasks/design-packages.tsx", { "@/lib/sales/design-fees": fees, "@/lib/sales/money": money, "@/lib/utils": utils, ...components }) as typeof import("../../app/(backoffice)/sales/[id]/tasks/design-packages");
+const packageForm = (plan: Parameters<typeof DesignPackages>[0]["plan"], area = "60.000") => renderToStaticMarkup(createElement(DesignPackages, { initialArea: area, plan }));
+const freeForm = packageForm(freePlan);
+assert.match(freeForm, /<input(?=[^>]*value="free")(?=[^>]*checked="")[^>]*>/);
+assert.match(freeForm, /type="hidden" name="free" value="on"/);
+assert.doesNotMatch(freeForm, /name="custom"|name="instalment_1"|ปรับยอดงวด/);
+assert.doesNotMatch(freeForm, /<input(?=[^>]*value="under150")(?=[^>]*(?:disabled|checked)="")[^>]*>/, "The package of the area stays selectable to undo free");
+assert.match(freeForm, /<input(?=[^>]*value="under200")(?=[^>]*disabled="")[^>]*>/);
+assert.doesNotMatch(packageForm({ ...freePlan, total_cents: "1200000", instalments: ["350000", "350000", "500000"] } as typeof freePlan), /name="free"/);
+assert.match(packageForm({ ...freePlan, tier: "custom" }, "350"), /value="custom"/, "Free over 300 sq m can go back to a custom fee");
 const actionForm = { ActionForm: ({ children, label }: { children: unknown; label: string }) => createElement("form", null, children as string, createElement("button", { type: "submit" }, label)) };
 const paymentPaper = load("../../app/(backoffice)/sales/[id]/tasks/payment-paper.tsx", {
   "next/image": { default: (props: Record<string, unknown>) => createElement("img", props) },

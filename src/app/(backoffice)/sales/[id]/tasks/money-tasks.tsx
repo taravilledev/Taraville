@@ -5,6 +5,8 @@ import { cancelInvoice, issueInvoice, issuePointInvoice } from "../../agreement-
 import { correctPayment, correctReceipt, preparePayment, withdrawPayment } from "../../money-actions";
 import { EvidenceUpload } from "../../evidence-upload";
 import { PaymentPaper } from "./payment-paper";
+import { InvoicePaper } from "./invoice-paper";
+import { ReceivePaper } from "./receive-paper";
 import { AcceptanceForm } from "../acceptance-form";
 import { checkRowClass } from "@/components/check-row";
 import { isBookingDue, isBookingPaid } from "@/lib/sales/reservation-models";
@@ -19,33 +21,46 @@ import { Textarea } from "@/components/ui/textarea";
 export const receivesNow = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => sale.brand === "TARAVILLE" && finance?.issuer_ready === true
   && ["financial.prepare", "financial.confirm", "receipt.issue"].every(key => sale.permissions[key]);
 
+/** What every Taraville form prints besides the money itself. */
+export const paperProps = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => ({ issuer: finance?.issuer, plot: finance?.plot,
+  customer: { full_name: sale.customer_name, address: sale.customer_snapshot?.address, phone: sale.customer_snapshot?.phone } });
+export const receiveProps = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => ({ ...paperProps({ sale, finance }), caseId: sale.id,
+  action: preparePayment.bind(null, idOf(sale, sale.id, finance?.version)), isReceiveNow: receivesNow({ sale, finance }) });
+
 export function PreparePaymentTask({ sale, finance, reservation }: TaskData) {
-  // Money of the wrong kind would not count toward the booking the sale contract waits for.
-  const isWaitingForBooking = sale.status === "reserved" && isBookingDue(reservation) && !isBookingPaid(reservation);
-  const kindOptions = [
-    ...(sale.brand === "TARAVILLE" && sale.status === "reserved" ? [{ value: "booking", label: "เงินจอง" }] : []),
-    { value: "unallocated", label: "เงินเข้าที่ยังไม่ระบุงวด" },
-  ];
+  if (sale.brand === "TARAVILLE") {
+    const left = BigInt(reservation?.summary?.booking_cents ?? "0") - BigInt(reservation?.booking_received_cents ?? "0");
+    const booking = { kind: "booking" as const, description: `เงินจองแปลง ${finance?.plot ?? ""}`.trim(), owed: left > BigInt(0) ? left.toString() : "0" };
+    const other = { kind: "unallocated" as const, description: "", owed: "0" };
+    // Money of the wrong kind would not count toward the booking the sale contract waits for.
+    const isWaitingForBooking = isBookingDue(reservation) && !isBookingPaid(reservation);
+    return <>
+      {sale.status === "reserved" && !isBookingDue(reservation) && <p className="text-sm text-muted-foreground">ก่อนเตรียมรับเงินจอง ให้บันทึกยอดจองในสรุปการจองของแปลงและราคาปัจจุบัน</p>}
+      <ReceivePaper {...receiveProps({ sale, finance })} hiddenFields={{ invoice_id: "" }}
+        items={sale.status !== "reserved" ? [other] : isWaitingForBooking ? [booking, other] : [other, booking]} />
+    </>;
+  }
   return <>
-    {sale.brand === "BAAN_KUNAPAP" && <p className="text-sm text-muted-foreground">รับค่าออกแบบผ่านบิลรายงวดในหน้าการเงิน</p>}
-    {sale.brand === "TARAVILLE" && sale.status === "reserved" && <p className="text-sm text-muted-foreground">ก่อนเตรียมรับเงินจอง ให้บันทึกยอดจองในสรุปการจองของแปลงและราคาปัจจุบัน</p>}
-    <PaymentPaper brand={sale.brand} mode="receipt" issuer={finance?.issuer} plot={finance?.plot} action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
+    <p className="text-sm text-muted-foreground">รับค่าออกแบบผ่านบิลรายงวดในหน้าการเงิน</p>
+    <PaymentPaper brand={sale.brand} mode="receipt" action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
       customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
       customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label="เงินเข้าที่ยังไม่ระบุงวด"
-      amountCents="0" amountEditable kindOptions={kindOptions} initialKind={isWaitingForBooking ? "booking" : "unallocated"} description=""
-      hiddenFields={{ invoice_id: "" }} isReceiveNow={receivesNow({ sale, finance })} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />
+      amountCents="0" amountEditable kindOptions={[{ value: "unallocated", label: "เงินเข้าที่ยังไม่ระบุงวด" }]} description=""
+      hiddenFields={{ invoice_id: "" }} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />
   </>;
 }
 
 export function PrepareInstalmentTask({ sale, finance, agreement, row }: TaskData) {
   const item = agreement?.instalments.find(candidate => candidate.id === row);
   if (!item) return null;
-  return <PaymentPaper brand={sale.brand} mode="receipt" issuer={finance?.issuer} plot={finance?.plot} action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
+  const owed = item.balance?.outstanding_cents ?? item.net_cents;
+  const target = { invoice_id: item.invoice_id ?? "", ...(item.invoice_id ? {} : { instalment_id: item.id }) };
+  if (sale.brand === "TARAVILLE") return <ReceivePaper {...receiveProps({ sale, finance })} items={[{ kind: "instalment", description: item.label, owed }]} hiddenFields={target} />;
+  return <PaymentPaper brand={sale.brand} mode="receipt" action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
     customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
     customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={item.label}
-    amountCents={item.balance?.outstanding_cents ?? item.net_cents} amountEditable
-    hiddenFields={{ kind: "instalment", invoice_id: item.invoice_id ?? "", ...(item.invoice_id ? {} : { instalment_id: item.id }) }}
-    isReceiveNow={receivesNow({ sale, finance })} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />;
+    amountCents={owed} amountEditable
+    hiddenFields={{ kind: "instalment", ...target }} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />;
 }
 
 export function WithdrawPaymentTask({ sale, finance, row }: Pick<TaskData, "sale" | "finance" | "row">) {
@@ -94,9 +109,12 @@ export function IssueInvoiceTask({ sale, finance, agreement, row }: TaskData) {
   const contract = agreement?.documents.find(doc => doc.id === item.contract_id);
   const hasAcceptanceDue = sale.brand === "BAAN_KUNAPAP" && item.needs_acceptance && contract?.payload.contract_paper?.payment_due_days === 30;
   if (hasAcceptanceDue && (!item.acceptance_date || !item.due_date)) return <p className={noticeClass}>ยังไม่มีวันที่ตรวจรับจริงและวันครบกำหนดของงวดนี้ กรุณาตรวจข้อมูลการตรวจรับก่อนออกบิล</p>;
+  if (sale.brand === "TARAVILLE") return <InvoicePaper {...paperProps({ sale, finance })} action={issueInvoice.bind(null, idOf(sale, item.id))} label={item.label}
+    amountCents={item.balance?.outstanding_cents ?? item.net_cents} grossCents={item.gross_cents} creditCents={item.credit_cents} receivedCents={item.balance?.allocated_cents}
+    suggestedDueDate={item.plan_date ?? undefined} />;
   return <>
     {item.net_cents === "0" && <p className="text-sm text-muted-foreground">ชำระครบด้วยเครดิตเดิม ไม่รับเงินใหม่และไม่ออกใบเสร็จซ้ำ</p>}
-    <PaymentPaper brand={sale.brand} mode="invoice" issuer={finance?.issuer} plot={finance?.plot} action={issueInvoice.bind(null, idOf(sale, item.id))} caseId={sale.id}
+    <PaymentPaper brand={sale.brand} mode="invoice" action={issueInvoice.bind(null, idOf(sale, item.id))} caseId={sale.id}
       customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={item.label} amountCents={item.balance?.outstanding_cents ?? item.net_cents}
       customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
       grossCents={item.gross_cents} creditCents={item.credit_cents} receivedCents={item.balance?.allocated_cents}
@@ -109,10 +127,8 @@ export function IssueInvoiceTask({ sale, finance, agreement, row }: TaskData) {
 export function IssueBookingInvoiceTask({ sale, finance, reservation }: TaskData) {
   const gross = reservation?.summary?.booking_cents;
   if (!gross || !reservation) return null;
-  return <PaymentPaper brand={sale.brand} mode="invoice" issuer={finance?.issuer} plot={finance?.plot} action={issuePointInvoice.bind(null, "booking", idOf(sale))} caseId={sale.id}
-    customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
-    customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label="เงินจอง" grossCents={gross} receivedCents={reservation.booking_received_cents}
-    amountCents={(BigInt(gross) - BigInt(reservation.booking_received_cents)).toString()} finalLabel="ยืนยันออกใบแจ้งชำระ" />;
+  return <InvoicePaper {...paperProps({ sale, finance })} action={issuePointInvoice.bind(null, "booking", idOf(sale))} label="เงินจอง" grossCents={gross}
+    receivedCents={reservation.booking_received_cents} amountCents={(BigInt(gross) - BigInt(reservation.booking_received_cents)).toString()} />;
 }
 
 export function CancelInvoiceTask({ sale, agreement, reservation, row }: TaskData) {

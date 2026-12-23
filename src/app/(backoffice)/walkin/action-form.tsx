@@ -5,7 +5,7 @@ import { formErrorClass } from "@/components/form-feedback";
 import type { Fix } from "@/lib/errors/error-map";
 import { validityMessage } from "./required-message";
 import { Loader2 } from "lucide-react";
-import { useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { createContext, useActionState, useContext, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { useConfirm } from "@/components/confirm-dialog";
 
 const actionFooterClass = "mt-4 flex items-center justify-between gap-6 pt-2 pb-3 max-[640px]:flex-col max-[640px]:items-stretch";
@@ -13,7 +13,10 @@ const stickyActionFooterClass =
   "sticky bottom-0 z-[5] -mx-3 border-t bg-background px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] " +
   "max-[640px]:-mx-2 max-[640px]:px-2 [&>button[type=submit]]:w-full";
 
-export type ActionState = { error: string; field?: string; fix?: Fix };
+/** `saved` is the name of the call that succeeded; only a form that stays on its page gets one, the others redirect. */
+export type ActionState = { error: string; field?: string; fix?: Fix; saved?: string };
+/** Set around forms that open over a page: a save then stays there and calls this, instead of redirecting to the form's own destination. */
+export const SavedInPlace = createContext<((saved: string) => void) | null>(null);
 // Asks before saving when the named checkbox started checked and is now unchecked (e.g. switching a record inactive).
 type ConfirmText = { title: string; description: string; confirmLabel: string };
 export type UncheckConfirm = ConfirmText & { name: string };
@@ -30,6 +33,7 @@ export function ActionForm({ action, children, label = "บันทึกข้
 }) {
   const form = useRef<HTMLFormElement>(null);
   const { confirm, confirmDialog } = useConfirm();
+  const onSaved = useContext(SavedInPlace);
   const [state, submit, isPending] = useActionState(async (previous: ActionState, data: FormData) => {
     const result = await action(previous, data);
     for (const element of Array.from(form.current?.elements ?? [])) {
@@ -39,6 +43,7 @@ export function ActionForm({ action, children, label = "บันทึกข้
         element.dispatchEvent(new Event("input", { bubbles: true }));
       }
     }
+    if (result.saved) onSaved?.(result.saved);
     return result;
   }, { error: "" });
   const error = useRef<HTMLParagraphElement>(null);
@@ -98,7 +103,7 @@ export function ActionForm({ action, children, label = "บันทึกข้
     }
   }
   return <form id={id} action={submit} onSubmit={confirmUncheck || confirmSubmit ? onSubmit : undefined} ref={form} className={inline ? "inline-flex flex-col items-start" : undefined} onReset={event => event.preventDefault()}>
-    <fieldset className={fieldsClass} disabled={isPending}>{children}</fieldset>
+    <fieldset className={fieldsClass} disabled={isPending}>{onSaved && <input type="hidden" name="stay" value="on" />}{children}</fieldset>
     {state.error && <p ref={error} className={formErrorClass} role="alert" tabIndex={-1}>{state.error}</p>}
     {state.error && state.fix && <a className={`${secondaryActionClass} mt-2`} href={state.fix.href}>{state.fix.label}</a>}
     <div className={inline ? undefined : sticky ? `mt-4 flex items-center justify-between gap-6 max-[640px]:flex-col max-[640px]:items-stretch ${stickyActionFooterClass}` : actionFooterClass}>

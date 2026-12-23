@@ -20,6 +20,11 @@ export function designTierForArea(area: string) {
 export function sumDesignInstalments(cents: readonly string[]) {
   return cents.reduce((sum, amount) => sum + BigInt(amount), BigInt(0));
 }
+/** A free design is a saved plan whose three instalments are all zero (ADR 0092). */
+export function isFreeDesign(instalments: readonly string[]) {
+  return sumDesignInstalments(instalments) === BigInt(0);
+}
+export const freeDesignText = "ออกแบบให้โดยไม่คิดค่าใช้จ่าย";
 export function nextDesignPayment(instalments: string[], received: string) {
   let remaining = BigInt(received);
   for (const [index, amount] of instalments.entries()) {

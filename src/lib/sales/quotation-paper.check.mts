@@ -27,12 +27,15 @@ assert.equal(quotationInputSchema.safeParse(input).success, true, "Old no-paper 
 assert.equal(quotationInputSchema.parse({ ...input, paper }).paper?.site_address, paper.site_address);
 const money = load("./money.ts");
 const { QuotationContent } = load("../../app/(backoffice)/sales/documents/[id]/quotation-content.tsx", {
-  "@/lib/sales/money": money, "./document.module.css": { default: {} },
+  "@/lib/sales/money": money, "@/lib/sales/design-fees": load("./design-fees.ts"), "./document.module.css": { default: {} },
 }) as typeof import("../../app/(backoffice)/sales/documents/[id]/quotation-content");
 const payload = quotationInputSchema.parse({ ...input, paper, spec_rows: [{ item: "<script>", detail: "Synthetic scope", note: "" }], exclusions: ["Synthetic condition"] });
 const html = renderToStaticMarkup(createElement(QuotationContent, { payload: { ...payload, total_cents: "12345" }, date: "2026-11-08" }));
 for (const text of ["ประเภทงาน", "รับสร้างบ้าน", "แบบบ้าน", "123.45", "Synthetic salesperson", "ผู้จัดการ", "ผู้เสนอราคา", "Synthetic note", "Synthetic condition"]) assert.ok(html.includes(text), text);
 assert.ok(html.includes("&lt;script&gt;"));
+const feeLine = (free: boolean) => renderToStaticMarkup(createElement(QuotationContent, { payload: { ...payload, total_cents: "12345", design_fee_separate: true, design_fee_free: free }, date: "2026-11-08" }));
+assert.ok(feeLine(true).includes("ออกแบบให้โดยไม่คิดค่าใช้จ่าย") && !feeLine(true).includes("ค่าออกแบบเรียกเก็บแยก"));
+assert.ok(feeLine(false).includes("ค่าออกแบบเรียกเก็บแยก"));
 assert.ok(!html.includes("ผู้ว่าจ้าง"), "Quotation uses manager/proposer signatures, not contract signatures");
 assert.ok(!html.includes("Synthetic manager"), "No invented manager default");
 console.log("PASS: paper validation, legacy compatibility, quotation fields/signatures and escaped print content");

@@ -6,13 +6,13 @@ import { taskHref } from "@/lib/sales/tasks";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { formatMoney } from "@/lib/sales/money";
 import { addDownPayment, changeDownPlan, setTransferAmount } from "../../transfer-actions";
-import { preparePayment } from "../../money-actions";
 import { issuePointInvoice } from "../../agreement-actions";
 import { transferDay, transferDayLabel } from "@/lib/sales/transfer-day";
 import { downPlan, earlierUnpaid, houseOutstanding } from "@/lib/sales/down-plan";
 import { todayInBangkok } from "@/lib/sales/date";
-import { receivesNow } from "./money-tasks";
-import { PaymentPaper } from "./payment-paper";
+import { paperProps, receiveProps } from "./money-tasks";
+import { InvoicePaper } from "./invoice-paper";
+import { ReceivePaper } from "./receive-paper";
 import { OverLoanTaxFields } from "./over-loan-tax-fields";
 import { idOf, type TaskData } from "./task-data";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -38,11 +38,9 @@ export function AddDownPaymentTask({ sale, agreement }: TaskData) {
 export function ReceiveDownPaymentTask({ sale, finance, agreement }: TaskData) {
   const plan = downPlan(agreement?.instalments ?? [], todayInBangkok());
   if (!plan) return null;
-  return <PaymentPaper brand={sale.brand} mode="receipt" issuer={finance?.issuer} plot={finance?.plot} action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
-    customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
-    customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label="เงินดาวน์" amountCents="0" amountEditable
-    downPlan={{ unpaid: plan.rows.filter(row => row.outstanding > BigInt(0)).map(row => ({ number: row.number, outstanding: row.outstanding.toString() })), late: plan.late.toString() }}
-    hiddenFields={{ kind: "instalment", invoice_id: "", is_down: "true" }} isReceiveNow={receivesNow({ sale, finance })} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />;
+  const unpaid = plan.rows.filter(row => row.outstanding > BigInt(0)).map(row => ({ number: row.number, outstanding: row.outstanding.toString() }));
+  return <ReceivePaper {...receiveProps({ sale, finance })} items={[{ kind: "instalment", description: "เงินดาวน์", owed: unpaid[0]?.outstanding ?? "0" }]}
+    downPlan={{ unpaid, late: plan.late.toString() }} hiddenFields={{ invoice_id: "", is_down: "true" }} />;
 }
 
 /** The transfer-day summary counts earlier unpaid money but this amount does not, so staff hear about it before the customer gets two totals. */
@@ -63,21 +61,17 @@ export function ReceiveTransferDayTask(data: TaskData) {
   const { sale, finance, agreement } = data;
   const day = transferDay(agreement?.instalments ?? []);
   if (!day.rows.length) return null;
-  return <><EarlierUnpaidNotice {...data} /><PaymentPaper brand={sale.brand} mode="receipt" issuer={finance?.issuer} plot={finance?.plot} action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
-    customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
-    customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={transferDayLabel} amountCents={day.outstanding} amountEditable
-    transferRows={day.rows} hiddenFields={{ kind: "instalment", invoice_id: "", is_transfer: "true" }}
-    isReceiveNow={receivesNow({ sale, finance })} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" /></>;
+  return <><EarlierUnpaidNotice {...data} /><ReceivePaper {...receiveProps({ sale, finance })} items={[{ kind: "instalment", description: transferDayLabel, owed: day.outstanding }]}
+    transferRows={day.rows} hiddenFields={{ invoice_id: "", is_transfer: "true" }} /></>;
 }
 
 export function IssueTransferInvoiceTask(data: TaskData) {
   const { sale, finance, agreement } = data;
   const day = transferDay(agreement?.instalments ?? []);
   if (!day.rows.length) return null;
-  return <><EarlierUnpaidNotice {...data} /><PaymentPaper brand={sale.brand} mode="invoice" issuer={finance?.issuer} plot={finance?.plot} action={issuePointInvoice.bind(null, "transfer", idOf(sale))} caseId={sale.id}
-    customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
-    customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={`ยอดชำระวันโอน ${day.rows.length} รายการ`} grossCents={day.gross} creditCents={day.credit}
-    receivedCents={day.received} amountCents={day.outstanding} lines={day.rows.map(row => ({ label: row.label, amount_cents: row.gross }))} finalLabel="ยืนยันออกใบแจ้งชำระ" /></>;
+  return <><EarlierUnpaidNotice {...data} /><InvoicePaper {...paperProps({ sale, finance })} action={issuePointInvoice.bind(null, "transfer", idOf(sale))}
+    label={`ยอดชำระวันโอน ${day.rows.length} รายการ`} grossCents={day.gross} creditCents={day.credit} receivedCents={day.received} amountCents={day.outstanding}
+    lines={day.rows.map(row => ({ label: row.label, amount_cents: row.gross }))} /></>;
 }
 
 const sumRow = "flex justify-between gap-4 py-2";

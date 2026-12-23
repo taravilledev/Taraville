@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { addMonths, formatDate } from "@/lib/sales/date";
+import { contractFormSchema } from "@/lib/sales/contract-form";
 import { splitClauses } from "@/lib/sales/contract-clauses";
 import { downInstalments } from "@/lib/sales/money";
 import { summaryPayloadSchema, type SummaryPayload } from "./booking-summary-paper";
@@ -8,8 +9,9 @@ import { addCents, Amount, baht, BuyerParty, type ContractIssuer, type CustomerS
 import styles from "./booking-summary-paper.module.css";
 
 export type DownInstalments = { count: number; each: string; last: string };
-// What the signed Taraville contract stored (ADR 0089); the schedule is what was signed.
+// What the signed Taraville contract stored (ADR 0089); the schedule is what was signed. One filled in on the paper also has its form (ADR 0093).
 export const saleContractPayloadSchema = z.object({ summary: summaryPayloadSchema, property: propertySchema.nullish(), contract_text: z.string(),
+  form: contractFormSchema.nullish(), seller_address: z.record(z.string(), z.string()).nullish(),
   schedule: z.object({ label: z.string(), gross_cents: z.string() }).array() });
 /** Signed contract: the down-payment rows of its schedule. */
 export function instalmentsFromSchedule(schedule: { label: string; gross_cents: string }[]): DownInstalments | null {

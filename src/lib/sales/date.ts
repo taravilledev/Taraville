@@ -6,6 +6,10 @@ export function formatDate(iso: string): string {
   return Number.isNaN(date.getTime()) ? iso : formatter.format(date);
 }
 
+const longFormatter = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** 23 ธันวาคม 2569, as a contract is dated. */
+export const formatLongDate = (iso: string) => longFormatter.format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
+
 // Whole years from an ISO birth date to an ISO date; null when either is missing or invalid (ADR 0088: age is printed, birth date is stored).
 export function ageOn(birth: string | undefined, on: string): number | null {
   const [by, bm, bd] = (birth ?? "").split("-").map(Number); const [y, m, d] = on.slice(0, 10).split("-").map(Number);
