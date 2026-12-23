@@ -35,9 +35,9 @@ function initialHouse(brief: Record<string, string>, payload?: Defaults, designA
   })) as House;
 }
 
-export function QuotationEditor({ sale, agreement, designArea, action }: {
+export function QuotationEditor({ sale, agreement, designArea, isDesignFree, action }: {
   sale: SalesCase; agreement: AgreementDetail | null;
-  designArea?: string | null;
+  designArea?: string | null; isDesignFree?: boolean;
   action: (state: ActionState, data: FormData) => Promise<ActionState>;
 }) {
   const latest = agreement?.documents.filter(doc => doc.kind === "quotation")
@@ -132,7 +132,7 @@ export function QuotationEditor({ sale, agreement, designArea, action }: {
       secondaryAction={{ label: "กลับไปแก้บนเอกสาร", onClick: () => setIsReview(false) }}>
       <input type="hidden" name="quotation_input" value={JSON.stringify(input)} />
       <h3 tabIndex={-1} ref={reviewHeading} className={local.reviewTitle}>ตรวจใบเสนอราคาก่อนบันทึก</h3>
-      <QuotationPreview input={input} />
+      <QuotationPreview input={input} isDesignFree={isDesignFree} />
     </ActionForm> : <form ref={editForm} onSubmit={review} noValidate className={local.sections} aria-label="แก้ไขใบเสนอราคาแบบ A4">
       <p className={local.editHint}>กดช่องบนเอกสารเพื่อแก้ไข · เพิ่ม/ลบรายการได้ · ดูตัวอย่างก่อนบันทึกเป็นฉบับใหม่</p>
       {Object.keys(errors).length > 0 && <p className={local.error} role="alert">กรุณาตรวจช่องที่ระบุด้านล่าง</p>}

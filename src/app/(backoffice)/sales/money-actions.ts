@@ -55,14 +55,15 @@ export async function saveDesign(context: unknown, _state: ActionState, form: Fo
   if (!parsed.success || !input.success) return invalid;
   const tier = designTierForArea(input.data.usable_area);
   if (!tier) return { error: "กรอกพื้นที่ใช้สอยจริงมากกว่า 0 ตร.ม. และทศนิยมไม่เกิน 3 ตำแหน่งก่อนบันทึก" };
-  let instalments: string[] | undefined;
-  if (form.get("custom") === "on") {
+  const isFree = form.get("free") === "on";
+  let instalments = isFree ? ["0", "0", "0"] : undefined;
+  if (!isFree && form.get("custom") === "on") {
     try { instalments = [1, 2, 3].map(index => { const value = form.get(`instalment_${index}`);
       if (typeof value !== "string") throw new Error("invalid_money"); return parseMoney(value); }); }
     catch { return { error: "กรอกยอดเงินทั้ง 3 งวดเป็นบาท ทศนิยมไม่เกิน 2 ตำแหน่ง" }; }
   }
   const standard = designPackages.find(item => item.id === tier);
-  if (instalments && standard) {
+  if (instalments && standard && !isFree) {
     const total = sumDesignInstalments(instalments);
     if (total !== BigInt(standard.total * 100)) {
       // A previously agreed non-standard total can still be split differently.

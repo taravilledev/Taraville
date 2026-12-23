@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { agreementPayloadSchema } from "@/lib/sales/agreement-models";
+import { freeDesignText } from "@/lib/sales/design-fees";
 import { formatMoney } from "@/lib/sales/money";
 import styles from "./document.module.css";
 import paper from "../../[id]/tasks/contract-paper.module.css";
@@ -24,7 +25,7 @@ export function AgreementContent({ payload, number }: { payload: z.infer<typeof 
       <div className={paper.signatures}><div><p>ลงชื่อ ________________________</p><p>{payload.customer.full_name}</p><p>ผู้ว่าจ้าง</p></div><div><p>ลงชื่อ ________________________</p><p>ผู้รับจ้าง / บริษัท</p></div></div>
     </article>
     <article className={paper.sheet} aria-label="สัญญา หน้า 3"><p className={paper.pageNumber}>หน้า 3 / 4</p><h3>งวดงานและการชำระเงิน</h3>
-      <p>{payload.design_fee_separate ? "ค่าออกแบบชำระแยกตามใบแจ้งชำระค่าออกแบบ" : `เงินค่าออกแบบที่รับไว้และนำมาเป็นเครดิต ${formatMoney(payload.credit_cents ?? "0")} บาท`}</p>
+      <p>{payload.design_fee_free ? freeDesignText : payload.design_fee_separate ? "ค่าออกแบบชำระแยกตามใบแจ้งชำระค่าออกแบบ" : `เงินค่าออกแบบที่รับไว้และนำมาเป็นเครดิต ${formatMoney(payload.credit_cents ?? "0")} บาท`}</p>
       <table className={paper.table}><thead><tr><th>งวด / งาน</th><th>ยอดเต็ม</th><th>เครดิตเดิม</th><th>ชำระเพิ่ม (บาท)</th></tr></thead><tbody>{payload.schedule.map(row => <tr key={row.position}><td>{row.label}{row.basis_points != null ? ` · ${row.basis_points / 100}%` : ""}{row.progress_percent != null ? ` · งาน ${row.progress_percent}%` : ""}<br />{row.work_description}</td><td>{formatMoney(row.gross_cents)}</td><td>{formatMoney(row.credit_cents)}</td><td>{formatMoney(row.net_cents)}</td></tr>)}</tbody></table>
     </article>
     <article className={paper.sheet} aria-label="สัญญา หน้า 4"><p className={paper.pageNumber}>หน้า 4 / 4</p><h3>ข้อตกลงเพิ่มเติมเฉพาะโครงการ</h3>
