@@ -1,5 +1,6 @@
 import { transferDayLabel } from "@/lib/sales/transfer-day";
 import type { ReactNode } from "react";
+import { propertyTypeOf, propertyTypes } from "@/lib/sales/house-type";
 import { formatMoney } from "@/lib/sales/money";
 import type { IssuerIdentity } from "@/lib/sales/financial-models";
 import { contractMoneyText } from "./contract-money-text";
@@ -10,6 +11,7 @@ type Props = {
   issuer?: IssuerIdentity | null;
   customer: { full_name: string; address?: string; phone?: string };
   plot?: string | null;
+  houseName?: string | null;
   number?: string | null;
   date?: string;
   paidDate?: string;
@@ -31,17 +33,15 @@ type Props = {
   edit?: { dueDate?: ReactNode; payment?: ReactNode; item?: ReactNode; amount?: ReactNode; total?: ReactNode };
 };
 
-// Left unticked, as on the owner's paper: the system does not record these types.
-const propertyTypes = ["บ้านเดี่ยวชั้นเดียว", "บ้านเดี่ยว 2 ชั้น", "ทาวน์โฮม 2 ชั้น", "สาธารณูปโภค", "อื่นๆ .............."];
-
 /** The owner's Taraville receipt form; an invoice prints on the same form. */
-export function TaravilleReceiptPaper({ issuer, customer, plot, number, date, paidDate, method, payerName, receiverName, label, description,
+export function TaravilleReceiptPaper({ issuer, customer, plot, houseName, number, date, paidDate, method, payerName, receiverName, label, description,
   amountCents, isInstalment, isPreview, notice, replacement, invoice, lines, children, edit }: Props) {
   const amount = formatMoney(amountCents);
   const itemAmount = invoice ? formatMoney(invoice.grossCents) : amount;
   const title = invoice?.isCreditSettled ? "สรุปชำระด้วยเครดิตเดิม" : invoice ? "ใบแจ้งชำระ" : "ใบเสร็จรับเงิน";
   const items = lines?.length ? lines : null;
   const deductions = [["หักเครดิตจากเงินที่รับไว้", invoice?.creditCents], ["หักเงินที่ชำระแล้ว", invoice?.receivedCents]].filter(([, cents]) => cents && cents !== "0");
+  const houseType = propertyTypeOf(houseName);
   const Heading = isPreview ? "h3" : "h1";
   return <article className={`${styles.receipt} ${styles.taraville}`} data-issued={!isPreview} aria-label={edit ? `${title}ที่กำลังกรอก` : isPreview ? invoice ? "ตัวอย่างใบแจ้งชำระ" : "ตัวอย่างใบเสร็จ" : title}>
     {notice && <p className={styles.notice}>{notice}</p>}
@@ -59,7 +59,7 @@ export function TaravilleReceiptPaper({ issuer, customer, plot, number, date, pa
       <div>
         <dl><div><dt>แปลงที่</dt><dd><strong>{plot || "—"}</strong></dd></div></dl>
         <div className={styles.property} aria-label="ประเภททรัพย์สิน">
-          {propertyTypes.map(type => <CheckMark key={type} label={type} />)}
+          {propertyTypes.map(type => <CheckMark key={type} label={type} checked={type === houseType} />)}
         </div>
       </div>
       <dl>

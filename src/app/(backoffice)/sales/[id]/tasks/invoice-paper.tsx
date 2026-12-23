@@ -11,9 +11,9 @@ import { TaravilleReceiptPaper } from "../../documents/[id]/taraville-receipt-pa
 import { fill, FillHint } from "./receive-paper";
 
 /** Issuing a Taraville invoice: the printed invoice itself, with only its due date open to fill. */
-export function InvoicePaper({ action, customer, issuer, plot, label, amountCents, grossCents, creditCents, receivedCents, lines, suggestedDueDate = "" }: {
+export function InvoicePaper({ action, customer, issuer, plot, houseName, label, amountCents, grossCents, creditCents, receivedCents, lines, suggestedDueDate = "" }: {
   action: (state: ActionState, data: FormData) => Promise<ActionState>;
-  customer: { full_name: string; address?: string; phone?: string }; issuer?: IssuerIdentity | null; plot?: string | null;
+  customer: { full_name: string; address?: string; phone?: string }; issuer?: IssuerIdentity | null; plot?: string | null; houseName?: string | null;
   label: string; amountCents: string; grossCents: string; creditCents?: string; receivedCents?: string; lines?: { label: string; amount_cents: string }[];
   suggestedDueDate?: string;
 }) {
@@ -23,7 +23,7 @@ export function InvoicePaper({ action, customer, issuer, plot, label, amountCent
   const isPast = !!dueDate && dueDate < todayInBangkok();
   return <ActionForm action={action} label={isCreditSettled ? "บันทึกงวดที่ชำระครบด้วยเครดิตเดิม" : "ยืนยันออกใบแจ้งชำระ"}>
     <div className="mx-auto mb-3 max-w-[247mm]"><FillHint paper="ใบแจ้งชำระ" /></div>
-    <TaravilleReceiptPaper isPreview issuer={issuer} customer={customer} plot={plot} date={todayInBangkok()} label={label} amountCents={amountCents} isInstalment lines={lines}
+    <TaravilleReceiptPaper isPreview issuer={issuer} customer={customer} plot={plot} houseName={houseName} date={todayInBangkok()} label={label} amountCents={amountCents} isInstalment lines={lines}
       invoice={{ dueDate, grossCents, creditCents, receivedCents, isCreditSettled }}
       edit={{ dueDate: <input className={cn(fill, "w-40")} type="date" name="due_date" aria-label="วันครบกำหนดชำระ" required value={dueDate} onChange={event => setDueDate(event.target.value)} /> }} />
     <section className="mx-auto mb-4 grid max-w-[247mm] gap-3 rounded-md border border-line-strong bg-background p-4 [&_p]:m-0" aria-label="ตรวจก่อนออกใบแจ้งชำระ">

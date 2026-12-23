@@ -9,7 +9,8 @@ import { findTask, taskHref, type Task } from "@/lib/sales/tasks";
 import type { CollectionPoint, PointKey } from "@/lib/sales/collection-points";
 import { CollectBox } from "./collect-box";
 import { panelClass } from "@/components/panel";
-import { Status } from "@/components/status";
+import { noticeClass } from "@/components/notice";
+import { Status, type StatusTone } from "@/components/status";
 import { OpenLink } from "@/components/open-link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -24,15 +25,15 @@ const actionClass = buttonVariants({ variant: "outline", size: "auto" });
 const newest = (a: Doc, b: Doc) => b.document_date.localeCompare(a.document_date) || (b.number ?? "").localeCompare(a.number ?? "");
 
 /** One stage's papers: the one in force up front, earlier and cancelled ones folded away. */
-function StageCard({ id, title, label, docs, currentId, currentNote = "ฉบับปัจจุบัน", children }: {
-  id: string; title: string; label: string; docs?: Doc[]; currentId?: string | null; currentNote?: string; children?: ReactNode;
+function StageCard({ id, title, label, docs, currentId, currentNote = "ฉบับปัจจุบัน", currentTone = "success", children }: {
+  id: string; title: string; label: string; docs?: Doc[]; currentId?: string | null; currentNote?: string; currentTone?: StatusTone; children?: ReactNode;
 }) {
   const sorted = [...docs ?? []].sort(newest);
   const current = sorted.find(doc => doc.id === currentId) ?? (currentId === undefined ? sorted.find(doc => doc.state !== "cancelled") : undefined);
   const earlier = sorted.filter(doc => doc !== current);
   const link = (doc: Doc) => <Link href={`/sales/documents/${doc.id}`} prefetch={false}>{label} {doc.number ?? "ไม่มีเลขที่"} · {formatDate(doc.document_date)}</Link>;
   return <section className={cardClass} id={id} aria-labelledby={`${id}-title`}>
-    <div className="flex flex-wrap items-center justify-between gap-2"><h2 id={`${id}-title`}>{title}</h2>{current && <Status tone="success">{currentNote}</Status>}</div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 id={`${id}-title`}>{title}</h2>{current && <Status tone={currentTone}>{currentNote}</Status>}</div>
     {current ? <OpenLink href={`/sales/documents/${current.id}`} title={`เปิด${label}`}
       detail={<><span>{current.number ?? "ไม่มีเลขที่"}</span><span>{formatDate(current.document_date)}</span></>} />
       : docs && <p className="m-0 text-sm text-muted-foreground">{earlier.length ? "ยังไม่มีฉบับที่ใช้ได้" : "ยังไม่ได้ทำ"}</p>}
@@ -54,14 +55,18 @@ function saleContractWait(status: string, reservation: Reservation | null | unde
 }
 
 /** Taraville stages 2 to 6, in the stage bar's order: each card holds its papers and the money collected there (ADR 0091). */
-export function TaravilleDocuments({ caseId, status, documents, reservation, tasks, points, handover }: {
+export function TaravilleDocuments({ caseId, status, documents, reservation, tasks, points, handover, isSettlementOutdated }: {
   caseId: string; status: string; documents: Doc[]; reservation: Reservation | null | undefined; tasks: Task[]; points: CollectionPoint[];
-  handover: { transferDate: string | null | undefined; handoverDate: string | null | undefined };
+  handover: { transferDate: string | null | undefined; handoverDate: string | null | undefined }; isSettlementOutdated: boolean;
 }) {
   const of = (kind: string) => documents.filter(doc => doc.kind === kind);
   const isLive = status === "draft" || status === "reserved";
   // A new summary makes the reservation contract out of date, so redoing it is offered quietly, with that consequence.
   const canRedoSummary = of("summary").length > 0 && !!findTask(tasks, "booking-summary", undefined);
+  // Once the transfer money is in, the statement has done its work and an old figure on it asks for nothing.
+  const mustRecount = isSettlementOutdated && points.some(point => point.key === "transfer" && point.outstanding !== "0");
+  // The sum is locked once transfer money has been billed or paid.
+  const canRecount = !!findTask(tasks, "transfer-amount", undefined);
   const wait = saleContractWait(status, reservation);
   const canHandover = findTask(tasks, "record-handover", undefined);
   const collect = (key: PointKey) => { const point = points.find(item => item.key === key); return point && <CollectBox caseId={caseId} point={point} />; };
@@ -79,7 +84,9 @@ export function TaravilleDocuments({ caseId, status, documents, reservation, tas
       {collect("down") ?? <p className="m-0 text-sm text-muted-foreground">{isLive ? "งวดดาวน์จะขึ้นหลังเซ็นสัญญาจะซื้อจะขาย" : "รายการนี้ไม่มีงวดดาวน์"}</p>}
       {points.some(point => point.key === "down") && <OpenLink href={`/sales/${caseId}?tab=money#down-plan`} title="ดูแผนดาวน์ทุกงวด" icon={CalendarDays} />}
     </StageCard>
-    <StageCard id="transfer" title="โอนและส่งมอบ" label="สรุปยอดวันโอน" docs={of("settlement")}>
+    <StageCard id="transfer" title="โอนและส่งมอบ" label="สรุปยอดวันโอน" docs={of("settlement")}
+      currentNote={mustRecount ? "ยอดเก่า" : undefined} currentTone={mustRecount ? "waiting" : undefined}>
+      {mustRecount && <p className={cn(noticeClass, "m-0 text-sm")}>มีเงินเข้าหรือแก้ใบเสร็จหลังออกใบนี้ {canRecount ? "คิดยอดวันโอนใหม่ก่อนส่งให้ลูกค้า" : "ใช้ยอดค้างด้านล่างแทนยอดในใบ"}</p>}
       {collect("transfer")}
       {(handover.transferDate || handover.handoverDate) && <p className="m-0 text-sm">โอนกรรมสิทธิ์ {handover.transferDate ? formatDate(handover.transferDate) : "—"} · ส่งมอบบ้าน {handover.handoverDate ? formatDate(handover.handoverDate) : "—"}</p>}
       {canHandover && <Link className={cn(actionClass, "justify-self-start")} href={taskHref(caseId, "record-handover")} prefetch={false}>{canHandover.label}</Link>}

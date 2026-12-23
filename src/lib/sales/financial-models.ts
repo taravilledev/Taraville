@@ -12,6 +12,7 @@ const issuerIdentitySchema = z.object({ legal_name: z.string(), address: z.strin
 export type IssuerIdentity = z.infer<typeof issuerIdentitySchema>;
 export const financialSchema = z.object({
   plot: z.string().nullish(), issuer: issuerIdentitySchema.nullish(), // nullish: from 20261230100000
+  house_name: z.string().nullish(), settlement_outdated: z.boolean().nullish(), // from 20270106100000
   case_id: z.uuid(), version: z.number().int().positive(), issuer_ready: z.boolean(), can_change_design: z.boolean(),
   design_plan: z.object({ tier: z.string(), usable_area: z.string().nullable(), total_cents: cents,
     instalments: cents.array().length(3), note: z.string() }).nullable(),
@@ -41,6 +42,7 @@ export type FinancialDetail = z.infer<typeof financialSchema>;
 export const savedDocumentSchema = documentSchema.omit({ payload: true }).extend({
   payload: z.record(z.string(), z.unknown()),
   plot: z.string().nullish(), // receipts and invoices, from 20261230100000
+  house_name: z.string().nullish(), is_outdated: z.boolean().nullish(), // from 20270106100000
   lines: z.object({ label: z.string(), amount_cents: cents }).array().nullish(), // what a transfer-day receipt paid for
   adjustments: z.object({ document_id: z.uuid(), number: z.string(), amount_cents: z.string().regex(/^-?\d+$/) }).array().default([]),
 });

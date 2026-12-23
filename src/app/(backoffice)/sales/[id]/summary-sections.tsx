@@ -1,4 +1,5 @@
 import { collectionPoints, isPointRow } from "@/lib/sales/collection-points";
+import { isTransferRow } from "@/lib/sales/transfer-day";
 import { CollectBox, WaitingInvoices } from "./collect-box";
 import type { Reservation } from "@/lib/sales/reservation-models";
 import Link from "next/link";
@@ -105,7 +106,7 @@ export function DocumentsSection({ data }: { data: SummaryData }) {
   if (sale.brand === "BAAN_KUNAPAP") return <BkpDocuments data={data} />;
   const history = agreement.documents.filter(doc => doc.kind === "amendment" || doc.kind === "closeout");
   return <>
-    {sale.brand === "TARAVILLE" && <TaravilleDocuments caseId={sale.id} status={sale.status} documents={finance.documents} reservation={data.reservation} tasks={data.tasks} points={collectionPoints(data)}
+    {sale.brand === "TARAVILLE" && <TaravilleDocuments caseId={sale.id} status={sale.status} documents={finance.documents} reservation={data.reservation} tasks={data.tasks} points={collectionPoints(data)} isSettlementOutdated={!!finance.settlement_outdated}
       handover={{ transferDate: sale.transfer_date, handoverDate: sale.handover_date }} />}
     {history.length > 0 && <section className={panelClass}><h2>{sale.brand === "TARAVILLE" ? "ข้อตกลงแก้ไขและยกเลิก" : "ข้อตกลงแก้ไขและปิดงาน"}</h2>
       <div className="grid gap-3">{history.map(doc => <OpenLink key={doc.id} href={`/sales/documents/${doc.id}`} detail={doc.number}
@@ -126,6 +127,9 @@ export function MoneySection({ data }: { data: SummaryData }) {
   // Booking money goes through its own box; this stays for money that belongs to no point.
   const canPrepareOther = findTask(data.tasks, "prepare-payment", undefined) && !points.some(point => point.receive?.name === "prepare-payment");
   const receiptCount = finance.documents.filter(doc => doc.kind === "receipt").length;
+  // A paid invoice leaves its collection point, so this list is the only way back to it.
+  const invoices = finance.documents.filter(doc => doc.kind === "invoice");
+  const invoiceItem = (id: string) => { const row = agreement.instalments.find(item => item.invoice_document_id === id); return row && (isTransferRow(row) ? "ยอดวันโอน" : row.label); };
   return <>
     {!finance.issuer_ready && <p className={noticeClass}>ยังไม่ได้ตั้งค่าบริษัทผู้ออกเอกสาร ให้ผู้บริหารตั้งค่าก่อนยืนยันรับเงินและออกใบเสร็จ</p>}
     <PendingPayments data={data} payments={finance.pending} />
@@ -156,6 +160,11 @@ export function MoneySection({ data }: { data: SummaryData }) {
           detail={<><span>{doc.number}</span><span>{formatDate(doc.document_date)}</span>{doc.state === "cancelled" && <span className="font-semibold text-danger-ink">ยกเลิกแล้ว</span>}</>} />
         <TaskLink data={data} name="fix-receipt" row={doc.id} /></li>)}</ul>
     </details>
+    {invoices.length > 0 && <details className={moneyDisclosureClass} id="invoices"><summary>ประวัติใบแจ้งชำระ ({invoices.length})</summary>
+      <ul className="grid gap-3">{invoices.map(doc => <li key={doc.id}>
+        <OpenLink href={`/sales/documents/${doc.id}`} title={["ใบแจ้งชำระ", invoiceItem(doc.id)].filter(Boolean).join(" ")}
+          detail={<><span>{doc.number}</span><span>{formatDate(doc.document_date)}</span>{doc.state === "cancelled" && <span className="font-semibold text-danger-ink">ยกเลิกแล้ว</span>}</>} /></li>)}</ul>
+    </details>}
     {closeout && <section className={panelClass}><h2>ยอดปิดงานปัจจุบัน</h2>
       <dl className={factsClass}>
         <div><dt>{sale.brand === "TARAVILLE" ? "ยอดที่บริษัทเก็บไว้" : "ยอดตามข้อตกลงปิดงาน"}</dt><dd>{formatMoney(closeout.retained_cents)} บาท</dd></div>

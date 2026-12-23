@@ -35,7 +35,8 @@ const common = {
 };
 const heading = load("../../app/(backoffice)/sales/[id]/workspace-heading.tsx", common);
 const pending = load("../../app/(backoffice)/sales/[id]/pending-payments.tsx", common) as typeof import("../../app/(backoffice)/sales/[id]/pending-payments");
-const collectionPointsModel = load("./collection-points.ts", { "./tasks": common["@/lib/sales/tasks"], "./transfer-day": load("./transfer-day.ts") });
+const transferDayModel = load("./transfer-day.ts");
+const collectionPointsModel = load("./collection-points.ts", { "./tasks": common["@/lib/sales/tasks"], "./transfer-day": transferDayModel });
 const openLink = load("../../components/open-link.tsx", { "next/link": common["next/link"], "lucide-react": new Proxy({}, { get: () => () => null }), "@/lib/utils": utils });
 const collectBox = load("../../app/(backoffice)/sales/[id]/collect-box.tsx", { "next/link": common["next/link"], "@/lib/sales/tasks": common["@/lib/sales/tasks"], "@/lib/sales/money": common["@/lib/sales/money"], "@/lib/sales/date": common["@/lib/sales/date"],
   "@/components/ui/button": ui("ui/button.tsx"), "@/components/status": ui("status.tsx"), "@/components/open-link": openLink });
@@ -137,7 +138,7 @@ const legacy = renderToStaticMarkup(createElement(pending.PendingPayments, { dat
 assert.match(legacy, /^<section class="[^"]*" id="pending">/);
 assert.match(legacy, /Synthetic payer/);
 const summarySections = load("../../app/(backoffice)/sales/[id]/summary-sections.tsx", { ...common,
-  "./bkp-money-section": { BkpMoneySection }, "./pending-payments": pending, "./down-plan-panel": { DownPlanPanel: () => null }, "@/lib/sales/collection-points": collectionPointsModel, "./collect-box": collectBox, "@/components/open-link": openLink, "lucide-react": {}, "./bkp-documents": { BkpDocuments: () => null }, "./taraville-documents": { TaravilleDocuments: () => null },
+  "./bkp-money-section": { BkpMoneySection }, "./pending-payments": pending, "./down-plan-panel": { DownPlanPanel: () => null }, "@/lib/sales/collection-points": collectionPointsModel, "@/lib/sales/transfer-day": transferDayModel, "./collect-box": collectBox, "@/components/open-link": openLink, "lucide-react": {}, "./bkp-documents": { BkpDocuments: () => null }, "./taraville-documents": { TaravilleDocuments: () => null },
 }) as typeof import("../../app/(backoffice)/sales/[id]/summary-sections");
 const legacyMoney = renderToStaticMarkup(createElement(summarySections.MoneySection, { data: { ...paymentData, sale: { ...sale, brand: "TARAVILLE" } } }));
 assert.match(legacyMoney, /^<section class="[^"]*" id="pending">/);
@@ -148,5 +149,12 @@ assert.ok(pointMoney.indexOf('id="waiting"') > 0 && pointMoney.indexOf('id="wait
 assert.equal(pointMoney.match(/>รับเงิน</g)?.length, 2, "Receive sits on the waiting invoice and on its point");
 assert.doesNotMatch(pointMoney, /id="other-rows"/);
 assert.match(legacyMoney, /<details[^>]*open=""[^>]*><summary>ประวัติใบเสร็จรับเงิน/);
+assert.doesNotMatch(legacyMoney, /ประวัติใบแจ้งชำระ/, "No invoice, no empty list");
+const paidId = id(20);
+const paidInvoice = renderToStaticMarkup(createElement(summarySections.MoneySection, { data: { ...paymentData, sale: { ...sale, brand: "TARAVILLE" },
+  finance: { ...paymentData.finance!, documents: [{ id: paidId, number: "TEST-I1", kind: "invoice", state: "issued", document_date: "2026-11-14", amount_cents: null }] },
+  agreement: { ...data.agreement!, instalments: [{ ...invoicedRow, label: "วันทำสัญญา", invoice_document_id: paidId, balance: { ...invoicedRow.balance!, outstanding_cents: "0" } }] } } }));
+assert.doesNotMatch(paidInvoice, /id="waiting"/, "A paid invoice waits for nothing");
+assert.match(paidInvoice, new RegExp(`ประวัติใบแจ้งชำระ \\(1\\).*href="/sales/documents/${paidId}".*ใบแจ้งชำระ วันทำสัญญา`), "A paid invoice can still be opened");
 assert.doesNotMatch(legacyMoney, /aria-label="งวดและรับเงิน"|สรุปยอดโครงการ/, "Taraville does not use the BKP money workspace");
 console.log("PASS: unified finance composition, pending-first, action/status/date hierarchy, permissions, actionable history and Taraville preservation");
