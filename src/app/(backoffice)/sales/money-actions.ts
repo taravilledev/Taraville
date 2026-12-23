@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/supabase/staff";
 import { parseMoney } from "@/lib/sales/money";
 import { designPackages, designTierForArea, sumDesignInstalments } from "@/lib/sales/design-fees";
 import { financialSchema } from "@/lib/sales/financial-models";
+import { addressPartKeys } from "@/lib/sales/models";
 import { salesMutation } from "@/lib/sales/mutations";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
 
@@ -109,11 +110,14 @@ export async function saveIssuer(context: unknown, _state: ActionState, form: Fo
   const session = await requireStaff(true);
   const parsed = z.object({ brand: z.enum(["BAAN_KUNAPAP", "TARAVILLE"]), version: z.number().int().nonnegative(), requestId: z.uuid() }).safeParse(context);
   const input = z.object({ legal_name: z.string().trim().min(1).max(300), address: z.string().trim().min(1).max(3000),
-    tax_id: z.string().max(40), contact: z.string().max(500), signer_name: z.string().trim().max(200), contract_text: z.string().max(100000), contract_text_approved: z.boolean() }).safeParse({
+    tax_id: z.string().max(40), contact: z.string().max(500), signer_name: z.string().trim().max(200), contract_text: z.string().max(100000), contract_text_approved: z.boolean(),
+    address_parts: z.object(Object.fromEntries(addressPartKeys.map(key => [key, z.string().trim().max(200)]))).optional() }).safeParse({
     ...Object.fromEntries(["legal_name", "address", "tax_id", "contact", "signer_name", "contract_text"].map(key => [key, form.get(key) ?? ""])),
     contract_text_approved: parsed.data?.brand === "BAAN_KUNAPAP" && form.get("contract_text_approved") === "on",
+    // Absent on the forms that do not show it; the database then keeps the saved one.
+    address_parts: form.has("address_house_no") ? Object.fromEntries(addressPartKeys.map(key => [key, form.get(`address_${key}`) ?? ""])) : undefined,
   });
   if (!parsed.success || !input.success) return invalid;
   return salesMutation(session, "sales_save_issuer", { p_brand: parsed.data.brand, p_version: parsed.data.version,
-    p_input: input.data, p_request_id: parsed.data.requestId }, `/sales/settings/issuers?brand=${parsed.data.brand}`);
+    p_input: input.data, p_request_id: parsed.data.requestId }, form.has("stay") ? "stay" : `/sales/settings/issuers?brand=${parsed.data.brand}`);
 }

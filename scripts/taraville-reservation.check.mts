@@ -173,10 +173,71 @@ const currentSummary = (await detail(winner)).summary as Record<string, unknown>
 assert.deepEqual([preview.property.deed_no, preview.issuer.signer_name, preview.contract_text, preview.customer_snapshot.id_card_no, preview.summary.plot],
   ["D-1", "Synthetic Signer", "SYNTHETIC DEV PROPERTY CONTRACT", "1234567890123", currentSummary.plot]);
 assert.ok("down_count" in currentSummary, "signing starts from the summary's instalment count");
-ok(await sign(moved));
+// ADR 0093: the paper is filled in on screen. One save keeps the buyer on the case, the deed and house on the plot, and the rest with this contract.
+const day = (offset: number) => sql(`select (now() at time zone 'Asia/Bangkok')::date + ${offset}`);
+const unitNow = () => sql(`select version || ' ' || (details->>'deed_no') || ' ' || (details->>'land_area') from private.sales_units where id='${spare}'`);
+type Paper = { customer?: Record<string, unknown>; plot?: Record<string, unknown>; form?: Record<string, unknown>; unit?: number };
+const plotFacts = { deed_no: "D-1", land_area: "50", house_no: "88/1", moo: "2" };
+const fillPaper = async ({ customer, plot, form, unit: unitVersion }: Paper, user = staff) => rpc("sales_save_property_contract_form", user, { p_case_id: winner,
+  p_version: await version(winner), p_unit_version: unitVersion ?? Number(unitNow().split(" ")[0]), p_request_id: randomUUID(),
+  p_input: { customer: { full_name: "Synthetic Buyer", phone: "0800000000", id_card_no: "9876543210987", ...customer }, plot: { ...plotFacts, ...plot },
+    form: { contract_date: day(-1), place: "Synthetic office", witness_1: "Synthetic Witness", ...form } } });
+type Preview = { needs: string | null; form: Facts | null; customer_snapshot: Facts; property: Facts; summary: Facts; issuer: { address_parts: Facts } };
+const paper = async () => ok(await rpc("sales_property_contract_preview", staff, { p_case_id: winner })) as unknown as Preview;
+assert.deepEqual([(await paper()).needs, (await paper()).form], [null, null], "ready to print, not filled in yet");
+const before = unitNow();
+for (const bad of [{ form: { extra: "x" } }, { form: { place: 4 } }, { form: { contract_date: "2569-12-23" } }, { form: { contract_date: "" } }, { plot: { land_area: "fifty" } }, { plot: { deed_no: null } }])
+  refused(await fillPaper(bad), "invalid_contract_form");
+refused(await fillPaper({ plot: { deed_no: "D-2" }, customer: { id_card_no: "123" } }), "invalid_customer_snapshot");
+assert.deepEqual([unitNow(), (await paper()).form], [before, null], "a refused save changes neither the plot nor the contract");
+refused(await fillPaper({ plot: { deed_no: "D-2" }, unit: 1000 }), "stale_unit");
+sql(`insert into private.sales_capabilities(staff_id,action,scope,enabled,changed_by) values('${staff.id}','catalog.manage','all',false,'${executive.id}')`);
+refused(await fillPaper({ plot: { deed_no: "D-2" } }), "sales_permission_denied");
+ok(await fillPaper({}));
+sql(`delete from private.sales_capabilities where staff_id='${staff.id}'`);
+assert.equal(unitNow(), before, "an unchanged plot needs no catalog right and is not touched");
+ok(await fillPaper({ plot: { deed_no: "D-2", land_area: "51.5" } }));
+const filled = await paper();
+assert.deepEqual([filled.customer_snapshot.full_name, filled.customer_snapshot.id_card_no, filled.property.deed_no, filled.property.land_area, filled.form?.place],
+  ["Synthetic Buyer", "9876543210987", "D-2", "51.5", "Synthetic office"]);
+assert.equal(sql(`select net_price_cents from private.sales_cases where id='${winner}'`), "1200000", "the price is untouched");
+console.log("ok: the filled paper saves the buyer, the plot and the contract together or not at all");
+// A changed price shows on the paper at once, then asks for a new summary, a new reservation contract and the rest of the booking money.
+const reprice = async (price: string) => ok(await rpc("sales_save_case", staff, { p_case_id: winner, p_expected_version: await version(winner), p_request_id: randomUUID(),
+  p_input: { list_price_cents: price, promotion_price_cents: null, discount_cents: "0", details: {}, customer_snapshot: filled.customer_snapshot } }));
+await reprice("1300000");
+const repriced = await paper();
+assert.deepEqual([repriced.needs, repriced.summary.total_cents, repriced.summary.balance_cents], ["summary", "1300000", "1290000"]);
+assert.equal(((await detail(winner)).last_summary as Facts).total_cents, "1200000", "the last summary fills in the next one");
+const larger = ok(await summarise(winner, { booking_cents: "20000" })).document_id;
+assert.equal((await paper()).needs, "booking");
+ok(await reserve(winner, larger));
+assert.equal((await paper()).needs, "money");
+await reprice("1200000");
+const final = ok(await summarise(winner)).document_id;
+ok(await reserve(winner, final));
+assert.equal((await paper()).needs, null);
+console.log("ok: the paper says what to redo after a change");
+// The company form splits the seller's address; a caller that does not send it keeps the saved one.
+const seller = async (extra: Record<string, unknown>) => rpc("sales_save_issuer", executive, { p_brand: "TARAVILLE", p_request_id: randomUUID(),
+  p_version: Number(sql("select version from private.sales_issuers where brand='TARAVILLE'")),
+  p_input: { legal_name: "SYNTHETIC DEV ISSUER", address: "Local testing only", contract_text: "SYNTHETIC DEV PROPERTY CONTRACT", signer_name: "Synthetic Signer", ...extra } });
+refused(await seller({ address_parts: { street: "x" } }), "invalid_issuer");
+ok(await seller({ address_parts: { house_no: "99/9" } }));
+ok(await seller({}));
+assert.equal((await paper()).issuer.address_parts.house_no, "99/9");
+sql("update private.sales_issuers set is_synthetic=true where brand='TARAVILLE'");
+// The contract carries the date printed on it, and cannot be recorded before that day.
+ok(await fillPaper({ form: { contract_date: day(1) } }));
+refused(await sign(final), "contract_date_in_future");
+ok(await fillPaper({}));
+ok(await sign(final));
 const signed = (path: string) => sql(`select ${path} from private.sales_documents where case_id='${winner}' and kind='contract' and state='signed'`);
 assert.deepEqual([signed("payload#>>'{property,deed_no}'"), signed("payload#>>'{property,location,road}'"), signed("payload->>'contract_text'")],
   ["D-1", "Project Rd", "SYNTHETIC DEV PROPERTY CONTRACT"]);
+assert.deepEqual([signed("document_date"), signed("payload#>>'{form,witness_1}'"), signed("payload#>>'{seller_address,house_no}'"), signed("customer_snapshot->>'full_name'")],
+  [day(-1), "Synthetic Witness", "99/9", "Synthetic Buyer"]);
+refused(await fillPaper({}), "property_contract_unavailable");
 refused(await rpc("sales_property_contract_preview", executive, { p_case_id: winner }), "property_contract_unavailable");
 console.log("ok: the sale contract waits for a current reservation contract and the full booking money");
 console.log("ok: the sale contract prints from a preview and keeps the plot facts it was signed with");

@@ -19,6 +19,7 @@ const paperValues: Record<string, { colours?: string[]; sizes?: string[] }> = {
   "sales/[id]/tasks/contract-paper.module.css": { sizes: ["10pt", "12pt"] },
   "sales/[id]/tasks/quotation-editor.module.css": { colours: ["#b6d7a8"] },
   "sales/documents/[id]/document.module.css": { colours: ["#b6d7a8"], sizes: ["10pt", "12pt"] },
+  "sales/documents/[id]/booking-summary-paper.module.css": { sizes: ["11.5pt", "16px"] },
   "sales/documents/[id]/receipt-paper.module.css": { sizes: ["10pt", "9.5pt", "1.55em", ".9em", ".85em"] },
 };
 const token = /^var\(--[\w-]+\)$/;

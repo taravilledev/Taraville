@@ -18,6 +18,7 @@ const { saveDesign } = load("../../app/(backoffice)/sales/money-actions.ts", {
   "@/lib/sales/money": load("./money.ts"),
   "@/lib/sales/design-fees": load("./design-fees.ts"),
   "@/lib/sales/financial-models": {},
+  "@/lib/sales/models": {},
   "@/lib/sales/mutations": { salesMutation: async (_session: unknown, name: string, args: Record<string, unknown>) => {
     assert.equal(name, "sales_save_design_plan"); writes.push(args); return { error: "" };
   } },
@@ -40,7 +41,7 @@ const zeros = new FormData(); zeros.set("tier", "under200"); zeros.set("usable_a
 for (const index of [1, 2, 3]) zeros.set(`instalment_${index}`, "0");
 const priced = load("../../app/(backoffice)/sales/money-actions.ts", {
   "@/lib/supabase/staff": { requireStaff: async () => ({ supabase: { rpc: async () => ({ data: {}, error: null }) } }) },
-  "@/lib/sales/money": load("./money.ts"), "@/lib/sales/design-fees": load("./design-fees.ts"),
+  "@/lib/sales/money": load("./money.ts"), "@/lib/sales/design-fees": load("./design-fees.ts"), "@/lib/sales/models": {},
   "@/lib/sales/financial-models": { financialSchema: { safeParse: () => ({ success: true, data: { version: 1, design_plan: null } }) } },
   "@/lib/sales/mutations": { salesMutation: async () => { throw new Error("must not save"); } },
 }) as typeof import("../../app/(backoffice)/sales/money-actions");
