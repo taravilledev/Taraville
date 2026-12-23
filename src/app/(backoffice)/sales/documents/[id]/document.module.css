@@ -17,6 +17,9 @@
 .invoiceAdjustments h3 { font-weight: 700; }
 @media (max-width: 640px) { .page { padding: var(--space-3); } .paper { padding: var(--space-4); } .header { grid-template-columns: 1fr; } }
 @media print { .controls { display: none; } .page { padding: 0; } .paper { border: 0; padding: 0; max-width: none; min-height: 0; } .header { grid-template-columns: 1.4fr 1fr; } .table tr { break-inside: avoid; } }
+/* The status bar prints above the first sheet, so that sheet gives up the room; otherwise its page number lands on a page of its own.
+   shortcut: room for two lines, measure the bar if a longer cancel reason ever needs to print on one page. */
+@media print { .statusBar ~ * { --status-bar-room: 25mm; } }
 @page { size: A4; margin: 14mm; }
 .quoteLogo { display: block; object-fit: contain; margin: 0 auto var(--space-3); }
 .quoteHouse { padding: var(--space-4) 0; border-top: 1px solid var(--line-strong); }
@@ -79,6 +82,7 @@
 @media print {
   .quotePages { display: block; }
   .quoteSheet { min-height: 265mm; box-shadow: none; break-after: page; font-size: 10pt; }
+  .quoteSheet:first-child { min-height: calc(265mm - var(--status-bar-room, 0mm)); }
   .quoteSheet:last-child { break-after: auto; }
   .quoteSheet .quoteCustomer { margin-bottom: 3mm; padding-block: 2mm; }
   .quoteSheet .quoteCustomer p { grid-template-columns: 7.5em minmax(0,1fr); gap: 2mm; margin: 1mm 0; }

@@ -36,6 +36,7 @@
 @media print {
   .pages { display: block; }
   .sheet { max-width: none; min-height: 260mm; border: 0; padding: 0; box-shadow: none; break-after: page; font-size: 10pt; }
+  .sheet:first-child { min-height: calc(260mm - var(--status-bar-room, 0mm)); }
   .sheet:last-child { break-after: auto; }
   .table tr { break-inside: avoid; }
   .signatures { grid-template-columns: 1fr 1fr; }
@@ -89,6 +90,12 @@
 @media print {
   .photoSheet { min-height: 260mm; padding: 0; font-size: 10pt; }
   .photoSheet .contractTitle { font-size: 12pt; }
+  /* The annex holds the default six instalments and four signatures on one page; 9mm rows leave room to write the payment date. */
+  .photoSheet .table :is(th,td) { height: 9mm; padding: 1mm 2mm; }
+  /* A sheet too long for one page takes its signatures to the next, never the page number alone. */
+  .photoSheet .signatures { break-inside: avoid; }
+  .photoPageNumber { padding-top: 2mm; break-before: avoid; }
+  .annexReference { margin-top: 2mm; }
   .photoSheet .signatures { grid-template-columns: 1fr 1fr; }
   .annexHeader { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .annexFull { grid-column: 1 / -1; }
