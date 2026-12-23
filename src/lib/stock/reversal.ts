@@ -6,13 +6,13 @@ import { withSuccessFeedback } from "@/lib/action-feedback";
 import { salesFailure } from "@/lib/sales/mutations";
 import type { requireStockStaff } from "@/lib/supabase/staff";
 
-/** What a reversal action returns when it fails. `dependents` lists the issue slips that block it (dependent_issues). */
-export type ReversalState = { error: string; dependents?: { id: string; number: string }[] };
+/** What a reversal action returns when it fails, or when it stays on its page (`saved`). `dependents` lists the issue slips that block it (dependent_issues). */
+export type ReversalState = { error: string; saved?: string; dependents?: { id: string; number: string }[] };
 const input = z.object({ id: z.uuid(), reason: z.string().trim().min(1).max(500), requestId: z.uuid() });
 
-/** Calls one stock_reverse_* RPC and redirects to `destination` on success. dependent_issues carries slip numbers in `details` and their ids in `hint`. */
+/** Calls one stock_reverse_* RPC and redirects to `destination` on success, unless that is "stay". dependent_issues carries slip numbers in `details` and their ids in `hint`. */
 export async function reverseDocument(session: Awaited<ReturnType<typeof requireStockStaff>>, rpc: string, idParam: string, raw: unknown,
-  destination: (id: string) => string): Promise<ReversalState> {
+  destination: "stay" | ((id: string) => string)): Promise<ReversalState> {
   const parsed = input.safeParse(raw);
   if (!parsed.success) return { error: "กรุณาระบุเหตุผล 1 ถึง 500 ตัวอักษร" };
   const { error } = await session.supabase.rpc(rpc, { [idParam]: parsed.data.id, p_reason: parsed.data.reason, p_request_id: parsed.data.requestId });
@@ -25,5 +25,7 @@ export async function reverseDocument(session: Awaited<ReturnType<typeof require
     return state;
   }
   revalidatePath("/stock", "layout");
+  revalidatePath("/costs", "layout");
+  if (destination === "stay") return { error: "", saved: rpc };
   redirect(withSuccessFeedback(destination(parsed.data.id), rpc));
 }

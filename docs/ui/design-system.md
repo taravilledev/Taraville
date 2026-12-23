@@ -14,6 +14,7 @@ Visual reference: the Figma file "Untitled", Page 2 (`G8BAzX7STervFQjfrnsO5V`). 
 | border/default · strong · control | `#E7E5E4` · `#D6D3D1` · `#857E79` | dividers · emphasis · input borders |
 | text/primary · secondary · muted | `#1C1917` · `#57534E` · `#78716C` | |
 | primary · hover · subtle | `#1E3A5F` · `#162C49` · `#E9EEF5` | buttons, links, current step, active nav |
+| cost-material · cost-other | `#B7791F` · `#A8A29E` | construction cost only: marks and bars for ค่าวัสดุ and อื่น ๆ (ค่าแรง uses primary). Never text, never a status; the group's name always stands beside the mark |
 
 **Rules.**
 - Primary marks things you can act on.

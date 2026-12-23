@@ -1,11 +1,13 @@
 import "server-only";
 import { z } from "zod";
 import type { requireStockStaff } from "@/lib/supabase/staff";
+import { COMPANY_CODES, COST_KINDS } from "@/lib/stock/cost-view";
 
 // stock_project_options: operational identity only. The RPC never returns Lead or customer fields (contract §2.5).
 const optionSchema = z.object({
   id: z.uuid(), code: z.string(), site_name: z.string().nullable(), location: z.string().nullable(),
   status: z.enum(["active", "cancelled"]), origin: z.enum(["lead", "stock"]), version: z.number().int().positive(),
+  cost_kind: z.enum(COST_KINDS).nullable(), cost_company: z.enum(COMPANY_CODES).nullable(),
   plots: z.array(z.object({ id: z.uuid(), name: z.string(), is_active: z.boolean() })),
 });
 export type StockProject = z.infer<typeof optionSchema>;

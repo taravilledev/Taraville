@@ -79,6 +79,13 @@ const successMessages = {
   stock_reverse_issue: "กลับรายการใบเบิกแล้ว",
   stock_reverse_bill: "กลับรายการบิลซื้อแล้ว",
   stock_reverse_opening: "กลับรายการยอดยกมาแล้ว",
+  stock_record_project_payment: "บันทึกค่าใช้จ่ายแล้ว",
+  stock_settle_project_payment: "บันทึกว่าจ่ายแล้ว",
+  stock_reverse_project_payment: "กลับรายการค่าใช้จ่ายแล้ว",
+  stock_add_expense_sub_type: "เพิ่มประเภทย่อยแล้ว",
+  stock_attach_payment_file: "แนบรูปแล้ว",
+  stock_detach_payment_file: "เอารูปออกแล้ว",
+  stock_set_project_cost_info: "บันทึกบริษัทและประเภทแล้ว",
   walkin_cancel_project: "ยกเลิกโครงการแล้ว",
 } as const;
 

@@ -164,7 +164,7 @@ begin
   perform pg_temp.expect_error('select public.stock_project_cost(gen_random_uuid())', '42501', 'project_unavailable');
   perform pg_temp.expect_error('select public.stock_project_documents(gen_random_uuid())', '42501', 'project_unavailable');
   v_c := pg_temp.cost();
-  perform pg_temp.ok(v_c = '{"rows":[],"plots":[],"totals":{"vat_cents":"0","paid_cents":"0","expense_cents":"0","discount_cents":"0","material_cents":"0","pre_vat_cents":"0"},"row_count":0}'::jsonb, 'empty shape: ' || v_c::text);
+  perform pg_temp.ok(v_c = '{"rows":[],"plots":[],"totals":{"vat_cents":"0","paid_cents":"0","unpaid_cents":"0","expense_cents":"0","discount_cents":"0","material_cents":"0","pre_vat_cents":"0"},"row_count":0}'::jsonb, 'empty shape: ' || v_c::text);
 
   -- Fixtures. Bill 1 (no VAT): material to Plot A (10 x 0.10 = 1.00), expense 500.00, discount 20.00, plus a warehouse material and a warehouse expense.
   v_b1 := pg_temp.confirmed(pg_temp.hdr('CST-1', 'none'), jsonb_build_array(
@@ -262,8 +262,8 @@ end $$;
 
 -- ADR 0085: sales_executive_summary carries the same cost. P1 gets a sales case; P2 gets one and has no cost.
 reset role;
-update private.stock_expense_categories set is_labour = false where is_labour;
-update private.stock_expense_categories set is_labour = true where id = '97500000-0000-4000-a000-000000000001';
+update private.stock_expense_categories set cost_group = 'other' where cost_group <> 'other';
+update private.stock_expense_categories set cost_group = 'labour' where id = '97500000-0000-4000-a000-000000000001';
 insert into public.leads(id, brand, first_name, last_name, phone, owner_id, created_by, create_request_id, create_payload_hash, privacy_mode)
 values ('97800000-0000-4000-a000-000000000001', 'BAAN_KUNAPAP', 'Fixture', 'cost', '0000000000', '97000000-0000-4000-a000-000000000002', '97000000-0000-4000-a000-000000000002', gen_random_uuid(), repeat('0', 64), 'synthetic');
 insert into private.sales_customers(id, brand, full_name, created_by) values ('97810000-0000-4000-a000-000000000001', 'BAAN_KUNAPAP', 'Fixture cost', '97000000-0000-4000-a000-000000000002');
@@ -284,7 +284,7 @@ begin
   v_c := pg_temp.summary_cost();
   v_t := pg_temp.cost()->'totals';
   perform pg_temp.ok(v_c = jsonb_build_object('material', v_t->>'material_cents', 'labour', v_t->>'expense_cents', 'other', v_t->>'discount_cents'), 'summary cost = project cost: ' || v_c::text);
-  perform pg_temp.ok((v_c->>'labour')::bigint > 0 and v_c->>'other' = '-2000', 'labour by flag, discount under other: ' || v_c::text);
+  perform pg_temp.ok((v_c->>'labour')::bigint > 0 and v_c->>'other' = '-2000', 'labour by group, discount under other: ' || v_c::text);
   perform pg_temp.ok(pg_temp.summary_cost((now() at time zone 'Asia/Bangkok')::date + 1) = v_c, 'the date filter leaves cost unchanged');
   perform pg_temp.ok((select e->'cost' from jsonb_array_elements(public.sales_executive_summary(null, null)) e where e->>'code' = 'COST-P2') = 'null'::jsonb, 'no cost rows: null');
 end $$;

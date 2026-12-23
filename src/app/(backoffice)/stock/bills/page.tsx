@@ -62,9 +62,9 @@ async function Bills({ searchParams }: { searchParams: Promise<Search> }) {
     <Link className={textActionClass} href="/stock" prefetch={false}>← สต็อก</Link>
     <div className={`${pageHeaderClass} mt-2`}>
       <div><h1>บิลซื้อ</h1><p>บิลของที่รับแล้ว · ยืนยันแล้วของเข้าคลังหรือลงต้นทุนโครงการทันที</p></div>
-      {data.opening_confirmed ? <Link className={primaryActionClass} href="/stock/bills/new" prefetch={false}>บันทึกบิลซื้อ</Link>
-        : <p className={noticeClass}>ยังบันทึกบิลซื้อไม่ได้ · รอผู้บริหารยืนยันยอดยกมาก่อน</p>}
+      <Link className={primaryActionClass} href="/stock/bills/new" prefetch={false}>บันทึกบิลซื้อ</Link>
     </div>
+    {!data.opening_confirmed && <p className={`${noticeClass} mt-4`}>ยังไม่ได้ยืนยันยอดยกมา ตอนนี้ยืนยันได้เฉพาะบิลที่ทุกรายการลงโครงการ บิลที่มีของเข้าคลังต้องรอผู้บริหารยืนยันยอดยกมาก่อน</p>}
     <Panel className="mt-6">
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         <label>ค้นหาบิลซื้อ <input name="q" defaultValue={query.q ?? ""} placeholder="เลขที่ ผู้ขาย หรือเลขบิลผู้ขาย" className="rounded-sm border px-2 py-1" /></label>

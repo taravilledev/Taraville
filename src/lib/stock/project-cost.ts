@@ -6,12 +6,12 @@ type Supabase = Awaited<ReturnType<typeof requireStockStaff>>["supabase"];
 const money = z.string().regex(/^-?\d+$/);
 
 // stock_project_cost (ADR 0073): cost is pre-VAT, VAT beside it. Needs stock.cost_view.
-const sums = { material_cents: money, expense_cents: money, discount_cents: money, pre_vat_cents: money, vat_cents: money };
+const sums = { material_cents: money, expense_cents: money, discount_cents: money, pre_vat_cents: money, vat_cents: money, paid_cents: money, unpaid_cents: money };
 const costSchema = z.object({
-  totals: z.object({ ...sums, paid_cents: money }),
+  totals: z.object(sums),
   plots: z.object({ plot_id: z.uuid().nullable(), plot_name: z.string().nullable(), ...sums }).array(),
   rows: z.object({
-    id: z.uuid(), created_at: z.string(), doc_kind: z.enum(["issue", "bill"]), doc_id: z.uuid(), doc_number: z.string(),
+    id: z.uuid(), created_at: z.string(), doc_kind: z.enum(["issue", "bill", "payment"]), doc_id: z.uuid(), doc_number: z.string().nullable(), // a payment has no number
     category: z.enum(["material", "expense", "discount"]), label: z.string().nullable(), plot_id: z.uuid().nullable(), plot_name: z.string().nullable(),
     pre_vat_cents: money, vat_cents: money,
   }).array(),
