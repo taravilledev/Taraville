@@ -9,25 +9,31 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-const extensions: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+export const evidenceTypes: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+type Category = "payment" | "agreement" | "refund" | "acceptance";
+
+/** Stores one proof file for the sale and returns its path, or the message to show. */
+export async function uploadEvidence(file: File | null, caseId: string, category: Category): Promise<{ path: string } | { error: string }> {
+  if (!file || !evidenceTypes[file.type] || file.size <= 0 || file.size > 10 * 1024 * 1024) return { error: "เลือก PDF, JPG, PNG หรือ WebP ขนาดไม่เกิน 10 MB" };
+  try {
+    const config = supabaseConfig(); const client = createBrowserClient(config.url, config.key);
+    const path = `${caseId}/${category}/${crypto.randomUUID()}.${evidenceTypes[file.type]}`;
+    const result = await client.storage.from("sales-evidence").upload(path, file, { upsert: false, contentType: file.type });
+    return result.error ? { error: "แนบหลักฐานไม่ได้ กรุณาตรวจสอบสิทธิ์และลองใหม่" } : { path };
+  } catch { return { error: "แนบหลักฐานไม่ได้ กรุณาลองใหม่" }; }
+}
 export function EvidenceUpload({ caseId, category = "payment", className, title = "หลักฐานการยอมรับ" }: {
-  caseId: string; category?: "payment" | "agreement" | "refund" | "acceptance"; className?: string; title?: string;
+  caseId: string; category?: Category; className?: string; title?: string;
 }) {
   const id = useId();
   const [file, setFile] = useState<File | null>(null);
   const [path, setPath] = useState(""); const [error, setError] = useState(""); const [isPending, setPending] = useState(false);
   const isGrouped = !!className;
   async function upload() {
-    if (!file || !extensions[file.type] || file.size <= 0 || file.size > 10 * 1024 * 1024) {
-      setError("เลือก PDF, JPG, PNG หรือ WebP ขนาดไม่เกิน 10 MB"); return;
-    }
     setPending(true); setError("");
-    try {
-      const config = supabaseConfig(); const client = createBrowserClient(config.url, config.key);
-      const nextPath = `${caseId}/${category}/${crypto.randomUUID()}.${extensions[file.type]}`;
-      const result = await client.storage.from("sales-evidence").upload(nextPath, file, { upsert: false, contentType: file.type });
-      if (result.error) setError("แนบหลักฐานไม่ได้ กรุณาตรวจสอบสิทธิ์และลองใหม่"); else setPath(nextPath);
-    } catch { setError("แนบหลักฐานไม่ได้ กรุณาลองใหม่"); } finally { setPending(false); }
+    const result = await uploadEvidence(file, caseId, category);
+    if ("error" in result) setError(result.error); else setPath(result.path);
+    setPending(false);
   }
   const picker = <Field><FieldLabel htmlFor={`${id}-file`}>{isGrouped ? "1. เลือกไฟล์หลักฐาน" : "หลักฐาน (PDF / รูปภาพ ไม่เกิน 10 MB)"}</FieldLabel>
     <Input id={`${id}-file`} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={isPending}

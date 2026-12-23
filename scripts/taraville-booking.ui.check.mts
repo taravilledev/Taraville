@@ -29,11 +29,24 @@ await walk("Taraville booking to sale contract in the browser", async () => {
   await openTask("sign-property-contract");
   assert.equal(await page.getByRole("button", { name: signButton }).count(), 0, "no signing before the booking money");
   await openTask("prepare-payment");
-  assert.equal(await page.getByLabel("ประเภทเงินรับ").inputValue(), "booking");
-  await amount.fill("10000");
-  await page.getByLabel("รายละเอียดในใบเสร็จ").fill("เงินจองแปลง UI1");
+  assert.ok(await page.getByRole("radio", { name: "เงินจอง" }).isChecked());
+  assert.equal(await amount.inputValue(), "10000.00", "the booking still owed is filled in");
+  assert.equal(await page.getByLabel("รายการในใบเสร็จ").inputValue(), "เงินจองแปลง UI1");
+  const tick = page.getByRole("checkbox", { name: /ได้รับเงินจริงแล้ว/ });
+  await tick.check();
+  await amount.fill("9000");
+  assert.ok(!await tick.isChecked(), "changing the paper takes the tick away");
+  await page.getByText("ยังค้างอีก 1,000.00 บาท").waitFor();
+  await page.getByRole("button", { name: /ใส่ยอดค้าง/ }).click();
+  await page.getByRole("radio", { name: "โอน", exact: true }).check();
+  await tick.check();
+  await page.getByRole("button", { name: "รับเงินและออกใบเสร็จ" }).click();
+  await page.getByRole("alert").filter({ hasText: "แนบสลิปโอนเงินก่อน" }).waitFor();
+  await page.locator('input[type="file"]').setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: png });
+  await page.getByText("✓ แนบแล้ว slip.png").waitFor();
   await receive();
-  await paperShows("receipt", ["เงินจองแปลง UI1", "รวมทั้งสิ้น (บาท) 10,000.00"]);
+  assert.match(sql(`select proof_path from private.sales_payments where case_id='${sale}'`), /\/payment\/.+\.png$/);
+  await paperShows("receipt", ["เงินจองแปลง UI1", "✓โอน", "รวมทั้งสิ้น (บาท) 10,000.00"]);
   console.log("ok: the booking money is received with a receipt, and only then can the contract be signed");
 
   await openTask("sign-property-contract");
@@ -50,4 +63,15 @@ await walk("Taraville booking to sale contract in the browser", async () => {
   await page.goto(`/sales/${sale}?tab=money`);
   for (const owed of ["ค้าง 90,000.00 บาท", "1,890,000.00 บาท"]) await page.getByText(owed, { exact: true }).first().waitFor();
   console.log("ok: the signed contract opens the payment schedule, contract day next");
+
+  await openTask(`issue-invoice&row=${sql(`select id from private.sales_instalments where case_id='${sale}' and label='วันทำสัญญา' and is_active`)}`);
+  const due = page.getByLabel("วันครบกำหนดชำระ"), agreed = page.getByRole("checkbox", { name: /ตรวจงวด ยอดเงิน และวันครบกำหนดแล้ว/ });
+  await due.fill("2099-01-31");
+  await agreed.check();
+  await due.fill("2099-02-28");
+  assert.ok(!await agreed.isChecked(), "changing the due date takes the tick away");
+  await agreed.check();
+  await submit("ยืนยันออกใบแจ้งชำระ");
+  await paperShows("invoice", ["วันทำสัญญา", "วันครบกำหนด 28/2/2642", "ยอดต้องชำระ (บาท) 90,000.00"]);
+  console.log("ok: the contract-day invoice is issued from its own paper");
 });
