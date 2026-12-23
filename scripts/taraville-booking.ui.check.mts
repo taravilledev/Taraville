@@ -58,6 +58,10 @@ await walk("Taraville booking to sale contract in the browser", async () => {
   await page.keyboard.type("1234567890123");
   assert.equal(await page.getByLabel("เลขบัตรประชาชน").inputValue(), "1-2345-67890-12-3", "the chip leads to the place to type");
   await page.getByLabel("เลขโฉนด ระวาง เลขที่ดิน หน้าสำรวจ").fill("SYN-1");
+  await page.getByRole("button", { name: "ผิดนัดติดต่อกันกี่งวด", exact: true }).click(); // clause 5 leaves the count to each contract
+  await page.keyboard.type("0");
+  await page.getByText("จำนวนงวดที่ผิดนัดต้องเป็นตัวเลข 1 ถึง 99").first().waitFor();
+  await page.getByLabel("ผิดนัดติดต่อกันกี่งวด").fill("3");
   // The amounts are kept in the booking summary: its form opens over the contract, filled in, at the clicked amount.
   await page.locator('[data-go="summary.down"]').first().click();
   assert.equal(await panel.getByLabel("ยอดดาวน์รวม (บาท)").evaluate(node => node === document.activeElement), true, "the clicked value is ready to edit");
@@ -95,7 +99,7 @@ await walk("Taraville booking to sale contract in the browser", async () => {
   // Booking 10,000 + contract day 90,000 + three down payments of 200,000 + balance 1,200,000 = the 1,900,000 price.
   assert.equal(sql(`select string_agg(gross_cents::text, ',' order by position) from private.sales_instalments where case_id='${sale}' and is_active`),
     "1000000,9000000,20000000,20000000,20000000,120000000");
-  await paperShows("contract", ["1-2345-67890-12-3", "SYN-1", "บันทึกข้อตกลงแนบท้ายสัญญาจะซื้อจะขาย", "Synthetic one Synthetic two"]);
+  await paperShows("contract", ["1-2345-67890-12-3", "SYN-1", "ติดต่อกัน 3 งวด", "บันทึกข้อตกลงแนบท้ายสัญญาจะซื้อจะขาย", "Synthetic one Synthetic two"]);
   await page.goto(`/sales/${sale}?tab=money`);
   for (const owed of ["ค้าง 90,000.00 บาท", "1,890,000.00 บาท"]) await page.getByText(owed, { exact: true }).first().waitFor();
   console.log("ok: the signed contract opens the payment schedule, contract day next");

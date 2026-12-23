@@ -60,7 +60,7 @@ insert into public.leads(id,brand,first_name,last_name,phone,owner_id,created_by
   values('${lead}','TARAVILLE','Synthetic UI','Check','0000000000','${executive}','${executive}','${randomUUID()}',repeat('0',64),'synthetic');
 insert into private.sales_units(id,development_id,code,list_price_cents,created_by) values('${unit}','${development}','UI1',190000000,'${executive}')`);
 await rpc("sales_save_issuer", { p_brand: "TARAVILLE", p_version: Number(sql("select coalesce((select version from private.sales_issuers where brand='TARAVILLE'),0)")),
-  p_request_id: randomUUID(), p_input: { legal_name: "SYNTHETIC DEV ISSUER", address: "Local testing only", contract_text: "SYNTHETIC DEV PROPERTY CONTRACT" } });
+  p_request_id: randomUUID(), p_input: { legal_name: "SYNTHETIC DEV ISSUER", address: "Local testing only", contract_text: "SYNTHETIC DEV PROPERTY CONTRACT\nSYNTHETIC ติดต่อกัน .......... งวด" } });
 sql("update private.sales_issuers set is_synthetic=true where brand='TARAVILLE'");
 export const sale = String((await rpc("sales_create_case", { p_lead_id: lead, p_project_id: null, p_unit_id: unit, p_customer_id: null, p_request_id: randomUUID() })).id);
 export const onSale = async (name: string, payload: Record<string, unknown>) => rpc(name, { p_case_id: sale,

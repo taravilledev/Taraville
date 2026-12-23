@@ -13,7 +13,7 @@ const widthOf = (text: string) => text.replace(/[ัิ-ฺ็-๎]/g, "").lengt
 export function PaperInput({ id, field, value, today, isBlank, onChange }: { id: string; field: PaperField; value: string; today: string; isBlank: boolean; onChange: (value: string) => void }) {
   const { label, size, isOptional } = paperFields[field];
   return <input id={id} aria-label={label} type={dates.includes(field) ? "date" : "text"} max={field === "birth_date" ? today : undefined} size={Math.max(size, widthOf(value) + 3)}
-    inputMode={field === "id_card_no" ? "numeric" : field === "land_area" ? "decimal" : field === "phone" ? "tel" : undefined} maxLength={field === "id_card_no" ? 17 : 200}
+    inputMode={field === "id_card_no" || field === "missed_count" ? "numeric" : field === "land_area" ? "decimal" : field === "phone" ? "tel" : undefined} maxLength={field === "id_card_no" ? 17 : 200}
     placeholder={field === "id_card_no" ? "13 หลัก" : isOptional ? "เว้นว่างได้" : undefined} value={value} onChange={event => onChange(event.target.value)}
     className={cn(fill, "max-w-full align-middle font-bold [text-indent:0]", isBlank && "border-dashed border-warn-ink bg-warn-tint")} />;
 }

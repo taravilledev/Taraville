@@ -9,6 +9,7 @@ import { UnsavedChangesGuard } from "@/app/(backoffice)/walkin/unsaved-changes-g
 import { formErrorClass } from "@/components/form-feedback";
 import { panelClass } from "@/components/panel";
 import { Button } from "@/components/ui/button";
+import { missedCountGap, splitClauses } from "@/lib/sales/contract-clauses";
 import { blankFields, dashedId, isPlotField, paperFieldKeys, paperFields, paperProblem, type PaperField, type PaperValues } from "@/lib/sales/contract-form";
 import { cn } from "@/lib/utils";
 import { ContractFormPaper, type PaperFacts, type PaperSource } from "../../documents/[id]/contract-form-paper";
@@ -99,7 +100,7 @@ export function ContractForm({ save, sign, caseId, facts, saved, isSaved, needs,
     setTyped({ unitId: unit.id, values: { ...edits, [key]: key === "id_card_no" ? dashedId(value) : value } });
   }
 
-  const blanks = blankFields(values, facts.buyerAddress);
+  const blanks = blankFields(values, facts.buyerAddress, !!missedCountGap(splitClauses(facts.contractText)));
   const problem = paperProblem(values, today);
   const noCount = !!facts.summary.down_cents && facts.summary.down_cents !== "0" && !facts.summary.down_count;
   const blocked = (needs && redoTitles[needs]) || problem?.error || (noCount ? "สรุปการจองยังไม่มีจำนวนงวดดาวน์ กดที่ข้อ 3.5 เพื่อใส่ก่อนพิมพ์" : "") || (facts.contractText.trim() ? "" : "ยังไม่มีข้อความสัญญา ข้อ 4–13 ให้ผู้บริหารใส่ในตั้งค่าบริษัทก่อน");
