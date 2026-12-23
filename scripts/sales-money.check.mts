@@ -9,7 +9,7 @@ import { localEnvironment } from "./dev-local.mjs";
 
 // Only disposable local fixtures; never use .env.local or accept a remote target.
 assert.equal(process.argv.length, 2);
-const status = JSON.parse(readFileSync("/private/tmp/taraville-local-status.json", "utf8"));
+const status = JSON.parse(execFileSync("supabase", ["status", "--output", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
 const local = localEnvironment(status);
 const database = new URL(status.DB_URL);
 assert.equal(database.hostname, "127.0.0.1"); assert.equal(database.port, "54322");
@@ -144,7 +144,7 @@ const ssr = createServerClient(local.NEXT_PUBLIC_SUPABASE_URL, local.NEXT_PUBLIC
 assert.equal((await ssr.auth.setSession({ access_token: owner.token, refresh_token: owner.refreshToken })).error, null);
 const cookie = cookies.map(item => `${item.name}=${item.value}`).join("; ");
 async function page(path: string) {
-  const response = await fetch(`http://127.0.0.1:3000${path}`, { headers: { Cookie: cookie } });
+  const response = await fetch(`http://127.0.0.1:3100${path}`, { headers: { Cookie: cookie } });
   const html = await response.text(); assert.equal(response.status, 200); return html;
 }
 assert.ok((await page(`/sales/${sale.id}?tab=money`)).includes("ใบเสร็จรับเงิน"));
@@ -167,8 +167,8 @@ assert.ok(action);
 const form = new FormData();
 Object.entries({ kind: "unallocated", amount: "10.01", method: "cash", paid_date: "2026-11-03",
   payer_name: "Synthetic action payer", description: "Synthetic action fee" }).forEach(([key, value]) => form.set(key, value));
-const actionResponse = await fetch(`http://127.0.0.1:3000/sales/${sale.id}`, { method: "POST", redirect: "manual",
-  headers: { Cookie: cookie, Origin: "http://127.0.0.1:3000", Accept: "text/x-component", "Next-Action": action[0] },
+const actionResponse = await fetch(`http://127.0.0.1:3100/sales/${sale.id}`, { method: "POST", redirect: "manual",
+  headers: { Cookie: cookie, Origin: "http://127.0.0.1:3100", Accept: "text/x-component", "Next-Action": action[0] },
   body: await encodeReply([{ id: sale.id, version: received.version, requestId: randomUUID() }, { error: "" }, form]) });
 await actionResponse.text();
 assert.ok(actionResponse.headers.get("x-action-redirect")?.startsWith(`/sales/${sale.id}`));
@@ -182,13 +182,13 @@ async function storage(method: string, path: string, body?: Buffer) {
 }
 assert.equal((await storage("POST", `sales-evidence/${proof}`, png)).status, 200);
 assert.equal((await storage("GET", `authenticated/sales-evidence/${proof}`)).status, 200);
-assert.equal((await fetch(`http://127.0.0.1:3000/sales/${sale.id}/evidence?path=${encodeURIComponent(proof)}`, { headers: { Cookie: cookie } })).status, 200);
+assert.equal((await fetch(`http://127.0.0.1:3100/sales/${sale.id}/evidence?path=${encodeURIComponent(proof)}`, { headers: { Cookie: cookie } })).status, 200);
 assert.notEqual((await storage("PUT", `sales-evidence/${proof}`, png)).status, 200, "Proof must not be overwritten");
 await grant("financial.view", false);
 assert.equal((await rpc("sales_financial_detail", owner, { p_case_id: sale.id })).status, 403);
 assert.equal((await rpc("sales_document_detail", owner, { p_document_id: received.document_id })).status, 403);
 assert.notEqual((await storage("GET", `authenticated/sales-evidence/${proof}`)).status, 200, "Proof revocation uses the same token");
-assert.equal((await fetch(`http://127.0.0.1:3000/sales/${sale.id}/evidence?path=${encodeURIComponent(proof)}`, { headers: { Cookie: cookie } })).status, 404);
+assert.equal((await fetch(`http://127.0.0.1:3100/sales/${sale.id}/evidence?path=${encodeURIComponent(proof)}`, { headers: { Cookie: cookie } })).status, 404);
 await grant("financial.view", true);
 const issuerNow = Number(sql("select version from private.sales_issuers where brand='BAAN_KUNAPAP'"));
 ok(await rpc("sales_save_issuer", executive, { p_brand: "BAAN_KUNAPAP", p_version: issuerNow,
