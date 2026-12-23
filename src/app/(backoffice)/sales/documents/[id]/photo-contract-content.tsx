@@ -77,7 +77,7 @@ export function PhotoContractContent({ payload, number, notice }: { payload: Pay
           {row.basis_points != null && <> หรือ {line(String(row.basis_points / 100))}% ของค่าจ้างรวม</>}
           {row.work_description && <span className={styles.workDescription}>{row.work_description}</span>}
         </p>)}</div>
-        {hasPaymentTerm && <p className={styles.paymentTerm}>การชำระงวดงานที่ต้องตรวจรับ ให้ชำระภายใน 30 วันปฏิทินนับจากวันที่ตรวจรับงานจริงตามที่บันทึกไว้ในระบบ ทั้งนี้งวดมัดจำและค่าออกแบบเป็นไปตามเงื่อนไขของรายการนั้น</p>}
+        {hasPaymentTerm && <p className={styles.paymentTerm}>การชำระงวดงานที่ต้องตรวจรับ ให้ชำระภายใน 30 วันปฏิทินนับจากวันที่ตรวจรับงานจริงตามที่บันทึกไว้ในระบบ ทั้งนี้งวดมัดจำ{!payload.design_fee_free && "และค่าออกแบบ"}เป็นไปตามเงื่อนไขของรายการนั้น</p>}
       </div>
       {pageNumber(1)}
     </article>
