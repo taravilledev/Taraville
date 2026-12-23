@@ -25,6 +25,7 @@ export async function salesMutation(session: Awaited<ReturnType<typeof requireSt
   afterSave?.(); // before redirect(), which throws
   revalidatePath("/sales", "layout");
   revalidatePath("/stock", "layout");
+  revalidatePath("/costs", "layout");
   revalidatePath("/dashboard");
   revalidatePath("/summary");
   if (destination === "stay") return { error: "", saved: name }; // the form is open over a page, which refreshes with this response

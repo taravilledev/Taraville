@@ -9,7 +9,7 @@ import { formatThaiDate } from "@/lib/stock/opening-input";
 import type { ProjectCost, ProjectDocument } from "@/lib/stock/project-cost";
 
 const LIST_LIMIT = 200; // matches the limit in stock_project_cost
-const docHref = (kind: "issue" | "bill", id: string) => kind === "issue" ? `/stock/slips/${id}` : `/stock/bills/${id}`;
+const docHref = (kind: "issue" | "bill" | "payment", id: string) => kind === "issue" ? `/stock/slips/${id}` : kind === "payment" ? `/costs/payments/${id}` : `/stock/bills/${id}`;
 const plus = (a: string, b: string) => String(BigInt(a) + BigInt(b));
 
 /** `plot` is the `?plot=` value: "" (all), "none" (rows without a plot) or a plot id. */
@@ -21,7 +21,7 @@ export function CostSection({ projectId, cost, plot }: { projectId: string; cost
   const href = (value: string) => value ? `/stock/projects/${projectId}?plot=${value}` : `/stock/projects/${projectId}`;
   return <Panel className="mt-6 min-w-0">
     <h2>ต้นทุนโครงการ</h2>
-    <p className="mb-4 text-sm text-muted-foreground">จากบิลซื้อที่ส่งตรงหน้างานและการเบิกจากคลัง · ไม่รวมบิลที่กลับรายการแล้ว</p>
+    <p className="mb-4 text-sm text-muted-foreground">จากบิลซื้อที่ส่งตรงหน้างาน การเบิกจากคลัง และค่าใช้จ่ายที่บันทึกไว้ ไม่รวมรายการที่กลับแล้ว <Link href={`/costs?project=${projectId}`} prefetch={false}>ดูแยกค่าแรง ค่าวัสดุ</Link></p>
     {cost.row_count === 0 && cost.plots.length === 0 ? <p className="text-muted-foreground">ยังไม่มีต้นทุนในโครงการนี้</p> : <>
       <nav className={tabLinksClass} aria-label="เลือกแปลง">
         {tabs.map(tab => <Link key={tab.value} href={href(tab.value)} aria-current={tab.value === current ? "page" : undefined} prefetch={false}>{tab.label}</Link>)}
@@ -32,13 +32,13 @@ export function CostSection({ projectId, cost, plot }: { projectId: string; cost
         <div><dt>ส่วนลด</dt><dd>{signedMoney(sums.discount_cents)}</dd></div>
         <div><dt>รวมก่อน VAT</dt><dd>{signedMoney(sums.pre_vat_cents)}</dd></div>
       </dl>
-      <p className="mt-2 text-sm text-muted-foreground">VAT {signedMoney(sums.vat_cents)} · จ่ายจริง {signedMoney(plus(sums.pre_vat_cents, sums.vat_cents))}</p>
+      <p className="mt-2 text-sm text-muted-foreground">VAT {signedMoney(sums.vat_cents)} · จ่ายจริง {signedMoney(sums.paid_cents)}{sums.unpaid_cents !== "0" && ` · รอจ่าย ${signedMoney(sums.unpaid_cents)}`}</p>
       <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[40rem] text-sm">
         <thead><tr className="text-left"><th>วันที่</th><th>เอกสาร</th><th>รายการ</th><th>แปลง</th><th>ก่อน VAT</th><th>VAT</th><th>รวม</th></tr></thead>
         <tbody>{rows.map(row => <tr key={row.id} className="border-t align-top">
           <td className="py-2 pr-2">{formatThaiDate(row.created_at)}</td>
-          <td className="py-2 pr-2"><Link className={textActionClass} prefetch={false} href={docHref(row.doc_kind, row.doc_id)}>{row.doc_number}</Link></td>
-          <td className="py-2 pr-2">{row.doc_kind === "issue" ? "ใบเบิก" : "บิลซื้อ"} · {row.label ?? "-"}</td>
+          <td className="py-2 pr-2"><Link className={textActionClass} prefetch={false} href={docHref(row.doc_kind, row.doc_id)}>{row.doc_number ?? "รายการจ่าย"}</Link></td>
+          <td className="py-2 pr-2">{row.doc_kind === "issue" ? "ใบเบิก" : row.doc_kind === "payment" ? "จ่ายเงิน" : "บิลซื้อ"} · {row.label ?? "-"}</td>
           <td className="py-2 pr-2">{row.plot_name ?? "-"}</td>
           <td className="py-2 pr-2">{signedMoney(row.pre_vat_cents)}</td>
           <td className="py-2 pr-2">{signedMoney(row.vat_cents)}</td>

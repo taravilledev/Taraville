@@ -1,6 +1,6 @@
 import type { StockAccess } from "@/lib/stock/access"
 
-export type NavIcon = "home" | "overview" | "walkin" | "enquiries" | "leads" | "projects" | "finance" | "report" | "settings" | "stock"
+export type NavIcon = "home" | "overview" | "walkin" | "enquiries" | "leads" | "projects" | "finance" | "report" | "settings" | "stock" | "costs"
 // children: sub-links the sidebar shows only while the path is under the item.
 export type NavItem = { href: string; label: string; icon: NavIcon; children?: { href: string; label: string }[] }
 
@@ -27,16 +27,19 @@ const FIELD: NavItem[] = [
 const STOCK_LINKS = [{ href: "/stock/on-hand", label: "ยอดคงเหลือ" }, { href: "/stock/projects", label: "โครงการ" }, { href: "/stock/catalog", label: "ข้อมูลหลัก" }]
 const STOCK_GROUP: NavItem = { href: "/stock", label: "สต็อก", icon: "stock", children: STOCK_LINKS }
 
+const COSTS: NavItem = { href: "/costs", label: "ค่าใช้จ่ายก่อสร้าง", icon: "costs" }
+
 const SALE: NavItem[] = [...FIELD, { href: "/sales/settings", label: "ตั้งค่า", icon: "settings" }]
 
-// ตั้งค่า is the last item of both lists; สต็อก goes just before it.
-const withStock = (items: NavItem[]) => [...items.slice(0, -1), STOCK_GROUP, ...items.slice(-1)]
+// ตั้งค่า is the last item of both lists; สต็อก and ค่าใช้จ่ายก่อสร้าง go just before it.
+const withStock = (items: NavItem[], hasCosts: boolean) => [...items.slice(0, -1), STOCK_GROUP, ...(hasCosts ? [COSTS] : []), ...items.slice(-1)]
 
 // ตั้งค่า shows for executives and sales (catalog editors and read-only viewers, flow-to-be §3.9); the settings page
 // itself decides which tabs a sale may open, so the sidebar needs no extra query. An Executive always has Stock; a Staff
 // user (stored role "sale", ADR 0080) gets it with the view grant, which is on by default and read once from stock_access.
+// ค่าใช้จ่ายก่อสร้าง shows money, so it also needs the cost grant (ADR 0094).
 export function navItems(role: "sale" | "executive", access?: StockAccess | null): NavItem[] {
-  return role === "executive" ? withStock(EXECUTIVE) : access?.view ? withStock(SALE) : SALE
+  return role === "executive" ? withStock(EXECUTIVE, true) : access?.view ? withStock(SALE, access.cost_view) : SALE
 }
 
 // Longest href that equals the path or is a parent segment of it.

@@ -15,6 +15,7 @@ import { Status } from "@/components/status";
 import { textActionClass } from "@/components/action-link-styles";
 import { ReadOnlyNotice } from "../../read-only-notice";
 import { CostSection, DocumentsSection } from "./cost-section";
+import { CostInfoForm } from "../cost-info-form";
 import { AddPlotForm, CancelStockProjectForm, EditProjectForm, InactivePlotRow, PlotRow } from "../project-forms";
 
 export const metadata = { title: "โครงการ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
@@ -52,6 +53,7 @@ async function Project({ params, searchParams }: { params: Promise<{ id: string 
     {isActive ? <>
       {access.project_maintain ? <>
         <Panel className="mt-6"><h2>ข้อมูลโครงการ</h2><EditProjectForm project={project} /></Panel>
+        <Panel className="mt-6"><h2>บริษัทและประเภท</h2><CostInfoForm project={project} /></Panel>
         <Panel className="mt-6">
           <h2>แปลง</h2>
           {activePlots.length === 0 ? <p className="mb-4 text-muted-foreground">ยังไม่มีแปลง</p>

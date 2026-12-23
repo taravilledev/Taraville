@@ -270,7 +270,7 @@ begin
   end if;
   if exists (select 1 from jsonb_array_elements(v_o) e where e->>'status' <> 'active') then raise exception 'Options must list only active Projects: %', v_o; end if;
   if exists (select 1 from jsonb_array_elements(v_o) e, jsonb_object_keys(e) k
-      where k not in ('id', 'code', 'site_name', 'location', 'status', 'origin', 'version', 'plots'))
+      where k not in ('id', 'code', 'site_name', 'location', 'status', 'origin', 'version', 'plots', 'cost_kind', 'cost_company'))
     or exists (select 1 from jsonb_array_elements(v_o) e, jsonb_array_elements(e->'plots') pl, jsonb_object_keys(pl) k where k not in ('id', 'name', 'is_active')) then
     raise exception 'Options expose a field outside the allowed set: %', v_o;
   end if;
