@@ -7,7 +7,7 @@ import { createClient } from "@supabase/supabase-js";
 import { chromium } from "playwright-core";
 import { localEnvironment } from "./dev-local.mjs";
 
-// ADR 0092 in the browser: choose free design, undo it, and read the wording on the quotation and the contract.
+// ADR 0092 in the browser, as a salesperson: choose free design, undo it, lock the contract, and read the wording on screen and in print.
 // Local stack only, synthetic fixtures. Needs `npm run dev:local` running and Google Chrome installed.
 const app = "http://127.0.0.1:3100";
 const status: Record<string, string> = JSON.parse(execFileSync("supabase", ["status", "--output", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
@@ -17,7 +17,7 @@ assert.equal(new URL(api).port, "54321", "Local Docker only");
 const sql = (query: string) => execFileSync("docker", ["exec", "supabase_db_Taraville_pj", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-At", "-c", query],
   { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 const admin = createClient(api, status.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-const username = "bkpui_executive";
+const username = "bkpui_sale";
 const email = `${username}@staff.taraville.invalid`;
 const password = `LocalOnly-${randomUUID()}`;
 const listed = await admin.auth.admin.listUsers({ perPage: 1000 });
@@ -27,7 +27,7 @@ const account = existing ? await admin.auth.admin.updateUserById(existing.id, { 
   : await admin.auth.admin.createUser({ email, password, email_confirm: true });
 assert.equal(account.error, null);
 const actor = account.data.user!.id;
-sql(`update public.staff set role='executive',full_name='Synthetic BKP UI check',is_active=true where id='${actor}'`);
+sql(`update public.staff set role='sale',full_name='Synthetic BKP UI check',is_active=true where id='${actor}'`);
 const session = await admin.auth.signInWithPassword({ email, password });
 assert.equal(session.error, null);
 const headers = { apikey: local.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${session.data.session!.access_token}` };
@@ -54,6 +54,7 @@ const problems: string[] = [];
 page.on("pageerror", error => problems.push(error.message));
 page.on("console", message => { if (message.type() === "error") problems.push(message.text()); });
 const shot = (name: string) => page.screenshot({ path: join(tmpdir(), `bkp-free-design-${name}.png`) });
+const pdf = async (name: string) => { await page.pdf({ path: join(tmpdir(), `bkp-free-design-${name}.pdf`), preferCSSPageSize: true, printBackground: true }); };
 const form = page.getByRole("dialog");
 // The whole card is the label's click area, so a person clicks the label, never the radio itself.
 const pick = (name: string) => form.locator("label", { hasText: name }).first().click();
@@ -131,6 +132,7 @@ try {
   await page.goto(`/sales/documents/${quote.document_id}`, { waitUntil: "networkidle" });
   assert.ok((await body()).includes(wording), "quotation wording");
   assert.doesNotMatch(await body(), /ค่าออกแบบเรียกเก็บแยก/);
+  await pdf("quotation");
   const proof = `${id}/agreement/${randomUUID()}.png`;
   const upload = await fetch(`${api}/storage/v1/object/sales-evidence/${proof}`, { method: "POST", headers: { ...headers, "Content-Type": "image/png" },
     body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS1sAAAAASUVORK5CYII=", "base64") });
@@ -143,11 +145,37 @@ try {
   assert.doesNotMatch(wizard, /ค่าออกแบบชำระแยกตาม|ค่าออกแบบเรียกเก็บแยก/);
   await shot("contract-form");
   const draft = await rpc("sales_save_contract_draft", { p_case_id: id, p_version: version(), p_quotation_id: quote.document_id, p_document_id: null, p_document_version: null,
-    p_input: { start_date: "2026-12-23", schedule: [1000, 9000].map((basis_points, index) => ({ basis_points, label: `Synthetic ${index}`, progress_percent: index ? 100 : null, work_description: "Synthetic" })) } });
-  await page.goto(`/sales/documents/${draft.document_id}`, { waitUntil: "networkidle" });
-  assert.ok((await body()).includes(wording), `contract wording: ${await body()}`);
-  assert.doesNotMatch(await body(), /ค่าออกแบบชำระแยกตาม/);
+    p_input: { customer: { full_name: "Synthetic Free Design", phone: "0000000001", site_address: "Synthetic site" }, start_date: "2026-12-23",
+      schedule: [1000, 9000].map((basis_points, index) => ({ basis_points, label: `Synthetic ${index}`, progress_percent: index ? 100 : null, work_description: "Synthetic" })),
+      contract_paper: { schema_version: 1, signing_place: "Synthetic office", signing_date: "2026-12-23", employer_address: "Synthetic", employer_national_id: "",
+        contractor_name: "Synthetic contractor", contractor_address: "Synthetic", contractor_representative: "Synthetic", contractor_national_id: "",
+        witness_1: "", witness_2: "", duration_days: "180", extra_clauses: ["Synthetic clause"], conditions: "", notes: "" } } });
+  await page.goto(`/sales/${id}?task=lock-contract&row=${draft.document_id}`, { waitUntil: "networkidle" });
+  assert.ok((await body()).includes(wording), "the lock page shows the wording before the number is issued");
+  await page.getByRole("checkbox", { name: "ตรวจข้อมูลและพร้อมพิมพ์ให้ลงนาม" }).check();
+  await page.getByRole("button", { name: "ล็อกและออกเลขสัญญา" }).click();
+  const contractState = () => sql(`select state from private.sales_documents where id='${draft.document_id}'`);
+  for (let tries = 0; contractState() !== "awaiting_signature"; tries++) { assert.ok(tries < 40, `contract is ${contractState()}`); await page.waitForTimeout(250); }
+
+  // The issued contract keeps its wording after the package goes back to a paid one.
+  const contractReads = async () => {
+    await page.goto(`/sales/documents/${draft.document_id}`, { waitUntil: "networkidle" });
+    assert.equal(await page.locator("article").count(), 3, "three contract sheets");
+    assert.equal((await body()).split(wording).length - 1, 2, `clause 2.1 and the payment summary: ${await body()}`);
+    assert.doesNotMatch(await body(), /ค่าออกแบบชำระแยกตาม/);
+  };
+  await contractReads();
   await shot("contract");
+  await pdf("contract");
+  await rpc("sales_save_design_plan", { p_case_id: id, p_version: version(), p_input: { usable_area: "60", tier: "under150", note: "" } });
+  await contractReads();
+
+  // Without the right to prepare money there is no way to change the package.
+  sql(`insert into private.sales_capabilities(staff_id,action,enabled,scope,changed_by) values('${actor}','financial.prepare',false,'all','${actor}') on conflict (staff_id,action) do update set enabled=false`);
+  await page.goto(`/sales/${id}?tab=design`, { waitUntil: "networkidle" });
+  const canChange = await page.getByRole("button", { name: "เปลี่ยนแพ็กเกจ" }).count();
+  sql(`delete from private.sales_capabilities where staff_id='${actor}' and action='financial.prepare'`);
+  assert.equal(canChange, 0);
 
   assert.deepEqual(problems, [], "no page or console errors");
   console.log(`PASS: free design from package to contract (case ${id})`);
