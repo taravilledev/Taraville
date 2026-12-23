@@ -22,7 +22,7 @@ export const receivesNow = ({ sale, finance }: Pick<TaskData, "sale" | "finance"
   && ["financial.prepare", "financial.confirm", "receipt.issue"].every(key => sale.permissions[key]);
 
 /** What every Taraville form prints besides the money itself. */
-export const paperProps = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => ({ issuer: finance?.issuer, plot: finance?.plot,
+export const paperProps = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => ({ issuer: finance?.issuer, plot: finance?.plot, houseName: finance?.house_name,
   customer: { full_name: sale.customer_name, address: sale.customer_snapshot?.address, phone: sale.customer_snapshot?.phone } });
 export const receiveProps = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => ({ ...paperProps({ sale, finance }), caseId: sale.id,
   action: preparePayment.bind(null, idOf(sale, sale.id, finance?.version)), isReceiveNow: receivesNow({ sale, finance }) });

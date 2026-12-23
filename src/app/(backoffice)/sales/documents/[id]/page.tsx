@@ -17,6 +17,7 @@ import { ReceiptPaper } from "./receipt-paper";
 import { BookingSummaryPaper, summaryPayloadSchema } from "./booking-summary-paper";
 import { SettlementPaper, settlementPayloadSchema } from "./settlement-paper";
 import { BookingContractPaper, bookingPayloadSchema } from "./booking-contract-paper";
+import { Notice } from "@/components/notice";
 import { TaravilleReceiptPaper } from "./taraville-receipt-paper";
 import { ContractFormPaper } from "./contract-form-paper";
 import { readSignedContract } from "./property-contract";
@@ -86,7 +87,7 @@ async function Document({ params, searchParams }: Props) {
   if (receipt) return <main className={styles.page}>
     {bar}
     {statusBar}
-    <TaravilleReceiptPaper lines={doc.lines} issuer={issuer} customer={doc.customer_snapshot} plot={doc.plot} number={doc.number} date={doc.document_date}
+    <TaravilleReceiptPaper lines={doc.lines} issuer={issuer} customer={doc.customer_snapshot} plot={doc.plot} houseName={doc.house_name} number={doc.number} date={doc.document_date}
       paidDate={receipt.paid_date} method={receipt.method} payerName={receipt.payer_name} receiverName={receipt.confirmed_by_name}
       amountCents={receipt.amount_cents} label={paymentKinds[receipt.kind]} description={receipt.description} isInstalment={receipt.kind === "instalment"}
       replacement={receipt.replaces_number ? `ออกแทนใบเสร็จเลขที่ ${receipt.replaces_number}${receipt.replacement_reason ? ` · ${receipt.replacement_reason}` : ""}` : undefined} />
@@ -104,7 +105,7 @@ async function Document({ params, searchParams }: Props) {
   if (invoice) return <main className={styles.page}>
     {bar}
     {statusBar}
-    <TaravilleReceiptPaper issuer={issuer} customer={doc.customer_snapshot} plot={doc.plot} number={doc.number} date={doc.document_date}
+    <TaravilleReceiptPaper issuer={issuer} customer={doc.customer_snapshot} plot={doc.plot} houseName={doc.house_name} number={doc.number} date={doc.document_date}
       amountCents={invoice.net_cents} label={invoice.label} isInstalment
       invoice={{ dueDate: invoice.due_date, grossCents: invoice.gross_cents, creditCents: invoice.credit_cents, receivedCents: invoice.received_cents, isCreditSettled: invoice.credit_settled }} lines={invoice.lines}>
       {invoiceAdjustments}
@@ -135,6 +136,7 @@ async function Document({ params, searchParams }: Props) {
   if (settlement) return <main className={styles.page}>
     {bar}
     {statusBar}
+    {doc.is_outdated && <Notice className="mb-4 print:hidden" role="status">มีเงินเข้าหรือแก้ใบเสร็จหลังออกใบนี้ ยอดในใบจึงไม่ใช่ยอดปัจจุบัน ดูยอดล่าสุดในหน้างานขายก่อนส่งให้ลูกค้า</Notice>}
     <SettlementPaper settlement={settlement} customer={doc.customer_snapshot} number={doc.number} documentDate={doc.document_date} />
   </main>;
   if (isPaperContract && agreement?.contract_paper && !isTextAddendum) return <main className={styles.page}>

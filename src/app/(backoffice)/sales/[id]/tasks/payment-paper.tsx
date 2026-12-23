@@ -20,7 +20,7 @@ export type PaymentPaperPreviewProps = {
   date?: string; method?: Method; payerName?: string; description?: string; grossCents?: string; creditCents?: string; receivedCents?: string;
   acceptanceDate?: string; customerPhone?: string; salesperson?: string; receiptKind?: string;
   /** Printed on Taraville papers only. */
-  issuer?: IssuerIdentity | null; plot?: string | null; lines?: { label: string; amount_cents: string }[];
+  issuer?: IssuerIdentity | null; plot?: string | null; houseName?: string | null; lines?: { label: string; amount_cents: string }[];
 };
 type Props = PaymentPaperPreviewProps & {
   action: Action; caseId: string; finalLabel: string; hiddenFields?: Record<string, string>;
@@ -35,7 +35,7 @@ function Letterhead({ mode }: Pick<Props, "mode">) {
   return <header className={styles.letterhead}><Image src="/brand/baan-kunapap-logo.jpg" alt="บ้านคุณภาพ" width={80} height={61} />
     <h3>{mode === "invoice" ? "ใบแจ้งชำระ" : "ใบเสร็จรับเงิน"}</h3><p>ตัวอย่าง · ยังไม่ออกเลขเอกสาร</p></header>;
 }
-export function PaymentPaperPreview({ mode, brand, customerName, customerAddress, customerPhone, salesperson, label, amountCents, date, method, payerName, description, grossCents, creditCents, acceptanceDate, receiptKind, issuer, plot, lines }: PaymentPaperPreviewProps) {
+export function PaymentPaperPreview({ mode, brand, customerName, customerAddress, customerPhone, salesperson, label, amountCents, date, method, payerName, description, grossCents, creditCents, acceptanceDate, receiptKind, issuer, plot, houseName, lines }: PaymentPaperPreviewProps) {
   if (brand !== "TARAVILLE") return <ReceiptPaper isPreview
     notice={mode === "invoice" ? "ตัวอย่างใบแจ้งชำระ · ยังไม่ออกเลข · ยังไม่เรียกเก็บ" : "ตัวอย่างใบเสร็จ · ยังไม่ออกเลข · ยังไม่ยืนยันรับเงินจริง"}
     customer={{ full_name: customerName, address: customerAddress, phone: customerPhone, salesperson }}
@@ -45,7 +45,7 @@ export function PaymentPaperPreview({ mode, brand, customerName, customerAddress
       isCreditSettled: amountCents === "0" && !!creditCents && creditCents !== "0" } : undefined}
     isInstalment={mode === "invoice" || receiptKind === "instalment" || receiptKind === "design_fee"} />;
   return <TaravilleReceiptPaper isPreview notice="ตัวอย่างใบเสร็จ · ยังไม่ออกเลข · ยังไม่ยืนยันรับเงินจริง"
-    issuer={issuer} customer={{ full_name: customerName, address: customerAddress, phone: customerPhone }} plot={plot}
+    issuer={issuer} customer={{ full_name: customerName, address: customerAddress, phone: customerPhone }} plot={plot} houseName={houseName}
     label={label} description={description} amountCents={amountCents} paidDate={date} method={method} payerName={payerName}
     lines={lines} isInstalment={receiptKind === "instalment"} />;
 }

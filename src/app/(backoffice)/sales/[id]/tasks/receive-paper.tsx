@@ -19,7 +19,7 @@ type Kind = keyof typeof paymentKinds;
 type Item = { kind: Kind; description: string; owed: string };
 type Props = {
   action: (state: ActionState, data: FormData) => Promise<ActionState>; caseId: string;
-  customer: { full_name: string; address?: string; phone?: string }; issuer?: IssuerIdentity | null; plot?: string | null;
+  customer: { full_name: string; address?: string; phone?: string }; issuer?: IssuerIdentity | null; plot?: string | null; houseName?: string | null;
   /** This person may confirm money, so sending the form also issues the receipt (ADR 0091). */
   isReceiveNow: boolean;
   /** More than one item asks which one the money is for. */
@@ -42,7 +42,7 @@ const typed = (cents: string) => cents === "0" ? "" : formatMoney(cents).replace
 const downText = (first: number, last: number) => `เงินดาวน์งวด ${first === last ? last : `${first} ถึง ${last}`}`;
 
 /** Receiving Taraville money: the owner's receipt itself, with the places to fill open on it. */
-export function ReceivePaper({ action, caseId, customer, issuer, plot, isReceiveNow, items, hiddenFields = {}, downPlan, transferRows }: Props) {
+export function ReceivePaper({ action, caseId, customer, issuer, plot, houseName, isReceiveNow, items, hiddenFields = {}, downPlan, transferRows }: Props) {
   const [kind, setKind] = useState(items[0].kind);
   const [method, setMethod] = useState<Method>("cash");
   const [payer, setPayer] = useState(customer.full_name);
@@ -99,7 +99,7 @@ export function ReceivePaper({ action, caseId, customer, issuer, plot, isReceive
         {items.map(option => <label key={option.kind} className={checkRowClass}><input type="radio" name="kind" value={option.kind} checked={kind === option.kind} onChange={() => setKind(option.kind)} />{paymentKinds[option.kind]}</label>)}
       </fieldset> : <input type="hidden" name="kind" value={kind} />}
     </div>
-    <TaravilleReceiptPaper isPreview issuer={issuer} customer={customer} plot={plot} date={todayInBangkok()} label={paymentKinds[kind]} description={description} amountCents={cents}
+    <TaravilleReceiptPaper isPreview issuer={issuer} customer={customer} plot={plot} houseName={houseName} date={todayInBangkok()} label={paymentKinds[kind]} description={description} amountCents={cents}
       isInstalment={kind === "instalment"} lines={transfer?.lines} edit={{
         payment: <>
           <fieldset className="flex gap-1.5"><legend className="sr-only">วิธีรับเงิน</legend>
