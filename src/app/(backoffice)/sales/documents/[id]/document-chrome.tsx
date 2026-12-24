@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { PrintButton } from "@/app/(backoffice)/leads/report/print-button";
 import styles from "./document.module.css";
+import { BackLink } from "@/components/back-link";
 
 type Back = { href: string; label: string };
 type Where = { caseId: string; kind: string; isBkp: boolean; isDesignInvoice: boolean; isTextAddendum: boolean };
@@ -19,7 +19,7 @@ export function backTarget({ caseId, kind, isBkp, isDesignInvoice, isTextAddendu
 
 // ponytail: the reservation contract has no paper yet — allow printing once the company form is in
 export function DocumentBar({ back }: { back: Back }) {
-  return <nav className={styles.controls} aria-label="เอกสาร"><Link href={back.href} prefetch={false}>← กลับ{back.label}</Link><PrintButton /></nav>;
+  return <nav className={styles.controls} aria-label="เอกสาร"><BackLink href={back.href}>กลับ{back.label}</BackLink><PrintButton /></nav>;
 }
 
 export type DocumentStatus = { isSynthetic: boolean; state: string; cancelReason?: string | null };

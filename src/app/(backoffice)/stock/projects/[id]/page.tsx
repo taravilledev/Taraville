@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStockStaff } from "@/lib/supabase/staff";
 import { stockAccess } from "@/lib/stock/access";
@@ -12,11 +11,11 @@ import { ForbiddenNotice } from "@/components/forbidden-notice";
 import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { Status } from "@/components/status";
-import { textActionClass } from "@/components/action-link-styles";
 import { ReadOnlyNotice } from "../../read-only-notice";
 import { CostSection, DocumentsSection } from "./cost-section";
 import { CostInfoForm } from "../cost-info-form";
 import { AddPlotForm, CancelStockProjectForm, EditProjectForm, InactivePlotRow, PlotRow } from "../project-forms";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "โครงการ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 export default function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ plot?: string | string[] }> }) {
@@ -45,7 +44,7 @@ async function Project({ params, searchParams }: { params: Promise<{ id: string 
   const activePlots = project.plots.filter(plot => plot.is_active);
   const inactivePlots = project.plots.filter(plot => !plot.is_active);
   return <AppShell staff={staff}>
-    <Link className={textActionClass} href="/stock/projects" prefetch={false}>← รายการโครงการ</Link>
+    <BackLink href="/stock/projects">รายการโครงการ</BackLink>
     <div className={`${pageHeaderClass} mt-2`}>
       <div><h1>{projectLabel(project)}</h1><p>{project.location ?? "ยังไม่ระบุที่ตั้ง"}</p></div>
       {isActive ? <Status tone="success">ใช้งานอยู่</Status> : <Status tone="inactive">ยกเลิกแล้ว</Status>}

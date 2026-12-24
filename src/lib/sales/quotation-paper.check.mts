@@ -63,11 +63,11 @@ const { ActionForm } = load("../../app/(backoffice)/walkin/action-form.tsx", {
 const reviewActionProps = { action: async () => ({ error: "" }), children: "Preview",
   label: "บันทึกเป็นฉบับใหม่", secondaryAction: { label: "กลับไปแก้บนเอกสาร", onClick: () => {} } };
 const reviewActions = renderToStaticMarkup(createElement(ActionForm, reviewActionProps));
-assert.match(reviewActions, /<div[^>]*><button[^>]*type="button"[^>]*>กลับไปแก้บนเอกสาร<\/button><button[^>]*type="submit"[^>]*>บันทึกเป็นฉบับใหม่<\/button><\/div>/,
+assert.match(reviewActions, /<div[^>]*><button[^>]*type="button"[^>]*><svg[^>]*>.*?<\/svg>กลับไปแก้บนเอกสาร<\/button><button[^>]*type="submit"[^>]*>บันทึกเป็นฉบับใหม่<\/button><\/div>/,
   "Review navigation and submit share a footer, with submit last");
 const lockActions = renderToStaticMarkup(createElement(ActionForm, { ...reviewActionProps, label: "ล็อกและออกเลขสัญญา",
   secondaryAction: { label: "กลับไปแก้ร่าง", href: "/sales/case?task=edit-contract&row=draft" } }));
-assert.match(lockActions, /<div[^>]*><a[^>]*href="\/sales\/case\?task=edit-contract&amp;row=draft"[^>]*>กลับไปแก้ร่าง<\/a><button[^>]*type="submit"[^>]*>ล็อกและออกเลขสัญญา<\/button><\/div>/,
+assert.match(lockActions, /<div[^>]*><a[^>]*href="\/sales\/case\?task=edit-contract&amp;row=draft"[^>]*><svg[^>]*>.*?<\/svg>กลับไปแก้ร่าง<\/a><button[^>]*type="submit"[^>]*>ล็อกและออกเลขสัญญา<\/button><\/div>/,
   "Draft navigation is a link in the same footer as the lock submit");
 const button = load("../../components/ui/button.tsx", { "@/lib/utils": load("../utils.ts") });
 const taskHeader = load("../../app/(backoffice)/sales/[id]/tasks/task-header.tsx", {
@@ -76,7 +76,7 @@ const taskHeader = load("../../app/(backoffice)/sales/[id]/tasks/task-header.tsx
 });
 const { QuotationEditor } = load("../../app/(backoffice)/sales/[id]/tasks/quotation-editor.tsx", {
   "@/app/(backoffice)/walkin/action-form": { ActionForm: () => null }, "@/lib/sales/money": money,
-  "@/components/ui/button": button, "@/components/check-row": load("../../components/check-row.tsx"),
+  "@/components/ui/button": button, "@/components/ui/icon-button": load("../../components/ui/icon-button.tsx", { "@/components/ui/button": button }), "@/components/check-row": load("../../components/check-row.tsx"),
   "./task-header": taskHeader,
   "./quotation-editor.module.css": css, "@/lib/sales/models": load("./models.ts"),
   "@/components/confirm-dialog": confirmDialog,

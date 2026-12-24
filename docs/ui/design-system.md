@@ -160,9 +160,11 @@ Decided by the owner during the redesign grilling (ADR 0060, git-ignored). They 
 Opening something is a link; doing something (record, edit, issue, cancel) is a button, `buttonVariants({ variant: "outline", size: "auto" })` when it is not the page's main action. Nothing clickable may look like plain text: a link with no class gets the in-sentence style from `globals.css`, and `design-system.check.mts` keeps that rule in place.
 
 **Icons.**
-- Icons appear in the sidebar, stat cards, section headings on home and work-list pages, task-kind rows, `<OpenLink>` rows (paper = document, receipt = receipt, calendar = down-payment plan), and on actions as follows (owner, 2026-12-24). Every dialog header, the password field and the cost and stock-bill dialogs follow it (`IconButton`, `CloseButton` in `components/ui/icon-button.tsx`); the other screens are converted in rounds.
+- Icons appear in the sidebar, stat cards, section headings on home and work-list pages, task-kind rows, `<OpenLink>` rows (paper = document, receipt = receipt, calendar = down-payment plan), and on actions as follows (owner, 2026-12-24). Every staff screen follows it (`IconButton`, `CloseButton` in `components/ui/icon-button.tsx`).
 - Icon alone: close, open full screen, remove a row or file, search, previous/next, move up, show/hide password, clear a filter chip. Always with an accessible name, a `title` hint and a square target of `--control-h` (36px pointer, 44px touch).
 - Icon with words: add, edit, attach, print, export, back, open the full page, cancel a record.
+- A search form that also has other filters keeps the word beside the icon, because its button applies them all. A form with only a search box uses `<SearchButton>`.
+- Shared parts: `<RemoveButton>`, `<SearchButton>`, `<PageStep>` (`ui/icon-button.tsx`) and `<BackLink>` (`components/back-link.tsx`). Never type an arrow, a plus or an × as text.
 - Words only: saving or confirming a form, anything that moves money, and the final step of an irreversible action. Customer-facing pages keep words.
 - One meaning = one icon across the app (X = close or clear only, removing is Trash2, ban = cancel a record, banknote = money in, clock = waiting, people = Leads, folder = projects, bars = report).
 - A stat card puts its icon in a 28px tile. The tile is tinted by meaning; the card background stays white.

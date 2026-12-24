@@ -12,8 +12,11 @@ import { Panel } from "@/components/panel";
 import { tabLinksClass } from "@/components/tab-links";
 import { Input } from "@/components/ui/input";
 import { buttonVariants } from "@/components/ui/button";
-import { primaryActionClass, secondaryActionClass, textActionClass } from "@/components/action-link-styles";
+import { primaryActionClass, secondaryActionClass } from "@/components/action-link-styles";
 import { LegacyList } from "./legacy-list";
+import { Search } from "lucide-react";
+import { PageStep } from "@/components/ui/icon-button";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "ของจากระบบเก่า · ข้อมูลหลัก · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 type Params = Promise<Record<string, string | string[] | undefined>>;
@@ -23,7 +26,6 @@ export default function LegacyPage({ searchParams }: { searchParams: Params }) {
 
 const kindLabel = { product: "สินค้า", supplier: "ผู้ขาย" } as const;
 const sortLabel = { most_bought: "ซื้อบ่อยสุด", recent: "ซื้อล่าสุด", name: "ชื่อ" } as const;
-const pageLinkClass = "inline-flex min-h-(--tap-min) items-center px-3 text-primary no-underline";
 const forbidden = <ForbiddenNotice need="เลือกของจากระบบเก่าได้เฉพาะผู้ที่ได้รับสิทธิ์เพิ่มสินค้าหรือผู้ขาย" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock/catalog" backLabel="กลับหน้าข้อมูลหลัก" />;
 
 async function Legacy({ searchParams }: { searchParams: Params }) {
@@ -51,7 +53,7 @@ async function Legacy({ searchParams }: { searchParams: Params }) {
     { status: "all", label: "ทั้งหมด" },
   ] as const;
   return <AppShell staff={staff}>
-    <Link className={textActionClass} href="/stock/catalog" prefetch={false}>← ข้อมูลหลัก</Link>
+    <BackLink href="/stock/catalog">ข้อมูลหลัก</BackLink>
     <div className={`${pageHeaderClass} mt-2`}><div><h1>ของจากระบบเก่า</h1><p>เลือกสินค้าและผู้ขายจากระบบเก่าที่ยังใช้อยู่ แล้วกด “เอามา” เพื่อเพิ่มเข้าข้อมูลหลัก ที่ไม่ใช้กด “ไม่เอา”</p></div></div>
     {kinds.length > 1 && <nav className={`${tabLinksClass} mt-6`} aria-label="ประเภทรายการ">
       {kinds.map(kind => <Link key={kind} href={legacyHref(params, { kind, status: "undecided", sort: "most_bought", search: "", left: false, page: 1 })} prefetch={false} aria-current={kind === params.kind ? "page" : undefined}>{kindLabel[kind]}</Link>)}
@@ -66,7 +68,7 @@ async function Legacy({ searchParams }: { searchParams: Params }) {
           <select name="sort" defaultValue={params.sort} className="min-h-(--control-h) rounded-sm border bg-background px-2">
             {LEGACY_SORTS.map(sort => <option key={sort} value={sort}>{sortLabel[sort]}</option>)}
           </select></label>
-        <button type="submit" className={buttonVariants({ variant: "outline", size: "auto" })}>ค้นหา</button>
+        <button type="submit" className={buttonVariants({ variant: "outline", size: "auto" })}><Search aria-hidden="true" />ค้นหา</button>
       </form>
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="สถานะ">
         {pills.map(pill => <Link key={pill.status} prefetch={false} href={legacyHref(params, { status: pill.status, page: 1 })}
@@ -85,9 +87,9 @@ async function Legacy({ searchParams }: { searchParams: Params }) {
       {data.total_count > 0 && <div className="my-6 flex flex-col items-center gap-2">
         <p className="m-0 text-sm text-muted-foreground">แสดง {first.toLocaleString("th-TH")}–{Math.min(data.total_count, first + data.rows.length - 1).toLocaleString("th-TH")} จาก {data.total_count.toLocaleString("th-TH")}</p>
         {pageCount > 1 && <nav className="flex flex-wrap items-center justify-center gap-2" aria-label="เปลี่ยนหน้ารายการ">
-          {params.page > 1 && <Link href={legacyHref(params, { page: params.page - 1 })} prefetch={false} className={pageLinkClass}>← ก่อนหน้า</Link>}
+          {params.page > 1 && <PageStep to="prev" href={legacyHref(params, { page: params.page - 1 })} />}
           <span aria-current="page" className="font-bold">หน้า {params.page} / {pageCount}</span>
-          {params.page < pageCount && <Link href={legacyHref(params, { page: params.page + 1 })} prefetch={false} className={pageLinkClass}>ถัดไป →</Link>}
+          {params.page < pageCount && <PageStep to="next" href={legacyHref(params, { page: params.page + 1 })} />}
         </nav>}
       </div>}
     </>}

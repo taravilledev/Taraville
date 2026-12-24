@@ -10,6 +10,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 import type { caseWork } from "@/lib/sales/case-work";
 import { filterByStage, ProjectTable, StageTabs, type ProjectRow } from "./project-table";
+import { Search } from "lucide-react";
 
 export const caseRowClass = "grid grid-cols-[1fr_auto] items-center gap-3 rounded-md border bg-card p-4 max-[640px]:grid-cols-1 [&_a]:font-bold [&_a]:text-foreground [&_a]:underline-offset-4";
 export const projectStatusOptions = { active: "กำลังดำเนินการ", all: "ทั้งหมด", ...caseStatusLabels };
@@ -30,7 +31,7 @@ export function ProjectFilterForm({ filters, attention, ownership, basePath, exe
     <Field><FieldLabel htmlFor="project-status">สถานะ</FieldLabel><NativeSelect id="project-status" name="status" defaultValue={status}>
       {Object.entries(projectStatusOptions).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</NativeSelect></Field>
     {ownership !== "all" && <input type="hidden" name="ownership" value={ownership} />}
-    <button className={buttonVariants({ size: "auto" })} type="submit">ค้นหา</button>
+    <button className={buttonVariants({ size: "auto" })} type="submit"><Search aria-hidden="true" />ค้นหา</button>
     {filtered && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={ownership === "all" ? basePath : `${basePath}?ownership=${ownership}`} prefetch={false}>ล้างตัวกรอง</Link>}
   </form>;
 }

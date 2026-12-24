@@ -5,10 +5,11 @@ import { createBrowserClient } from "@supabase/ssr";
 import { supabaseConfig } from "@/lib/supabase/config";
 import { webImageKinds, type WebImage, type WebImageKind } from "@/lib/sales/web-content";
 import { noticeClass } from "@/components/notice";
-import { buttonVariants } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { ArrowUp } from "lucide-react";
+import { IconButton, RemoveButton } from "@/components/ui/icon-button";
 
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
@@ -20,7 +21,6 @@ export function WebImages({ folder, targetId, kinds, itemName, initial }: {
   const [images, setImages] = useState(initial);
   const [error, setError] = useState(""); const [isPending, setPending] = useState(false);
   const bucket = useMemo(() => { const config = supabaseConfig(); return createBrowserClient(config.url, config.key).storage.from("website-media"); }, []);
-  const outline = buttonVariants({ variant: "outline", size: "auto" });
   const update = (index: number, patch: Partial<WebImage>) => setImages(list => list.map((item, at) => at === index ? { ...item, ...patch } : item));
 
   async function upload(files: FileList | null) {
@@ -63,8 +63,8 @@ export function WebImages({ folder, targetId, kinds, itemName, initial }: {
           <Input id={`${id}-${index}-alt`} maxLength={300} value={image.alt} placeholder={`${itemName} ${image.caption}`.trim()}
             onChange={event => update(index, { alt: event.target.value })} aria-describedby={`${id}-alt-help`} /></Field>
         <div className="col-span-full flex flex-wrap gap-2">
-          {index > 0 && <button type="button" className={outline} onClick={() => setImages(list => [...list.slice(0, index - 1), list[index], list[index - 1], ...list.slice(index + 1)])}>เลื่อนขึ้น</button>}
-          <button type="button" className={outline} onClick={() => setImages(list => list.filter((_, at) => at !== index))}>เอาออก</button>
+          {index > 0 && <IconButton label={`เลื่อนรูปที่ ${index + 1} ขึ้น`} onClick={() => setImages(list => [...list.slice(0, index - 1), list[index], list[index - 1], ...list.slice(index + 1)])}><ArrowUp aria-hidden="true" /></IconButton>}
+          <RemoveButton label={`เอารูปที่ ${index + 1} ออก`} onClick={() => setImages(list => list.filter((_, at) => at !== index))} />
         </div>
       </div>
     </div>)}

@@ -2,10 +2,11 @@
 
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { splitItems } from "@/lib/sales/contract-form";
+import { RemoveButton } from "@/components/ui/icon-button";
 
 /** One box per item. It is posted and stored as one text with one line per item, as the papers number them. */
 export function ItemBoxes({ name, label, defaultValue = "" }: { name: string; label: string; defaultValue?: string }) {
@@ -38,7 +39,7 @@ export function ItemBoxes({ name, label, defaultValue = "" }: { name: string; la
       <Textarea rows={1} className="min-h-(--tap-min) resize-none" data-item-of={name} aria-label={`${label}ข้อ ${index + 1}`} value={item} maxLength={1000}
         onChange={event => setItems(items.map((other, position) => position === index ? event.target.value.replace(/\n/g, " ") : other))}
         onKeyDown={event => onKeyDown(event, index)} onPaste={event => onPaste(event, index)} />
-      <Button type="button" variant="ghost" className="size-(--tap-min) p-0" aria-label={`ลบ${label}ข้อ ${index + 1}`} onClick={() => change(items.filter((_, position) => position !== index), index - 1)}><X size={18} aria-hidden /></Button>
+      <RemoveButton label={`ลบ${label}ข้อ ${index + 1}`} onClick={() => change(items.filter((_, position) => position !== index), index - 1)} />
     </div>)}
     <Button type="button" variant="outline" className="min-h-(--tap-min) border-dashed" aria-label={`เพิ่ม${label}`}
       onClick={() => items[items.length - 1].trim() ? addAfter(items.length - 1) : change(items, items.length - 1)}><Plus size={18} aria-hidden /></Button>

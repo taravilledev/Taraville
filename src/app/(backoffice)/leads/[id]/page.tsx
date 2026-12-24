@@ -28,6 +28,7 @@ import { BrandTag } from "@/components/brand-tag";
 import { Badge } from "@/components/ui/badge";
 import { Status } from "@/components/status";
 import { cn } from "@/lib/utils";
+import { BackLink } from "@/components/back-link";
 
 const hintClass = "m-0 text-sm text-muted-foreground";
 const listClass = "grid gap-3 [&_dt]:text-sm [&_dt]:font-semibold [&_dt]:text-muted-foreground [&_dd]:m-0 [&_dd]:[overflow-wrap:anywhere]";
@@ -65,7 +66,7 @@ async function Detail({ params, searchParams }: Props) {
   const choice = surveyChoice(events);
   return <AppShell staff={staff} wide>
     <header className="mb-6 grid gap-3">
-      <Link href="/leads" className="inline-flex min-h-(--tap-min) items-center gap-2 justify-self-start text-primary no-underline hover:underline hover:underline-offset-4" prefetch={false}><span aria-hidden="true">←</span> กลับรายการผู้สนใจ</Link>
+      <BackLink href="/leads" className="justify-self-start">กลับรายการผู้สนใจ</BackLink>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="m-0 mb-3 flex flex-wrap items-center gap-2">
@@ -77,7 +78,7 @@ async function Detail({ params, searchParams }: Props) {
         </div>
         <div className="ml-auto flex flex-wrap justify-end gap-3">
           {saved && <Link className={secondaryActionClass} href="/walkin" prefetch={false}>รับลูกค้ารายถัดไป</Link>}
-          {canEdit && <Link href={`/leads/${lead.id}/edit`} className={secondaryActionClass} prefetch={false}>แก้ไขข้อมูล</Link>}
+          {canEdit && <Link href={`/leads/${lead.id}/edit`} className={secondaryActionClass} prefetch={false}><Pencil aria-hidden="true" />แก้ไขข้อมูล</Link>}
           {action === "open" && openProject}
           {action === "continue" && live[0].href && <Link href={live[0].href} prefetch={false} className={primaryActionClass}>{live[0].isHalfOpen ? "ลองเปิดโครงการอีกครั้ง" : `ไปที่โครงการ ${live[0].code}`}</Link>}
         </div>
@@ -121,7 +122,7 @@ async function Detail({ params, searchParams }: Props) {
       </div>
       <SurveyAnswers brand={lead.brand} survey={lead.survey} />
       {/* A full load: the edit form streams in after a soft navigation, so Link's hash scroll finds no #survey yet. */}
-      {canEdit && <a href={`/leads/${lead.id}/edit#survey`} className={cn(textActionClass, "mt-4")}>แก้คำตอบ</a>}
+      {canEdit && <a href={`/leads/${lead.id}/edit#survey`} className={cn(textActionClass, "mt-4")}><Pencil aria-hidden="true" />แก้คำตอบ</a>}
     </section>
     {canEdit && (isClosed ? <ReopenLead lead={lead} /> : <CloseLead lead={lead} blockers={blockers} openWorkCount={lead.brand === "TARAVILLE" ? live.length : 0} />)}
   </AppShell>;

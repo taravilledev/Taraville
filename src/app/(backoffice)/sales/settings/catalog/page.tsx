@@ -19,6 +19,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { Pencil, Plus, Search } from "lucide-react";
+import { PageStep } from "@/components/ui/icon-button";
 
 const base = "/sales/settings/catalog";
 
@@ -65,16 +67,16 @@ async function Catalog({ searchParams }: SettingsPageProps) {
       : "ข้อมูลกลางที่ใช้ในงานขายของทั้งสองแบรนด์"}
     back={development ? { href: base, label: "โครงการหมู่บ้าน" } : undefined}
     actions={development ? <>
-      {canEdit && <Drawer name="edit-project" title="แก้ไขโครงการหมู่บ้าน" trigger={<button type="button" className={outline}>แก้ไขโครงการ</button>}>
+      {canEdit && <Drawer name="edit-project" title="แก้ไขโครงการหมู่บ้าน" trigger={<button type="button" className={outline}><Pencil aria-hidden="true" />แก้ไขโครงการ</button>}>
         <DevelopmentForm development={development} />
       </Drawer>}
       {web && <Drawer name="web-project" title={"หน้าเว็บ · " + development.name} trigger={<button type="button" className={outline}>หน้าเว็บ</button>}>
         <WebContentForm kind="development" target={development} content={content || undefined} requestId={randomUUID()} />
       </Drawer>}
-      {canEdit && development.is_active && <Drawer name="new-unit" title="เพิ่มบ้าน/แปลง" trigger={<button type="button" className={primary}>เพิ่มบ้าน/แปลง</button>}>
+      {canEdit && development.is_active && <Drawer name="new-unit" title="เพิ่มบ้าน/แปลง" trigger={<button type="button" className={primary}><Plus aria-hidden="true" />เพิ่มบ้าน/แปลง</button>}>
         <UnitForm developmentId={development.id} models={workspace.house_models} requestId={randomUUID()} />
       </Drawer>}
-    </> : canEdit && <Drawer name="new-project" title="เพิ่มโครงการหมู่บ้าน" trigger={<button type="button" className={primary}>เพิ่มโครงการ</button>}>
+    </> : canEdit && <Drawer name="new-project" title="เพิ่มโครงการหมู่บ้าน" trigger={<button type="button" className={primary}><Plus aria-hidden="true" />เพิ่มโครงการ</button>}>
       <DevelopmentForm />
     </Drawer>}>
     {!development && <CatalogViewSwitch view="projects" />}
@@ -88,7 +90,7 @@ async function Catalog({ searchParams }: SettingsPageProps) {
         <option value="">ทุกสถานะ</option>
         {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </NativeSelect></Field>
-      <button className={primary}>ค้นหา</button>
+      <button className={primary}><Search aria-hidden="true" />ค้นหา</button>
       {(q || status) && <Link href={project} className={outline} prefetch={false}>ล้างตัวกรอง</Link>}
     </form>
     {!page.rows.length ? <p className={panelClass}>{q || status ? "ไม่พบรายการตามตัวกรอง" : development ? "โครงการนี้ยังไม่มีบ้าน/แปลง" : "ยังไม่มีโครงการที่คุณดูได้"}</p>
@@ -98,8 +100,8 @@ async function Catalog({ searchParams }: SettingsPageProps) {
     <footer className={ui.footerClass}>
       <p className="text-sm text-muted-foreground">{development ? units?.length : developments.length} รายการ{page.pages > 1 && ` · หน้า ${page.page} จาก ${page.pages}`}</p>
       {page.pages > 1 && <nav className="flex flex-wrap items-center gap-3" aria-label="หน้ารายการ">
-        {page.page > 1 && <Link className={outline} href={listHref(page.page - 1)} prefetch={false}>ก่อนหน้า</Link>}
-        {page.page < page.pages && <Link className={outline} href={listHref(page.page + 1)} prefetch={false}>ถัดไป</Link>}
+        {page.page > 1 && <PageStep to="prev" href={listHref(page.page - 1)} />}
+        {page.page < page.pages && <PageStep to="next" href={listHref(page.page + 1)} />}
       </nav>}
     </footer>
   </SettingsShell>;

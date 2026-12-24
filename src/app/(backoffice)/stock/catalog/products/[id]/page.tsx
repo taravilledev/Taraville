@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStockStaff } from "@/lib/supabase/staff";
 import { stockAccess } from "@/lib/stock/access";
@@ -11,9 +10,9 @@ import { factsClass } from "@/components/facts";
 import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { Status } from "@/components/status";
-import { textActionClass } from "@/components/action-link-styles";
 import { ReadOnlyNotice } from "../../../read-only-notice";
 import { EditProductForm } from "../../catalog-forms";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "สินค้า · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 export default function ProductPage({ params }: { params: Promise<{ id: string }> }) {
@@ -31,7 +30,7 @@ async function Product({ params }: { params: Promise<{ id: string }> }) {
   if (!product) notFound();
   const unit = catalog.units.find(item => item.id === product.unit_id);
   return <AppShell staff={staff}>
-    <Link className={textActionClass} href="/stock/catalog?tab=products" prefetch={false}>← สินค้า</Link>
+    <BackLink href="/stock/catalog?tab=products">สินค้า</BackLink>
     <div className={`${pageHeaderClass} mt-2`}>
       <div><h1>{product.name}</h1><p>หน่วย {unit?.label}</p></div>
       {product.is_active ? <Status tone="success">ใช้งานอยู่</Status> : <Status tone="inactive">ปิดใช้งาน</Status>}

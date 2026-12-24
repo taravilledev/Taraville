@@ -13,6 +13,8 @@ import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { primaryActionClass, secondaryActionClass, textActionClass } from "@/components/action-link-styles";
 import { Status } from "@/components/status";
+import { PageStep, SearchButton } from "@/components/ui/icon-button";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "ยอดคงเหลือ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 type Search = { q?: string; tab?: string; page?: string; product?: string };
@@ -47,7 +49,7 @@ async function OnHand({ searchParams }: { searchParams: Promise<Search> }) {
   const last = Math.min(data.total_count, (page - 1) * PRODUCT_PAGE_SIZE + data.rows.length);
   const cost = data.total_value_pre_vat_cents !== undefined;
   return <AppShell staff={staff}>
-    <Link className={textActionClass} href="/stock" prefetch={false}>← สต็อก</Link>
+    <BackLink href="/stock">สต็อก</BackLink>
     <div className={`${pageHeaderClass} mt-2`}>
       <div><h1>ยอดคงเหลือ</h1><p>ของในคลังตอนนี้ · ไม่รวมของที่ส่งตรงหน้างาน</p></div>
       {cost && <div className="text-right"><p className="m-0 text-sm">มูลค่าในคลัง (ก่อน VAT)</p><p className="m-0 text-title font-bold">{formatMoney(data.total_value_pre_vat_cents!)} บาท</p></div>}
@@ -56,7 +58,7 @@ async function OnHand({ searchParams }: { searchParams: Promise<Search> }) {
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         <label>ค้นหาสินค้า <input name="q" defaultValue={search} className="rounded-sm border px-2 py-1" /></label>
         {!inStock && <input type="hidden" name="tab" value="out" />}
-        <button className={secondaryActionClass} type="submit">ค้นหา</button>
+        <SearchButton />
       </form>
       <div className="mb-4 flex flex-wrap gap-2" aria-label="สถานะสต็อก">
         <Link prefetch={false} href={href({ tab: "" })} className={inStock ? primaryActionClass : secondaryActionClass}>มีของ</Link>
@@ -75,8 +77,8 @@ async function OnHand({ searchParams }: { searchParams: Promise<Search> }) {
       </table></div>}
       {data.total_count > 0 && <p className="mt-4 text-muted-foreground">แสดง {first}–{last} จาก {data.total_count} สินค้า{inStock ? "ที่มีของ" : "ที่หมดแล้ว"}</p>}
       <div className="mt-2 flex gap-2">
-        {page > 1 && <Link className={secondaryActionClass} prefetch={false} href={href({ page: String(page - 1) })}>ก่อนหน้า</Link>}
-        {last < data.total_count && <Link className={secondaryActionClass} prefetch={false} href={href({ page: String(page + 1) })}>ถัดไป</Link>}
+        {page > 1 && <PageStep to="prev" href={href({ page: String(page - 1) })} />}
+        {last < data.total_count && <PageStep to="next" href={href({ page: String(page + 1) })} />}
       </div>
     </Panel>
     {selected && lots && <Panel className="mt-4">

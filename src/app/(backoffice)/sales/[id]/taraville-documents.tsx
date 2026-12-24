@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 import type { FinancialDetail } from "@/lib/sales/financial-models";
 import { isBookingPaid, type Reservation } from "@/lib/sales/reservation-models";
@@ -72,7 +72,7 @@ export function TaravilleDocuments({ caseId, status, documents, reservation, tas
   const collect = (key: PointKey) => { const point = points.find(item => item.key === key); return point && <CollectBox caseId={caseId} point={point} />; };
   return <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
     <StageCard id="summary" title="สรุปการจอง" label="สรุปการจอง" docs={of("summary")} currentId={isLive ? reservation?.summary?.id ?? null : undefined}>
-      {canRedoSummary && <div className="grid justify-items-start gap-2"><Link className={actionClass} href={taskHref(caseId, "booking-summary")} prefetch={false}>แก้สรุปการจอง</Link>
+      {canRedoSummary && <div className="grid justify-items-start gap-2"><Link className={actionClass} href={taskHref(caseId, "booking-summary")} prefetch={false}><Pencil aria-hidden="true" />แก้สรุปการจอง</Link>
         {reservation?.booking_contract_id && <p className="m-0 text-sm text-muted-foreground">ต้องทำสัญญาจองใหม่หลังแก้</p>}</div>}
     </StageCard>
     <StageCard id="booking" title="สัญญาจอง" label="สัญญาจอง" docs={of("booking")} currentId={status === "reserved" ? reservation?.booking_contract_id ?? null : undefined}>{collect("booking")}</StageCard>

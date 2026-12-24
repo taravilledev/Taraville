@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { requireStockStaff } from "@/lib/supabase/staff";
 import { stockAccess } from "@/lib/stock/access";
@@ -12,9 +11,9 @@ import { ForbiddenNotice } from "@/components/forbidden-notice";
 import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { noticeClass } from "@/components/notice";
-import { textActionClass } from "@/components/action-link-styles";
 import { issueStock } from "./actions";
 import { IssueEditor } from "./issue-editor";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "เบิกสินค้า · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 export default function IssuePage({ searchParams }: { searchParams: Promise<{ product?: string }> }) {
@@ -34,12 +33,12 @@ async function Issue({ searchParams }: { searchParams: Promise<{ product?: strin
   const stocked = new Set((lots ?? []).map(lot => lot.product_id));
   // Nothing in the warehouse (always so before the opening count is confirmed): say why instead of a form that can only fail.
   if (lots && lots.length === 0) return <AppShell staff={staff}>
-    <Link className={textActionClass} href="/stock" prefetch={false}>← สต็อก</Link>
+    <BackLink href="/stock">สต็อก</BackLink>
     <Panel className="mt-4"><h1>เบิกสินค้า</h1>
       <p className={noticeClass}>ยังเบิกสินค้าไม่ได้ · ยังไม่มีของในคลัง ของจะเข้าคลังหลังผู้บริหารยืนยันยอดยกมาหรือยืนยันบิลซื้อ</p></Panel>
   </AppShell>;
   return <AppShell staff={staff}>
-    <Link className={textActionClass} href="/stock" prefetch={false}>← สต็อก</Link>
+    <BackLink href="/stock">สต็อก</BackLink>
     <div className={`${pageHeaderClass} mt-2`}><div><h1>เบิกสินค้า</h1><p>เบิกของจากคลังไปโครงการ · ระบบตัดจากล็อตที่เก่าที่สุดก่อน</p></div></div>
     <Panel className="mt-6">
       <IssueEditor

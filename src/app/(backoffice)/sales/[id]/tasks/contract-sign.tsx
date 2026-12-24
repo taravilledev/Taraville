@@ -11,6 +11,7 @@ import { formatMoney } from "@/lib/sales/money";
 import { cn } from "@/lib/utils";
 import type { PaperFacts } from "../../documents/[id]/contract-form-paper";
 import { SlipUpload } from "../../slip-upload";
+import { Pencil } from "lucide-react";
 
 /** Step 2: the signed copy, the paper it must match, and the payments that signing opens. */
 export function ContractSign({ action, caseId, facts, agreements, contractDate, today, summaryId, blocked, onEdit, children }: {
@@ -33,7 +34,7 @@ export function ContractSign({ action, caseId, facts, agreements, contractDate, 
     {children}
     <section className={cn(panelClass, "grid gap-3")}>
       <div className="flex flex-wrap items-center justify-between gap-2"><strong>บันทึกแล้วระบบจะตั้งงวดตามนี้</strong>
-        <Button type="button" variant="outline" size="auto" onClick={event => onEdit(event.currentTarget)}>แก้ที่สรุปการจอง</Button></div>
+        <Button type="button" variant="outline" size="auto" onClick={event => onEdit(event.currentTarget)}><Pencil aria-hidden="true" />แก้ที่สรุปการจอง</Button></div>
       <table className="w-full border-collapse"><thead className="sr-only"><tr><th scope="col">งวด</th><th scope="col">กำหนดชำระ</th><th scope="col">ยอด (บาท)</th></tr></thead>
         <tbody>{rows.map(([label, due, cents]) => <tr key={label} className="border-b"><th scope="row" className="py-2 text-start font-normal">{label}</th>
           <td className="py-2 text-muted-foreground">{due}</td><td className="py-2 text-end font-bold tabular-nums">{formatMoney(cents ?? "0")}</td></tr>)}</tbody></table>

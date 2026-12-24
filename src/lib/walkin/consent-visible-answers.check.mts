@@ -15,6 +15,7 @@ const imports: Record<string, unknown> = {
   "./notice-dialog": { NoticeDialog: () => null, NoticeLink: () => null },
   "./versioned-notice": { VersionedNotice: () => null },
   "./actions": { saveLead: () => null },
+  "lucide-react": { Pencil: () => null },
   "./action-form": { ActionForm: ({ children }: { children: unknown }) => children },
   "./contact-fields": { ContactFields: () => null },
   "./survey-groups": { SurveyGroups: () => createElement("input", { name: "survey.test" }) },

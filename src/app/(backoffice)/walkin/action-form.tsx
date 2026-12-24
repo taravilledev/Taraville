@@ -4,7 +4,7 @@ import { destructiveActionClass, primaryActionClass, secondaryActionClass } from
 import { formErrorClass } from "@/components/form-feedback";
 import type { Fix } from "@/lib/errors/error-map";
 import { validityMessage } from "./required-message";
-import { Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { createContext, useActionState, useContext, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { useConfirm } from "@/components/confirm-dialog";
 
@@ -102,17 +102,18 @@ export function ActionForm({ action, children, label = "บันทึกข้
       form.current?.requestSubmit();
     }
   }
+  const backArrow = secondaryAction && /^(ย้อน)?กลับ/.test(secondaryAction.label) && <ArrowLeft aria-hidden="true" />;
   return <form id={id} action={submit} onSubmit={confirmUncheck || confirmSubmit ? onSubmit : undefined} ref={form} className={inline ? "inline-flex flex-col items-start" : undefined} onReset={event => event.preventDefault()}>
     <fieldset className={fieldsClass} disabled={isPending}>{onSaved && <input type="hidden" name="stay" value="on" />}{children}</fieldset>
     {state.error && <p ref={error} className={formErrorClass} role="alert" tabIndex={-1}>{state.error}</p>}
     {state.error && state.fix && <a className={`${secondaryActionClass} mt-2`} href={state.fix.href}>{state.fix.label}</a>}
     <div className={inline ? undefined : sticky ? `mt-4 flex items-center justify-between gap-6 max-[640px]:flex-col max-[640px]:items-stretch ${stickyActionFooterClass}` : actionFooterClass}>
       {secondaryAction && ("href" in secondaryAction
-        ? <a className={secondaryActionClass} href={isPending ? undefined : secondaryAction.href} aria-disabled={isPending || undefined}>{secondaryAction.label}</a>
-        : <button type="button" className={secondaryActionClass} disabled={isPending} onClick={secondaryAction.onClick}>{secondaryAction.label}</button>)}
+        ? <a className={secondaryActionClass} href={isPending ? undefined : secondaryAction.href} aria-disabled={isPending || undefined}>{backArrow}{secondaryAction.label}</a>
+        : <button type="button" className={secondaryActionClass} disabled={isPending} onClick={secondaryAction.onClick}>{backArrow}{secondaryAction.label}</button>)}
       {next ? <button type="button" className={`${primaryActionClass} min-[641px]:ml-auto`} onClick={next.onClick}>{next.label}</button>
       : <button className={inline ? secondaryActionClass : destructive ? destructiveActionClass : primaryActionClass} disabled={isPending} type="submit">
-      {isPending && pendingLabel && <Loader2 className="mr-2 animate-spin" size={18} aria-hidden />}
+      {isPending && pendingLabel && <Loader2 className="animate-spin" aria-hidden />}
       {isPending ? pendingLabel ?? "กำลังดำเนินการ…" : label}
     </button>}</div>
     {(confirmUncheck || confirmSubmit) && confirmDialog}

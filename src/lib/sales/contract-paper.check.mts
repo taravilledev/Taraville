@@ -23,7 +23,8 @@ const moneyText = load("../../app/(backoffice)/sales/documents/[id]/contract-mon
 const photoContent = load("../../app/(backoffice)/sales/documents/[id]/photo-contract-content.tsx", {
   "@/lib/sales/money": money, "@/lib/sales/design-fees": fees, "@/lib/sales/contract-paper": contractPaper, "../../[id]/tasks/contract-paper.module.css": css, "./contract-money-text": moneyText,
 }) as typeof import("../../app/(backoffice)/sales/documents/[id]/photo-contract-content");
-const partyFields = load("../../app/(backoffice)/sales/[id]/tasks/contract-party-fields.tsx", { "./contract-paper.module.css": css });
+const iconButton = load("../../components/ui/icon-button.tsx", { "@/components/ui/button": load("../../components/ui/button.tsx", { "@/lib/utils": load("../utils.ts") }) });
+const partyFields = load("../../app/(backoffice)/sales/[id]/tasks/contract-party-fields.tsx", { "./contract-paper.module.css": css, "@/components/ui/icon-button": iconButton });
 const agreementContent = load("../../app/(backoffice)/sales/documents/[id]/agreement-content.tsx", {
   "@/lib/sales/money": money, "@/lib/sales/design-fees": fees, "./document.module.css": css, "./photo-contract-content": photoContent, "../../[id]/tasks/contract-paper.module.css": css,
 }) as typeof import("../../app/(backoffice)/sales/documents/[id]/agreement-content");
@@ -36,7 +37,7 @@ const taskHeader = load("../../app/(backoffice)/sales/[id]/tasks/task-header.tsx
 const { ContractWizard } = load("../../app/(backoffice)/sales/[id]/tasks/contract-wizard.tsx", {
   "next/link": { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } },
   "@/app/(backoffice)/walkin/action-form": { ActionForm: () => null }, "@/lib/sales/money": money, "@/lib/sales/design-fees": fees, "@/lib/sales/models": load("./models.ts"),
-  "@/components/ui/button": ui("ui/button.tsx"), "@/components/ui/native-select": ui("ui/native-select.tsx"), "@/components/confirm-dialog": { useConfirm: () => ({ confirm: async () => true, confirmDialog: null }) },
+  "@/components/ui/button": ui("ui/button.tsx"), "@/components/ui/icon-button": iconButton, "@/components/ui/native-select": ui("ui/native-select.tsx"), "@/components/confirm-dialog": { useConfirm: () => ({ confirm: async () => true, confirmDialog: null }) },
   "@/lib/sales/agreement-inputs": schema, "@/lib/sales/contract-paper": contractPaper, "./contract-party-fields": partyFields,
   "../../documents/[id]/photo-contract-content": photoContent, "../../documents/[id]/agreement-content": agreementContent,
   "../../sales.module.css": css, "./contract-paper.module.css": css,

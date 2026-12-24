@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { requireStockStaff } from "@/lib/supabase/staff";
 import { stockAccess } from "@/lib/stock/access";
@@ -10,11 +9,11 @@ import { ForbiddenNotice } from "@/components/forbidden-notice";
 import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { noticeClass } from "@/components/notice";
-import { textActionClass } from "@/components/action-link-styles";
 import { saveBillDraft } from "../actions";
 import { BillEditor } from "../bill-editor";
 import { canUseBills, editorSetup } from "../setup";
 import { currentMonth } from "@/lib/walkin/monthly-report";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "บันทึกบิลซื้อ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 export default function NewBillPage() {
@@ -29,7 +28,7 @@ async function NewBill() {
     <ForbiddenNotice need="ดูบิลซื้อได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ต้องมีสิทธิ์ “ทำและยืนยันบิลซื้อ” และ “ดูต้นทุนและยอดเงินในบิลซื้อ” · ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock" backLabel="กลับหน้าสต็อก" />
   </AppShell>;
   const [setup, list] = await Promise.all([editorSetup(session, access), stockBills(supabase, { month: `${currentMonth()}-01` })]);
-  const back = <Link className={textActionClass} href="/stock/bills" prefetch={false}>← บิลซื้อ</Link>;
+  const back = <BackLink href="/stock/bills">บิลซื้อ</BackLink>;
   return <AppShell staff={staff}>
     {back}
     <div className={`${pageHeaderClass} mt-2`}><div><h1>บันทึกบิลซื้อ</h1><p>บันทึกเป็นร่างก่อน แล้วตรวจและยืนยันเมื่อพร้อม</p></div></div>

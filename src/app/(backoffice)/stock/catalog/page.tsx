@@ -15,6 +15,7 @@ import { textActionClass } from "@/components/action-link-styles";
 import { saveExpenseCategory, saveUnit } from "./actions";
 import { AddLabelledForm, LabelledList } from "./catalog-forms";
 import { Products, Suppliers, addButton } from "./catalog-lists";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "ข้อมูลหลัก · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 type Params = Promise<{ tab?: string | string[]; q?: string | string[]; page?: string | string[] }>;
@@ -42,7 +43,7 @@ async function Catalog({ searchParams }: { searchParams: Params }) {
     <ForbiddenNotice need="ดูข้อมูลหลักสต็อกได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock" backLabel="กลับหน้าสต็อก" />
   </AppShell>;
   return <AppShell staff={staff}>
-    <Link className={textActionClass} href="/stock" prefetch={false}>← สต็อก</Link>
+    <BackLink href="/stock">สต็อก</BackLink>
     <div className={`${pageHeaderClass} mt-2`}><div><h1>ข้อมูลหลัก</h1><p>สินค้า ผู้ขาย หน่วย และหมวดค่าใช้จ่ายที่ใช้ร่วมกันทุกงานสต็อก</p></div>
       {(access.product_maintain || access.supplier_maintain) && <Link className={textActionClass} href="/stock/catalog/legacy" prefetch={false}>ของจากระบบเก่า</Link>}</div>
     <nav className={`${tabLinksClass} mt-6`} aria-label="ข้อมูลหลัก">

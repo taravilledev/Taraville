@@ -9,6 +9,7 @@ import { idOf, type TaskData } from "./tasks/task-data";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { checkRowClass } from "@/components/check-row";
 import { buttonVariants } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 
 /** Lock page: readiness checklist, the draft as it will print, and the confirm. The confirm is disabled while any blocker remains; the server rejects the same cases. */
 export function LockContractTask({ sale, agreement, row, contractTemplate, isExecutive = false }: TaskData) {
@@ -39,7 +40,7 @@ export function LockContractTask({ sale, agreement, row, contractTemplate, isExe
       <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ตรวจข้อมูลและพร้อมพิมพ์ให้ลงนาม</label>
     </ActionForm> : <div className="flex flex-wrap items-center gap-3">
       <button type="button" disabled className={buttonVariants({ size: "auto" })}>ล็อกและออกเลขสัญญา</button>
-      <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={editHref} prefetch={false}>กลับไปแก้ร่าง</Link>
+      <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={editHref} prefetch={false}><ArrowLeft aria-hidden="true" />กลับไปแก้ร่าง</Link>
       <p className={`${ws.note} basis-full`} role="status">ยังล็อกไม่ได้: {blockers.length ? blockers.map(item => item.title).join(" · ") : "ยังโหลดข้อความสัญญาของบริษัทไม่ได้"}</p>
     </div>}
   </div>;

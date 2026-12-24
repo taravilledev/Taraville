@@ -11,6 +11,8 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { formatMoney } from "@/lib/sales/money";
 import { formatThaiDate, parseQuantity } from "@/lib/stock/opening-input";
 import { estimateCents, fromMilli, previewIssue, toMilli, type PreviewLot } from "@/lib/stock/issue-preview";
+import { Plus } from "lucide-react";
+import { RemoveButton } from "@/components/ui/icon-button";
 
 type Action = (state: ActionState, data: FormData) => Promise<ActionState>;
 export type IssueProject = { id: string; label: string; plots: { id: string; name: string }[] };
@@ -101,7 +103,7 @@ export function IssueEditor({ projects, products, lots, showCost, initialProduct
               </DialogContent>
             </Dialog></div></td>
           {costColumn && <td className="py-2 pr-2">{cents === null ? "-" : `~ ${formatMoney(String(cents))}`}</td>}
-          <td className="py-2"><button type="button" className={secondaryActionClass} onClick={() => setRows(list => list.filter(item => item.key !== row.key))}>ลบ</button></td>
+          <td className="py-2"><RemoveButton label={`ลบ ${product.name}`} onClick={() => setRows(list => list.filter(item => item.key !== row.key))} /></td>
         </tr>;
       })}</tbody>
     </table></div>}
@@ -113,7 +115,7 @@ export function IssueEditor({ projects, products, lots, showCost, initialProduct
           {choices.length === 0 && <option value="">ไม่พบสินค้า</option>}
           {choices.map(item => <option key={item.id} value={item.id}>{item.name} · คงเหลือ {fromMilli(onHand(item.id), item.decimals)} {item.unit}</option>)}
         </NativeSelect></Field>
-      <button type="button" className={secondaryActionClass} disabled={choices.length === 0} onClick={add}>+ เพิ่มสินค้า</button>
+      <button type="button" className={secondaryActionClass} disabled={choices.length === 0} onClick={add}><Plus aria-hidden="true" />เพิ่มสินค้า</button>
     </div>
     {costColumn && rows.length > 0 && <p className={formHintClass}>ต้นทุนในตารางเป็นค่าประมาณ · ต้นทุนจริงคิดตามส่วนของล็อตตอนยืนยัน</p>}
     {shortCount > 0 && <p className="text-destructive" role="alert">ของในคลังไม่พอ {shortCount} รายการ · ลดจำนวน หรือบันทึกบิลซื้อเข้าคลังก่อน ระบบไม่ให้ยอดติดลบ</p>}

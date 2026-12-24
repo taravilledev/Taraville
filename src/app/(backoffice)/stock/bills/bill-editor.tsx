@@ -67,7 +67,7 @@ function Review({ setup, rows, header, duplicates, confirm, back }: {
   const lots = rows.filter(row => row.kind === "material" && !row.projectId && !excluded.includes(row));
   const projectIds = [...new Set(rows.filter(row => row.projectId && !excluded.includes(row)).map(row => row.projectId))];
   const cancelled = projectIds.map(id => projectById.get(id)).filter(project => project?.cancelled);
-  return <ActionForm action={confirm} label="ยืนยันบิล" secondaryAction={{ label: "← กลับไปแก้", onClick: back }}>
+  return <ActionForm action={confirm} label="ยืนยันบิล" secondaryAction={{ label: "กลับไปแก้", onClick: back }}>
     <h2 className="mt-4">ตรวจก่อนยืนยัน</h2>
     <ul>
       {lots.length > 0 && <li>เข้าคลัง {lots.length} ล็อต · {lots.map(name).join(", ")}</li>}

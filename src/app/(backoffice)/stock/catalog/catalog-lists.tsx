@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { matchesSearch, type StockCatalog } from "@/lib/stock/catalog";
 import type { StockAccess } from "@/lib/stock/access";
 import { paginate } from "@/lib/stock/paging";
@@ -11,10 +10,11 @@ import { buttonVariants } from "@/components/ui/button";
 import { ReadOnlyNotice } from "../read-only-notice";
 import { AddProductForm } from "./catalog-forms";
 import { AddSupplierForm } from "./supplier-forms";
+import { Plus } from "lucide-react";
+import { PageStep, SearchButton } from "@/components/ui/icon-button";
 
 const inactiveStatus = <Status tone="inactive">ปิดใช้งาน</Status>;
 const activeStatus = <Status tone="success">ใช้งานอยู่</Status>;
-const pageLinkClass = "inline-flex min-h-(--tap-min) items-center px-3 text-primary no-underline";
 
 /** The search box with an optional add button beside it; `add` is a Drawer, rendered only when the caller may add. */
 export function SearchRow({ tab, search, placeholder, add }: { tab: string; search: string; placeholder: string; add?: ReactNode }) {
@@ -22,13 +22,13 @@ export function SearchRow({ tab, search, placeholder, add }: { tab: string; sear
     <form className="flex min-w-0 flex-1 gap-2" role="search" action="/stock/catalog">
       <input type="hidden" name="tab" value={tab} />
       <Input name="q" defaultValue={search} maxLength={200} placeholder={placeholder} aria-label={placeholder} />
-      <button type="submit" className={buttonVariants({ variant: "outline", size: "auto" })}>ค้นหา</button>
+      <SearchButton />
     </form>
     {add}
   </div>;
 }
 
-export const addButton = (label: string) => <button type="button" className={buttonVariants({ size: "auto" })}>{label}</button>;
+export const addButton = (label: string) => <button type="button" className={buttonVariants({ size: "auto" })}><Plus aria-hidden="true" />{label}</button>;
 
 function Pager({ tab, search, view }: { tab: string; search: string; view: ReturnType<typeof paginate> }) {
   const href = (page: number) => `/stock/catalog?tab=${tab}&page=${page}${search ? `&q=${encodeURIComponent(search)}` : ""}`;
@@ -36,9 +36,9 @@ function Pager({ tab, search, view }: { tab: string; search: string; view: Retur
   return <div className="my-6 flex flex-col items-center gap-2">
     <p className="m-0 text-sm text-muted-foreground">แสดง {view.first.toLocaleString("th-TH")}–{view.last.toLocaleString("th-TH")} จาก {view.total.toLocaleString("th-TH")}</p>
     {view.pageCount > 1 && <nav className="flex flex-wrap items-center justify-center gap-2" aria-label="เปลี่ยนหน้ารายการ">
-      {view.page > 1 && <Link href={href(view.page - 1)} prefetch={false} className={pageLinkClass}>← ก่อนหน้า</Link>}
+      {view.page > 1 && <PageStep to="prev" href={href(view.page - 1)} />}
       <span aria-current="page" className="font-bold">หน้า {view.page} / {view.pageCount}</span>
-      {view.page < view.pageCount && <Link href={href(view.page + 1)} prefetch={false} className={pageLinkClass}>ถัดไป →</Link>}
+      {view.page < view.pageCount && <PageStep to="next" href={href(view.page + 1)} />}
     </nav>}
   </div>;
 }

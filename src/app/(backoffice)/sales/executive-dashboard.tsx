@@ -5,6 +5,7 @@ import type { ExecutiveWork } from "@/lib/sales/executive";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { filterByStage, pageSize, ProjectTable, StageTabs, type ProjectRow } from "./project-table";
+import { PageStep } from "@/components/ui/icon-button";
 
 const focusRing = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
 const metricClass = (compact: boolean) => cn(
@@ -73,9 +74,9 @@ export function ExecutiveDashboard({ rows, filters, filterForm, basePath, compac
       </div>
       {pageRows.length ? <ProjectTable rows={pageRows} /> : <p className="m-0 p-4 text-muted-foreground">ไม่พบโครงการตามตัวกรอง</p>}
       {pages > 1 && <nav aria-label="หน้าตารางโครงการ" className="flex items-center justify-end gap-3 border-t p-4">
-        {page > 1 && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={href(active?.key, page - 1)} prefetch={false}>ก่อนหน้า</Link>}
+        {page > 1 && <PageStep to="prev" href={href(active?.key, page - 1)} />}
         <span>หน้า {page} / {pages}</span>
-        {page < pages && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={href(active?.key, page + 1)} prefetch={false}>ถัดไป</Link>}
+        {page < pages && <PageStep to="next" href={href(active?.key, page + 1)} />}
       </nav>}
     </section>
   </>;

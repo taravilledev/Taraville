@@ -63,7 +63,7 @@ export function ReportPrint({ leads, title, scope, preparedBy, brand, filterLine
             </>}
           <div className="flex justify-end gap-2">
             <DialogClose asChild><Button variant="outline">ยกเลิก</Button></DialogClose>
-            {printed.length > 0 && <Button type="button" onClick={event => { event.currentTarget.closest("dialog")?.close(); window.print(); }}>พิมพ์</Button>}
+            {printed.length > 0 && <Button type="button" onClick={event => { event.currentTarget.closest("dialog")?.close(); window.print(); }}><Printer aria-hidden="true" />พิมพ์</Button>}
           </div>
         </DialogContent>
       </Dialog>
