@@ -1,0 +1,14 @@
+{
+  "name": "taraville-manual",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.4",
+    "astro": "7.5.3",
+    "sharp": "^0.34.0"
+  }
+}

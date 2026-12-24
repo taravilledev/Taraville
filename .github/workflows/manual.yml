@@ -1,0 +1,48 @@
+name: Manual (trial)
+
+# Trial only: takes the pictures from an empty local database, builds the site and keeps both as a download.
+# It publishes nothing, uses no secret and never reaches production.
+on:
+  push:
+    branches: [manual-trial]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.8.0
+      - run: npm ci
+      - run: npm ci --prefix manual
+      - name: Start an empty local database
+        run: supabase start -x studio,imgproxy,logflare,vector,edge-runtime,postgres-meta,supavisor,realtime,mailpit
+      - name: Start the app
+        run: |
+          npm run dev:local > app.log 2>&1 &
+          timeout 120 bash -c 'until curl -sf -o /dev/null http://127.0.0.1:3100/login; do sleep 1; done'
+      - name: Take the pictures
+        run: node scripts/manual/stock-catalog.mts
+      - name: Check pictures and labels
+        run: node scripts/manual/check.mts
+      - name: Build the site
+        run: npm run build --prefix manual
+      - name: Keep the result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: manual-trial
+          retention-days: 3
+          path: |
+            manual/src/shots
+            manual/failed.png
+            out/manual
+            app.log

@@ -1,0 +1,4 @@
+/node_modules
+/.astro
+/failed.png
+/src/shots/*.png
