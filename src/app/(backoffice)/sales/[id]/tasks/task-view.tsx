@@ -1,6 +1,5 @@
 import { AddDownPaymentTask, MergeDownPaymentsTask, IssueTransferInvoiceTask, ReceiveDownPaymentTask, ReceiveTransferDayTask, RestoreDownPaymentsTask, TransferAmountTask } from "./transfer-tasks";
 import type { ComponentType, ReactNode } from "react";
-import Link from "next/link";
 import { bkpCaseTabs, taskReturnTab } from "@/lib/sales/case-navigation";
 import { projectSteps } from "@/lib/sales/case-progress";
 import { taskLabel, type Task, type TaskName } from "@/lib/sales/tasks";
@@ -17,6 +16,7 @@ import { IssueDesignInvoiceTask, PrepareDesignPaymentTask, CancelDesignInvoiceTa
 import { ConfirmPaymentTask } from "./confirm-payment-task";
 import { usesFocusedTaskHeader, TaskHeader } from "./task-header";
 import { panelClass } from "@/components/panel";
+import { BackLink } from "@/components/back-link";
 
 const views: Record<TaskName, ComponentType<TaskData>> = {
   "issue-design-invoice": IssueDesignInvoiceTask, "prepare-design-payment": PrepareDesignPaymentTask, "cancel-design-invoice": CancelDesignInvoiceTask,
@@ -59,7 +59,7 @@ export function TaskView({ task, data, context }: { task: Task; data: TaskData; 
       backLabel={isStageBack ? `กลับขั้น${stage} · ${data.sale.code} · ${data.sale.customer_name}` : `กลับ${backLabels[visibleBackTab]}`}
       phase={isStageBack ? stage : backLabels[visibleBackTab]} hasContext={!isStageBack} />}
     {!isFocused && <>
-      <p><Link href={`/sales/${data.sale.id}?tab=${visibleBackTab}`} prefetch={false}>← กลับ{backLabels[visibleBackTab]}</Link></p>
+      <p><BackLink href={`/sales/${data.sale.id}?tab=${visibleBackTab}`}>กลับ{backLabels[visibleBackTab]}</BackLink></p>
       <h2>{taskLabel(task.name, data.sale.brand)}</h2>
     </>}
     {context}

@@ -17,6 +17,8 @@ import { AgreementContent } from "../../documents/[id]/agreement-content";
 import paper from "./contract-paper.module.css";
 import { TaskHeader } from "./task-header";
 import { buttonVariants } from "@/components/ui/button";
+import { Plus } from "lucide-react";
+import { RemoveButton } from "@/components/ui/icon-button";
 
 type Row = { id: string; label: string; percent: string; progress: string; work_description: string };
 type Customer = { full_name: string; phone: string; site_address: string };
@@ -190,16 +192,16 @@ export function ContractWizard({ sale, agreement, draftId, action, creditCents: 
             <label className={paper.full}>รายละเอียดงานงวด {index + 1}<textarea maxLength={3000} value={row.work_description} onChange={event => changeRow(row.id, "work_description", event.target.value)} /></label>
           </div>
           {amounts[index] && <p>ยอดงวด {formatMoney(amounts[index].gross)} · เครดิต {formatMoney(amounts[index].credit)} · ชำระเพิ่ม {formatMoney(amounts[index].net)} บาท</p>}
-          {index > 0 && <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} onClick={() => { setRows(current => current.filter(item => item.id !== row.id)); setError(""); }}>นำงวด {index + 1} ออก</button>}
+          {index > 0 && <RemoveButton label={`นำงวด ${index + 1} ออก`} onClick={() => { setRows(current => current.filter(item => item.id !== row.id)); setError(""); }} />}
         </fieldset>)}
-        <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} disabled={rows.length >= 100} onClick={() => setRows(current => [...current, { id: crypto.randomUUID(), label: "งวดงานเพิ่มเติม", percent: "", progress: "", work_description: "" }])}>เพิ่มงวดงาน</button>
+        <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} disabled={rows.length >= 100} onClick={() => setRows(current => [...current, { id: crypto.randomUUID(), label: "งวดงานเพิ่มเติม", percent: "", progress: "", work_description: "" }])}><Plus aria-hidden="true" />เพิ่มงวดงาน</button>
         <p className={paper.hint}>เศษสตางค์อยู่ในงวดสุดท้าย เครดิตที่รับจริงหักจากงวดท้ายย้อนขึ้น และตรวจอีกครั้งเมื่อล็อกและลงนาม</p>
       </article>
       {showAnnex ? <article className={paper.sheet} aria-label="แก้ไขสัญญา หน้า 4"><p className={paper.pageNumber}>หน้า 4</p><h3>บันทึกข้อตกลงแนบท้ายสัญญา · เงื่อนไขและหมายเหตุ</h3>
         <label>เงื่อนไข<textarea value={details.conditions} maxLength={10000} onChange={event => editDetail("conditions", event.target.value)} /></label>
         <label>หมายเหตุ<textarea value={details.notes} maxLength={10000} onChange={event => editDetail("notes", event.target.value)} /></label>
         <p className={paper.hint}>แสดงหน้านี้ในตัวอย่างเมื่อกรอกเงื่อนไขหรือหมายเหตุ</p>
-      </article> : <button type="button" className={paper.textButton} onClick={() => setShowAnnex(true)}>เพิ่มเงื่อนไขหรือหมายเหตุแนบท้าย</button>}
+      </article> : <button type="button" className={paper.textButton} onClick={() => setShowAnnex(true)}><Plus aria-hidden="true" />เพิ่มเงื่อนไขหรือหมายเหตุแนบท้าย</button>}
       {missing.length > 0 && <p className={paper.notice}>บันทึกร่างได้ · ก่อนล็อกให้กรอก: {missing.join(" · ")}</p>}
       <div className={paper.footer}><p>ตรวจตัวอย่างก่อนบันทึกร่าง · ยังไม่ออกเลขสัญญา</p><button type="submit" className={buttonVariants({ size: "auto" })}>ดูตัวอย่างสัญญา</button></div>
     </form>}

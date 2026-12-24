@@ -17,6 +17,7 @@ import { Status } from "@/components/status";
 import { textActionClass } from "@/components/action-link-styles";
 import { ReadOnlyNotice } from "../../../read-only-notice";
 import { EditSupplierForm } from "../../supplier-forms";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "ผู้ขาย · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 export default function SupplierPage({ params }: { params: Promise<{ id: string }> }) {
@@ -36,7 +37,7 @@ async function Supplier({ params }: { params: Promise<{ id: string }> }) {
   const canBills = access.receive && access.cost_view;
   const [vatDefault, bills] = access.receive ? await Promise.all([supplierVatDefault(supabase, id), canBills ? stockBills(supabase, { supplierId: id }) : Promise.resolve(null)]) : [null, null];
   return <AppShell staff={staff}>
-    <Link className={textActionClass} href="/stock/catalog?tab=suppliers" prefetch={false}>← ผู้ขาย</Link>
+    <BackLink href="/stock/catalog?tab=suppliers">ผู้ขาย</BackLink>
     <div className={`${pageHeaderClass} mt-2`}>
       <div><h1>{supplier.name}</h1><p>{supplier.tax_id ? `เลขผู้เสียภาษี ${supplier.tax_id}` : "ยังไม่ระบุเลขผู้เสียภาษี"}</p>
         {access.receive && <p>VAT ล่าสุด: {vatDefault ? `${vatModeLabel[vatDefault.vat_mode]} · ${vatDefault.number} · ${formatThaiDate(vatDefault.bill_date)}` : "ยังไม่มีบิล"}</p>}</div>

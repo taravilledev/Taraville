@@ -10,9 +10,9 @@ import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { Status } from "@/components/status";
 import { Input } from "@/components/ui/input";
-import { buttonVariants } from "@/components/ui/button";
 import { ReadOnlyNotice } from "../read-only-notice";
 import { RegisterProjectForm } from "./project-forms";
+import { SearchButton } from "@/components/ui/icon-button";
 
 export const metadata = { title: "โครงการ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 export default function ProjectsPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
@@ -31,7 +31,7 @@ async function Projects({ searchParams }: { searchParams: Promise<{ q?: string |
     <div className={pageHeaderClass}><div><h1>โครงการ</h1><p>ไซต์ที่ใช้รับและเบิกวัสดุ แยกจากรายการขาย</p></div></div>
     <form className="mt-6 flex gap-2" role="search" action="/stock/projects">
       <Input name="q" defaultValue={search} maxLength={200} placeholder="ค้นหารหัสหรือชื่อไซต์" aria-label="ค้นหาโครงการ" />
-      <button type="submit" className={buttonVariants({ variant: "outline", size: "auto" })}>ค้นหา</button>
+      <SearchButton />
     </form>
     <div className="mt-4">
       <DataTable label="ตารางโครงการ">

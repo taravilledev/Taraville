@@ -10,6 +10,7 @@ import { ContractClauses } from "./contract-party-fields";
 import { checkRowClass } from "@/components/check-row";
 import styles from "./contract-paper.module.css";
 import { buttonVariants } from "@/components/ui/button";
+import { ArrowLeft, Printer } from "lucide-react";
 
 type Contract = AgreementDetail["documents"][number];
 export function ContractAddendumForm({ contract, caseId, action }: {
@@ -35,8 +36,8 @@ export function ContractAddendumForm({ contract, caseId, action }: {
       <h3 tabIndex={-1} ref={reviewHeading}>ตรวจตัวอย่างก่อนพิมพ์และนำไปลงนาม</h3>
       <div className={styles.printAddendum}><ContractAddendumContent payload={payload} /></div>
       <div className={styles.toolbar}>
-        <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} onClick={() => setReview(false)}>กลับไปแก้ข้อความ</button>
-        <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} onClick={() => window.print()}>พิมพ์ตัวอย่างสำหรับลงนาม</button>
+        <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} onClick={() => setReview(false)}><ArrowLeft aria-hidden="true" />กลับไปแก้ข้อความ</button>
+        <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} onClick={() => window.print()}><Printer aria-hidden="true" />พิมพ์ตัวอย่างสำหรับลงนาม</button>
       </div>
       <ActionForm action={action} label="บันทึกเอกสารแนบท้ายที่ลงนามแล้ว">
         <input type="hidden" name="addendum_input" value={JSON.stringify(input)} />

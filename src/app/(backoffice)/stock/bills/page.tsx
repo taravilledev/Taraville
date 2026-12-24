@@ -14,6 +14,8 @@ import { Status } from "@/components/status";
 import { noticeClass } from "@/components/notice";
 import { primaryActionClass, secondaryActionClass, textActionClass } from "@/components/action-link-styles";
 import { canUseBills } from "./setup";
+import { Search } from "lucide-react";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "บิลซื้อ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 type Search = { q?: string; month?: string; status?: string; vat?: string };
@@ -59,7 +61,7 @@ async function Bills({ searchParams }: { searchParams: Promise<Search> }) {
     return `/stock/bills?${next}`;
   };
   return <AppShell staff={staff}>
-    <Link className={textActionClass} href="/stock" prefetch={false}>← สต็อก</Link>
+    <BackLink href="/stock">สต็อก</BackLink>
     <div className={`${pageHeaderClass} mt-2`}>
       <div><h1>บิลซื้อ</h1><p>บิลของที่รับแล้ว · ยืนยันแล้วของเข้าคลังหรือลงต้นทุนโครงการทันที</p></div>
       <Link className={primaryActionClass} href="/stock/bills/new" prefetch={false}>บันทึกบิลซื้อ</Link>
@@ -71,7 +73,7 @@ async function Bills({ searchParams }: { searchParams: Promise<Search> }) {
         <label>เดือน <select name="month" defaultValue={month ?? "all"} className="rounded-sm border px-2 py-1">
           {months.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}<option value="all">ทุกเดือน</option></select></label>
         <input type="hidden" name="status" value={status} /><input type="hidden" name="vat" value={vat} />
-        <button className={secondaryActionClass} type="submit">ค้นหา</button>
+        <button className={secondaryActionClass} type="submit"><Search aria-hidden="true" />ค้นหา</button>
       </form>
       <div className="mb-2 flex flex-wrap gap-2" aria-label="สถานะ">
         {statuses.map(([value, label]) => <Link key={value} prefetch={false} href={href({ status: value })} className={status === value ? primaryActionClass : secondaryActionClass}>

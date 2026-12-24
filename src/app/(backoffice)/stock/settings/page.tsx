@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { requireStockStaff } from "@/lib/supabase/staff";
 import { openingState } from "@/lib/stock/opening";
@@ -9,11 +8,11 @@ import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
-import { textActionClass } from "@/components/action-link-styles";
 import { formHintClass } from "@/components/form-card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { saveCutover, saveVatRate } from "./actions";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "ตั้งค่าสต็อก · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 export default function StockSettingsPage() {
@@ -23,7 +22,7 @@ export default function StockSettingsPage() {
 async function StockSettings() {
   const { supabase, staff } = await requireStockStaff();
   const state = staff.role === "executive" ? await openingState(supabase) : null;
-  const back = <Link className={textActionClass} href="/stock" prefetch={false}>← สต็อก</Link>;
+  const back = <BackLink href="/stock">สต็อก</BackLink>;
   if (!state) return <AppShell staff={staff}>{back}<Panel className="mt-4"><h1>ตั้งค่าสต็อก</h1><p>ตั้งค่าสต็อกได้เฉพาะผู้บริหาร</p></Panel></AppShell>;
   const { settings } = state;
   const ctx = (requestId: string) => ({ version: settings.version, requestId });

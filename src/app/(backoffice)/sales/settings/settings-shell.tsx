@@ -5,6 +5,7 @@ import type { SalesBootstrap } from "@/lib/sales/models";
 import { tabLinksClass } from "@/components/tab-links";
 import { cn } from "@/lib/utils";
 import * as ui from "./settings-styles";
+import { BackLink } from "@/components/back-link";
 
 const root = "/sales/settings";
 export const settingsSections = [
@@ -34,7 +35,7 @@ export function SettingsShell({ staff, workspace, section, title, description, b
   const returnLink = back ?? (section ? undefined : { href: "/dashboard", label: "แดชบอร์ด" });
   return <AppShell staff={staff} wide><div className={ui.contentClass}>
     <header className={ui.headerClass}>
-      {returnLink && <Link className={cn("justify-self-start text-sm text-muted-foreground underline-offset-[.2em]", ui.focusRingClass)} href={returnLink.href} prefetch={false}>← {returnLink.label}</Link>}
+      {returnLink && <BackLink className={cn("justify-self-start text-sm text-muted-foreground", ui.focusRingClass)} href={returnLink.href}>{returnLink.label}</BackLink>}
       <div className={ui.titleRowClass}><div><h1 className="m-0 text-title/[1.3] font-bold">{title}</h1>{description && <p className="mt-2 mb-0 text-muted-foreground">{description}</p>}</div>{actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}</div>
     </header>
     {sections.length > 0 && <nav className={tabLinksClass} aria-label="หมวดตั้งค่า">

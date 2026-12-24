@@ -20,6 +20,7 @@ import { canUseBills } from "../../bills/setup";
 import { reverseIssue } from "../actions";
 import { slipHref } from "../slip-href";
 import { PrintButton } from "./print-button";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "ใบเบิก · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -57,7 +58,7 @@ async function SlipContent({ params, searchParams }: Props) {
   const next = typeof query.next === "string" ? query.next.split(",").filter(isUuid) : [];
   return <AppShell staff={staff}>
     <style>{printCss}</style>
-    <Link className={`${textActionClass} no-print`} href="/stock" prefetch={false}>← หน้าหลักสต็อก</Link>
+    <BackLink className="no-print" href="/stock">หน้าหลักสต็อก</BackLink>
     <div className={`${pageHeaderClass} mt-2`}>
       <div><h1 className="flex flex-wrap items-center gap-3">{slip.number}{slip.reversed_at && <Status tone="inactive">ยกเลิกแล้ว</Status>}</h1>
         <p>{slip.source === "bill" ? `ใบเบิกอัตโนมัติจากบิล ${slip.bill_number ?? "-"} · ${where}` : `ใบเบิกจากคลัง · ${where}`}</p></div>

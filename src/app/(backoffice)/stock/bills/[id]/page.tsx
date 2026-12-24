@@ -12,11 +12,12 @@ import { ForbiddenNotice } from "@/components/forbidden-notice";
 import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { noticeClass } from "@/components/notice";
-import { primaryActionClass, secondaryActionClass, textActionClass } from "@/components/action-link-styles";
+import { primaryActionClass, secondaryActionClass } from "@/components/action-link-styles";
 import { confirmBill, deleteBillDraft, saveBillDraft } from "../actions";
 import { BillEditor } from "../bill-editor";
 import { canUseBills, editorBill, editorSetup } from "../setup";
 import { BillDetail, BillPhotos, billStatus } from "./bill-detail";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "บิลซื้อ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -39,7 +40,7 @@ async function BillContent({ params, searchParams }: Props) {
   const draft = bill.state === "draft";
   const setup = draft ? { ...(await editorSetup(session, access)), cutoverDate: bill.cutover_date } : null;
   return <AppShell staff={staff} wide={!draft}>
-    <Link className={textActionClass} href="/stock/bills" prefetch={false}>← บิลซื้อ</Link>
+    <BackLink href="/stock/bills">บิลซื้อ</BackLink>
     <div className={`${pageHeaderClass} mt-2`}>
       <div><h1>{bill.number ?? "บิลซื้อ (ร่าง)"}</h1><p>{bill.supplier_name ?? "ยังไม่เลือกผู้ขาย"}</p></div>
       <div className="grid justify-items-end gap-1">{billStatus(bill)}

@@ -17,6 +17,7 @@ import { ContractRedo, redoTitles, type Needs } from "./contract-redo";
 import { ContractSign } from "./contract-sign";
 import { EditPanel, type PanelTarget } from "./edit-panel";
 import { PaperInput, PaperLink } from "./contract-places";
+import { Printer } from "lucide-react";
 
 export type PanelName = PaperSource | "plot" | "reserve";
 /** `form` is null for someone who may not change it; `note` then says who can. */
@@ -143,7 +144,7 @@ export function ContractForm({ save, sign, caseId, facts, saved, isSaved, needs,
       </> : <ContractSign action={sign} caseId={caseId} facts={facts} agreements={agreements} contractDate={values.contract_date} today={today} summaryId={summaryId}
           onEdit={link => open("summary", { name: "booking" }, link)} blocked={needs ? redoTitles[needs] : isReady ? "" : "มีข้อมูลที่แก้แล้วยังไม่ได้พิมพ์ กลับไปบันทึกและพิมพ์ใหม่ก่อน"}>
         <div className="flex flex-wrap items-center justify-between gap-3"><p className="m-0 text-muted-foreground">ถ้าจะแก้ค่าไหน ให้กดค่านั้นบนสัญญา แล้วพิมพ์ให้ลงนามใหม่</p>
-          {isReady && <Button type="button" variant="outline" size="auto" onClick={() => window.print()}>พิมพ์ทั้งชุด</Button>}</div>
+          {isReady && <Button type="button" variant="outline" size="auto" onClick={() => window.print()}><Printer aria-hidden="true" />พิมพ์ทั้งชุด</Button>}</div>
         <div ref={paper}>{sheets}</div>
       </ContractSign>}
     </div>

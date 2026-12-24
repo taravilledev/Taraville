@@ -14,6 +14,7 @@ import * as local from "./finance-collection-styles";
 import { noticeClass } from "@/components/notice";
 import { Status } from "@/components/status";
 import { buttonVariants } from "@/components/ui/button";
+import { Pencil } from "lucide-react";
 
 export function BkpMoneySection({ data, staffId }: { data: SummaryData; staffId: string }) {
   const { sale, finance, agreement, summary, closeout, refunds, tasks } = data;
@@ -57,7 +58,7 @@ export function BkpMoneySection({ data, staffId }: { data: SummaryData; staffId:
       <ul>{receipts.map(doc => { const correct = findTask(tasks, "fix-receipt", doc.id); return <li key={doc.id}>
         <div><Link href={`/sales/documents/${doc.id}`} prefetch={false}>{doc.number ?? "ใบเสร็จ"}</Link>
           <p>{formatDate(doc.document_date)} · {doc.amount_cents ? `${formatMoney(doc.amount_cents)} บาท` : "ยังไม่ระบุยอด"} · {doc.state === "cancelled" ? "ยกเลิกแล้ว" : "ออกใบเสร็จแล้ว"}</p></div>
-        {correct && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={taskHref(sale.id, correct.name, correct.row)} prefetch={false}>แก้ไขใบเสร็จ</Link>}
+        {correct && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={taskHref(sale.id, correct.name, correct.row)} prefetch={false}><Pencil aria-hidden="true" />แก้ไขใบเสร็จ</Link>}
       </li>; })}</ul>
     </details>
     {closeout && <div className={ws.card}><h3>ยอดปิดงานปัจจุบัน</h3><dl className={ws.facts}>

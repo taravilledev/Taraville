@@ -6,6 +6,7 @@ import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { changePassword } from "./actions";
 import { formCardClass } from "@/components/form-card";
 import { PasswordFields } from "./password-fields";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "ตั้ง / เปลี่ยนรหัสผ่าน · Taraville Group", robots: { index: false, follow: false } };
 export default function PasswordPage() {
@@ -19,6 +20,6 @@ async function PasswordContent() {
     <ActionForm action={changePassword} label="ยืนยันเปลี่ยนรหัสผ่าน">
       <PasswordFields />
     </ActionForm>
-    <a href="/dashboard">กลับหน้าหลัก</a>
+    <BackLink href="/dashboard">กลับหน้าหลัก</BackLink>
   </section></AppShell>;
 }

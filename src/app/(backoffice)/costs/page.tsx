@@ -22,6 +22,7 @@ import { CostTable, waitingTag, type OpenRow } from "./cost-table";
 import { PayeeList } from "./payee-list";
 import { PaymentDrawer } from "./payment-drawer";
 import { projectName } from "./project-name";
+import { Download, Printer } from "lucide-react";
 
 export const metadata = { title: "ค่าใช้จ่ายก่อสร้าง · Taraville Group", robots: { index: false, follow: false } };
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -115,8 +116,8 @@ async function Costs({ searchParams }: { searchParams: Search }) {
       <div><Link href="/costs/projects" prefetch={false}>สรุปทุกโครงการ</Link>
         <h1>ค่าใช้จ่ายก่อสร้าง {project ? project.site_name ?? project.code : "ทุกโครงการ"}</h1></div>
       <div className="flex flex-wrap gap-2 max-md:w-full max-md:[&>*]:flex-1 max-md:[&>button]:order-first max-md:[&>button]:basis-full">
-        {hasSpending && <><Link className={secondaryActionClass} prefetch={false} href={costHref(output, {}, "/costs/print")}>พิมพ์ / PDF</Link>
-          <a className={secondaryActionClass} href={costHref(output, {}, "/costs/export")} download>ส่งออก CSV</a></>}
+        {hasSpending && <><Link className={secondaryActionClass} prefetch={false} href={costHref(output, {}, "/costs/print")}><Printer aria-hidden="true" />พิมพ์ / PDF</Link>
+          <a className={secondaryActionClass} href={costHref(output, {}, "/costs/export")} download><Download aria-hidden="true" />ส่งออก CSV</a></>}
         {drawer}
       </div>
     </div>

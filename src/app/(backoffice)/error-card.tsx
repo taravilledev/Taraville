@@ -3,6 +3,7 @@
 import { primaryActionClass, secondaryActionClass } from "@/components/action-link-styles";
 import { shellClass, shellMainClass } from "@/components/app-shell-styles";
 import { formCardClass } from "@/components/form-card";
+import { ArrowLeft } from "lucide-react";
 
 // Never prints error.message: only the opaque digest is safe to show.
 export function ErrorCard({ error, retry }: { error: unknown; retry: () => void }) {
@@ -13,7 +14,7 @@ export function ErrorCard({ error, retry }: { error: unknown; retry: () => void 
     {digest && <p className="text-sm text-muted-foreground">รหัสอ้างอิง <strong>{digest}</strong> · แจ้งรหัสนี้กับผู้ดูแลได้เลย</p>}
     <div className="mt-6 flex flex-wrap gap-3">
       <button className={primaryActionClass} onClick={retry}>ลองใหม่</button>
-      <a className={secondaryActionClass} href="/dashboard">กลับหน้าหลัก</a>
+      <a className={secondaryActionClass} href="/dashboard"><ArrowLeft aria-hidden="true" />กลับหน้าหลัก</a>
     </div>
   </section></main></div>;
 }

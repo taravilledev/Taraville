@@ -14,6 +14,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
+import { Printer } from "lucide-react";
 
 type Action = { label: string; href: string; documentId?: string };
 export function DocumentLibrary({ documents, actions }: { documents: LibraryDocument[]; actions: Action[] }) {
@@ -60,7 +61,7 @@ export function DocumentLibrary({ documents, actions }: { documents: LibraryDocu
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="document-preview-title" onClose={() => setSelected(null)}>
       {selected && <><header className={styles.previewHeader}><div><h2 id="document-preview-title">{selected.title} · {selected.number ?? "ยังไม่ออกเลข"}</h2><p>{selected.status}</p></div>
         <div className={styles.previewActions}>
-          <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} onClick={() => frame.current?.contentWindow?.print()}>พิมพ์ / บันทึก PDF</button>
+          <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} onClick={() => frame.current?.contentWindow?.print()}><Printer aria-hidden="true" />พิมพ์ / บันทึก PDF</button>
           <Link className={cn(buttonVariants({ variant: "outline", size: "auto" }), "inline-flex min-h-11 items-center")} href={`/sales/documents/${selected.id}`} prefetch={false}>เปิดหน้าเอกสาร ›</Link>
           <CloseButton onClick={() => dialog.current?.close()} /></div></header>
         <iframe ref={frame} key={selected.id} title={`เนื้อหา ${selected.title} ${selected.number ?? "ร่าง"}`} src={`/sales/documents/${selected.id}?preview=1`} className={styles.frame} />

@@ -13,6 +13,8 @@ import { QuotationBrand, QuotationPreview } from "./quotation-sheet";
 import { QuotationPaperFields, type QuotationPaper } from "./quotation-paper-fields";
 import { buttonVariants } from "@/components/ui/button";
 import { useConfirm } from "@/components/confirm-dialog";
+import { Plus } from "lucide-react";
+import { RemoveButton } from "@/components/ui/icon-button";
 
 const houseFields = [
   { key: "model", label: "แบบบ้าน" }, { key: "stories", label: "จำนวนชั้น" },
@@ -174,11 +176,11 @@ export function QuotationEditor({ sale, agreement, designArea, isDesignFree, act
               aria-describedby={errors[`spec-${index}`] ? `quote-error-spec-${index}` : undefined} onChange={event => updateSpec(index, "item", event.target.value)} />{message(`spec-${index}`)}</label>
             <label className={local.field}><span>รายละเอียดที่ {index + 1}</span><textarea value={row.detail} maxLength={3000} aria-label={`รายละเอียดที่ ${index + 1}`} onChange={event => updateSpec(index, "detail", event.target.value)} /></label>
             <label className={local.field}><span>หมายเหตุที่ {index + 1}</span><textarea value={row.note} maxLength={1000} aria-label={`หมายเหตุที่ ${index + 1}`} onChange={event => updateSpec(index, "note", event.target.value)} /></label>
-            <button type="button" className={local.remove} aria-label={`ลบรายการที่ ${index + 1}`} onClick={() => {
+            <RemoveButton className={local.remove} label={`ลบรายการที่ ${index + 1}`} onClick={() => {
               setSpecs(rows => rows.filter((_, at) => at !== index)); setErrors({}); addSpecButton.current?.focus();
-            }}>ลบ</button>
+            }} />
           </div>)}</div>
-          <button ref={addSpecButton} type="button" className={buttonVariants({ variant: "outline", size: "auto" })} disabled={specs.length >= 50} onClick={() => setSpecs(rows => [...rows, { item: "", detail: "", note: "" }])}>+ เพิ่มรายการสเปก</button>
+          <button ref={addSpecButton} type="button" className={buttonVariants({ variant: "outline", size: "auto" })} disabled={specs.length >= 50} onClick={() => setSpecs(rows => [...rows, { item: "", detail: "", note: "" }])}><Plus aria-hidden="true" />เพิ่มรายการสเปก</button>
         </fieldset>
         <fieldset className={local.section}><legend>เงื่อนไขเพิ่มเติม</legend>
           <p className={local.note}>ตรวจข้อความและขอบเขตงานให้ตรงกับข้อตกลงของโครงการนี้</p>
@@ -186,11 +188,11 @@ export function QuotationEditor({ sale, agreement, designArea, isDesignFree, act
             <div className={local.exclusion}><label className={local.field}><span className="sr-only">เงื่อนไขข้อที่ {index + 1}</span><textarea value={text} maxLength={2000} aria-label={`เงื่อนไขข้อที่ ${index + 1}`} aria-invalid={!!errors[`exclusion-${index}`]}
               aria-describedby={errors[`exclusion-${index}`] ? `quote-error-exclusion-${index}` : undefined}
               onChange={event => setExclusions(rows => rows.map((value, at) => at === index ? event.target.value : value))} />{message(`exclusion-${index}`)}</label>
-              <button type="button" className={local.remove} aria-label={`ลบเงื่อนไขข้อที่ ${index + 1}`} onClick={() => {
+              <RemoveButton className={local.remove} label={`ลบเงื่อนไขข้อที่ ${index + 1}`} onClick={() => {
                 setExclusions(rows => rows.filter((_, at) => at !== index)); setErrors({}); addExclusionButton.current?.focus();
-              }}>ลบ</button></div>
+              }} /></div>
           </li>)}</ol>
-          <button ref={addExclusionButton} type="button" className={buttonVariants({ variant: "outline", size: "auto" })} disabled={exclusions.length >= 50} onClick={() => setExclusions(rows => [...rows, ""])}>+ เพิ่มเงื่อนไข</button>
+          <button ref={addExclusionButton} type="button" className={buttonVariants({ variant: "outline", size: "auto" })} disabled={exclusions.length >= 50} onClick={() => setExclusions(rows => [...rows, ""])}><Plus aria-hidden="true" />เพิ่มเงื่อนไข</button>
           <label className={local.field}>รายละเอียดขอบเขตงานเพิ่มเติม<textarea value={description} maxLength={10000} onChange={event => setDescription(event.target.value)} /></label>
           <label className={local.field}>หมายเหตุท้ายใบเสนอราคา<textarea value={paper.footnote} maxLength={3000} onChange={event => setPaper({ ...paper, footnote: event.target.value })} /></label>
         </fieldset>

@@ -11,6 +11,7 @@ import { noteClass } from "../settings-styles";
 import { unitStatus } from "./catalog-list";
 import { setUnitActivity } from "./unit-activity";
 import { UnitForm } from "./unit-form";
+import { Pencil } from "lucide-react";
 
 export const statusLabels = { available: "ว่าง", reserved: "กันไว้แล้ว", inactive: "ปิดใช้งาน" };
 const statusTones: Record<keyof typeof statusLabels, StatusTone> = { available: "success", reserved: "progress", inactive: "inactive" };
@@ -48,7 +49,7 @@ export function UnitTable({ development, units, models, canEdit, filter }: {
         <td className="tabular-nums">{item.list_price_cents != null ? formatMoney(item.list_price_cents) : "—"}</td>
         <td><Status tone={statusTones[state]}>{statusLabels[state]}</Status></td>
         {canEdit && <td><Drawer name={`unit-${item.id}`} title={"แก้ไขบ้าน/แปลง " + item.code}
-          trigger={<button type="button" className={cn(buttonVariants({ variant: "outline", size: "auto" }), "relative z-2")} aria-label={"แก้ไขบ้าน/แปลง " + item.code}>แก้ไข</button>}>
+          trigger={<button type="button" className={cn(buttonVariants({ variant: "outline", size: "auto" }), "relative z-2")} aria-label={"แก้ไขบ้าน/แปลง " + item.code}><Pencil aria-hidden="true" />แก้ไข</button>}>
           <div className="grid gap-4">
             <UnitForm developmentId={development.id} unit={item} models={models} requestId={randomUUID()} />
             {development.is_active ? <ActionForm inline action={setUnitActivity.bind(null, {

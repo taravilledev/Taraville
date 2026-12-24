@@ -17,6 +17,7 @@ import { periodPresets, periodPresetValue, summaryFacets, summaryHref, summaryPa
 import * as styles from "./summary-styles";
 import paper from "./summary-print.module.css";
 import { buttonVariants } from "@/components/ui/button";
+import { PageStep } from "@/components/ui/icon-button";
 
 const title = "สรุปการเงินบ้านคุณภาพ";
 export const metadata = { title: `${title} · บ้านคุณภาพ`, robots: { index: false, follow: false } };
@@ -95,11 +96,11 @@ function SummaryPager({ range, params, count }: { range: ReturnType<typeof summa
   return <div className={styles.pager}>
     <p>แสดง {range.start + 1}–{range.end} จาก {count.toLocaleString("th-TH")} โครงการ · ยอดในการ์ดรวมทุกหน้าตามตัวกรอง</p>
     {range.totalPages > 1 && <nav className={styles.actions} aria-label="เปลี่ยนหน้าโครงการ">
-      {range.page > 1 && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={href(range.page - 1)} prefetch={false}>ก่อนหน้า</Link>}
+      {range.page > 1 && <PageStep to="prev" href={href(range.page - 1)} />}
       {pageWindow(range.page, range.totalPages).map((number, index) => number === null ? <span key={`gap-${index}`} aria-hidden>…</span>
         : <Link key={number} className={buttonVariants({ variant: "outline", size: "auto" })} href={href(number)} prefetch={false}
           aria-label={`หน้า ${number}`} aria-current={number === range.page ? "page" : undefined}>{number}</Link>)}
-      {range.page < range.totalPages && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={href(range.page + 1)} prefetch={false}>ถัดไป</Link>}
+      {range.page < range.totalPages && <PageStep to="next" href={href(range.page + 1)} />}
     </nav>}
   </div>;
 }

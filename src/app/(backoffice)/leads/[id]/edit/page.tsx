@@ -7,6 +7,7 @@ import { FormHeader } from "@/app/(backoffice)/walkin/form-header";
 import { LeadForm } from "@/app/(backoffice)/walkin/lead-form";
 import { surveyChoice } from "@/lib/walkin/privacy";
 import { ForbiddenNotice } from "@/components/forbidden-notice";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "แก้ไขผู้สนใจ · Taraville Group", robots: { index: false, follow: false } };
 export default function EditPage({ params }: { params: Promise<{ id: string }> }) {
@@ -27,9 +28,7 @@ async function Edit({ params }: { params: Promise<{ id: string }> }) {
       brand={lead.brand}
       title="แก้ไขข้อมูล"
       action={
-        <a className="inline-flex min-h-(--tap-min) items-center text-primary underline-offset-4" href={`/leads/${lead.id}`}>
-          ← กลับไปรายละเอียด
-        </a>
+        <BackLink href={`/leads/${lead.id}`}>กลับไปรายละเอียด</BackLink>
       }
     />
     <LeadForm brand={lead.brand} staff={staff} owners={[]} lead={lead} choice={surveyChoice(events)} requestId={randomUUID()} />

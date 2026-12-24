@@ -10,6 +10,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Combobox } from "@/components/ui/combobox";
 import { cn } from "@/lib/utils";
+import { Search } from "lucide-react";
 
 export type Plot = { id: string; developmentId: string; code: string; location: string; address: string; details: Record<string, unknown>; price: string | null };
 const detail = (plot: Plot, key: string) => typeof plot.details[key] === "string" && plot.details[key] ? plot.details[key] as string : "ยังไม่ระบุ";
@@ -31,7 +32,7 @@ export function PlotTable({ plots, leadId, requestId, q, dev, baseHref }: {
       <Field><FieldLabel htmlFor="plot-dev">โครงการ</FieldLabel>
         <Combobox id="plot-dev" name="dev" defaultValue={dev} placeholder="ทุกโครงการ" searchPlaceholder="พิมพ์ชื่อโครงการ"
           options={developments.map(([id, name]) => ({ id, label: name }))} /></Field>
-      <button type="submit" className={buttonVariants({ variant: "outline" })}>ค้นหา</button>
+      <button type="submit" className={buttonVariants({ variant: "outline" })}><Search aria-hidden="true" />ค้นหา</button>
     </form>
     <p role="status" className="m-0 text-sm text-muted-foreground">{matches.length} จาก {plots.length} แปลงว่าง</p>
     {!matches.length ? <div className="rounded-md bg-accent p-6 text-center [&_p]:mb-0 [&_p]:text-muted-foreground">

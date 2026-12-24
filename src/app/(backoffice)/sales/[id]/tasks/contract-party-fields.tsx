@@ -1,5 +1,7 @@
 import type { ContractPaper } from "@/lib/sales/contract-paper";
 import styles from "./contract-paper.module.css";
+import { Plus } from "lucide-react";
+import { RemoveButton } from "@/components/ui/icon-button";
 
 type PaperField = Exclude<keyof ContractPaper, "schema_version" | "extra_clauses" | "payment_due_days">;
 export const partyFields = [
@@ -16,7 +18,7 @@ export function ContractClauses({ clauses, onChange, label = "ข้อสัญ
   return <div className={styles.pages}>
     {clauses.map((clause, index) => <div key={index}><label>{label} {index + start}<textarea maxLength={3000} value={clause}
       onChange={event => onChange(clauses.map((value, position) => index === position ? event.target.value : value))} /></label>
-      <button type="button" className={styles.textButton} onClick={() => onChange(clauses.filter((_, position) => index !== position))}>นำ{label} {index + start} ออก</button></div>)}
-    <button type="button" className={styles.textButton} disabled={clauses.length >= 50} onClick={() => onChange([...clauses, ""])}>เพิ่มข้อสัญญา</button>
+      <RemoveButton label={`นำ${label} ${index + start} ออก`} onClick={() => onChange(clauses.filter((_, position) => index !== position))} /></div>)}
+    <button type="button" className={styles.textButton} disabled={clauses.length >= 50} onClick={() => onChange([...clauses, ""])}><Plus aria-hidden="true" />เพิ่มข้อสัญญา</button>
   </div>;
 }
