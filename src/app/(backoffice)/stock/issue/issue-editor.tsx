@@ -77,7 +77,7 @@ export function IssueEditor({ projects, products, lots, showCost, initialProduct
     </div>
 
     <h2 className="mt-6">ของที่เบิก</h2>
-    {rows.length > 0 && <div className="mb-3 overflow-x-auto"><table className="w-full min-w-[44rem] text-sm">
+    {rows.length > 0 && <div className="relative mb-3 overflow-x-auto"><table className="w-full min-w-[44rem] text-sm">
       <thead><tr className="text-left"><th>สินค้า</th><th>คงเหลือ</th><th>จำนวนที่เบิก</th><th>ตัดจากล็อต</th>{costColumn && <th>ต้นทุน (ก่อน VAT)</th>}<th><span className="sr-only">ลบ</span></th></tr></thead>
       <tbody>{checked.map(({ row, product, quantity, preview, short }) => {
         const available = preview?.available ?? (row.lotId ? 0 : onHand(row.productId));
