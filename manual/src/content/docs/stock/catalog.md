@@ -1,8 +1,11 @@
 ---
 title: ข้อมูลหลัก
 description: เพิ่ม แก้ไข และปิดใช้งานสินค้าและผู้ขาย
+sidebar:
+  order: 1
 covers:
   - src/app/(backoffice)/stock/catalog/
+  - src/lib/sales/models.ts
 ---
 
 ข้อมูลหลักคือรายการพื้นฐานที่ต้องมีก่อนเริ่มบันทึกบิล ได้แก่ สินค้า ผู้ขาย หน่วย และหมวดค่าใช้จ่าย

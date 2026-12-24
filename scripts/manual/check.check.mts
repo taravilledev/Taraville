@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 // @ts-expect-error Node runs this check directly.
-import { readPage, stalePages } from "./check.mts";
+import { missingLabels, readPage, stalePages } from "./check.mts";
 
 const page = readPage("manual/a.md", `---
 title: "A"
@@ -20,5 +20,8 @@ const screen = "src/app/(backoffice)/stock/catalog/page.tsx";
 assert.deepEqual(stalePages([page], [screen]), [page]);
 assert.deepEqual(stalePages([page], [screen, "manual/a.md"]), []);
 assert.deepEqual(stalePages([page], ["src/app/(backoffice)/stock/bills/page.tsx"]), []);
+const elsewhere = { path: "src/app/(backoffice)/stock/issue/page.tsx", text: "<button>+ เพิ่มสินค้า</button>" };
+assert.deepEqual(missingLabels(page, [{ path: screen, text: 'label="เพิ่มสินค้า"' }]), []);
+assert.deepEqual(missingLabels(page, [{ path: screen, text: 'title="เพิ่มสินค้าใหม่" label="สร้างสินค้า"' }, elsewhere]), ["เพิ่มสินค้า"]);
 assert.throws(() => readPage("manual/b.md", "no front matter"));
 console.log("PASS: manual page rules");

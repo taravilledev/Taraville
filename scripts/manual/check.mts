@@ -5,7 +5,7 @@ import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // Checks the manual without a browser or AI. Run from the repo root:
-//   node scripts/manual/check.mts           every picture is used, and every bold label still exists in the app
+//   node scripts/manual/check.mts           every picture is used, and every bold label is still on a screen in the page's `covers`
 //   node scripts/manual/check.mts <base>    also warns about pages whose screens changed since <base> while the page did not
 export type ManualPage = { path: string; covers: string[]; notLabels: string[]; shots: string[]; labels: string[] };
 
@@ -24,6 +24,13 @@ export function readPage(path: string, text: string): ManualPage {
 export const stalePages = (pages: ManualPage[], changed: string[]) => pages.filter(page => !changed.includes(page.path)
   && changed.some(file => page.covers.some(folder => file.startsWith(folder))));
 
+/** Bold labels that no covered file still shows. Whole words only: "เพิ่มสินค้าใหม่" does not stand in for "เพิ่มสินค้า". */
+export function missingLabels(page: ManualPage, sources: { path: string; text: string }[]) {
+  const text = sources.filter(source => page.covers.some(folder => source.path.startsWith(folder))).map(source => source.text).join("\n");
+  return page.labels.filter(label => !page.notLabels.includes(label)
+    && !new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{M}\\p{N}])`, "u").test(text));
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const files = (folder: string, ending: RegExp) => readdirSync(folder, { recursive: true, encoding: "utf8" })
     .filter(file => ending.test(file)).map(file => join(folder, file).replaceAll("\\", "/")).sort();
@@ -35,9 +42,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const page of pages) for (const shot of page.shots) if (!taken.includes(shot)) problems.push(`${page.path}: picture ${shot} was not taken`);
   for (const shot of taken) if (!used.includes(shot)) problems.push(`picture ${shot} is on no page`);
 
-  const source = files("src", /\.tsx?$/).map(path => readFileSync(path, "utf8")).join("\n");
-  for (const page of pages) for (const label of page.labels) {
-    if (!page.notLabels.includes(label) && !source.includes(label)) problems.push(`${page.path}: "${label}" is no longer in the app`);
+  const sources = files("src", /\.tsx?$/).map(path => ({ path, text: readFileSync(path, "utf8") }));
+  for (const page of pages) {
+    for (const folder of page.covers) if (!sources.some(source => source.path.startsWith(folder))) problems.push(`${page.path}: covers ${folder}, which has no file`);
+    for (const label of missingLabels(page, sources)) problems.push(`${page.path}: "${label}" is no longer on the screens this page covers`);
   }
 
   const base = process.argv[2];
