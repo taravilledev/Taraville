@@ -74,7 +74,7 @@ export function ContractFormPaper({ facts, values, controls = printed }: { facts
           : <> อยู่ที่ {company("address_house_no", seller.address)}</>}
         {" "}โทรศัพท์ {company("contact", phoneOf(seller.contact))} ซึ่งต่อไปในสัญญานี้เรียกว่า “<strong>ผู้จะขาย</strong>” ฝ่ายหนึ่ง</p>
       <p className={styles.indent} data-open>กับ {place("full_name")} ถือบัตรประชาชน เลขที่ {place("id_card_no")}
-        {isForm && <> <small className={styles.screenNote}>วันเกิด</small> {place("birth_date")}</>} อายุ <Value>{age === null ? "" : String(age)}</Value> ปี
+        {isForm && <> <small className={styles.screenNote}>วันเกิด</small> {place("birth_date")}</>} อายุ {repeat("birth_date", <Value>{age === null ? "" : String(age)}</Value>)} ปี
         {!isForm && facts.buyerAddress.trim() && !hasBuyerAddress(values) ? <> อยู่ที่ <Value>{facts.buyerAddress}</Value></>
           : <> อยู่บ้านเลขที่ {place("address_house_no")} หมู่ที่ {place("address_moo")} ตรอก/ซอย {place("address_soi")} ถนน {place("address_road")}
             {" "}ตำบล/แขวง {place("address_subdistrict")} อำเภอ/เขต {place("address_district")} จังหวัด {place("address_province")}</>}
@@ -98,13 +98,13 @@ export function ContractFormPaper({ facts, values, controls = printed }: { facts
         โดยชำระทุกวันที่ {link("summary", "down_date", <Value>{!instalments ? "-" : summary.down_date ? String(Number(summary.down_date.slice(8, 10))) : ""}</Value>)} ของเดือน</p>
       {[1, 2, 3, 4].map(instalment)}
       <p className={styles.indent}>งวดถัดไปชำระเป็นเงินงวดละ {agreed("down", hasMore ? instalments.each : null)} จนครบงวดตามสัญญา
-        {hasMore && instalments.last !== instalments.each && <> (งวดสุดท้าย <Value>{baht(instalments.last)}</Value> บาท)</>}</p>
+        {hasMore && instalments.last !== instalments.each && <> (งวดสุดท้าย {link("summary", "down", <Value>{baht(instalments.last)}</Value>)} บาท)</>}</p>
       <p className={styles.indent}>3.6 ชำระเงินส่วนที่เหลือจากการชำระเงินดาวน์เป็นจำนวน {agreed("down", summary.balance_cents)} ชำระในวันที่โอนกรรมสิทธิ์ที่ดิน</p>
       <p className={styles.indent}>3.7 {link("summary", conditions.length || !freebies.length ? "conditions" : "freebies", <Value>{annexText(conditions.length, freebies.length)}</Value>)}</p>
     </article>
     {clauses.length > 1 && <article className={`${styles.paper} ${styles.contract} ${styles.sheet}`} data-form={isForm || undefined}>{clauses.slice(0, -1).map(clause)}</article>}
     <article className={`${styles.paper} ${styles.contract} ${styles.sheet}`} data-form={isForm || undefined}>
-      {clauses.length > 0 && clause(clauses[clauses.length - 1], clauses.length - 1)}
+      {clauses.length > 0 ? clause(clauses[clauses.length - 1], clauses.length - 1) : isForm && <p className={styles.indent}>{link("text", "clause", <>ข้อ 4–13 <Value /></>)}</p>}
       <p className={styles.indent}>สัญญานี้ทำขึ้นเป็น 2 ฉบับ มีข้อความถูกต้องตรงกัน คู่สัญญาทั้งสองฝ่ายได้อ่านและเข้าใจข้อความในสัญญาฉบับนี้โดยตลอดแล้วเห็นว่าถูกต้องตรงตามความประสงค์
         จึงได้ลงลายมือชื่อไว้เป็นหลักฐานต่อหน้าพยานและเก็บสัญญาไว้ฝ่ายละหนึ่งฉบับ</p>
       <Signatures rows={[["ผู้จะซื้อ", again("full_name")], ["ผู้จะขาย", sellerName], ["พยาน", place("witness_1")], ["พยาน", place("witness_2")], ["ผู้พิมพ์", place("typist")]]} />

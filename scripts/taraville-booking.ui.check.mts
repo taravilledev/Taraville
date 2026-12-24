@@ -54,6 +54,17 @@ await walk("Taraville booking to sale contract in the browser", async () => {
   console.log("ok: the booking money is received with a receipt, and only then can the contract be signed");
 
   await openTask("sign-property-contract");
+  // No dead place on the paper: every word is typed, opens the form that keeps it, or says why it cannot change (ADR 0096).
+  const words = page.locator("article[data-form] [data-go]"), count = await words.count();
+  assert.ok(count, "the paper has words to press");
+  const closed = await page.locator("dialog, [data-slot=popover-content]").count();
+  for (let index = 0; index < count; index++) {
+    await words.nth(index).press("Enter");
+    await page.waitForFunction(() => document.querySelector("dialog[open], [data-slot=popover-content]") || document.activeElement?.matches("article input"));
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(rest => document.querySelectorAll("dialog, [data-slot=popover-content]").length === rest && document.activeElement?.closest("article"), closed); // gone, and back on the paper
+  }
+  assert.equal(await page.locator("article[data-form] :is([class*=blank], [class*=value])").evaluateAll(nodes => nodes.filter(node => !node.closest("[data-go]")).length), 0, "no word or blank without an answer");
   await page.getByRole("button", { name: "เลขบัตรประชาชน", exact: true }).click(); // from the list of blank places
   await page.keyboard.type("1234567890123");
   assert.equal(await page.getByLabel("เลขบัตรประชาชน").inputValue(), "1-2345-67890-12-3", "the chip leads to the place to type");

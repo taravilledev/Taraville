@@ -204,6 +204,21 @@ Opening something is a link; doing something (record, edit, issue, cancel) is a 
 - The record it creates opens in the same frame and the same titled sections (`wideDialogClass`, `Section`). A dialog rendered outside the app shell, such as an intercepted route, must carry `dense` itself, or it falls back to the full-size type and controls.
 - Read-only lists that belong to a record also open in a drawer (evidence history).
 
+**Documents on the paper** (ADR 0096). A document is filled in on the paper that prints; there is no form beside it and no preview after it. The Taraville sale contract is the first page built this way. The parts are in `sales/[id]/tasks/`.
+- **Frame** (`PaperFrame`): the paper on the left; on the right the blank places (`MissingPlaces`) and where the values came from (`ValueSources`), which scroll inside `PaperSide`, then, always in view on a computer, the reason it cannot go on and one main button (`PaperFinish`). Below 1024px the right side goes under the paper. None of it prints.
+- **Every word is one of three kinds:**
+
+| Kind | Looks like | Pressing it |
+|---|---|---|
+| typed here (`PaperInput`) | blue place | type |
+| kept elsewhere (`PaperLink`) | blue text, solid line | opens the form that keeps it, over the page, at that field (`usePaperPanels`, `EditPanel`) |
+| shut (`PaperShut`) | black text, dotted line as printed | says why it cannot change here and who can change it, with a link when a page does and this person may open it |
+
+- **A blank follows the same rule** and is amber with a dashed line, unless it may stay blank. A blank that is shut keeps its dotted line. No blank is dead.
+- After a save in a panel the words that changed turn green, the page stays where it was, and what was typed on the paper is kept.
+- The reason a word is shut is the real one: a missing right names who has it; a thing that is not possible now says so.
+- The paper component draws the same words on screen and in print. Screen-only marks are Tailwind classes on the words, never the paper's stylesheet.
+
 **Access** (refines §5).
 - Role-locked pages stay invisible: no menu entry, and a direct URL shows "ไม่พบหน้านี้".
 - Grantable work (a capability, or being the owner) shows "ยังไม่มีสิทธิ์ทำงานนี้". It names what is needed and who grants it.

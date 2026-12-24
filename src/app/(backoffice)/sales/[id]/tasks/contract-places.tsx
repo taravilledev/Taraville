@@ -1,6 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import Link from "next/link";
+import { Lock } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { paperFields, type PaperField } from "@/lib/sales/contract-form";
 import { cn } from "@/lib/utils";
 import { fill } from "./receive-paper";
@@ -18,10 +22,30 @@ export function PaperInput({ id, field, value, today, isBlank, onChange }: { id:
     className={cn(fill, "max-w-full align-middle font-bold [text-indent:0]", isBlank && "border-dashed border-warn-ink bg-warn-tint")} />;
 }
 
-/** A value kept somewhere else. A span, not a button element, so a long value wraps with the sentence it is in. */
-export function PaperLink({ id, label, onGo, children }: { id: string; label: string; onGo: (link: HTMLElement) => void; children: ReactNode }) {
-  return <span role="button" tabIndex={0} title={label} data-go={id} onClick={event => onGo(event.currentTarget)}
-    onKeyDown={event => { if (event.key !== "Enter" && event.key !== " ") return; event.preventDefault(); onGo(event.currentTarget); }}
-    className="cursor-pointer rounded-xs text-primary outline-offset-2 transition-colors hover:bg-primary-tint focus-visible:outline-2 focus-visible:outline-primary data-hit:bg-success-tint data-hit:outline-2 data-hit:outline-success-tint motion-reduce:transition-none [&_b]:border-solid [&_b]:border-primary [&_span]:border-solid [&_span]:border-primary">
-    {children}</span>;
+/** A word that can be pressed. A span, not a button element, so a long value wraps with the sentence it is in. */
+function Word({ id, label, className, ...props }: ComponentProps<"span"> & { id: string; label: string }) {
+  return <span role="button" tabIndex={0} title={label} data-go={id}
+    onKeyDown={event => { if (event.key !== "Enter" && event.key !== " ") return; event.preventDefault(); event.currentTarget.click(); }}
+    className={cn("cursor-pointer rounded-xs outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-primary data-hit:bg-success-tint data-hit:outline-2 data-hit:outline-success-tint motion-reduce:transition-none", className)} {...props} />;
+}
+
+/** A value kept somewhere else: pressing it opens the form that keeps it. A blank one is amber like a blank place to type, unless it may stay blank. `!` because the paper's own stylesheet is outside the layers. */
+export function PaperLink({ id, label, isOptional, onGo, children }: { id: string; label: string; isOptional?: boolean; onGo: (link: HTMLElement) => void; children: ReactNode }) {
+  return <Word id={id} label={label} onClick={event => onGo(event.currentTarget)}
+    className={cn("text-primary hover:bg-primary-tint [&_b]:border-solid! [&_b]:border-primary! [&_span:empty]:h-7 [&_span:empty]:rounded-t-sm [&_span:empty]:align-middle",
+      isOptional ? "[&_span:empty]:border-solid! [&_span:empty]:border-primary! [&_span:empty]:bg-primary-tint" : "[&_span:empty]:border-dashed! [&_span:empty]:border-warn-ink! [&_span:empty]:bg-warn-tint")}>{children}</Word>;
+}
+
+/** Why a value cannot be changed here and who can change it, with the page that does when this person may open it. */
+export type Shut = { why: string; page?: { href: string; label: string } };
+/** A value this person cannot change here: pressing it says why. It keeps the dotted line it prints with. */
+export function PaperShut({ id, label, shut, children }: { id: string; label: string; shut: Shut; children: ReactNode }) {
+  return <Popover>
+    <PopoverTrigger asChild><Word id={id} label={`${label} แก้ที่นี่ไม่ได้ กดดูเหตุผล`} className="hover:bg-muted">{children}</Word></PopoverTrigger>
+    <PopoverContent align="start" collisionPadding={8} aria-label="แก้ที่นี่ไม่ได้" className="grid justify-items-start gap-2">
+      <strong className="flex items-center gap-2"><Lock size={16} className="text-warn-ink" aria-hidden="true" />แก้ที่นี่ไม่ได้</strong>
+      <p className="m-0">{shut.why}</p>
+      {shut.page && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={shut.page.href} prefetch={false}>{shut.page.label}</Link>}
+    </PopoverContent>
+  </Popover>;
 }

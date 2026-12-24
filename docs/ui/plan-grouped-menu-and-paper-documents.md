@@ -82,13 +82,15 @@ Done when: every page in the table is one press from any page on a computer; all
 
 ## Phase 2: shared paper parts
 
-Files: `sales/[id]/tasks/contract-form.tsx`, `contract-places.tsx`, `edit-panel.tsx`, `receive-paper.tsx`, new `paper-frame.tsx` and `use-paper-panels.ts` beside them, `docs/ui/design-system.md` §8.
+Files: `sales/[id]/tasks/contract-form.tsx`, `contract-places.tsx`, `contract-redo.tsx`, `contract-sign.tsx`, `property-contract-task.tsx`, `documents/[id]/contract-form-paper.tsx`, `src/lib/sales/contract-form.ts`, new `paper-frame.tsx` and `use-paper-panels.ts` beside them, `docs/ui/design-system.md` §8.
 
-- [ ] `use-paper-panels.ts`: move out of `ContractForm` what opens a panel, remembers the values before it, marks the changed ones green after the refresh and keeps the scroll position.
-- [ ] `contract-places.tsx`: add the third kind of word, *shut*. Pressing it shows one sentence (why, who) and, when a page makes the change, a link to it. Keyboard and screen reader work like `PaperLink`.
-- [ ] `paper-frame.tsx`: paper on the left; on the right the missing places, where the values came from, the reason it cannot go on, and one main button. Under 1024 px the right side goes below the paper. Nothing of it prints.
-- [ ] Move the sale contract into the frame. Its behaviour stays: two steps, `needs`, unsaved warning, print after save.
-- [ ] No dead blank on the sale contract. Witnesses and typist are already typed there. An empty signer name or company address part opens the company panel, and an empty land price per square wah or location part opens the project panel, or says who may fill it. The canvas shows the signer and the land price typed on the contract; keep them in their one home instead, because the reservation contract prints them too.
+- [x] `use-paper-panels.ts`: move out of `ContractForm` what opens a panel, remembers the values before it, marks the changed ones green after the refresh and keeps the scroll position.
+- [x] `contract-places.tsx`: add the third kind of word, *shut*. Pressing it shows one sentence (why, who) and, when a page makes the change, a link to it. Keyboard and screen reader work like `PaperLink`.
+- [x] `paper-frame.tsx`: paper on the left; on the right the missing places, where the values came from, the reason it cannot go on, and one main button. Under 1024 px the right side goes below the paper. Nothing of it prints.
+- [x] Move the sale contract into the frame. Its behaviour stays: two steps, `needs`, unsaved warning, print after save.
+- [x] No dead blank on the sale contract. Witnesses and typist are already typed there. An empty signer name or company address part opens the company panel, and an empty land price per square wah or location part opens the project panel, or says who may fill it. The canvas shows the signer and the land price typed on the contract; keep them in their one home instead, because the reservation contract prints them too.
+
+For the next phases: a page gives `usePaperPanels` the object its paper is drawn from, and a panel is either `{ title, note, form }` or `{ title, shut }`. `keptBlanks` lists the blanks of the sale contract that are kept elsewhere; it must name every such word its paper draws. `FillHint` and the field style `fill` are still in `receive-paper.tsx`; move them when that page enters the frame.
 
 Done when: the sale contract passes the same walk as before (fill, print, change the price from the paper, redo the summary and the reservation, sign), and pressing each blank does something.
 

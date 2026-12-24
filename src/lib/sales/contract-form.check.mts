@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 // @ts-expect-error Node runs this check directly.
-import { annexText, blankFields, dashedId, paperInputSchema, paperProblem, paperValues, splitItems } from "./contract-form.ts";
+import { annexText, blankFields, dashedId, keptBlanks, paperInputSchema, paperProblem, paperValues, splitItems } from "./contract-form.ts";
 
 const customer = { full_name: "Synthetic Buyer", phone: "0800000000", address: "", nickname: "", salesperson: "Synthetic Seller" };
 const facts = { customer, property: null, form: null, development: "Synthetic Project", today: "2026-12-23" };
@@ -26,6 +26,17 @@ const saved = paperInputSchema.parse({ ...fresh, id_card_no: "1-2345-67890-12-3"
 assert.deepEqual([saved.customer.id_card_no, saved.customer.address_parts.moo, saved.plot.deed_no, saved.form.place, saved.form.missed_count, Object.keys(saved.form).length],
   ["1234567890123", "4", "D-1", "Synthetic Project", "3", 11]);
 for (const bad of [{ id_card_no: "123" }, { contract_date: "" }, { full_name: "" }, { land_area: "x" }, { missed_count: "100" }]) assert.ok(!paperInputSchema.safeParse({ ...fresh, ...bad }).success);
+
+const seller = { signer_name: "", contact: "", address_parts: {} }, summary = { details: { model: "A", usable_area: 120 }, down_cents: "0" };
+const full = { seller: { signer_name: "S", contact: "0", address_parts: { house_no: "1", moo: "1", soi: "-", road: "-", subdistrict: "a", district: "b", province: "c" } }, contractText: "x",
+  property: { location: { soi: "-", road: "-", subdistrict: "a", district: "b", province: "c" }, land_price_per_wah_cents: "100" }, summary };
+const kept = (patch: object) => keptBlanks({ ...full, ...patch }).map((place: { id: string }) => place.id);
+assert.deepEqual(kept({}), [], "a sale without a down payment has no count or date to fill");
+assert.deepEqual(kept({ seller }), ["company.signer_name", "company.contact"], "the one-line address prints while the split one is empty");
+assert.deepEqual(kept({ seller: { ...full.seller, address_parts: { house_no: "1" } } }).length, 6, "one part replaces the one-line address");
+assert.equal(kept({ property: null }).length, 6);
+assert.deepEqual([kept({ summary: { ...summary, down_cents: "100" } }), kept({ summary: { ...summary, down_cents: "100", down_count: 2 } })], [["summary.down_count"], ["summary.down_date"]]);
+assert.deepEqual([kept({ summary: { details: {}, house: { usable_area_m2: 90 } } }), kept({ contractText: " " })], [["sale.model"], ["text.clause"]]);
 
 assert.deepEqual(splitItems("- a\n\n b \n-c"), ["a", "b", "c"]);
 assert.deepEqual([annexText(1, 2).includes("เงื่อนไขและของแถม"), annexText(0, 1).includes("1 ฉบับ"), annexText(0, 0)], [true, true, "-"]);
