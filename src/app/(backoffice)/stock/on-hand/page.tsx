@@ -64,7 +64,7 @@ async function OnHand({ searchParams }: { searchParams: Promise<Search> }) {
         <Link prefetch={false} href={href({ tab: "" })} className={inStock ? primaryActionClass : secondaryActionClass}>มีของ</Link>
         <Link prefetch={false} href={href({ tab: "out" })} className={!inStock ? primaryActionClass : secondaryActionClass}>หมดแล้ว</Link>
       </div>
-      {data.rows.length === 0 ? <p className="text-muted-foreground">{search ? "ไม่พบสินค้าที่ค้นหา" : inStock ? "ยังไม่มีสินค้าที่มีของในคลัง" : "ไม่มีสินค้าที่หมด"}</p> : <div className="overflow-x-auto"><table className="w-full min-w-[40rem] text-sm">
+      {data.rows.length === 0 ? <p className="text-muted-foreground">{search ? "ไม่พบสินค้าที่ค้นหา" : inStock ? "ยังไม่มีสินค้าที่มีของในคลัง" : "ไม่มีสินค้าที่หมด"}</p> : <div className="relative overflow-x-auto"><table className="w-full min-w-[40rem] text-sm">
         <thead><tr className="text-left"><th>สินค้า</th><th>คงเหลือ</th><th>ล็อต</th><th>รับเข้าล่าสุด</th>{cost && <th>มูลค่า (ก่อน VAT)</th>}<th><span className="sr-only">เปิด</span></th></tr></thead>
         <tbody>{data.rows.map(row => <tr key={row.id} className="border-t align-top">
           <td className="py-2 pr-2">{row.name}{!row.is_active && <> <Status tone="inactive">ปิดแล้ว</Status></>}</td>
