@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { X } from "lucide-react";
+import { CloseButton } from "@/components/ui/icon-button";
 import { nativeDialogBodyClass, nativeDialogClass, nativeDialogHeaderClass } from "@/components/native-dialog-styles";
 import type { Enquiry } from "@/lib/walkin/enquiry";
 import type { Staff } from "@/lib/walkin/models";
@@ -22,7 +22,7 @@ export function ConvertDialog({ enquiry, requestId, staff, owners, onClose }: {
     onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
     <div className={nativeDialogHeaderClass}>
       <h2 id="convert-title">สร้างเป็น Lead · {enquiry.full_name}</h2>
-      <button type="button" aria-label="ปิด" onClick={() => dialog.current?.close()} className="grid size-(--tap-min) cursor-pointer place-items-center rounded-sm border-0 bg-transparent hover:bg-muted"><X size={20} aria-hidden /></button>
+      <CloseButton onClick={() => dialog.current?.close()} />
     </div>
     <div className={nativeDialogBodyClass}>
       <p className="mt-0 text-sm text-muted-foreground">ชื่อที่ลูกค้ากรอกคือ “{enquiry.full_name}” แก้แยกเป็นคำนำหน้า ชื่อ และนามสกุลได้ก่อนบันทึก</p>

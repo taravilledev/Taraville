@@ -6,6 +6,7 @@ import { drawerClass } from "@/components/drawer";
 import { nativeDialogClass } from "@/components/native-dialog-styles";
 import { noticeClass } from "@/components/notice";
 import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
 
 /** The value that was clicked: the field's name, and its position when the field is a list. */
@@ -38,7 +39,7 @@ export function EditPanel({ title, note, target, children, onClose, onSaved }: {
     onClick={event => { if (event.target === event.currentTarget) leave(); }}>
     <div className="sticky top-0 z-10 grid gap-2 border-b bg-card px-5 py-3">
       <div className="flex items-center justify-between gap-4"><h2 id={`${id}-title`} className="m-0 text-md font-bold">{title}</h2>
-        <Button type="button" variant="ghost" size="sm" onClick={leave}>ปิด</Button></div>
+        <CloseButton onClick={leave} /></div>
       {isWarning && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-warn-tint px-3 py-2 text-warn-ink">
         ยังไม่ได้บันทึกค่าที่แก้ <Button type="button" variant="outline" size="sm" onClick={close}>ปิดโดยไม่แก้</Button></div>}
     </div>

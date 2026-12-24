@@ -2,12 +2,13 @@ import "server-only";
 import { requireStockStaff } from "@/lib/supabase/staff";
 import type { StockAccess } from "@/lib/stock/access";
 import { stockCatalog } from "@/lib/stock/catalog";
-import { projectLabel, stockProjects } from "@/lib/stock/projects";
+import { stockProjects } from "@/lib/stock/projects";
 import { openingState } from "@/lib/stock/opening";
 import type { Bill } from "@/lib/stock/bills";
 import { satangToBaht } from "@/lib/stock/opening-input";
 import { formatUnitPrice } from "@/lib/stock/unit-price";
-import type { EditorBill, EditorSetup } from "./bill-editor";
+import { projectName } from "../../costs/project-name";
+import type { EditorBill, EditorSetup } from "./bill-fields";
 
 type Session = Awaited<ReturnType<typeof requireStockStaff>>;
 
@@ -27,7 +28,7 @@ export async function editorSetup(session: Session, access: StockAccess): Promis
     suppliers: (catalog?.suppliers ?? []).filter(item => item.is_active).map(item => ({ id: item.id, name: item.name })),
     products: (catalog?.products ?? []).filter(item => item.is_active).map(item => ({ id: item.id, name: item.name, unit: units.get(item.unit_id) ?? "", decimals: item.qty_decimals })),
     categories: (catalog?.expense_categories ?? []).filter(item => item.is_active).map(item => ({ id: item.id, label: item.label })),
-    projects: (projects ?? []).map(project => ({ id: project.id, label: projectLabel(project), cancelled: project.status === "cancelled",
+    projects: (projects ?? []).map(project => ({ id: project.id, label: projectName(project), cancelled: project.status === "cancelled",
       plots: project.plots.filter(plot => plot.is_active).map(plot => ({ id: plot.id, name: plot.name })) })),
     canIssue: access.issue, isExecutive: access.is_executive, cutoverDate: null, rateBp: settings?.vat_rate_bp ?? 700,
   };
@@ -45,7 +46,5 @@ export function editorBill(bill: Bill): EditorBill {
       price: line.unit_price_centi ? formatUnitPrice(line.unit_price_centi) : "", discount: line.discount_cents ? satangToBaht(line.discount_cents) : "",
       projectId: line.project_id ?? "", plotId: line.plot_id ?? "", lineId: line.id, label: line.product_name ?? line.expense_category_label ?? "ส่วนลด",
     })),
-    totals: bill.totals ? { pre: bill.totals.pre_vat_cents, computedVat: bill.totals.computed_vat_cents, invoiceVat: bill.totals.invoice_vat_cents,
-      difference: bill.totals.difference_cents, total: bill.totals.total_cents } : null,
   };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { nativeDialogClass, nativeDialogHeaderClass, nativeDialogBodyClass } from "@/components/native-dialog-styles";
+import { CloseButton } from "@/components/ui/icon-button";
 import { useId, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import Link from "next/link";
@@ -66,7 +67,7 @@ export function ReportOutputDialog({ report, title, today, csvHref, printHref }:
     <dialog ref={dialog} id="summary-output" className={`${nativeDialogClass} ${styles.selectionDialog}`} aria-labelledby="summary-output-title">
       <div className={nativeDialogHeaderClass}>
         <h2 id="summary-output-title">ส่งออกเฉพาะบางโครงการ</h2>
-        <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} onClick={() => dialog.current?.close()}>ปิด</button>
+        <CloseButton onClick={() => dialog.current?.close()} />
       </div>
       <div className={`${nativeDialogBodyClass} ${styles.selectionBody}`}>
         <p className={styles.selectionCount} aria-live="polite">เลือก {count.toLocaleString("th-TH")} จาก {report.rows.length.toLocaleString("th-TH")} โครงการ</p>

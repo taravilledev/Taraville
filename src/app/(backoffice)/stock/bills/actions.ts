@@ -10,7 +10,10 @@ import { parseMoney } from "@/lib/sales/money";
 import { parseQuantity } from "@/lib/stock/opening-input";
 import { reverseDocument, type ReversalState } from "@/lib/stock/reversal";
 import { parseUnitPrice } from "@/lib/stock/unit-price";
-import { checkDuplicate, supplierVatDefault } from "@/lib/stock/bills";
+import { checkDuplicate, stockBill, supplierVatDefault } from "@/lib/stock/bills";
+import { stockSlip } from "@/lib/stock/issue";
+import { thaiShortDate } from "@/lib/stock/cost-view";
+import { slipHref } from "../slips/slip-href";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
 
 const invalid = { error: "กรุณาตรวจสอบข้อมูลในแบบฟอร์ม" };
@@ -28,12 +31,9 @@ const formLines = z.array(z.object({
 const satang = (text: string) => { try { return parseMoney(text); } catch { return undefined; } };
 const blank = (text: string) => text.trim() === "" ? null : text.trim();
 
-// Saves a draft (new or edited). A new draft lands on its own page, so this calls the RPC itself instead of salesMutation.
-export async function saveBillDraft(ctx: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
-  const session = await requireStockStaff(true);
+type Session = Awaited<ReturnType<typeof requireStockStaff>>;
+async function saveDraft(session: Session, ctx: unknown, rawHeader: unknown, rawLines: unknown): Promise<{ id: string } | ActionState> {
   const ids = draftContext.safeParse(ctx);
-  let rawHeader: unknown, rawLines: unknown;
-  try { rawHeader = JSON.parse(String(form.get("header") ?? "{}")); rawLines = JSON.parse(String(form.get("lines") ?? "[]")); } catch { return invalid; }
   const head = header.safeParse(rawHeader);
   const rows = formLines.safeParse(rawLines);
   if (!ids.success || !head.success || !rows.success) return invalid;
@@ -64,7 +64,23 @@ export async function saveBillDraft(ctx: unknown, _state: ActionState, form: For
   const saved = z.object({ id: z.uuid() }).safeParse(result.data);
   if (!saved.success) return { error: "บันทึกแล้วแต่โหลดบิลไม่ได้ กรุณาเปิดหน้ารายการบิลใหม่" };
   revalidatePath("/stock", "layout");
-  redirect(withSuccessFeedback(`/stock/bills/${saved.data.id}`, "stock_save_bill_draft"));
+  return saved.data;
+}
+
+// From the bill page: a new draft lands on its own page.
+export async function saveBillDraft(ctx: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
+  const session = await requireStockStaff(true);
+  let rawHeader: unknown, rawLines: unknown;
+  try { rawHeader = JSON.parse(String(form.get("header") ?? "{}")); rawLines = JSON.parse(String(form.get("lines") ?? "[]")); } catch { return invalid; }
+  const saved = await saveDraft(session, ctx, rawHeader, rawLines);
+  if ("error" in saved) return saved;
+  redirect(withSuccessFeedback(`/stock/bills/${saved.id}`, "stock_save_bill_draft"));
+}
+
+/** From the record dialog, which still has the photo to attach before it goes to the draft. */
+export async function createBillDraft(input: { requestId: string; header: unknown; lines: unknown }): Promise<{ id: string } | ActionState> {
+  const session = await requireStockStaff(true);
+  return saveDraft(session, { id: null, version: null, requestId: input?.requestId }, input?.header, input?.lines);
 }
 
 export async function deleteBillDraft(ctx: unknown): Promise<ActionState> {
@@ -108,14 +124,13 @@ export async function lookupSupplier(input: unknown) {
   return { vatDefault, duplicates };
 }
 
-// Browser upload first (evidence-files.tsx), then these. Each call carries its own request id: one page can attach several files.
+// Browser upload first (evidence-files.tsx), then these. They stay where they are: the dialog over the cost list uses them too. Each call carries its own request id: one page can attach several files.
 const attachInput = z.object({ id: z.uuid(), path: z.string().max(200), requestId: z.uuid() });
 export async function attachBillFile(input: unknown): Promise<ActionState> {
   const session = await requireStockStaff(true);
   const parsed = attachInput.safeParse(input);
   if (!parsed.success) return invalid;
-  return salesMutation(session, "stock_attach_bill_file", { p_bill_id: parsed.data.id, p_path: parsed.data.path, p_request_id: parsed.data.requestId },
-    `/stock/bills/${parsed.data.id}`);
+  return salesMutation(session, "stock_attach_bill_file", { p_bill_id: parsed.data.id, p_path: parsed.data.path, p_request_id: parsed.data.requestId }, "stay");
 }
 
 const detachInput = z.object({ id: z.uuid(), fileId: z.uuid(), reason: z.string().max(1000), requestId: z.uuid() });
@@ -123,11 +138,19 @@ export async function detachBillFile(input: unknown): Promise<ActionState> {
   const session = await requireStockStaff(true);
   const parsed = detachInput.safeParse(input);
   if (!parsed.success) return invalid;
-  return salesMutation(session, "stock_detach_bill_file", { p_file_id: parsed.data.fileId, p_reason: parsed.data.reason.trim() || null, p_request_id: parsed.data.requestId },
-    `/stock/bills/${parsed.data.id}`);
+  return salesMutation(session, "stock_detach_bill_file", { p_file_id: parsed.data.fileId, p_reason: parsed.data.reason.trim() || null, p_request_id: parsed.data.requestId }, "stay");
 }
 
-// Executive-only; the RPC checks. dependent_issues comes back with the blocking slips for the page to link.
-export async function reverseBill(input: unknown): Promise<ReversalState> {
-  return reverseDocument(await requireStockStaff(true), "stock_reverse_bill", "p_bill_id", input, id => `/stock/bills/${id}`);
+// Executive-only; the RPC checks. When issue slips took goods of this bill, the answer says what each took and where to start cancelling them.
+export async function reverseBill(input: { id: string; reason: string; requestId: string }): Promise<ReversalState> {
+  const session = await requireStockStaff(true);
+  const state = await reverseDocument(session, "stock_reverse_bill", "p_bill_id", input, "stay");
+  if (!state.dependents?.length) return state;
+  const [bill, ...slips] = await Promise.all([stockBill(session.supabase, input.id), ...state.dependents.map(item => stockSlip(session.supabase, item.id))]);
+  const dependents = state.dependents.map((item, index) => {
+    const slip = slips[index];
+    return !slip ? item : { ...item, items: slip.lines.filter(line => line.lot_doc_number === bill?.number).map(line => `${line.product_name} ${Number(line.quantity).toFixed(line.qty_decimals)} ${line.unit_label}`),
+      detail: `เบิกให้${slip.site_name ?? slip.project_code} เมื่อ ${thaiShortDate(slip.created_at.slice(0, 10))}` };
+  });
+  return { ...state, dependents, startHref: slipHref(input.id, dependents.map(item => item.id)) };
 }

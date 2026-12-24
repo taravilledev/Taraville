@@ -1,7 +1,7 @@
 "use client";
 
-import { textActionClass } from "@/components/action-link-styles";
 import { nativeDialogClass, nativeDialogHeaderClass, nativeDialogBodyClass } from "@/components/native-dialog-styles";
+import { CloseButton } from "@/components/ui/icon-button";
 import { useRef } from "react";
 import { DownloadIcon } from "./header-icons";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,7 +17,7 @@ export function LeadExportDialog({ options }: { options: { label: string; href: 
     <dialog ref={dialog} id="lead-export-dialog" className={nativeDialogClass} aria-labelledby="lead-export-title">
       <div className={nativeDialogHeaderClass}>
         <h2 id="lead-export-title">เลือกแบรนด์สำหรับส่งออก CSV</h2>
-        <button type="button" className={textActionClass} onClick={() => dialog.current?.close()}>ปิด</button>
+        <CloseButton onClick={() => dialog.current?.close()} />
       </div>
       <div className={`${nativeDialogBodyClass} grid gap-3 [&_p]:m-0 [&_p]:text-muted-foreground`}>
         <p>เลือกแบรนด์เพื่อดาวน์โหลดตามคำค้นและตัวกรองที่ใช้อยู่</p>

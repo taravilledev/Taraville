@@ -9,6 +9,7 @@ import * as styles from "./document-library-styles";
 import * as ws from "./workspace-styles";
 import { Status } from "@/components/status";
 import { buttonVariants } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/icon-button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -61,7 +62,7 @@ export function DocumentLibrary({ documents, actions }: { documents: LibraryDocu
         <div className={styles.previewActions}>
           <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} onClick={() => frame.current?.contentWindow?.print()}>พิมพ์ / บันทึก PDF</button>
           <Link className={cn(buttonVariants({ variant: "outline", size: "auto" }), "inline-flex min-h-11 items-center")} href={`/sales/documents/${selected.id}`} prefetch={false}>เปิดหน้าเอกสาร ›</Link>
-          <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} onClick={() => dialog.current?.close()}>ปิดเอกสาร</button></div></header>
+          <CloseButton onClick={() => dialog.current?.close()} /></div></header>
         <iframe ref={frame} key={selected.id} title={`เนื้อหา ${selected.title} ${selected.number ?? "ร่าง"}`} src={`/sales/documents/${selected.id}?preview=1`} className={styles.frame} />
       </>}
     </dialog>

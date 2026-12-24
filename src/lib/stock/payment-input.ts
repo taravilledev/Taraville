@@ -1,4 +1,4 @@
-// The payment form's rules (ADR 0094): the 3% withholding sum, and form text to what stock_record_project_payment takes.
+// The payment form's rules (ADR 0094): the 3% withholding and 7% VAT sums the form's buttons fill in, and form text to what stock_record_project_payment takes.
 // Pure: the form uses it to show the first problem before it sends, the Server Action uses it again on what arrives.
 
 export const WITHHOLDING_MODES = ["none", "deducted", "company"] as const;
@@ -15,10 +15,17 @@ export function withholdingFor(mode: WithholdingMode, amountCents: string): stri
   return ((amount * BigInt(3) * two + base) / (base * two)).toString(); // round half up
 }
 
-/** What the payee gets, or null when the tax leaves nothing. */
-export function netFor(mode: WithholdingMode, amountCents: string, withheldCents: string): string | null {
-  const net = BigInt(amountCents) - (mode === "deducted" ? BigInt(withheldCents) : BigInt(0));
-  return net > BigInt(0) ? net.toString() : null;
+// shortcut: 7% is fixed here as in the executive summary, read stock_settings.vat_rate_bp if the rate changes
+/** 7% VAT on the cost before VAT, which includes the tax when the company pays it. */
+export function vatFor(mode: WithholdingMode, amountCents: string, withheldCents: string): string {
+  const cost = BigInt(amountCents) + (mode === "company" ? BigInt(withheldCents) : BigInt(0));
+  return ((cost * BigInt(7) + BigInt(50)) / BigInt(100)).toString(); // round half up
+}
+
+/** What the payee gets, VAT included, or null when the tax takes the whole amount. */
+export function netFor(mode: WithholdingMode, amountCents: string, withheldCents: string, vatCents: string): string | null {
+  const left = BigInt(amountCents) - (mode === "deducted" ? BigInt(withheldCents) : BigInt(0));
+  return left > BigInt(0) ? (left + BigInt(vatCents)).toString() : null;
 }
 
 /** "86,500.00" to satang; null when it is not an amount with at most two decimals. */
@@ -29,7 +36,8 @@ export function bahtToCents(text: string): string | null {
 
 export type PaymentFields = {
   projectId: string; plotId: string; categoryId: string; payee: string; detail: string; claimedOn: string; isPaid: boolean; paidOn: string;
-  mode: WithholdingMode; amount: string; withheld: string; taxBillCompany: string;
+  /** `amount` is before VAT. */
+  amount: string; hasVat: boolean; vat: string; mode: WithholdingMode; withheld: string; taxBillCompany: string;
 };
 export type PaymentProblem = { field: keyof PaymentFields; error: string };
 
@@ -38,8 +46,8 @@ export const PAID_DATE_RULE = "กรุณาใส่วันที่จ่�
 export const isPaidDate = (value: string, today: string) => day.test(value) && value <= today;
 /** The Bangkok calendar day as "2026-12-23". */
 export const bangkokToday = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" });
-/** `today` is the Bangkok calendar day. `withheld` is read only when a withholding mode is on. */
-export function paymentAmounts(fields: PaymentFields, today: string): PaymentProblem | { netCents: string; withheldCents: string } {
+/** `today` is the Bangkok calendar day. `vat` and `withheld` are read only when their tick is on. */
+export function paymentAmounts(fields: PaymentFields, today: string): PaymentProblem | { netCents: string; withheldCents: string; vatCents: string } {
   if (!fields.projectId) return { field: "projectId", error: "กรุณาเลือกโครงการ" };
   if (!fields.categoryId) return { field: "categoryId", error: "กรุณาเลือกประเภทค่าใช้จ่าย" };
   if (!fields.payee.trim()) return { field: "payee", error: "กรุณาใส่ชื่อผู้รับเงิน" };
@@ -48,9 +56,12 @@ export function paymentAmounts(fields: PaymentFields, today: string): PaymentPro
   if (fields.isPaid && fields.paidOn && !isPaidDate(fields.paidOn, today)) return { field: "paidOn", error: PAID_DATE_RULE };
   const amount = bahtToCents(fields.amount);
   if (!amount || amount === "0") return { field: "amount", error: "กรุณาใส่ยอดเงินมากกว่า 0 ทศนิยมไม่เกิน 2 ตำแหน่ง" };
+  const vat = fields.hasVat ? bahtToCents(fields.vat) : "0";
+  if (vat === null || (fields.hasVat && vat === "0")) return { field: "vat", error: "กรุณาใส่ VAT เป็นตัวเลขมากกว่า 0 ทศนิยมไม่เกิน 2 ตำแหน่ง หรือเอาติ๊ก “มี VAT” ออก" };
+  if (BigInt(vat) >= BigInt(amount)) return { field: "vat", error: "VAT ต้องน้อยกว่ายอดเงิน" };
   const withheld = fields.mode === "none" ? "0" : bahtToCents(fields.withheld);
   if (withheld === null) return { field: "withheld", error: "กรุณาใส่ภาษีที่หักเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง" };
-  const net = netFor(fields.mode, amount, withheld);
+  const net = netFor(fields.mode, amount, withheld, vat);
   if (net === null) return { field: "withheld", error: "ภาษีที่หักต้องน้อยกว่ายอดเงิน" };
-  return { netCents: net, withheldCents: withheld };
+  return { netCents: net, withheldCents: withheld, vatCents: vat };
 }

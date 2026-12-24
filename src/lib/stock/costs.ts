@@ -89,7 +89,7 @@ export async function paymentChoices(supabase: Supabase): Promise<PaymentChoices
 const paymentSchema = z.object({
   id: z.uuid(), project_id: z.uuid(), project_code: z.string(), site_name: z.string().nullable(), ...project, plot_name: z.string().nullable(),
   cost_group: group, category_label: z.string(), account_code: z.string().nullable(), payee: z.string(), detail: z.string().nullable(),
-  claimed_on: z.string(), is_paid: z.boolean(), paid_on: z.string().nullable(), settled_at: z.string().nullable(), settled_by_name: z.string().nullable(), net_cents: money, withheld_cents: money, gross_cents: money,
+  claimed_on: z.string(), is_paid: z.boolean(), paid_on: z.string().nullable(), settled_at: z.string().nullable(), settled_by_name: z.string().nullable(), net_cents: money, withheld_cents: money, vat_cents: money, gross_cents: money,
   tax_bill_company: z.enum(COMPANY_CODES).nullable(), created_at: z.string(), created_by_name: z.string().nullable(),
   reversed_at: z.string().nullable(), reversed_by_name: z.string().nullable(), reverse_reason: z.string().nullable(), can_settle: z.boolean(), can_reverse: z.boolean(),
 });

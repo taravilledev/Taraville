@@ -51,7 +51,7 @@ async function Projects({ searchParams }: { searchParams: Search }) {
   const total = (group?: CostGroup) => signedMoney(sumCents(shown.map(item => group ? cents(item, group) : item.total_cents)));
   return <AppShell staff={staff} wide>
     <div className={pageHeaderClass}>
-      <div><h1>สรุปทุกโครงการ</h1><p>ค่าก่อสร้างของแต่ละโครงการ แยกค่าแรงกับค่าวัสดุ รวมรายการที่รอจ่าย</p></div>
+      <div><h1>สรุปทุกโครงการ</h1><p>ค่าก่อสร้างของแต่ละโครงการ แยกค่าแรงกับค่าวัสดุ รวมรายการที่รอจ่าย · ยอดรวม VAT หลังหัก ณ ที่จ่าย</p></div>
       <div className="flex flex-wrap gap-2"><Link className={secondaryActionClass} href="/costs" prefetch={false}>ดูทุกรายการ</Link>
         {access.receive && live.some(item => item.status === "active") && <Link className={primaryActionClass} href="/costs?drawer=record" prefetch={false}>บันทึกค่าใช้จ่าย</Link>}</div>
     </div>
