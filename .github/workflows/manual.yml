@@ -32,6 +32,7 @@ jobs:
       - name: Take the pictures
         run: |
           node scripts/manual/stock-catalog.mts
+          node scripts/manual/stock-opening.mts
           node scripts/manual/stock-issue.mts
       - name: Check pictures and labels
         run: node scripts/manual/check.mts
