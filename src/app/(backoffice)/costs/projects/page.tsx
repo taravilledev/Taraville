@@ -8,10 +8,11 @@ import { signedMoney } from "@/lib/stock/bill-labels";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
 import { DataRow, DataTable, RowLink } from "@/components/data-table";
+import { BackLink } from "@/components/back-link";
 import { ForbiddenNotice } from "@/components/forbidden-notice";
 import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
-import { primaryActionClass, secondaryActionClass } from "@/components/action-link-styles";
+import { primaryActionClass } from "@/components/action-link-styles";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
@@ -50,13 +51,13 @@ async function Projects({ searchParams }: { searchParams: Search }) {
   const largest = shown.reduce((max, item) => BigInt(item.total_cents) > BigInt(max) ? item.total_cents : max, "0");
   const total = (group?: CostGroup) => signedMoney(sumCents(shown.map(item => group ? cents(item, group) : item.total_cents)));
   return <AppShell staff={staff} wide>
-    <div className={pageHeaderClass}>
+    <BackLink href="/costs">ค่าใช้จ่าย</BackLink>
+    <div className={`${pageHeaderClass} mt-2`}>
       <div><h1>สรุปทุกโครงการ</h1><p>ค่าก่อสร้างของแต่ละโครงการ แยกค่าแรงกับค่าวัสดุ รวมรายการที่รอจ่าย · ยอดรวม VAT หลังหัก ณ ที่จ่าย</p></div>
-      <div className="flex flex-wrap gap-2"><Link className={secondaryActionClass} href="/costs" prefetch={false}>ดูทุกรายการ</Link>
-        {access.receive && live.some(item => item.status === "active") && <Link className={primaryActionClass} href="/costs?drawer=record" prefetch={false}>บันทึกค่าใช้จ่าย</Link>}</div>
+      <div className="flex flex-wrap gap-2">{access.receive && live.some(item => item.status === "active") && <Link className={primaryActionClass} href="/costs?drawer=record" prefetch={false}>บันทึกค่าใช้จ่าย</Link>}</div>
     </div>
     {live.length === 0 ? <Panel className="mt-6"><h2>ยังไม่มีโครงการ</h2><p>ลงทะเบียนโครงการก่อน แล้วค่าใช้จ่ายของแต่ละโครงการจะสรุปไว้ที่นี่</p>
-      {access.project_maintain && <Link className={`${primaryActionClass} mt-4`} href="/stock/projects" prefetch={false}>ไปหน้าโครงการ</Link>}</Panel> : <>
+      {access.project_maintain && <Link className={`${primaryActionClass} mt-4`} href="/stock/projects" prefetch={false}>ไปหน้าไซต์ก่อสร้าง</Link>}</Panel> : <>
       <div className="my-4 flex flex-wrap items-center justify-between gap-3">
         <CostFilterForm path="/costs/projects" label="ค้นหาโครงการ" keep={{}} className="flex flex-wrap gap-2">
           <NativeSelect name="kind" aria-label="ประเภทโครงการ" defaultValue={kind ?? ""}><option value="">ทุกประเภท</option>{COST_KINDS.map(item => <option key={item} value={item}>{costKindLabel[item]}</option>)}</NativeSelect>

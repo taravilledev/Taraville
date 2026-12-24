@@ -24,13 +24,8 @@ async function Edit({ params }: { params: Promise<{ id: string }> }) {
     </AppShell>;
   }
   return <AppShell staff={staff}>
-    <FormHeader
-      brand={lead.brand}
-      title="แก้ไขข้อมูล"
-      action={
-        <BackLink href={`/leads/${lead.id}`}>กลับไปรายละเอียด</BackLink>
-      }
-    />
+    <BackLink className="mb-2" href={`/leads/${lead.id}`}>{lead.first_name} {lead.last_name}</BackLink>
+    <FormHeader brand={lead.brand} title="แก้ไขข้อมูล" />
     <LeadForm brand={lead.brand} staff={staff} owners={[]} lead={lead} choice={surveyChoice(events)} requestId={randomUUID()} />
   </AppShell>;
 }

@@ -15,7 +15,7 @@ import { canUseBills, editorSetup } from "../setup";
 import { currentMonth } from "@/lib/walkin/monthly-report";
 import { BackLink } from "@/components/back-link";
 
-export const metadata = { title: "บันทึกบิลซื้อ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "บันทึกบิลซื้อ · Taraville Group", robots: { index: false, follow: false } };
 export default function NewBillPage() {
   return <Suspense fallback={<PageSkeleton />}><NewBill /></Suspense>;
 }
@@ -25,7 +25,7 @@ async function NewBill() {
   const { supabase, staff } = session;
   const access = await stockAccess(supabase);
   if (!access || !canUseBills(access)) return <AppShell staff={staff}>
-    <ForbiddenNotice need="ดูบิลซื้อได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ต้องมีสิทธิ์ “ทำและยืนยันบิลซื้อ” และ “ดูต้นทุนและยอดเงินในบิลซื้อ” · ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock" backLabel="กลับหน้าสต็อก" />
+    <ForbiddenNotice need="ดูบิลซื้อได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ต้องมีสิทธิ์ “ทำและยืนยันบิลซื้อ” และ “ดูต้นทุนและยอดเงินในบิลซื้อ” · ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" />
   </AppShell>;
   const [setup, list] = await Promise.all([editorSetup(session, access), stockBills(supabase, { month: `${currentMonth()}-01` })]);
   const back = <BackLink href="/stock/bills">บิลซื้อ</BackLink>;

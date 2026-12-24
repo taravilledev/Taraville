@@ -56,7 +56,7 @@ async function Paper({ searchParams }: { searchParams: Search }) {
   return <AppShell staff={staff} wide>
     <style>{printCss}</style>
     <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-      <BackLink href={costHref(filters)}>กลับหน้าค่าใช้จ่ายก่อสร้าง</BackLink><PrintButton disabled={list.row_count === 0} /></div>
+      <BackLink href={costHref(filters)}>ค่าใช้จ่าย</BackLink><PrintButton disabled={list.row_count === 0} /></div>
     {list.row_count > OUTPUT_LIMIT && <p className={`${noticeClass} mb-4`}>มี {list.row_count.toLocaleString("th-TH")} รายการ หน้านี้แสดง {OUTPUT_LIMIT.toLocaleString("th-TH")} รายการล่าสุด กรุณาเลือกปี โครงการ หรือกลุ่มก่อนพิมพ์</p>}
     <div className="cost-paper overflow-x-auto rounded-md border bg-card p-5">
       <h1 className="m-0 text-lg">สรุปค่าใช้จ่ายก่อสร้าง</h1>

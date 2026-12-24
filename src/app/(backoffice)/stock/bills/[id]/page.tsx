@@ -19,7 +19,7 @@ import { canUseBills, editorBill, editorSetup } from "../setup";
 import { BillDetail, BillPhotos, billStatus } from "./bill-detail";
 import { BackLink } from "@/components/back-link";
 
-export const metadata = { title: "บิลซื้อ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "บิลซื้อ · Taraville Group", robots: { index: false, follow: false } };
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 export default function BillPage(props: Props) {
   return <Suspense fallback={<PageSkeleton />}><BillContent {...props} /></Suspense>;
@@ -32,7 +32,7 @@ async function BillContent({ params, searchParams }: Props) {
   const { supabase, staff } = session;
   const access = await stockAccess(supabase);
   if (!access || !canUseBills(access)) return <AppShell staff={staff}>
-    <ForbiddenNotice need="ดูบิลซื้อได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ต้องมีสิทธิ์ “ทำและยืนยันบิลซื้อ” และ “ดูต้นทุนและยอดเงินในบิลซื้อ” · ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock" backLabel="กลับหน้าสต็อก" />
+    <ForbiddenNotice need="ดูบิลซื้อได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ต้องมีสิทธิ์ “ทำและยืนยันบิลซื้อ” และ “ดูต้นทุนและยอดเงินในบิลซื้อ” · ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" />
   </AppShell>;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const bill = await stockBill(supabase, id);

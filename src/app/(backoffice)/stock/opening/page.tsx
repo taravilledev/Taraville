@@ -9,16 +9,16 @@ import { formatMoney } from "@/lib/sales/money";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
-import { pageHeaderClass } from "@/components/page-header";
+import { SettingsShell } from "@/app/(backoffice)/sales/settings/settings-shell";
+import { ForbiddenNotice } from "@/components/forbidden-notice";
 import { Panel } from "@/components/panel";
 import { noticeClass } from "@/components/notice";
 import { textActionClass } from "@/components/action-link-styles";
 import { ReverseForm } from "../reverse-form";
 import { confirmOpening, reverseOpening, saveOpeningDraft } from "./actions";
 import { OpeningEditor } from "./opening-editor";
-import { BackLink } from "@/components/back-link";
 
-export const metadata = { title: "ยอดยกมา · สต็อก · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "ยอดยกมา · Taraville Group", robots: { index: false, follow: false } };
 export default function StockOpeningPage() {
   return <Suspense fallback={<PageSkeleton />}><StockOpening /></Suspense>;
 }
@@ -39,8 +39,9 @@ function ReadOnlyLines({ count }: { count: OpeningCount }) {
 async function StockOpening() {
   const { supabase, staff } = await requireStockStaff();
   const state = staff.role === "executive" ? await openingState(supabase) : null;
-  const back = <BackLink href="/stock">สต็อก</BackLink>;
-  if (!state) return <AppShell staff={staff}>{back}<Panel className="mt-4"><h1>ยอดยกมา</h1><p>ยอดยกมาจัดการได้เฉพาะผู้บริหาร</p></Panel></AppShell>;
+  if (!state) return <AppShell staff={staff}>
+    <ForbiddenNotice need="ยอดยกมาจัดการได้เฉพาะผู้บริหาร" ask="ขอให้ผู้บริหารทำให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" />
+  </AppShell>;
   const { settings, confirmed, draft, last_reversed: reversed } = state;
   const catalog = await stockCatalog(supabase);
   const units = new Map((catalog?.units ?? []).map(unit => [unit.id, unit.label]));
@@ -51,16 +52,12 @@ async function StockOpening() {
   const newDraft = (label: string) => <ActionForm action={saveOpeningDraft.bind(null, { id: null, version: null, requestId: randomUUID() })} label={label}>
     <input type="hidden" name="lines" value="[]" />
   </ActionForm>;
-  return <AppShell staff={staff}>
-    {back}
-    <div className={`${pageHeaderClass} mt-2`}><div>
-      <h1>ยอดยกมา {draft ? "ร่าง" : confirmed?.number ?? ""}</h1>
-      <p>นับของในคลัง ณ วันสลับระบบ {cutover ?? "(ยังไม่ได้ตั้ง)"} · ใช้ได้ทีละชุด</p>
-    </div></div>
-    {!settings.cutover_date && <p className={`${noticeClass} mt-4`}>ยังไม่ได้ตั้งวันสลับระบบ · <Link className={textActionClass} href="/stock/settings" prefetch={false}>ตั้งที่หน้าตั้งค่าสต็อก</Link> ก่อนจึงจะยืนยันยอดยกมาได้</p>}
-    {!confirmed && <p className={`${noticeClass} mt-4`}>ยังบันทึกบิลซื้อและเบิกสินค้าไม่ได้จนกว่าจะยืนยันยอดยกมา · คลังว่างก็ยืนยันได้โดยไม่ต้องมีรายการ</p>}
-    {!confirmed && reversed?.reversed_at && <p className={`${noticeClass} mt-4`}>ยอดยกมา {reversed.number} ยกเลิกแล้ว · {formatThaiDate(reversed.reversed_at)} โดย {reversed.reversed_by_name ?? "-"} · เหตุผล: {reversed.reversal_reason ?? "-"}</p>}
-    <Panel className="mt-6">
+  return <SettingsShell staff={staff} section="opening" title={`ยอดยกมา ${draft ? "ร่าง" : confirmed?.number ?? ""}`}
+    description={`นับของในคลัง ณ วันสลับระบบ ${cutover ?? "(ยังไม่ได้ตั้ง)"} · ใช้ได้ทีละชุด`}>
+    {!settings.cutover_date && <p className={noticeClass}>ยังไม่ได้ตั้งวันสลับระบบ · <Link className={textActionClass} href="/stock/settings" prefetch={false}>ตั้งที่หน้าตั้งค่าสต็อก</Link> ก่อนจึงจะยืนยันยอดยกมาได้</p>}
+    {!confirmed && <p className={noticeClass}>ยังบันทึกบิลซื้อและเบิกสินค้าไม่ได้จนกว่าจะยืนยันยอดยกมา · คลังว่างก็ยืนยันได้โดยไม่ต้องมีรายการ</p>}
+    {!confirmed && reversed?.reversed_at && <p className={noticeClass}>ยอดยกมา {reversed.number} ยกเลิกแล้ว · {formatThaiDate(reversed.reversed_at)} โดย {reversed.reversed_by_name ?? "-"} · เหตุผล: {reversed.reversal_reason ?? "-"}</p>}
+    <Panel>
       {draft && <>
         {confirmed && <p className="mb-4">นับใหม่แทน {confirmed.number} · ยืนยันชุดนี้แล้ว ระบบจะยกเลิกชุดเดิมให้</p>}
         <OpeningEditor products={products} replaces={confirmed?.number ?? null} canConfirm={Boolean(settings.cutover_date)}
@@ -82,5 +79,5 @@ async function StockOpening() {
       </>}
       {!viewing && newDraft("เริ่มนับยอดยกมา")}
     </Panel>
-  </AppShell>;
+  </SettingsShell>;
 }

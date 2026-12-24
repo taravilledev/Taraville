@@ -21,9 +21,9 @@ export function CostSection({ projectId, cost, plot }: { projectId: string; cost
   const rows = cost.rows.filter(row => current === "" || (row.plot_id ?? "none") === current);
   const href = (value: string) => value ? `/stock/projects/${projectId}?plot=${value}` : `/stock/projects/${projectId}`;
   return <Panel className="mt-6 min-w-0">
-    <h2>ต้นทุนโครงการ</h2>
+    <h2>ต้นทุนไซต์</h2>
     <p className="mb-4 text-sm text-muted-foreground">จากบิลซื้อที่ส่งตรงหน้างาน การเบิกจากคลัง และค่าใช้จ่ายที่บันทึกไว้ ไม่รวมรายการที่กลับแล้ว <Link href={`/costs?project=${projectId}`} prefetch={false}>ดูแยกค่าแรง ค่าวัสดุ</Link></p>
-    {cost.row_count === 0 && cost.plots.length === 0 ? <p className="text-muted-foreground">ยังไม่มีต้นทุนในโครงการนี้</p> : <>
+    {cost.row_count === 0 && cost.plots.length === 0 ? <p className="text-muted-foreground">ยังไม่มีต้นทุนในไซต์นี้</p> : <>
       <nav className={tabLinksClass} aria-label="เลือกแปลง">
         {tabs.map(tab => <Link key={tab.value} href={href(tab.value)} aria-current={tab.value === current ? "page" : undefined} prefetch={false}>{tab.label}</Link>)}
       </nav>
@@ -55,7 +55,7 @@ export function CostSection({ projectId, cost, plot }: { projectId: string; cost
 
 export function DocumentsSection({ documents }: { documents: ProjectDocument[] }) {
   return <Panel className="mt-6 min-w-0">
-    <h2>บิลและใบเบิกของโครงการนี้</h2>
+    <h2>บิลและใบเบิกของไซต์นี้</h2>
     {documents.length === 0 ? <p className="text-muted-foreground">ยังไม่มีบิลหรือใบเบิก</p> : <div className="overflow-x-auto"><table className="w-full min-w-[32rem] text-sm">
       <thead><tr className="text-left"><th>เลขที่</th><th>ประเภท</th><th>วันที่</th><th>แปลง</th><th>สถานะ</th></tr></thead>
       <tbody>{documents.map(doc => <tr key={`${doc.doc_kind}-${doc.id}`} className="border-t align-top">

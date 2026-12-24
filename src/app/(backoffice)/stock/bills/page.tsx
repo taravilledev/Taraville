@@ -15,9 +15,8 @@ import { noticeClass } from "@/components/notice";
 import { primaryActionClass, secondaryActionClass, textActionClass } from "@/components/action-link-styles";
 import { canUseBills } from "./setup";
 import { Search } from "lucide-react";
-import { BackLink } from "@/components/back-link";
 
-export const metadata = { title: "บิลซื้อ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "บิลซื้อ · Taraville Group", robots: { index: false, follow: false } };
 type Search = { q?: string; month?: string; status?: string; vat?: string };
 export default function BillsPage({ searchParams }: { searchParams: Promise<Search> }) {
   return <Suspense fallback={<PageSkeleton />}><Bills searchParams={searchParams} /></Suspense>;
@@ -41,12 +40,12 @@ async function Bills({ searchParams }: { searchParams: Promise<Search> }) {
   const { supabase, staff } = await requireStockStaff();
   const access = await stockAccess(supabase);
   if (!canUseBills(access)) return <AppShell staff={staff}>
-    <ForbiddenNotice need="ดูบิลซื้อได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ต้องมีสิทธิ์ “ทำและยืนยันบิลซื้อ” และ “ดูต้นทุนและยอดเงินในบิลซื้อ” · ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock" backLabel="กลับหน้าสต็อก" />
+    <ForbiddenNotice need="ดูบิลซื้อได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ต้องมีสิทธิ์ “ทำและยืนยันบิลซื้อ” และ “ดูต้นทุนและยอดเงินในบิลซื้อ” · ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" />
   </AppShell>;
   const months = monthOptions();
   const month = query.month === "all" ? null : months.some(item => item.value === query.month) ? query.month! : months[0].value;
   const data = await stockBills(supabase, { month: month ? `${month}-01` : null, search: query.q });
-  if (!data) return <AppShell staff={staff}><ForbiddenNotice need="ดูบิลซื้อได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock" backLabel="กลับหน้าสต็อก" /></AppShell>;
+  if (!data) return <AppShell staff={staff}><ForbiddenNotice need="ดูบิลซื้อได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" /></AppShell>;
   const status = statuses.some(([value]) => value === query.status) ? query.status! : "all";
   const vat = vats.some(([value]) => value === query.vat) ? query.vat! : "all";
   const hasVat = (mode: string | null) => mode === "included" || mode === "added";
@@ -61,8 +60,7 @@ async function Bills({ searchParams }: { searchParams: Promise<Search> }) {
     return `/stock/bills?${next}`;
   };
   return <AppShell staff={staff}>
-    <BackLink href="/stock">สต็อก</BackLink>
-    <div className={`${pageHeaderClass} mt-2`}>
+    <div className={pageHeaderClass}>
       <div><h1>บิลซื้อ</h1><p>บิลของที่รับแล้ว · ยืนยันแล้วของเข้าคลังหรือลงต้นทุนโครงการทันที</p></div>
       <Link className={primaryActionClass} href="/stock/bills/new" prefetch={false}>บันทึกบิลซื้อ</Link>
     </div>

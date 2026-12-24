@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { brandLabels, caseStatusLabels, caseStatusTones, type SalesCase } from "@/lib/sales/models";
 import { formatMoney } from "@/lib/sales/money";
@@ -6,9 +5,8 @@ import { formatDate } from "@/lib/sales/date";
 import type { DueNote } from "@/lib/sales/due-note";
 import { pageHeaderClass } from "@/components/page-header";
 import { Status } from "@/components/status";
-import { buttonVariants } from "@/components/ui/button";
+import { BackLink } from "@/components/back-link";
 import { statCardsClass } from "@/components/stat-cards";
-import { ArrowLeft } from "lucide-react";
 
 const stepsClass = "m-0 flex list-none flex-wrap gap-2 p-0 [&_li]:rounded-full [&_li]:border [&_li]:px-4 [&_li]:py-1 [&_li]:text-sm [&_li]:text-muted-foreground " +
   "[&_li[data-done=true]]:bg-accent [&_li[data-done=true]]:text-foreground [&_li[aria-current=step]]:border-primary [&_li[aria-current=step]]:bg-primary [&_li[aria-current=step]]:font-bold [&_li[aria-current=step]]:text-primary-foreground";
@@ -26,8 +24,8 @@ export function CaseHeader({ sale, summary, navigation, showProgress = true }: {
   const money = (value: string | null) => value === null ? "—" : `${formatMoney(value)} บาท`;
   return <>
     <div className={pageHeaderClass}>
-      <div><p className="text-sm text-muted-foreground">{brandLabels[sale.brand]}{sale.unit_label ? ` · ${sale.unit_label}` : ""}</p><h1>{sale.code} · {sale.customer_name}</h1></div>
-      <div className="flex flex-wrap items-center gap-3"><Status tone={caseStatusTones[sale.status]}>{caseStatusLabels[sale.status]}</Status><Link className={buttonVariants({ variant: "outline", size: "auto" })} href="/dashboard" prefetch={false}><ArrowLeft aria-hidden="true" />กลับแดชบอร์ด</Link></div>
+      <div><BackLink href="/sales">โครงการ</BackLink><p className="text-sm text-muted-foreground">{brandLabels[sale.brand]}{sale.unit_label ? ` · ${sale.unit_label}` : ""}</p><h1>{sale.code} · {sale.customer_name}</h1></div>
+      <div className="flex flex-wrap items-center gap-3"><Status tone={caseStatusTones[sale.status]}>{caseStatusLabels[sale.status]}</Status></div>
     </div>
     {navigation}
     {showProgress && current >= 0 && <ol className={stepsClass} aria-label="สถานะงาน">{flow.map((status, index) =>

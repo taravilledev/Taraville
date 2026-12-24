@@ -10,7 +10,7 @@ import { useConfirm } from "@/components/confirm-dialog";
 
 const actionFooterClass = "mt-4 flex items-center justify-between gap-6 pt-2 pb-3 max-[640px]:flex-col max-[640px]:items-stretch";
 const stickyActionFooterClass =
-  "sticky bottom-0 z-[5] -mx-3 border-t bg-background px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] " +
+  "sticky bottom-(--bar-h) z-[5] -mx-3 border-t bg-background px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] " +
   "max-[640px]:-mx-2 max-[640px]:px-2 [&>button[type=submit]]:w-full";
 
 /** `saved` is the name of the call that succeeded; only a form that stays on its page gets one, the others redirect. */

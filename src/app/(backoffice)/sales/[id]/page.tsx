@@ -106,7 +106,7 @@ async function CaseDetail({ params, searchParams }: Props) {
     {plotStatus(sale.status, reservation)}
     <StageNextStep caseId={sale.id} brand={sale.brand} step={isShowingNextStep ? null : step} isExecutive={isExecutive} />
   </> : null;
-  return <AppShell staff={staff} wide><div className="grid gap-6">
+  return <AppShell staff={staff} wide isDocument={isFocusedTask}><div className="grid gap-6">
     {!isFocusedTask && <CaseHeader sale={sale} summary={!isBkp ? summary : null} showProgress={!isBkp && !hasStageBar} navigation={navigation} />}
     {missingPrerequisite && !isFocusedTask && <FixNotice {...guidance(missingPrerequisite, { brand: sale.brand, isExecutive })} />}
     {!isDesignBillingTask && !isFocusedTask && task?.name !== "accept-quotation" && (task || (!isBkp && tab !== "overview")) && houseBrief}

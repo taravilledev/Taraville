@@ -10,7 +10,7 @@ import { cancelStockProject, deactivatePlot, registerProject, savePlot, updatePr
 const siteHint = "ใช้ชื่อไซต์หรือแปลง ไม่ใช่ชื่อลูกค้า เพราะทีมสต็อกทุกคนเห็นชื่อนี้";
 
 export function RegisterProjectForm() {
-  return <ActionForm action={registerProject.bind(null, randomUUID())} label="ลงทะเบียนโครงการ">
+  return <ActionForm action={registerProject.bind(null, randomUUID())} label="ลงทะเบียนไซต์">
     <p className={formHintClass}>{siteHint}</p>
     <div className="grid gap-4">
       <Field><FieldLabel htmlFor="register-site">ชื่อไซต์</FieldLabel><Input id="register-site" name="site_name" required maxLength={200} /></Field>
@@ -22,7 +22,7 @@ export function RegisterProjectForm() {
 
 export function EditProjectForm({ project }: { project: StockProject }) {
   const ids = { projectId: project.id, version: project.version, requestId: randomUUID() };
-  return <ActionForm action={updateProject.bind(null, ids)} label="บันทึกข้อมูลโครงการ">
+  return <ActionForm action={updateProject.bind(null, ids)} label="บันทึกข้อมูลไซต์">
     <p className={formHintClass}>{siteHint}</p>
     <div className="grid gap-4">
       <Field><FieldLabel htmlFor="edit-site">ชื่อไซต์</FieldLabel>
@@ -64,9 +64,9 @@ export function InactivePlotRow({ projectId, plot }: { projectId: string; plot: 
 }
 
 export function CancelStockProjectForm({ project }: { project: StockProject }) {
-  return <ActionForm destructive label="ยืนยันยกเลิกโครงการ" action={cancelStockProject.bind(null, { projectId: project.id, version: project.version, requestId: randomUUID() })}>
+  return <ActionForm destructive label="ยืนยันยกเลิกไซต์" action={cancelStockProject.bind(null, { projectId: project.id, version: project.version, requestId: randomUUID() })}>
     <Field><FieldLabel htmlFor="cancel-reason">เหตุผลการยกเลิก</FieldLabel><Input id="cancel-reason" name="reason" required maxLength={500} /></Field>
     <p className={formHintClass}>ยกเลิกแล้วย้อนกลับไม่ได้ รหัสเดิมยังอยู่ในประวัติ</p>
-    <label className={checkRowClass}><input type="checkbox" name="confirm_operation" required />ยืนยันยกเลิกโครงการนี้</label>
+    <label className={checkRowClass}><input type="checkbox" name="confirm_operation" required />ยืนยันยกเลิกไซต์นี้</label>
   </ActionForm>;
 }

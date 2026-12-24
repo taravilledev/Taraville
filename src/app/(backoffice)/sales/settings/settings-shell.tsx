@@ -9,9 +9,11 @@ import { BackLink } from "@/components/back-link";
 
 const root = "/sales/settings";
 export const settingsSections = [
-  { id: "catalog", href: root + "/catalog", title: "โครงการและบ้าน/แปลง", description: "ทะเบียนโครงการธาราวิลล์ แบบบ้าน ราคาทะเบียน และสถานะแปลง" },
-  { id: "permissions", href: root + "/permissions", title: "สิทธิ์พนักงาน", description: "ดูและกำหนดสิทธิ์ทำงานของพนักงานแต่ละคน" },
-  { id: "issuers", href: root + "/issuers", title: "บริษัทผู้ออกเอกสาร", description: "ข้อมูลนิติบุคคลและข้อความสัญญาแยกตามแบรนด์" },
+  { id: "catalog", href: root + "/catalog", title: "โครงการและบ้าน/แปลง" },
+  { id: "permissions", href: root + "/permissions", title: "สิทธิ์พนักงาน" },
+  { id: "issuers", href: root + "/issuers", title: "บริษัทผู้ออกเอกสาร" },
+  { id: "stock", href: "/stock/settings", title: "สต็อก" },
+  { id: "opening", href: "/stock/opening", title: "ยอดยกมา" },
 ] as const;
 
 export function visibleSettings(workspace: SalesBootstrap) {
@@ -21,21 +23,22 @@ export function visibleSettings(workspace: SalesBootstrap) {
 
 export type SettingsPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
+// The stock tabs pass no workspace: only an Executive gets that far, and an Executive sees every tab. sales_bootstrap loads
+// every Lead and customer, so those pages must not call it for the tab bar.
 export function SettingsShell({ staff, workspace, section, title, description, back, actions, children }: {
   staff: ComponentProps<typeof AppShell>["staff"];
-  workspace: SalesBootstrap;
-  section?: typeof settingsSections[number]["id"];
+  workspace?: SalesBootstrap;
+  section: typeof settingsSections[number]["id"];
   title: string;
   description?: string;
   back?: { href: string; label: string };
   actions?: ReactNode;
   children: ReactNode;
 }) {
-  const sections = visibleSettings(workspace);
-  const returnLink = back ?? (section ? undefined : { href: "/dashboard", label: "แดชบอร์ด" });
+  const sections = workspace ? visibleSettings(workspace) : settingsSections;
   return <AppShell staff={staff} wide><div className={ui.contentClass}>
     <header className={ui.headerClass}>
-      {returnLink && <BackLink className={cn("justify-self-start text-sm text-muted-foreground", ui.focusRingClass)} href={returnLink.href}>{returnLink.label}</BackLink>}
+      {back && <BackLink className={cn("justify-self-start text-sm text-muted-foreground", ui.focusRingClass)} href={back.href}>{back.label}</BackLink>}
       <div className={ui.titleRowClass}><div><h1 className="m-0 text-title/[1.3] font-bold">{title}</h1>{description && <p className="mt-2 mb-0 text-muted-foreground">{description}</p>}</div>{actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}</div>
     </header>
     {sections.length > 0 && <nav className={tabLinksClass} aria-label="หมวดตั้งค่า">

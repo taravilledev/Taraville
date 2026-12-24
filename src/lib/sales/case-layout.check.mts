@@ -32,7 +32,10 @@ const fields = { "@/components/ui/field": ui("ui/field.tsx", { "@/components/ui/
   "@/components/ui/native-select": ui("ui/native-select.tsx"), "@/components/check-row": ui("check-row.tsx") };
 const styles = { "./workspace-styles": load("../../app/(backoffice)/sales/[id]/workspace-styles.ts"), "./finance-collection-styles": load("../../app/(backoffice)/sales/[id]/finance-collection-styles.ts") };
 const link = { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } };
+const backLink = load("../../components/back-link.tsx", { "next/link": link, "lucide-react": new Proxy({}, { get: () => () => null }), "@/lib/utils": utils,
+  "./action-link-styles": ui("action-link-styles.ts") });
 const { CaseHeader } = load("../../app/(backoffice)/sales/[id]/case-header.tsx", {
+  "@/components/back-link": backLink,
   "next/link": link, "@/lib/sales/models": models, "@/lib/sales/tasks": tasks,
   "@/lib/sales/money": money, "@/lib/sales/date": dates, "../sales.module.css": css, ...components,
 }) as typeof import("../../app/(backoffice)/sales/[id]/case-header");

@@ -68,23 +68,30 @@ Touch keeps body text at 16/26 and 44px controls. Under `pointer: fine`, control
 
 ## 5. Shell and landing
 
-- **Layout.** A left sidebar replaces the top tabs. It holds the group mark, the menu and an account card at the bottom.
+- **Layout.** A left sidebar holds the group mark, the รับลูกค้า button, the menu and the account button at the bottom. The menu is a pure function, `navMenu` in `src/lib/nav.ts`.
+- **One menu, two named groups. Every item opens its page directly**; there are no card pages in between.
 
-| Role | Menu | Lands on after login |
-|---|---|---|
-| Sale | หน้าหลัก · รับลูกค้า · ลูกค้า (Lead) · โครงการ · รายงาน | หน้าหลัก: Work Queue, key money figures, own projects |
-| Executive | ภาพรวม · รับลูกค้า · ลูกค้า (Lead) · โครงการ · การเงิน · รายงาน · ตั้งค่า | ภาพรวม (the existing executive overview) |
+| Group | Item | Page | Who sees it |
+|---|---|---|---|
+| – | ภาพรวม (Executive) / หน้าหลัก (Staff) | `/dashboard`, where everyone lands after login | everyone |
+| – | การเงินบ้านคุณภาพ | `/summary` | Executive |
+| งานขาย | เรื่องจากเว็บไซต์ (with the count of new ones) | `/walkin/enquiries` | everyone |
+| งานขาย | ลูกค้า (Lead) | `/leads` | everyone |
+| งานขาย | โครงการ | `/sales` | everyone |
+| งานขาย | รายงาน Lead | `/leads/report` | everyone |
+| ก่อสร้าง | ไซต์ก่อสร้าง | `/stock/projects` | `view` |
+| ก่อสร้าง | ค่าใช้จ่าย | `/costs` | `view` + `cost_view` |
+| ก่อสร้าง | บิลซื้อ | `/stock/bills` | `view` + `cost_view` + `receive` |
+| ก่อสร้าง | ของในคลัง | `/stock/on-hand` | `view` |
+| ก่อสร้าง | สินค้าและผู้ขาย | `/stock/catalog` | `view` |
+| bottom | ตั้งค่า | `/sales/settings/catalog` | everyone |
 
-- **Menu entries for existing pages.**
-
-| Menu item | Page |
-|---|---|
-| การเงิน | `/summary` |
-| รายงาน | `/leads/report` |
-| ตั้งค่า | `/sales/settings`: in the sidebar for Executives only. A Sale with catalog rights reaches it from the ตั้งค่า button on `/sales`, which uses the existing capability check. |
-
-- **Why ตั้งค่า is not capability-gated in the sidebar.** The sidebar would have had to call `sales_bootstrap` on every page, and that loads every Lead and customer.
-- **Widths.** The sidebar is full at ≥1180px, an icon rail at 768–1179px and a drawer below 768px.
+- **Grants.** They come from `stock_access`; an Executive has all of them. A group with no item shows no heading. Hiding a link is extra: the RPC still refuses.
+- **รับลูกค้า** is the main button above the menu. The arrow beside it opens บันทึกบิลซื้อ, บันทึกค่าใช้จ่าย and เบิกสินค้า, each only with its grant.
+- **ตั้งค่า** has one tab bar for sales and stock settings. An Executive sees all five tabs. The menu does not check a person's tabs, because that needs `sales_bootstrap`, which loads every Lead and customer; `/sales/settings/catalog` sends on a person who may not open it.
+- **Widths.** Full sidebar at ≥1180px. At 768–1179px a rail with a short name under each icon, without the arrow. Below 768px a bar at the bottom: หน้าแรก, ลูกค้า, รับลูกค้า, โครงการ, เมนู; เมนู opens the whole list.
+- **Bottom bar.** Its height is `--bar-h`, which is 0 wherever the bar is not shown. A footer that sticks to the bottom of the page uses `bottom-(--bar-h)`. A page that fills in a document passes `isDocument` to `AppShell` and has no bar.
+- **Way back.** A page in the menu has none. An inner page has one `<BackLink>` above its title with the name of the page it goes to: the menu item, or the page it was opened from when it sits deeper (a customer's edit form goes back to that customer).
 - **Walk-in.** `/walkin` is a full-screen focus mode with no sidebar. Its ✕ warns about unsaved values.
 - **Project list.** It lives at `/sales` for both roles, and `/dashboard` is the role home.
 - **Unchanged:** routes and permissions.
