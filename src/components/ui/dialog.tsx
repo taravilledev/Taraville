@@ -4,7 +4,7 @@ import * as React from "react"
 import { Slot } from "radix-ui"
 
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { CloseButton } from "@/components/ui/icon-button"
 import { nativeDialogClass } from "@/components/native-dialog-styles"
 
 // Native <dialog> (focus trap, ESC and top layer come from the browser) with a shadcn-like API (ADR 0031).
@@ -63,9 +63,9 @@ function DialogContent({
       className={cn(nativeDialogClass, className)}
       {...props}
     >
-      <div className="sticky top-0 flex items-center justify-between gap-4 border-b bg-card px-5 py-3">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b bg-card px-5 py-3">
         <h2 id={`${id}-title`} className="text-md font-bold">{title}</h2>
-        <DialogClose asChild><Button variant="ghost" size="sm">ปิด</Button></DialogClose>
+        <DialogClose asChild><CloseButton /></DialogClose>
       </div>
       <div className="flex flex-col gap-4 p-5">
         {description && <p id={`${id}-description`} className="text-muted-foreground">{description}</p>}

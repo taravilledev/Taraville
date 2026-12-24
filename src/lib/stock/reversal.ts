@@ -6,8 +6,8 @@ import { withSuccessFeedback } from "@/lib/action-feedback";
 import { salesFailure } from "@/lib/sales/mutations";
 import type { requireStockStaff } from "@/lib/supabase/staff";
 
-/** What a reversal action returns when it fails, or when it stays on its page (`saved`). `dependents` lists the issue slips that block it (dependent_issues). */
-export type ReversalState = { error: string; saved?: string; dependents?: { id: string; number: string }[] };
+/** What a reversal action returns when it fails, or when it stays on its page (`saved`). `dependents` lists the issue slips that block it (dependent_issues); `startHref` opens the first one with the way back. */
+export type ReversalState = { error: string; saved?: string; dependents?: { id: string; number: string; items?: string[]; detail?: string }[]; startHref?: string };
 const input = z.object({ id: z.uuid(), reason: z.string().trim().min(1).max(500), requestId: z.uuid() });
 
 /** Calls one stock_reverse_* RPC and redirects to `destination` on success, unless that is "stay". dependent_issues carries slip numbers in `details` and their ids in `hint`. */

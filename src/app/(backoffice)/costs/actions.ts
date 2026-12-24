@@ -17,7 +17,7 @@ const paymentSchema = z.object({
   requestId: z.uuid(), isDuplicateOk: z.boolean(),
   fields: z.object({
     projectId: z.uuid(), plotId: blankOr(z.uuid()), categoryId: z.uuid(), payee: z.string().trim().min(1).max(200), detail: z.string().trim().max(500),
-    claimedOn: day, isPaid: z.boolean(), paidOn: blankOr(day), mode: z.enum(WITHHOLDING_MODES), amount: z.string().max(30), withheld: z.string().max(30),
+    claimedOn: day, isPaid: z.boolean(), paidOn: blankOr(day), mode: z.enum(WITHHOLDING_MODES), amount: z.string().max(30), hasVat: z.boolean(), vat: z.string().max(30), withheld: z.string().max(30),
     taxBillCompany: blankOr(z.enum(COMPANY_CODES)),
   }),
 });
@@ -33,7 +33,7 @@ export async function recordPayment(input: unknown): Promise<RecordState> {
   if ("error" in amounts) return amounts;
   const { data, error } = await session.supabase.rpc("stock_record_project_payment", {
     p_project_id: fields.projectId, p_plot_id: fields.plotId || null, p_expense_category_id: fields.categoryId, p_payee: fields.payee, p_detail: fields.detail || null,
-    p_claimed_on: fields.claimedOn, p_is_paid: fields.isPaid, p_paid_on: fields.isPaid ? fields.paidOn || null : null, p_net_cents: amounts.netCents, p_withheld_cents: amounts.withheldCents,
+    p_claimed_on: fields.claimedOn, p_is_paid: fields.isPaid, p_paid_on: fields.isPaid ? fields.paidOn || null : null, p_net_cents: amounts.netCents, p_withheld_cents: amounts.withheldCents, p_vat_cents: amounts.vatCents,
     p_tax_bill_company: fields.taxBillCompany || null, p_acknowledge_duplicate: isDuplicateOk, p_request_id: requestId,
   });
   if (error) return { error: salesFailure(error, {}, session.staff).error, isDuplicate: error.message === "duplicate_project_payment" };

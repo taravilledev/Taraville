@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { CheckIcon, ChevronsUpDownIcon, XIcon } from "lucide-react"
+import { CheckIcon, ChevronsUpDownIcon, PlusIcon, XIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -15,7 +15,15 @@ import {
 } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 
-type ComboboxOption = { id: string; label: string; detail?: string; search?: string }
+/** `detail` is a second line; `code` is a short reference at the end of the row and of the closed field. */
+type ComboboxOption = { id: string; label: string; detail?: string; code?: string; search?: string }
+
+const words = (option: ComboboxOption) => [option.label, option.detail ?? "", option.code ?? "", option.search ?? ""]
+/** Every typed word must appear as typed. cmdk's own fuzzy match also reads the option's uuid, so a number would match almost anything. */
+const matches = (search: string, keywords: string[]) => {
+  const text = keywords.join(" ").toLowerCase()
+  return search.toLowerCase().split(/\s+/).every(word => text.includes(word))
+}
 
 // Searchable single select on Popover + Command (ADR 0031; the registry's Combobox is Base UI, we use Radix + cmdk).
 // A visually hidden input carries `name`/`required` so it submits with Server Action forms and gets native validation.
@@ -30,6 +38,8 @@ function Combobox({
   name,
   required = false,
   disabled = false,
+  onCreate,
+  createLabel,
   id,
   className,
   ...props
@@ -43,12 +53,26 @@ function Combobox({
   emptyText?: string
   name?: string
   required?: boolean
+  /** Adds a last row, `createLabel` plus the typed text, for an option the list does not have. */
+  onCreate?: (search: string) => void
+  createLabel?: string
 }) {
   const trigger = React.useRef<HTMLButtonElement>(null)
   const [open, setOpen] = React.useState(false)
+  const [search, setSearch] = React.useState("")
+  // Inside a modal <dialog> the list must be its child: the rest of the page is inert and sits under it.
+  const [container, setContainer] = React.useState<HTMLElement | null>(null)
   const [inner, setInner] = React.useState(defaultValue)
   const current = value ?? inner
   const selected = options.find(option => option.id === current)
+
+  const found = options.filter(option => matches(search, words(option))).length
+
+  function change(next: boolean) {
+    setContainer(trigger.current?.closest("dialog") ?? null)
+    setSearch("")
+    setOpen(next)
+  }
 
   function select(next: string) {
     setInner(next)
@@ -68,7 +92,7 @@ function Combobox({
         onChange={() => {}}
         className="pointer-events-none absolute inset-0 opacity-0"
       />
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={change}>
         <PopoverTrigger asChild>
           <Button
             ref={trigger}
@@ -82,12 +106,14 @@ function Combobox({
             {...props}
           >
             <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.label ?? placeholder}</span>
+            {selected?.code && <span className="ml-auto text-xs text-foreground/75 tabular-nums">{selected.code}</span>}
             <ChevronsUpDownIcon className="opacity-50" aria-hidden="true" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
-          <Command>
-            <CommandInput placeholder={searchPlaceholder} />
+        <PopoverContent container={container} align="start" className="w-(--radix-popover-trigger-width) p-0">
+          <Command filter={(_, text, keywords) => (matches(text, keywords ?? []) ? 1 : 0)}>
+            <CommandInput className="focus-visible:-outline-offset-2" placeholder={searchPlaceholder} value={search} onValueChange={setSearch} />
+            {onCreate && <p className="m-0 px-3 pt-2 text-xs text-foreground/75" aria-live="polite">{search.trim() ? `พบ ${found} จาก ${options.length} รายการ` : `${options.length} รายการ`}</p>}
             <CommandList>
               <CommandEmpty>{emptyText}</CommandEmpty>
               <CommandGroup>
@@ -95,7 +121,7 @@ function Combobox({
                   <CommandItem
                     key={option.id}
                     value={option.id}
-                    keywords={[option.label, option.detail ?? "", option.search ?? ""]}
+                    keywords={words(option)}
                     onSelect={() => select(option.id)}
                   >
                     <CheckIcon className={cn(option.id === current ? "opacity-100" : "opacity-0")} aria-hidden="true" />
@@ -103,11 +129,22 @@ function Combobox({
                       <strong className="font-medium">{option.label}</strong>
                       {option.detail && <span className="text-sm text-muted-foreground">{option.detail}</span>}
                     </span>
+                    {option.code && <span className="ml-auto text-xs tabular-nums">{option.code}</span>}
                   </CommandItem>
                 ))}
               </CommandGroup>
             </CommandList>
           </Command>
+          {onCreate && (
+            <button
+              type="button"
+              className="flex min-h-(--control-h) w-full cursor-pointer items-center gap-2 border-t px-3 py-2 text-left text-sm font-semibold text-primary hover:bg-accent"
+              onClick={() => { setOpen(false); onCreate(search.trim()) }}
+            >
+              <PlusIcon className="size-4 shrink-0" aria-hidden="true" />
+              {createLabel}{search.trim() && ` “${search.trim()}”`}
+            </button>
+          )}
         </PopoverContent>
       </Popover>
       {current && !required && !disabled && (

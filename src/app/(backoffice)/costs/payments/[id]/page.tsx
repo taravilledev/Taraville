@@ -8,6 +8,7 @@ import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
 import { ForbiddenNotice } from "@/components/forbidden-notice";
 import { pageHeaderClass } from "@/components/page-header";
+import { Panel } from "@/components/panel";
 import { PaymentDetail, readPayment, recordedText } from "./payment-detail";
 
 export const metadata = { title: "รายการจ่าย · ค่าใช้จ่ายก่อสร้าง · Taraville Group", robots: { index: false, follow: false } };
@@ -30,6 +31,6 @@ async function Payment({ params }: { params: Promise<{ id: string }> }) {
       <div><h1 className="[overflow-wrap:anywhere]">จ่าย {payment.payee}</h1><p>{recordedText(payment)}</p></div>
       <p className="text-title/[1.3] font-bold text-foreground! tabular-nums">{signedMoney(payment.net_cents)} <span className="text-md font-normal">บาท</span></p>
     </div>
-    <PaymentDetail payment={payment} />
+    <Panel className="mt-4 flex flex-col gap-4 p-5"><PaymentDetail payment={payment} /></Panel>
   </AppShell>;
 }

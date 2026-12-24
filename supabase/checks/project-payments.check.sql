@@ -286,6 +286,10 @@ begin
   perform pg_temp.ok(v_cost->'totals'->>'paid_cents' = '9502500', 'project page paid is net: ' || (v_cost->'totals')::text);
   perform pg_temp.ok((select count(*) from jsonb_array_elements(v_cost->'rows') r where r->>'doc_kind' = 'payment' and r->>'doc_number' is null
     and r->>'doc_id' is not null and r->>'label' is not null) = 4, 'payment rows on the project page');
+  -- Same groups as the executive summary below, with the discount on its own (20270108100000).
+  perform pg_temp.ok(v_cost->'totals' @> '{"labour_cents":"8950000","material_cents":"837742","other_cents":"0","expense_cents":"8950000","discount_cents":"-1000"}', 'project page groups: ' || (v_cost->'totals')::text);
+  perform pg_temp.ok((select bool_and((v_cost->'totals'->>k)::bigint = (select sum((g->>k)::bigint) from jsonb_array_elements(v_cost->'plots') g))
+    from unnest(array['labour_cents','material_cents','other_cents','expense_cents','discount_cents']) k), 'project page groups: plots sum to totals');
 
   perform pg_temp.as_user(pg_temp.u(1));
   select e->'cost' into v_cost from jsonb_array_elements(public.sales_executive_summary(null, null)) e where e->>'code' = 'PAY-P1';
@@ -427,6 +431,27 @@ begin
   perform pg_temp.expect_error(format('select public.stock_cost_list(%L, p_from => %L, p_to => %L)', pg_temp.p(1), v_day, v_day - 1), '22023', 'invalid_report_filter');
   perform pg_temp.ok((select a->>'first_date' = v_day::text and a->>'last_date' = pg_temp.today()::text from jsonb_array_elements(public.stock_cost_projects()) a
     where a->>'id' = pg_temp.p(1)::text), 'first and last date for the year list');
+end $$;
+
+-- VAT typed from the document (20270108110000): the ledger splits it, paid money includes it, withholding still comes off.
+do $$
+declare v_id uuid; v_before jsonb; v_after jsonb;
+  v_args constant text := 'select public.stock_record_project_payment(%L, null, %L, ''VAT payee'', null, %L, null, ''1040000'', ''30000'', null, false, gen_random_uuid(), p_vat_cents => %L)';
+begin
+  perform pg_temp.as_user(pg_temp.u(2));
+  v_before := public.stock_project_cost(pg_temp.p(1))->'totals';
+  v_id := (public.stock_record_project_payment(pg_temp.p(1), null, pg_temp.cat('51043'), 'VAT payee', null, pg_temp.today(), null, '1040000', '30000', null, false,
+    gen_random_uuid(), p_vat_cents => '70000')->>'id')::uuid;
+  v_after := public.stock_project_cost(pg_temp.p(1))->'totals';
+  perform pg_temp.ok((v_after->>'pre_vat_cents')::bigint - (v_before->>'pre_vat_cents')::bigint = 1000000 and (v_after->>'vat_cents')::bigint - (v_before->>'vat_cents')::bigint = 70000
+    and (v_after->>'paid_cents')::bigint - (v_before->>'paid_cents')::bigint = 1040000, 'VAT payment on the project page: ' || v_after::text);
+  perform pg_temp.ok(public.stock_project_payment(v_id) @> '{"vat_cents":"70000","net_cents":"1040000","withheld_cents":"30000","gross_cents":"1070000"}', 'VAT on the payment page');
+  perform pg_temp.ok((select r->>'amount_cents' = '1040000' and r->>'gross_cents' = '1070000' from jsonb_array_elements(public.stock_cost_list(p_payee => 'VAT payee')->'rows') r), 'VAT in the cost list');
+  perform pg_temp.expect_error(format(v_args, pg_temp.p(1), pg_temp.cat('51043'), pg_temp.today(), '1070000'), '22023', 'invalid_payment');
+  perform pg_temp.expect_error(format(v_args, pg_temp.p(1), pg_temp.cat('51043'), pg_temp.today(), '-1'), '22023', 'invalid_payment');
+  perform pg_temp.as_user(pg_temp.u(1));
+  perform public.stock_reverse_project_payment(v_id, 'VAT check', gen_random_uuid());
+  perform pg_temp.ok(public.stock_project_cost(pg_temp.p(1))->'totals' = v_before, 'a reversed VAT payment nets to 0');
 end $$;
 
 select 'PASS: project payments' as result;

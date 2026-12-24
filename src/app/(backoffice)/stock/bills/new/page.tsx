@@ -36,7 +36,7 @@ async function NewBill() {
     {list && !list.opening_confirmed && <p className={`${noticeClass} mt-4`}>ยังไม่ได้ยืนยันยอดยกมา ตอนนี้ยืนยันได้เฉพาะบิลที่ทุกรายการลงโครงการ บิลที่มีของเข้าคลังต้องรอผู้บริหารยืนยันยอดยกมาก่อน</p>}
     <Panel className="mt-6">
       <BillEditor setup={setup} remove={null} confirm={null}
-        bill={{ id: null, header: { supplierId: "", billNo: "", billDate: "", vatMode: "", invoiceVat: "" }, lines: [], totals: null }}
+        bill={{ id: null, header: { supplierId: "", billNo: "", billDate: "", vatMode: "", invoiceVat: "" }, lines: [] }}
         save={saveBillDraft.bind(null, { id: null, version: null, requestId: randomUUID() })} />
     </Panel>
     <Panel className="mt-4"><h2>รูปบิล</h2><p className="m-0 text-sm text-muted-foreground">บันทึกร่างก่อน แล้วจึงแนบรูปบิลได้</p></Panel>

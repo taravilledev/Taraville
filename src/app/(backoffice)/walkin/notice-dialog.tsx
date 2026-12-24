@@ -2,6 +2,7 @@
 
 import { textActionClass } from "@/components/action-link-styles";
 import { nativeDialogClass, nativeDialogHeaderClass, nativeDialogBodyClass } from "@/components/native-dialog-styles";
+import { CloseButton } from "@/components/ui/icon-button";
 import { useRef, type ReactNode } from "react";
 
 const DIALOG_ID = "notice-dialog";
@@ -16,7 +17,7 @@ export function NoticeDialog({ children }: { children: ReactNode }) {
   return <dialog id={DIALOG_ID} ref={dialog} className={nativeDialogClass} aria-labelledby="notice-dialog-title"
     onClick={event => { if (event.target === dialog.current) dialog.current?.close(); }}>
     <div className={nativeDialogHeaderClass}><h2 id="notice-dialog-title">ประกาศความเป็นส่วนตัว</h2>
-      <button type="button" className={textActionClass} onClick={() => dialog.current?.close()}>ปิด</button></div>
+      <CloseButton onClick={() => dialog.current?.close()} /></div>
     <div className={nativeDialogBodyClass}>{children}</div>
   </dialog>;
 }

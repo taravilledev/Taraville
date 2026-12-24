@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react"
 import { primaryActionClass } from "@/components/action-link-styles"
 import { Panel } from "@/components/panel"
 
@@ -12,7 +13,7 @@ export function ForbiddenNotice({ need, ask, backHref, backLabel }: { need: stri
       </span>
       <h1 className="m-0 text-title font-bold">ยังไม่มีสิทธิ์ทำงานนี้</h1>
       <p className="m-0 leading-relaxed text-muted-foreground">{need} · {ask}</p>
-      <a className={`${primaryActionClass} mt-1`} href={backHref}>{backLabel}</a>
+      <a className={`${primaryActionClass} mt-1 gap-2`} href={backHref}>{backLabel.startsWith("กลับ") && <ArrowLeft size={16} aria-hidden="true" />}{backLabel}</a>
     </Panel>
   )
 }

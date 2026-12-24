@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, type ReactElement, type ReactNode, type SyntheticEvent } from "react"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
@@ -12,11 +12,15 @@ export const drawerClass =
   "m-0 ml-auto h-dvh max-h-dvh w-[min(28rem,100vw)] max-w-none rounded-none border-0 border-l open:flex open:flex-col [&>div:last-child]:flex-1 " +
   "max-md:mt-auto max-md:h-auto max-md:max-h-[85dvh] max-md:w-full max-md:rounded-t-lg max-md:border-l-0 max-md:border-t"
 
-/** `?drawer=<name>` opens it on load; closing drops the param so a reload does not reopen it. `isCentred` keeps the same behaviour in a centred dialog; `isWide` gives a long form 40rem. */
+/** A long form or record that should be seen whole: a centred dialog with room for columns from 768px, the same bottom sheet below. */
+export const wideDialogClass = cn(drawerClass, "md:m-auto md:h-fit md:max-h-[calc(100dvh-1rem)] md:w-[min(80rem,calc(100vw-2rem))] md:rounded-lg md:border")
+
+/** `?drawer=<name>` opens it on load; closing drops the param so a reload does not reopen it. `isCentred` keeps the same behaviour in a centred dialog; `isWide` centres a long form in an 80rem dialog from 768px, so it can use columns. */
 export function Drawer({ name, title, trigger, footer, children, isCentred, isWide }: {
   name: string; title: string; trigger: ReactElement; footer?: ReactNode; children: ReactNode; isCentred?: boolean; isWide?: boolean;
 }) {
   const opener = useRef<HTMLButtonElement>(null)
+  const router = useRouter()
   const query = useSearchParams().toString()
   const lastQuery = useRef(query)
   useEffect(() => {
@@ -35,14 +39,15 @@ export function Drawer({ name, title, trigger, footer, children, isCentred, isWi
     const url = new URL(window.location.href)
     if (url.searchParams.get("drawer") !== name) return
     url.searchParams.delete("drawer")
-    window.history.replaceState(null, "", url)
+    // Through the router: with history.replaceState it keeps the old params, and the next action in a dialog route loads the whole page.
+    router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false })
   }
   return (
     <Dialog>
       <DialogTrigger asChild ref={opener}>{trigger}</DialogTrigger>
-      <DialogContent title={title} className={isCentred ? undefined : cn(drawerClass, isWide && "md:w-[min(40rem,100vw)]")} onClose={dropParam}>
+      <DialogContent title={title} className={isCentred ? undefined : isWide ? wideDialogClass : drawerClass} onClose={dropParam}>
         {children}
-        {footer && <div className="sticky bottom-0 mt-auto -mx-5 -mb-5 flex justify-end gap-2 border-t bg-card px-5 py-3">{footer}</div>}
+        {footer && <div className="sticky bottom-0 z-10 mt-auto -mx-5 -mb-5 flex justify-end gap-2 border-t bg-card px-5 py-3">{footer}</div>}
       </DialogContent>
     </Dialog>
   )

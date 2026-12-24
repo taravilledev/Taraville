@@ -15,6 +15,7 @@ import { Panel } from "@/components/panel";
 import { primaryActionClass, secondaryActionClass } from "@/components/action-link-styles";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { editorSetup } from "@/app/(backoffice)/stock/bills/setup";
 import { CostFilterForm } from "./cost-filter-form";
 import { CostTabs, GroupKey } from "./cost-tabs";
 import { CostTable, waitingTag, type OpenRow } from "./cost-table";
@@ -67,7 +68,8 @@ function ScopeFilters({ filters, projects, project }: { filters: CostFilters; pr
 }
 
 async function Costs({ searchParams }: { searchParams: Search }) {
-  const { supabase, staff } = await requireStockStaff();
+  const session = await requireStockStaff();
+  const { supabase, staff } = session;
   const access = await stockAccess(supabase);
   if (!access?.view || !access.cost_view) return <AppShell staff={staff}>
     <ForbiddenNotice need="ดูค่าใช้จ่ายก่อสร้างได้เฉพาะผู้ที่ได้รับสิทธิ์ “ดูต้นทุนและยอดเงินในบิลซื้อ”" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" />
@@ -95,12 +97,12 @@ async function Costs({ searchParams }: { searchParams: Search }) {
   const withheld = sumCents(all.map(item => item.withheld_cents));
   const hasSpending = all.some(item => item.count > 0);
   const open: OpenRow = row => row.source === "payment" ? `/costs/payments/${row.doc_id}` : row.source === "issue" ? `/stock/slips/${row.doc_id}`
-    : access.receive ? `/stock/bills/${row.doc_id}` : undefined;
+    : access.receive ? `/costs/bills/${row.doc_id}` : undefined;
   const output = { ...filters, view: undefined, payee: undefined, show: 0 };
   const remaining = list.row_count - list.rows.length;
 
   const recordable = options?.filter(item => item.status === "active");
-  const drawer = choices && recordable && recordable.length > 0 && <PaymentDrawer key={filters.project ?? "all"} projectId={filters.project ?? ""} choices={choices}
+  const drawer = choices && recordable && recordable.length > 0 && <PaymentDrawer key={filters.project ?? "all"} projectId={filters.project ?? ""} choices={choices} billSetup={editorSetup(session, access)}
     today={bangkokToday()}
     projects={recordable.map(item => ({
       id: item.id, name: projectName(item), kind: kindText(item.cost_kind), company: companyText(item.cost_company, item.cost_kind),
@@ -126,10 +128,11 @@ async function Costs({ searchParams }: { searchParams: Search }) {
         <div>
           {hasSpending && <><p className="m-0 text-sm">จ่ายไปแล้ว{filters.year ? ` จากรายการ${filters.month ? "เดือน" : ""}${periodText(filters)}` : "ทั้งหมด"}</p>
             <p className="m-0 text-xl/[1.3] font-bold tabular-nums md:text-[34px]">{signedMoney(paid)} <span className="text-md font-normal">บาท</span></p>
+            <p className="m-0 text-sm text-muted-foreground">ยอดรวม VAT หลังหัก ณ ที่จ่าย</p>
             {(unpaidCount > 0 || filters.status) && <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               {unpaidCount > 0 ? <>{waitingTag}<strong className="font-semibold tabular-nums">{signedMoney(unpaid)} บาท</strong>{unpaidCount.toLocaleString("th-TH")} รายการ</> : "ไม่มีรายการรอจ่ายแล้ว"}
               <Link prefetch={false} scroll={false} href={costHref(filters, { status: filters.status ? undefined : "unpaid", category: undefined, payee: undefined, show: 0 })}>{filters.status ? "ดูทุกรายการ" : "ดูเฉพาะรอจ่าย"}</Link></p>}
-            {withheld !== "0" && <p className="m-0 mt-1 text-sm text-foreground/75">ไม่รวมภาษีที่หักไว้ {signedMoney(withheld)} (ต้นทุนจริง {signedMoney(sumCents([amount, withheld]))})</p>}</>}
+            {withheld !== "0" && <p className="m-0 mt-1 text-sm text-foreground/75">ไม่รวมภาษีที่หักไว้ {signedMoney(withheld)} (ยอดก่อนหัก {signedMoney(sumCents([amount, withheld]))})</p>}</>}
           {project && <p className="m-0 mt-1 text-sm">{project.cost_kind ? [...new Set([companyText(project.cost_company, project.cost_kind), kindText(project.cost_kind)])].join(", ") : "ยังไม่ได้ระบุบริษัทและประเภท"}{" "}
             <Link href={`/stock/projects/${project.id}`} prefetch={false}>{access.project_maintain && project.status === "active" ? "แก้ข้อมูลโครงการ" : "ดูโครงการ"}</Link></p>}
         </div>
