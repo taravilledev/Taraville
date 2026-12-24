@@ -70,7 +70,8 @@ function drawCircles(boxes: Box[]) {
     if (boxes.length > 1) {
       const badge = document.createElement("div");
       badge.textContent = String(index + 1);
-      badge.style.cssText = "position:absolute;left:-14px;top:-14px;width:24px;height:24px;border-radius:50%;background:#e53935;color:#fff;font:700 14px/24px sans-serif;text-align:center;box-shadow:0 0 0 2px #fff";
+      // Outside the corner, or it hides the first letter of a field's label.
+      badge.style.cssText = "position:absolute;left:-26px;top:-18px;width:24px;height:24px;border-radius:50%;background:#e53935;color:#fff;font:700 14px/24px sans-serif;text-align:center;box-shadow:0 0 0 2px #fff";
       circle.append(badge);
     }
     layer.append(circle);
@@ -115,6 +116,8 @@ export class Camera {
     await this.page.setViewportSize({ width: 1280, height });
     const groups = marks.map(mark => Array.isArray(mark) ? mark : [mark]);
     await groups[0][0].scrollIntoViewIfNeeded();
+    // The menu streams in after the page: until then its place holds grey bars.
+    await this.page.waitForFunction(() => [...document.querySelectorAll("[data-slot=app-shell] > aside")].every(aside => aside.querySelector("nav")));
     await this.page.addStyleTag({ content: "nextjs-portal,[data-sonner-toaster]{display:none!important}*{caret-color:transparent!important}" });
     await this.page.evaluate(() => document.fonts.ready.then(() => undefined));
     const view = this.page.viewportSize()!;
