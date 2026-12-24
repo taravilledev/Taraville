@@ -743,9 +743,9 @@ assert.ok([401, 403].includes((await rpc("stock_project_cost", null, { p_project
 denied(await rpc("stock_project_documents", plain, { p_project_id: costProject }));
 const projectCost = object(ok(await rpc("stock_project_cost", executive, { p_project_id: costProject })));
 const costTotals = object(projectCost.totals);
-for (const key of ["material_cents", "expense_cents", "discount_cents", "pre_vat_cents", "vat_cents", "paid_cents"]) assert.match(String(costTotals[key]), /^-?\d+$/, `totals.${key} is a digit string`);
+for (const key of ["labour_cents", "material_cents", "other_cents", "expense_cents", "discount_cents", "pre_vat_cents", "vat_cents", "paid_cents"]) assert.match(String(costTotals[key]), /^-?\d+$/, `totals.${key} is a digit string`);
 assert.equal(BigInt(String(costTotals.paid_cents)), BigInt(String(costTotals.pre_vat_cents)) + BigInt(String(costTotals.vat_cents)), "paid = pre-VAT + VAT");
-assert.equal(BigInt(String(costTotals.pre_vat_cents)), BigInt(String(costTotals.material_cents)) + BigInt(String(costTotals.expense_cents)) + BigInt(String(costTotals.discount_cents)), "pre-VAT = material + expense + discount");
+assert.equal(BigInt(String(costTotals.pre_vat_cents)), BigInt(String(costTotals.labour_cents)) + BigInt(String(costTotals.material_cents)) + BigInt(String(costTotals.other_cents)) + BigInt(String(costTotals.discount_cents)), "pre-VAT = labour + material + other + discount");
 const costPlots = list(projectCost.plots);
 assert.equal(costPlots.reduce((sum, p) => sum + BigInt(String(p.pre_vat_cents)), BigInt(0)), BigInt(String(costTotals.pre_vat_cents)), "plots add up to the Project total");
 const costRows = list(projectCost.rows);

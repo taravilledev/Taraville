@@ -79,7 +79,7 @@ export function OpeningEditor({ products, initial, save, confirm, canConfirm, re
         <summary>ยืนยันยอดยกมา</summary>
         <ActionForm action={confirm} label="ยืนยันยอดยกมา">
           {replaces && <>
-            <p className={formHintClass}>ยืนยันชุดนี้แล้ว ระบบจะกลับรายการชุดเดิม ({replaces}) ให้</p>
+            <p className={formHintClass}>ยืนยันชุดนี้แล้ว ระบบจะยกเลิกชุดเดิม ({replaces}) ให้</p>
             <Field><FieldLabel htmlFor="opening-reason">เหตุผล *</FieldLabel><Input id="opening-reason" name="reason" required maxLength={500} /></Field>
           </>}
           <label className={checkRowClass}><input type="checkbox" name="confirm_operation" required />ยืนยันว่ายอดยกมานี้ถูกต้อง</label>

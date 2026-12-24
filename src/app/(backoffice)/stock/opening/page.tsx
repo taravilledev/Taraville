@@ -58,10 +58,10 @@ async function StockOpening() {
     </div></div>
     {!settings.cutover_date && <p className={`${noticeClass} mt-4`}>ยังไม่ได้ตั้งวันสลับระบบ · <Link className={textActionClass} href="/stock/settings" prefetch={false}>ตั้งที่หน้าตั้งค่าสต็อก</Link> ก่อนจึงจะยืนยันยอดยกมาได้</p>}
     {!confirmed && <p className={`${noticeClass} mt-4`}>ยังบันทึกบิลซื้อและเบิกสินค้าไม่ได้จนกว่าจะยืนยันยอดยกมา · คลังว่างก็ยืนยันได้โดยไม่ต้องมีรายการ</p>}
-    {!confirmed && reversed?.reversed_at && <p className={`${noticeClass} mt-4`}>ยอดยกมา {reversed.number} กลับรายการแล้ว · {formatThaiDate(reversed.reversed_at)} โดย {reversed.reversed_by_name ?? "-"} · เหตุผล: {reversed.reversal_reason ?? "-"}</p>}
+    {!confirmed && reversed?.reversed_at && <p className={`${noticeClass} mt-4`}>ยอดยกมา {reversed.number} ยกเลิกแล้ว · {formatThaiDate(reversed.reversed_at)} โดย {reversed.reversed_by_name ?? "-"} · เหตุผล: {reversed.reversal_reason ?? "-"}</p>}
     <Panel className="mt-6">
       {draft && <>
-        {confirmed && <p className="mb-4">นับใหม่แทน {confirmed.number} · ยืนยันชุดนี้แล้ว ระบบจะกลับรายการชุดเดิมให้</p>}
+        {confirmed && <p className="mb-4">นับใหม่แทน {confirmed.number} · ยืนยันชุดนี้แล้ว ระบบจะยกเลิกชุดเดิมให้</p>}
         <OpeningEditor products={products} replaces={confirmed?.number ?? null} canConfirm={Boolean(settings.cutover_date)}
           initial={draft.lines.map(line => ({ productId: line.product_id, quantity: Number(line.quantity).toFixed(line.qty_decimals),
             preVat: satangToBaht(line.pre_vat_cents), vat: line.vat_cents === "0" ? "" : satangToBaht(line.vat_cents) }))}
@@ -75,10 +75,8 @@ async function StockOpening() {
         <p className="mt-4 text-muted-foreground">วันสลับระบบล็อกแล้ว · แก้ยอดได้ด้วย &ldquo;นับใหม่แทนชุดนี้&rdquo;</p>
         <div className="flex flex-wrap items-start gap-3">
           {newDraft("นับใหม่แทนชุดนี้")}
-          {confirmed.can_reverse && <ReverseForm id={confirmed.id} title={`กลับรายการยอดยกมา ${confirmed.number}`} action={reverseOpening}>
-            <p className="m-0">ถ้านี่เป็นยอดยกมาชุดเดียว ระบบจะบันทึกบิลซื้อและเบิกสินค้าไม่ได้จนกว่าจะยืนยันยอดยกมาอีกครั้ง · วันสลับระบบยังล็อกอยู่ · เลขที่เดิมยังอยู่ในประวัติ</p>
-            <p className="m-0">ถ้ามีการเบิกของจากล็อตของยอดยกมานี้ไปแล้ว ต้องกลับรายการใบเบิกนั้นก่อน</p>
-          </ReverseForm>}
+          {confirmed.can_reverse && <ReverseForm id={confirmed.id} subject={`ยอดยกมา ${confirmed.number}`} action={reverseOpening} effects={[
+            "ถ้านี่เป็นยอดยกมาชุดเดียว จะบันทึกบิลซื้อและเบิกสินค้าไม่ได้จนกว่าจะยืนยันยอดยกมาอีกครั้ง", "วันสลับระบบยังล็อกอยู่", "เลขที่เดิมยังอยู่ในประวัติ"]} />}
         </div>
       </>}
       {!viewing && newDraft("เริ่มนับยอดยกมา")}

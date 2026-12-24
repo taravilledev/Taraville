@@ -21,7 +21,7 @@ export default function BillsPage({ searchParams }: { searchParams: Promise<Sear
   return <Suspense fallback={<PageSkeleton />}><Bills searchParams={searchParams} /></Suspense>;
 }
 
-const statuses = [["all", "ทั้งหมด"], ["draft", "ร่าง"], ["confirmed", "ยืนยันแล้ว"], ["reversed", "กลับรายการแล้ว"]] as const;
+const statuses = [["all", "ทั้งหมด"], ["draft", "ร่าง"], ["confirmed", "ยืนยันแล้ว"], ["reversed", "ยกเลิกแล้ว"]] as const;
 const vats = [["all", "ทั้งหมด"], ["yes", "มี VAT"], ["no", "ไม่มี VAT"]] as const;
 const tone = { draft: "waiting", confirmed: "success", reversed: "inactive" } as const;
 
@@ -95,7 +95,7 @@ async function Bills({ searchParams }: { searchParams: Promise<Search> }) {
           <td className="py-2">{bill.created_by_name ?? "-"}</td>
         </tr>)}</tbody>
       </table></div>}
-      <p className="mt-4 text-muted-foreground">บิลร่างยังไม่เข้าคลังและยังไม่ลงต้นทุน · บิลที่ยืนยันแล้วแก้ไม่ได้ ต้องให้ผู้บริหารกลับรายการแล้วคีย์ใหม่</p>
+      <p className="mt-4 text-muted-foreground">บิลร่างยังไม่เข้าคลังและยังไม่ลงต้นทุน · บิลที่ยืนยันแล้วแก้ไม่ได้ ต้องให้ผู้บริหารยกเลิกบิลแล้วคีย์ใหม่</p>
     </Panel>
   </AppShell>;
 }

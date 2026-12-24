@@ -160,8 +160,11 @@ Decided by the owner during the redesign grilling (ADR 0060, git-ignored). They 
 Opening something is a link; doing something (record, edit, issue, cancel) is a button, `buttonVariants({ variant: "outline", size: "auto" })` when it is not the page's main action. Nothing clickable may look like plain text: a link with no class gets the in-sentence style from `globals.css`, and `design-system.check.mts` keeps that rule in place.
 
 **Icons.**
-- Icons appear only in the sidebar, stat cards, section headings on home and work-list pages, task-kind rows, and `<OpenLink>` rows (paper = document, receipt = receipt, calendar = down-payment plan).
-- One meaning = one icon across the app (banknote = money in, clock = waiting, people = Leads, folder = projects, bars = report).
+- Icons appear in the sidebar, stat cards, section headings on home and work-list pages, task-kind rows, `<OpenLink>` rows (paper = document, receipt = receipt, calendar = down-payment plan), and on actions as follows (owner, 2026-12-24). Every dialog header, the password field and the cost and stock-bill dialogs follow it (`IconButton`, `CloseButton` in `components/ui/icon-button.tsx`); the other screens are converted in rounds.
+- Icon alone: close, open full screen, remove a row or file, search, previous/next, move up, show/hide password, clear a filter chip. Always with an accessible name, a `title` hint and a square target of `--control-h` (36px pointer, 44px touch).
+- Icon with words: add, edit, attach, print, export, back, open the full page, cancel a record.
+- Words only: saving or confirming a form, anything that moves money, and the final step of an irreversible action. Customer-facing pages keep words.
+- One meaning = one icon across the app (X = close or clear only, removing is Trash2, ban = cancel a record, banknote = money in, clock = waiting, people = Leads, folder = projects, bars = report).
 - A stat card puts its icon in a 28px tile. The tile is tinted by meaning; the card background stays white.
 
 **Feedback.**
@@ -188,6 +191,8 @@ Opening something is a link; doing something (record, edit, issue, cancel) is a 
 **Task tiers.**
 - Paper and editor tasks are full pages (invoice, quotation, contract draft, contract lock, Lead edit).
 - Short forms open in a right drawer, or a bottom sheet on mobile.
+- A long form that should be seen whole (recording a payment) opens in a centred dialog with columns (`Drawer isWide`), still a bottom sheet on mobile.
+- The record it creates opens in the same frame and the same titled sections (`wideDialogClass`, `Section`). A dialog rendered outside the app shell, such as an intercepted route, must carry `dense` itself, or it falls back to the full-size type and controls.
 - Read-only lists that belong to a record also open in a drawer (evidence history).
 
 **Access** (refines §5).

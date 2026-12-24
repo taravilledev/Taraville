@@ -2,6 +2,7 @@
 
 import { textActionClass, primaryActionClass, secondaryActionClass } from "@/components/action-link-styles";
 import { nativeDialogClass, nativeDialogHeaderClass, nativeDialogBodyClass } from "@/components/native-dialog-styles";
+import { CloseButton } from "@/components/ui/icon-button";
 import { useRef, type ReactNode } from "react";
 
 export function OpenProjectDialog({ children, label = "เปิดโครงการ", isText = false }: { children: ReactNode; label?: string; isText?: boolean }) {
@@ -11,7 +12,7 @@ export function OpenProjectDialog({ children, label = "เปิดโครง�
       onClick={() => dialog.current?.showModal()}>{label}</button>
     <dialog id="open-project-dialog" ref={dialog} className={nativeDialogClass} aria-labelledby="open-project-title">
       <div className={nativeDialogHeaderClass}><h2 id="open-project-title">เปิดโครงการใหม่</h2>
-        <button type="button" className={textActionClass} onClick={() => dialog.current?.close()}>ปิด</button></div>
+        <CloseButton onClick={() => dialog.current?.close()} /></div>
       <div className={nativeDialogBodyClass}>{children}</div>
     </dialog>
   </>;

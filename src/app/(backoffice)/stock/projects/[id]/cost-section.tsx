@@ -4,6 +4,7 @@ import { Status } from "@/components/status";
 import { textActionClass } from "@/components/action-link-styles";
 import { tabLinksClass } from "@/components/tab-links";
 import { statCardsClass } from "@/components/stat-cards";
+import { costGroupLabel } from "@/lib/stock/cost-view";
 import { signedMoney } from "@/lib/stock/bill-labels";
 import { formatThaiDate } from "@/lib/stock/opening-input";
 import type { ProjectCost, ProjectDocument } from "@/lib/stock/project-cost";
@@ -26,9 +27,10 @@ export function CostSection({ projectId, cost, plot }: { projectId: string; cost
       <nav className={tabLinksClass} aria-label="เลือกแปลง">
         {tabs.map(tab => <Link key={tab.value} href={href(tab.value)} aria-current={tab.value === current ? "page" : undefined} prefetch={false}>{tab.label}</Link>)}
       </nav>
-      <dl className={`${statCardsClass} mt-4 min-[641px]:grid-cols-4`}>
-        <div><dt>ค่าวัสดุ</dt><dd>{signedMoney(sums.material_cents)}</dd></div>
-        <div><dt>ค่าใช้จ่าย</dt><dd>{signedMoney(sums.expense_cents)}</dd></div>
+      <dl className={`${statCardsClass} mt-4 min-[641px]:grid-cols-5`}>
+        <div><dt>{costGroupLabel.labour}</dt><dd>{signedMoney(sums.labour_cents)}</dd></div>
+        <div><dt>{costGroupLabel.material}</dt><dd>{signedMoney(sums.material_cents)}</dd></div>
+        <div><dt>{costGroupLabel.other}</dt><dd>{signedMoney(sums.other_cents)}</dd></div>
         <div><dt>ส่วนลด</dt><dd>{signedMoney(sums.discount_cents)}</dd></div>
         <div><dt>รวมก่อน VAT</dt><dd>{signedMoney(sums.pre_vat_cents)}</dd></div>
       </dl>
@@ -46,7 +48,7 @@ export function CostSection({ projectId, cost, plot }: { projectId: string; cost
         </tr>)}</tbody>
       </table></div>
       {cost.row_count > LIST_LIMIT && <p className="mt-3 text-sm text-muted-foreground">แสดง {LIST_LIMIT} รายการล่าสุดจาก {cost.row_count}</p>}
-      <p className="mt-3 text-sm text-muted-foreground">ต้นทุนคิดจากยอดก่อน VAT · VAT แสดงแยกเพราะบริษัทขอคืนได้</p>
+      <p className="mt-3 text-sm text-muted-foreground">ทุกช่องเป็นยอดก่อน VAT · VAT แสดงแยกเพราะบริษัทขอคืนได้ · หน้าค่าใช้จ่ายก่อสร้างแสดงยอดรวม VAT หลังหัก ณ ที่จ่าย ตัวเลขจึงต่างกัน</p>
     </>}
   </Panel>;
 }
@@ -61,7 +63,7 @@ export function DocumentsSection({ documents }: { documents: ProjectDocument[] }
         <td className="py-2 pr-2">{doc.doc_kind === "issue" ? "ใบเบิก" : "บิลซื้อ"}</td>
         <td className="py-2 pr-2">{formatThaiDate(doc.date)}</td>
         <td className="py-2 pr-2">{doc.plot_names.length > 0 ? doc.plot_names.join(", ") : "-"}</td>
-        <td className="py-2">{doc.reversed ? <Status tone="inactive">กลับรายการแล้ว</Status> : <Status tone="success">ยืนยันแล้ว</Status>}</td>
+        <td className="py-2">{doc.reversed ? <Status tone="inactive">ยกเลิกแล้ว</Status> : <Status tone="success">ยืนยันแล้ว</Status>}</td>
       </tr>)}</tbody>
     </table></div>}
   </Panel>;
