@@ -2,8 +2,9 @@ import type { z } from "zod";
 import type { AgreementDetail } from "./agreement-models";
 import { quotationPaperSchema, type quotationInputSchema } from "./agreement-inputs";
 import { todayInBangkok } from "./date";
-import type { SalesCase } from "./models";
+import type { CustomerSnapshot, SalesCase } from "./models";
 import { formatMoney, parseMoney } from "./money";
+import { latestOf } from "./paper-customer";
 
 export const houseFields = [
   { key: "model", label: "แบบบ้าน" }, { key: "stories", label: "จำนวนชั้น" },
@@ -22,8 +23,8 @@ const materialItems = ["ระบบกำจัดปลวก", "โครง�
   "ระดับความสูงของตัวบ้าน", "ผนัง", "พื้น", "วัสดุต่างๆ", "งานฝ้า", "สีภายนอก", "สีภายใน", "งานไฟ หน้ากากปลั๊ก สวิตช์",
   "ตู้ Load", "ระบบน้ำภายนอก", "งานประตู-หน้าต่าง-อลูมิเนียม", "งานประตูภายนอก และภายใน", "งานอลูมิเนียม", "ราวระเบียงกันตก"];
 
-/** A new edition starts from `saved`; the first one from what the project already knows. A price that included the design fee is not carried over. */
-export function startQuotation(sale: SalesCase, saved?: Saved, designArea?: string | null): QuotationDraft {
+/** A new edition starts from `saved`; the first one from what the project already knows. A price that included the design fee is not carried over. `then` is the customer's record as `saved` was made. */
+export function startQuotation(sale: SalesCase, saved?: Saved, designArea?: string | null, then?: CustomerSnapshot): QuotationDraft {
   const brief: Partial<Record<string, string>> = sale.house_brief ?? {}, paper = saved?.paper, customer = sale.customer_snapshot;
   const house = (key: HouseKey) => {
     const kept = saved?.house?.[key] ?? saved?.details?.[key];
@@ -36,8 +37,9 @@ export function startQuotation(sale: SalesCase, saved?: Saved, designArea?: stri
     price: hasPrice && saved.design_fee_separate ? formatMoney(saved.total_cents!).replaceAll(",", "") : "", isUnpriced: !!saved && !hasPrice,
     specs: saved?.spec_rows ?? materialItems.map(item => ({ item, detail: "", note: "" })), exclusions: saved?.exclusions ?? [], description: saved?.description ?? "",
     paper: {
-      schema_version: 1, customer_name: paper?.customer_name ?? customer?.full_name ?? sale.customer_name, customer_phone: paper?.customer_phone ?? customer?.phone ?? "",
-      customer_address: paper?.customer_address ?? customer?.address ?? "", site_address: paper?.site_address ?? String(sale.details?.site_address ?? ""),
+      schema_version: 1, customer_name: latestOf(paper?.customer_name, customer?.full_name, then?.full_name) ?? customer?.full_name ?? sale.customer_name,
+      customer_phone: latestOf(paper?.customer_phone, customer?.phone, then?.phone) ?? customer?.phone ?? "",
+      customer_address: latestOf(paper?.customer_address, customer?.address, then?.address) ?? customer?.address ?? "", site_address: paper?.site_address ?? String(sale.details?.site_address ?? ""),
       salesperson: paper?.salesperson ?? (customer?.salesperson || sale.responsible_name), manager: paper?.manager ?? "", work_type: paper?.work_type ?? "",
       document_date: todayInBangkok(), footnote: paper?.footnote ?? "",
     },

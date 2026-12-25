@@ -33,6 +33,7 @@ const instalmentCards = app("design-instalment-cards.tsx", { "next/link": link, 
 const imports = { "next/link": link, "@/lib/sales/money": money, "@/lib/sales/design-fees": fees, "@/lib/sales/tasks": tasks,
   "./design-instalment-cards": instalmentCards, "./workspace-styles": workspaceStyles, ...components,
   "./tasks/document-tasks": new Proxy({}, { get: () => () => null }),
+  "./drawer-form": { DrawerForm: ({ children }: { children: unknown }) => children },
   "@/components/drawer": { Drawer: ({ name, trigger }: { name: string; trigger: unknown }) => createElement("span", { "data-drawer": name }, trigger as string) } };
 const { DesignBillingPanel } = load("../../app/(backoffice)/sales/[id]/design-billing-panel.tsx", imports) as typeof import("../../app/(backoffice)/sales/[id]/design-billing-panel");
 const financial = load("./financial-models.ts", { "./models": load("./models.ts") }) as typeof import("./financial-models");
@@ -87,7 +88,7 @@ const onPaper = (props: Given) => { given.push(props); return null; };
 const taskViews = loadWith({
   "./money-tasks": { InvoiceOnPaper: onPaper, ReceiveOnPaper: onPaper }, "./task-data": { idOf: () => ({}) }, "@/lib/sales/queries": {},
   "../../settings/catalog/development-form": {}, "../../settings/catalog/unit-form": {}, "../../settings/issuers/company-form": {}, "../../settings/issuers/issuer-data": {},
-  "../case-form": {}, "./booking-summary-task": {}, "./exception-tasks": {}, "../../documents/[id]/saved-paper": {}, "./cancel-invoice-form": {},
+  "../case-form": {}, "../contact-form": {}, "./booking-summary-task": {}, "./exception-tasks": {}, "../../documents/[id]/saved-paper": {}, "./cancel-invoice-form": {},
   "../../design-billing-actions": { issueDesignInvoice: () => {}, prepareDesignPayment: () => {}, cancelDesignInvoice: () => {} },
 })("app/(backoffice)/sales/[id]/tasks/design-billing-tasks.tsx") as typeof import("../../app/(backoffice)/sales/[id]/tasks/design-billing-tasks");
 const data = { sale, finance: { ...finance, design_bills: [{ ...bill, pending_id: null }] }, agreement: null, staffId: id(3), reservation: null, refunds: [], owners: [] };

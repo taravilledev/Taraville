@@ -6,6 +6,7 @@ import { checkRowClass } from "@/components/check-row";
 import { formatDate, todayInBangkok } from "@/lib/sales/date";
 import type { IssuerIdentity } from "@/lib/sales/financial-models";
 import { formatMoney } from "@/lib/sales/money";
+import type { PaperCustomer } from "@/lib/sales/paper-customer";
 import { cn } from "@/lib/utils";
 import type { PanelSource } from "../../documents/[id]/paper-word";
 import { documentDate } from "../../documents/[id]/receipt-paper";
@@ -17,7 +18,7 @@ import { usePaperPanels, type Panel } from "./use-paper-panels";
 /** Issuing an invoice: the printed invoice itself, with only its due date open to fill. */
 export function InvoicePaper({ action, brand, customer, issuer, plot, houseName, label, amountCents, grossCents, creditCents, receivedCents, lines, suggestedDueDate = "", acceptanceDate, before, hiddenFields = {}, panels }: {
   action: (state: ActionState, data: FormData) => Promise<ActionState>;
-  brand: PaperBrand; customer: { full_name: string; address?: string; phone?: string; salesperson?: string }; issuer?: IssuerIdentity | null; plot?: string | null; houseName?: string | null;
+  brand: PaperBrand; customer: PaperCustomer; issuer?: IssuerIdentity | null; plot?: string | null; houseName?: string | null;
   label: string; amountCents: string; grossCents: string; creditCents?: string; receivedCents?: string; lines?: { label: string; amount_cents: string }[];
   suggestedDueDate?: string; hiddenFields?: Record<string, string>; panels: Partial<Record<PanelSource, Panel>>;
   /** The contract counts the due date from the day the work was accepted, so `suggestedDueDate` is then the only one allowed. */
@@ -46,7 +47,7 @@ export function InvoicePaper({ action, brand, customer, issuer, plot, houseName,
         {!!dueDate && dueDate < todayInBangkok() && <p className="m-0 text-warn-ink" role="status">วันครบกำหนดที่เลือกผ่านมาแล้ว</p>}
         <label className={cn(checkRowClass, "my-0")}><input type="checkbox" name="confirmed" checked={checked === shown} onChange={event => setChecked(event.target.checked ? shown : "")} />ตรวจงวด ยอดเงิน และวันครบกำหนดแล้ว</label>
       </>}
-      paper={<MoneyPaper brand={brand} isPreview word={word} issuer={issuer} customer={customer} plot={plot} houseName={houseName} date={todayInBangkok()} label={label} amountCents={amountCents} isInstalment lines={lines}
+      paper={<MoneyPaper brand={brand} isPreview isDetachedHouse word={word} issuer={issuer} customer={customer} plot={plot} houseName={houseName} date={todayInBangkok()} label={label} amountCents={amountCents} isInstalment lines={lines}
         invoice={{ dueDate, grossCents, creditCents, receivedCents, acceptanceDate, isCreditSettled }}
         edit={{ dueDate: fixedDate ? <PaperShut id="due.due_date" label="วันครบกำหนดชำระ" shut={fixedDate}><strong>{documentDate(dueDate)}</strong></PaperShut> : <input className={cn(fill, "w-40")} type="date" name="due_date" aria-label="วันครบกำหนดชำระ" value={dueDate} onChange={event => setDueDate(event.target.value)} /> }} />} />
     {dialog}

@@ -1,6 +1,8 @@
 import { useId } from "react";
 import { ContractAddendumForm } from "./contract-addendum-form";
-import { addContractAddendum } from "../../agreement-actions";
+import { addContractAddendum, keepAddendumText } from "../../agreement-actions";
+import { keptAddendumSchema } from "@/lib/sales/contract-paper";
+import { salesBootstrap } from "@/lib/sales/queries";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 
 import { acceptQuotation, issueQuotation, prepareContract, signContract, unlockContract } from "../../agreement-actions";
@@ -109,8 +111,12 @@ export function SignContractTask({ sale, agreement, row }: Pick<TaskData, "sale"
   </ActionForm>;
 }
 
-export function ContractAddendumTask({ sale, agreement, row }: TaskData) {
+export async function ContractAddendumTask({ sale, agreement, row }: TaskData) {
   const contract = agreement?.documents.find(doc => doc.id === row && doc.kind === "contract" && doc.state === "signed");
-  return contract ? <ContractAddendumForm contract={contract} caseId={sale.id}
-    action={addContractAddendum.bind(null, { ...idOf(sale, contract.id), caseId: sale.id })} /> : null;
+  if (!contract) return null;
+  const { supabase } = await salesBootstrap();
+  const { data, error } = await supabase.rpc("sales_addendum_draft", { p_contract_id: contract.id });
+  if (error) throw new Error("โหลดข้อความที่เก็บไว้ไม่ได้ กรุณาลองใหม่");
+  return <ContractAddendumForm contract={contract} caseId={sale.id} kept={keptAddendumSchema.parse(data)} keep={keepAddendumText.bind(null, contract.id)}
+    action={addContractAddendum.bind(null, { ...idOf(sale, contract.id), caseId: sale.id })} />;
 }

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { contractAddendumSchema } from "@/lib/sales/contract-paper";
 import { requireStaff } from "@/lib/supabase/staff";
 import { staleCase } from "@/lib/errors/error-map";
-import { salesMutation } from "@/lib/sales/mutations";
+import { salesFailure, salesMutation } from "@/lib/sales/mutations";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
 import { paperFieldKeys, paperFields, paperInputSchema, type PaperField } from "@/lib/sales/contract-form";
 import { agreementFormInput, contractInputSchema, quotationInputSchema } from "@/lib/sales/agreement-inputs";
@@ -121,6 +121,18 @@ export async function cancelInvoice(context: unknown, _state: ActionState, form:
   if (!parsed.success || !reason.success || form.get("confirmed") !== "on") return invalid;
   return salesMutation(session, "sales_cancel_invoice", { p_document_id: parsed.data.id, p_version: parsed.data.version,
     p_reason: reason.data, p_request_id: parsed.data.requestId }, "finance");
+}
+
+/** Keeps the text of an addendum from printing until its signed copy comes back; null throws it away. `version` is the kept text it replaces. */
+export async function keepAddendumText(contractId: string, version: number | null, input: unknown): Promise<{ error: string } | { version: number | null }> {
+  const session = await requireStaff(true);
+  const target = z.object({ id: z.uuid(), version: z.number().int().positive().nullable() }).safeParse({ id: contractId, version });
+  const text = contractAddendumSchema.nullable().safeParse(input);
+  if (!target.success || !text.success) return invalid;
+  const call = { p_contract_id: target.data.id, p_version: target.data.version, p_input: text.data };
+  const { data, error } = await session.supabase.rpc("sales_keep_addendum_draft", call);
+  if (error) return { error: salesFailure(error, call, session.staff).error };
+  return z.object({ version: z.number().int() }).nullable().parse(data) ?? { version: null };
 }
 
 export async function addContractAddendum(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {

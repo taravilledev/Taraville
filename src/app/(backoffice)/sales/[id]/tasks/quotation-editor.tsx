@@ -20,7 +20,7 @@ export function QuotationEditor({ sale, agreement, designArea, isDesignFree, iss
   panels: Partial<Record<PanelSource, Panel>>; action: (state: ActionState, data: FormData) => Promise<ActionState>;
 }) {
   const latest = agreement?.documents.filter(doc => doc.kind === "quotation").sort((a, b) => b.revision - a.revision)[0];
-  const [start] = useState(() => startQuotation(sale, latest?.payload, designArea));
+  const [start] = useState(() => startQuotation(sale, latest?.payload, designArea, latest?.customer_snapshot));
   const [draft, setDraft] = useState(start);
   const paper = useRef<HTMLDivElement>(null);
   const { word, source, dialog } = usePaperPanels({ paper, panels });
@@ -34,7 +34,7 @@ export function QuotationEditor({ sale, agreement, designArea, isDesignFree, iss
       sources={[{ name: "ข้อมูลทั้งใบ" }, source("ค่าออกแบบ", "deal", "design_fee"), source("บริษัทผู้ออกเอกสาร", "company", "legal_name")]}
       side={<>
         <input type="hidden" name="quotation_input" value={value} />
-        <p className="m-0 text-muted-foreground">{latest ? `เริ่มจากฉบับที่ ${latest.revision}` : "ฉบับแรกของโครงการนี้"} ใบที่เห็นคือใบที่พิมพ์</p>
+        <p className="m-0 text-muted-foreground">{latest ? `เริ่มจากฉบับที่ ${latest.revision}` : "ฉบับแรกของโครงการนี้"} ใบที่เห็นคือใบที่พิมพ์ ชื่อ เบอร์โทร และที่อยู่ลูกค้าบนใบนี้จะบันทึกกลับไปที่ข้อมูลลูกค้าของโครงการด้วย</p>
         <MissingPlaces places={problems.map(({ id, label }) => ({ id, label, onGo: () => goToPlace(id) }))} note="ต้องแก้ให้ครบก่อนบันทึก" />
         {newer.length > 0 && <section className="grid gap-2"><strong>ความต้องการล่าสุดของลูกค้าไม่ตรงกับใบนี้</strong>{newer.map(({ key, label }) => <Button key={key} type="button" variant="outline" size="auto" className="justify-between"
           onClick={() => setDraft({ ...draft, house: { ...draft.house, [key]: brief[key]! } })}><span>{label} {brief[key]}</span><span className="text-primary">ใช้ค่านี้</span></Button>)}</section>}

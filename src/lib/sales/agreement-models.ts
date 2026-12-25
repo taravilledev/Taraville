@@ -18,6 +18,8 @@ export const agreementPayloadSchema = z.object({
   start_date: z.string().optional(), additional_terms: z.string().optional(),
   contract_paper: contractPaperSchema.optional(), contract_text_approved: z.boolean().optional(),
   text_addendum: contractAddendumSchema.optional(), contract_number: z.string().nullable().optional(),
+  // Drafts saved since ADR 0096 decision 10 wrote their customer to the project as well.
+  customer_recorded: z.boolean().optional(),
   schedule_input: contractScheduleInputSchema.extend({ label: z.string(), basis_points: z.number().int().min(0).max(10000) }).array().optional(),
   replaces_document_id: z.uuid().optional(),
 });

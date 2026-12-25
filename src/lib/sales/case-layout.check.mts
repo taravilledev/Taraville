@@ -188,7 +188,7 @@ const signingEvidence = load("../../app/(backoffice)/sales/evidence-upload.tsx",
 const { SignContractTask } = load("../../app/(backoffice)/sales/[id]/tasks/document-tasks.tsx", {
   "next/link": link, "@/lib/sales/money": money, "@/lib/sales/design-fees": load("./design-fees.ts"), "@/lib/sales/contract-paper": {},
   "@/app/(backoffice)/walkin/action-form": { ActionForm: ({ children, label }: { children: unknown; label: string }) => createElement("form", null, children as string, createElement("button", { type: "submit" }, label)) },
-  "../../agreement-actions": { signContract: () => {} }, "../../adjustment-actions": {}, "../../money-actions": {},
+  "@/lib/sales/queries": {}, "../../agreement-actions": { signContract: () => {} }, "../../adjustment-actions": {}, "../../money-actions": {},
   "../../evidence-upload": signingEvidence, "./contract-addendum-form": {}, "./quotation-editor": {}, "./contract-wizard": {}, "./paper-panels": {}, "./requote-form": {}, "@/lib/sales/contract-draft": {}, "@/lib/sales/tasks": tasks,
   "../../documents/[id]/agreement-content": {}, "./task-data": { idOf: () => ({}) }, "./design-packages": {}, "./payment-method-fields": {},
   ...components, ...fields, "../contract-lock-view": {},

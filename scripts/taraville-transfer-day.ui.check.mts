@@ -28,8 +28,14 @@ await walk("Taraville transfer day in the browser", async () => {
   await page.getByLabel("ค่ามิเตอร์น้ำและไฟฟ้า (บาท)").fill("15000");
   await everyWordAnswers();
   await page.locator('[data-go="customer.full_name"]').click();
-  await page.getByText("ยังไม่มีขั้นตอนแก้ชื่อ ที่อยู่ เบอร์โทร หลังลงนาม").first().waitFor(); // signed: the word says why it is shut
+  await page.getByText("ลงนามสัญญาแล้ว เปลี่ยนได้เฉพาะที่อยู่และเบอร์โทร").first().waitFor(); // signed: the name says why it is shut
   await page.keyboard.press("Escape");
+  await page.locator('[data-go="customer.phone"]').click(); // the phone opens its form, with a reason
+  await page.getByLabel("เบอร์โทรศัพท์").fill("0899999999");
+  await page.getByLabel("เหตุผลที่แก้").fill("ลูกค้าเปลี่ยนเบอร์");
+  await page.getByRole("button", { name: "บันทึกที่อยู่และเบอร์โทร" }).click();
+  await page.locator('[data-go="customer.phone"]', { hasText: "0899999999" }).waitFor();
+  assert.equal(await page.getByLabel("ค่าโอนกรรมสิทธิ์ (บาท)").inputValue(), "20000", "what was typed on the paper is still there");
   await page.getByText("ลูกค้าจ่ายวันโอน 1,935,320.00 บาท").waitFor(); // the total before it is saved
   await submit("บันทึกยอดวันโอน");
   await paperShows("settlement", ["ภาษีส่วนต่าง 4.3% (จาก 240,000.00) 10,320.00", "ยอดที่ลูกค้าต้องชำระวันโอน 1,935,320.00"]);

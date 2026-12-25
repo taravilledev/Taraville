@@ -19,7 +19,9 @@ type Action = (state: ActionState, data: FormData) => Promise<ActionState>;
 const faults = [["words", "ข้อความผิด"], ["amount", "ยอดรับจริงผิด"]] as const;
 
 /** One question: what is wrong with this receipt. An action is only given to someone who may use it. The receipt that replaces it is drawn as it is typed. */
-export function FixReceiptForm({ doc, caseId, instalments = [], fixWords, fixAmount, canIssue }: { doc: SavedDocument; caseId: string; instalments?: AgreementDetail["instalments"]; fixWords?: Action; fixAmount?: Action; canIssue: boolean }) {
+export function FixReceiptForm({ doc, customer, caseId, instalments = [], fixWords, fixAmount, canIssue }: { doc: SavedDocument;
+  /** As they are today: the new receipt does not repeat an address that has changed since. */
+  customer: SavedDocument["customer_snapshot"]; caseId: string; instalments?: AgreementDetail["instalments"]; fixWords?: Action; fixAmount?: Action; canIssue: boolean }) {
   const receipt = readReceipt(doc), isCancelled = doc.state === "cancelled";
   const [fault, setFault] = useState<"words" | "amount">(fixWords ? "words" : "amount");
   const [reason, setReason] = useState(""), [description, setDescription] = useState(""), [amount, setAmount] = useState("");
@@ -44,7 +46,7 @@ export function FixReceiptForm({ doc, caseId, instalments = [], fixWords, fixAmo
     note={isWords ? "ยอดรับเงินจริงและยอดจัดสรรจะคงเดิม" : "ยอดที่รับแล้วของโครงการนี้จะเปลี่ยนตามยอดใหม่"}
     paper={<>
       <p role="status" className="m-0 text-muted-foreground">{isReplaced ? `ใบเสร็จที่จะออกแทน ${doc.number}` : `ใบเสร็จ ${doc.number} ที่กำลังแก้`}</p>
-      {isReplaced ? <SavedReceipt isPreview notice="ตัวอย่าง ยังไม่ออกเลข" word={typed} doc={{ ...doc, number: null, document_date: todayInBangkok(), lines }}
+      {isReplaced ? <SavedReceipt isPreview notice="ตัวอย่าง ยังไม่ออกเลข" word={typed} doc={{ ...doc, number: null, document_date: todayInBangkok(), lines, customer_snapshot: customer, payload: { ...doc.payload, building_type: "detached_house" } }}
         payload={{ ...receipt, ...change, ...(isWords ? { description: description.trim() } : { amount_cents: cents!, confirmed_by_name: "" }) }} />
         : <SavedReceipt isPreview doc={doc} />}
     </>}

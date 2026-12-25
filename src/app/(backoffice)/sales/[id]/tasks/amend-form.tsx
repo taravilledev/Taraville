@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
 import { Input } from "@/components/ui/input";
-import { amendProblem, amendTotals, type AmendRow } from "@/lib/sales/adjustment-draft";
+import { amendProblem, amendTotals, typedCents, type AmendRow } from "@/lib/sales/adjustment-draft";
 import { formatMoney } from "@/lib/sales/money";
 import type { PaperHead } from "../../documents/[id]/adjustment-paper";
 import { Choices, DraftAdjustment, Effect, LongField, Tick, useProof } from "./form-parts";
@@ -21,6 +21,7 @@ export function AmendForm({ action, caseId, head, contractId, instalments }: {
   const [reason, setReason] = useState(""), [agreement, setAgreement] = useState(""), [isSure, setIsSure] = useState(false);
   const proof = useProof({ caseId, category: "agreement", title: "ข้อตกลงที่ลงนามแล้ว (ต้องแนบ)", missing: "แนบข้อตกลงที่ลงนามแล้วก่อน" });
   const totals = amendTotals(rows);
+  const revised = rows.flatMap(row => { const gross_cents = typedCents(row.gross), credit_cents = typedCents(row.credit); return gross_cents && credit_cents ? [{ id: row.id, gross_cents, credit_cents }] : []; });
   const stop: Stop | null = amendProblem(rows) ?? (!reason.trim() ? { why: "ใส่เหตุผลที่แก้ก่อน", field: "reason" }
     : !agreement.trim() ? { why: "ใส่รายละเอียดข้อตกลงที่ลงนามก่อน", field: "agreement" }
     : proof.stop ?? (isSure ? null : { why: "ติ๊กยืนยันก่อน", field: "confirmed", isTick: true }));
@@ -31,7 +32,7 @@ export function AmendForm({ action, caseId, head, contractId, instalments }: {
     isDirty={!!(reason || agreement || work || proof.path || change) || rows.some((row, index) => row.credit !== plain(instalments[index].credit_cents))}
     paper={<>
       {contractId && <p className="m-0 text-muted-foreground">แก้จากสัญญาที่ลงนามแล้ว <a href={`/sales/documents/${contractId}`} target="_blank" rel="noopener">เปิดดูสัญญาเดิม</a></p>}
-      <DraftAdjustment head={head} adjustment={{ reason, agreement_text: agreement, total_cents: totals?.total }} />
+      <DraftAdjustment head={head} adjustment={{ reason, agreement_text: agreement, total_cents: totals?.total, prints_schedule: true, previous_schedule: instalments, revised_amounts: revised }} />
     </>}
     side={<>
       <section className="@container grid gap-2" aria-label="ยอดแต่ละงวด">

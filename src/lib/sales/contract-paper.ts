@@ -34,3 +34,6 @@ export function missingPaperFields(paper: ContractPaper, allowPendingText = fals
 export const contractPaperMissing = (paper: ContractPaper, allowPendingText = false) => missingPaperFields(paper, allowPendingText).map(({ label }) => label);
 export const contractAddendumSchema = z.object({ date: z.iso.date(), extra_clauses: text(3000).min(1).array().max(50), conditions: text(10000), notes: text(10000) }).strict()
   .refine(value => value.extra_clauses.length > 0 || !!value.conditions || !!value.notes, "กรอกข้อตกลงเพิ่มเติมอย่างน้อยหนึ่งส่วน");
+/** Text that was printed and waits for its signed copy. */
+export const keptAddendumSchema = z.object({ input: contractAddendumSchema, version: z.number().int().positive(), updated_at: z.string() }).nullable();
+export type KeptAddendum = z.infer<typeof keptAddendumSchema>;

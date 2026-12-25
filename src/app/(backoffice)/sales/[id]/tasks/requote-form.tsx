@@ -14,7 +14,7 @@ import { taskHref } from "@/lib/sales/tasks";
 /** A new edition of an accepted quotation with another price or house, then its acceptance (`accept`), without leaving the contract. */
 export function RequoteForm({ sale, from, accept, action }: { sale: SalesCase; from: Quotation; accept?: ReactNode; action: (state: ActionState, data: FormData) => Promise<ActionState> }) {
   const [isRedoing, setIsRedoing] = useState(false);
-  const [draft, setDraft] = useState(() => ({ ...startQuotation(sale, { spec_rows: [], ...from.payload }), isUnpriced: false }));
+  const [draft, setDraft] = useState(() => ({ ...startQuotation(sale, { spec_rows: [], ...from.payload }, undefined, from.customer_snapshot), isUnpriced: false }));
   if (accept && !isRedoing) return <>{accept}<Button type="button" variant="outline" size="auto" className="justify-self-start self-start" onClick={() => setIsRedoing(true)}>แก้ราคาหรือแบบบ้านอีกครั้ง</Button></>;
   const save = async (state: ActionState, data: FormData): Promise<ActionState> => {
     const problem = quotationProblems(draft)[0];

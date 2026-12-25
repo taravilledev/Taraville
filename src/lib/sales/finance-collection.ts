@@ -56,6 +56,7 @@ export function collectionRows(caseId: string, finance: FinancialDetail, agreeme
     const isPaid = !!row.invoice_id && row.balance?.is_active === true && row.balance.outstanding_cents === "0";
     const needsAcceptance = row.needs_acceptance && !row.accepted_at;
     const isCreditOnly = row.net_cents === "0";
+    const cancel = row.invoice_document_id && action("cancel-invoice", row.invoice_document_id, "ยกเลิกใบแจ้งชำระ");
     const next = findTask(tasks, "acceptance", row.id) ?? findTask(tasks, "issue-invoice", row.id) ?? findTask(tasks, "prepare-instalment", row.id);
     const primaryAction = next && !(isCreditOnly && next.name === "prepare-instalment") ? { label: next.name === "acceptance" ? "บันทึกตรวจรับ" : next.name === "issue-invoice"
       ? isCreditOnly ? "บันทึกสรุปเครดิตงวดนี้" : "ออกใบแจ้งชำระ" : "บันทึกเงินเข้างวดนี้", href: taskHref(caseId, next.name, next.row) } : undefined;
@@ -63,7 +64,7 @@ export function collectionRows(caseId: string, finance: FinancialDetail, agreeme
       outstandingCents: row.balance?.is_active ? row.balance.outstanding_cents : row.net_cents,
       status: isPaid ? "ครบยอดแล้ว" : needsAcceptance ? "รอตรวจรับงาน" : row.invoice_id ? "รอรับชำระ" : isCreditOnly ? "รอบันทึกสรุปเครดิต" : "ยังไม่ออกบิล",
       filter: isPaid ? "complete" : needsAcceptance ? "acceptance" : row.invoice_id ? "payment" : "ready", primaryAction,
-      links: row.invoice_document_id ? [{ label: "ดูบิล / เครดิต", href: `/sales/documents/${row.invoice_document_id}` }] : [], history: [],
+      links: row.invoice_document_id ? [{ label: "ดูบิล / เครดิต", href: `/sales/documents/${row.invoice_document_id}` }, ...(cancel ? [cancel] : [])] : [], history: [],
       acceptanceDate: row.acceptance_date ?? null, dueDate: row.due_date ?? null,
       note: `ยอดงวด ${formatMoney(row.gross_cents)} · เครดิต ${formatMoney(row.credit_cents)} บาท${row.needs_acceptance ? "" : " · มัดจำไม่ต้องตรวจรับ"}`,
     };

@@ -116,6 +116,10 @@ assert.equal(credited.filter, "complete"); assert.equal(credited.primaryAction, 
 const closedCredit = collectionRows(id(1), finance, { ...agreement, instalments: [{ ...credit, invoice_id: id(10) }] }, [], true).at(-1)!;
 assert.equal(closedCredit.status, "ครบยอดแล้ว"); assert.equal(closedCredit.filter, "complete");
 const invoiced = { ...accepted, invoice_id: id(10), invoice_document_id: id(11), balance: { outstanding_cents: "700000", allocated_cents: "200000", net_cents: "900000", is_active: true } };
+const cancellable = collectionRows(id(1), finance, { ...agreement, instalments: [invoiced] }, [task("cancel-invoice", id(11))]).at(-1)!;
+assert.equal(cancellable.links.map(link => link.label).join("|"), "ดูบิล / เครดิต|ยกเลิกใบแจ้งชำระ", "An instalment invoice without money can be cancelled from its row");
+assert.match(cancellable.links[1].href, /task=cancel-invoice/);
+assert.equal(collectionRows(id(1), finance, { ...agreement, instalments: [invoiced] }, []).at(-1)!.links.length, 1);
 assert.equal(collectionSummary(finance, { ...agreement, instalments: [invoiced] }).contractRemaining, "700000");
 assert.equal(collectionSummary(finance, { ...agreement, instalments: [{ ...invoiced, balance: { ...invoiced.balance, is_active: false, outstanding_cents: "0" } }] }).contractRemaining, "900000");
 rows = collectionRows(id(1), finance, { ...agreement, instalments: [invoiced] }, [task("prepare-instalment", row.id)]);

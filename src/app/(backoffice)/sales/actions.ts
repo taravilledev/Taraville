@@ -38,6 +38,9 @@ export async function setCapability(_state: ActionState, form: FormData): Promis
   }, `/sales/settings/permissions?staff=${parsed.data.staffId}`);
 }
 
+const addressPartsInput = z.object(Object.fromEntries(addressPartKeys.map(key => [key, z.string().trim().max(200)])));
+const addressPartsOf = (form: FormData) => Object.fromEntries(addressPartKeys.map(key => [key, form.get(`address_${key}`) ?? ""]));
+
 export async function saveCase(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true);
   const parsed = identity.safeParse(context);
@@ -47,9 +50,9 @@ export async function saveCase(context: unknown, _state: ActionState, form: Form
     nickname: z.string().max(200), salesperson: z.string().max(200),
     id_card_no: z.string().transform(value => value.replace(/[\s-]/g, "")).pipe(z.string().regex(/^(\d{13})?$/)),
     birth_date: z.union([z.iso.date(), z.literal("")]),
-    address_parts: z.object(Object.fromEntries(addressPartKeys.map(key => [key, z.string().trim().max(200)]))),
+    address_parts: addressPartsInput,
   }).safeParse({ ...Object.fromEntries(["full_name", "phone", "address", "nickname", "salesperson", "id_card_no", "birth_date"].map(key => [key, text(key)])),
-    address_parts: Object.fromEntries(addressPartKeys.map(key => [key, text(`address_${key}`)])) });
+    address_parts: addressPartsOf(form) });
   const details = z.object({ model: z.string().max(200), stories: z.string().regex(/^\d{0,3}$/), bedrooms: z.string().regex(/^\d{0,3}$/),
     bathrooms: z.string().regex(/^\d{0,3}$/), usable_area: z.string().regex(/^(?:\d{1,9}(?:\.\d{1,3})?)?$/),
     land_area: z.string().regex(/^(?:\d{1,9}(?:\.\d{1,3})?)?$/), notes: z.string().max(5000) }).safeParse(Object.fromEntries(
@@ -71,6 +74,19 @@ export async function saveCase(context: unknown, _state: ActionState, form: Form
   return salesMutation(session, "sales_save_case", {
     p_case_id: parsed.data.id, p_expected_version: parsed.data.version, p_request_id: parsed.data.requestId,
     p_input: { ...prices, details: { ...existing.data.details, ...details.data }, customer_snapshot: snapshot.data },
+  }, form.has("stay") ? "stay" : "case");
+}
+
+export async function saveContact(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
+  const session = await requireStaff(true);
+  const parsed = identity.safeParse(context);
+  const contact = z.object({ phone: z.string().trim().max(80), address: z.string().trim().max(2000), address_parts: addressPartsInput })
+    .safeParse({ phone: form.get("phone") ?? "", address: form.get("address") ?? "", address_parts: addressPartsOf(form) });
+  const reason = z.string().trim().min(1).max(1000).safeParse(form.get("reason"));
+  if (!parsed.success || !contact.success) return invalid;
+  if (!reason.success) return { error: "ใส่เหตุผลที่แก้ก่อน" };
+  return salesMutation(session, "sales_change_customer_contact", {
+    p_case_id: parsed.data.id, p_version: parsed.data.version, p_input: contact.data, p_reason: reason.data, p_request_id: parsed.data.requestId,
   }, form.has("stay") ? "stay" : "case");
 }
 

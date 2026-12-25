@@ -6,7 +6,7 @@ import type { MenuItem } from "@/components/menu-popover";
 export const cancelProjectOpener = "open-cancel-project";
 // Ends the work, so it comes last and in red.
 const ending: TaskName = "close";
-const order: TaskName[] = ["edit-case", "assign", "change-unit", "amend", "request-refund", "release", ending];
+const order: TaskName[] = ["edit-case", "edit-contact", "assign", "change-unit", "amend", "request-refund", "release", ending];
 const labels: Partial<Record<TaskName, string>> = { amend: "แก้ไขสัญญา" };
 const notes: Partial<Record<TaskName, string>> = { release: "คืนแปลงที่ยังกันไว้ให้กลับมาเปิดขายได้" };
 const endingNotes = {

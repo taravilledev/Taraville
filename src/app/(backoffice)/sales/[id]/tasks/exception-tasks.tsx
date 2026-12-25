@@ -48,23 +48,24 @@ export function AmendTask(data: TaskData) {
 }
 
 export function CloseTask(data: TaskData) {
-  const { sale, finance } = data;
+  const { sale, finance } = data, pending = finance?.pending ?? [];
   return <CloseForm action={saveAdjustment.bind(null, "close", idOf(sale))} caseId={sale.id} head={headOf(data, "closeout")} isTaraville={sale.brand === "TARAVILLE"}
-    received={finance && moneyInHand(finance.payments)} plot={finance?.plot ?? undefined} />;
+    received={finance && moneyInHand(finance.payments)} plot={finance?.plot ?? undefined}
+    waiting={{ count: pending.length, cents: pending.reduce((sum, payment) => sum + BigInt(payment.amount_cents), BigInt(0)).toString() }} />;
 }
 
-export function ReleaseTask({ sale }: TaskData) {
+export function ReleaseTask({ sale, formId }: TaskData & { formId?: string }) {
   const id = useId();
-  return <ActionForm action={saveReservation.bind(null, "release", idOf(sale))} label="ปล่อยแปลง">
+  return <ActionForm id={formId} action={saveReservation.bind(null, "release", idOf(sale))} label="ปล่อยแปลง">
     <Effect>แปลงจะเปิดให้ลูกค้ารายอื่นจองได้ทันที</Effect>
     <Field><FieldLabel htmlFor={`${id}-reason`}>เหตุผล</FieldLabel><Textarea id={`${id}-reason`} name="reason" required maxLength={1000} /></Field>
     <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ยืนยันเปิดแปลงให้ลูกค้ารายอื่นจองได้</label>
   </ActionForm>;
 }
 
-export function RequestRefundTask({ sale, finance }: Pick<TaskData, "sale" | "finance">) {
+export function RequestRefundTask({ sale, finance, formId }: Pick<TaskData, "sale" | "finance"> & { formId?: string }) {
   const id = useId();
-  return <ActionForm action={requestRefund.bind(null, idOf(sale))} label="ส่งคำขอคืนเงิน"><div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
+  return <ActionForm id={formId} action={requestRefund.bind(null, idOf(sale))} label="ส่งคำขอคืนเงิน"><div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
     <p className="text-sm text-muted-foreground col-span-full">คำขอและการอนุมัติยังไม่ใช่การจ่ายคืน ต้องมีผู้ใช้อีกคนอนุมัติก่อน แล้วผู้มีสิทธิ์จ่ายคืนบันทึกการจ่ายจริงพร้อมหลักฐาน เงินที่เป็นเครดิตสัญญาแล้วต้องแก้ข้อตกลงเครดิตก่อนจ่ายคืน</p>
     <Field className="col-span-full"><FieldLabel htmlFor={`${id}-payment_id`}>คืนจากยอดรับ</FieldLabel><NativeSelect id={`${id}-payment_id`} name="payment_id" required defaultValue="">
       <option value="" disabled>เลือกยอดรับ</option>
@@ -78,23 +79,23 @@ export function RequestRefundTask({ sale, finance }: Pick<TaskData, "sale" | "fi
 }
 
 /** In a drawer the request is read here; its own page shows it beside the form. */
-export function DecideRefundTask({ sale, refunds, staffId, row, isDrawer }: Pick<TaskData, "sale" | "refunds" | "staffId" | "row"> & { isDrawer?: boolean }) {
+export function DecideRefundTask({ sale, refunds, staffId, row, isDrawer, formId }: Pick<TaskData, "sale" | "refunds" | "staffId" | "row"> & { isDrawer?: boolean; formId?: string }) {
   const id = useId();
   const refund = refunds.find(item => item.id === row);
   if (!refund) return null;
   const mine = refund.requested_by === staffId;
-  return <ActionForm action={decideRefund.bind(null, idOf(sale, refund.id))} label={mine ? "ถอนคำขอคืนเงิน" : "บันทึกผลพิจารณา"}>
+  return <ActionForm id={formId} action={decideRefund.bind(null, idOf(sale, refund.id))} label={mine ? "ถอนคำขอคืนเงิน" : "บันทึกผลพิจารณา"}>
     {isDrawer && <><p>{formatMoney(refund.amount_cents)} บาท · {refund.requested_by_name}</p><p>{refund.reason}</p></>}
     {mine ? <input type="hidden" name="decision" value="withdrawn" /> : <Field><FieldLabel htmlFor={`${id}-decision`}>ผลพิจารณา</FieldLabel><NativeSelect id={`${id}-decision`} name="decision"><option value="approved">อนุมัติ</option><option value="rejected">ไม่อนุมัติ</option></NativeSelect></Field>}
     <Field><FieldLabel htmlFor={`${id}-note`}>เหตุผลประกอบ</FieldLabel><Textarea id={`${id}-note`} name="note" maxLength={3000} required /></Field>
   </ActionForm>;
 }
 
-export function PayRefundTask({ sale, refunds, row, isDrawer }: Pick<TaskData, "sale" | "refunds" | "row"> & { isDrawer?: boolean }) {
+export function PayRefundTask({ sale, refunds, row, isDrawer, formId }: Pick<TaskData, "sale" | "refunds" | "row"> & { isDrawer?: boolean; formId?: string }) {
   const id = useId();
   const refund = refunds.find(item => item.id === row);
   if (!refund) return null;
-  return <ActionForm action={payRefund.bind(null, idOf(sale, refund.id))} label="ยืนยันจ่ายคืนเงินจริง">
+  return <ActionForm id={formId} action={payRefund.bind(null, idOf(sale, refund.id))} label="ยืนยันจ่ายคืนเงินจริง">
     {isDrawer && <p>{formatMoney(refund.amount_cents)} บาท · อนุมัติแล้ว</p>}
     <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1"><Field><FieldLabel htmlFor={`${id}-paid_date`}>วันที่จ่ายเงินจริง</FieldLabel><Input id={`${id}-paid_date`} type="date" name="paid_date" required /></Field>
       <Field><FieldLabel htmlFor={`${id}-method`}>วิธีจ่าย</FieldLabel><NativeSelect id={`${id}-method`} name="method"><option value="transfer">โอนเงิน</option><option value="cash">เงินสด</option><option value="cheque">เช็คที่เรียกเก็บแล้ว</option></NativeSelect></Field><EvidenceUpload caseId={sale.id} category="refund" /></div>

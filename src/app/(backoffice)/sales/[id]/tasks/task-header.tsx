@@ -12,7 +12,7 @@ export const focusedDocumentTasks: readonly TaskName[] = ["contract-addendum", "
   "lock-contract", "unlock-contract", "sign-contract", "acceptance", "issue-invoice", "issue-booking-invoice", "issue-transfer-invoice", "receive-transfer-day", "prepare-instalment", "prepare-payment",
   "issue-design-invoice", "prepare-design-payment", "confirm-payment", "sign-property-contract",
   "booking-summary", "reserve", "transfer-amount", "receive-down-payment",
-  "fix-receipt", "cancel-invoice", "withdraw-payment", "amend", "close", "change-unit", "release", "request-refund", "decide-refund", "pay-refund"];
+  "fix-receipt", "cancel-invoice", "withdraw-payment", "edit-contact", "amend", "close", "change-unit", "release", "request-refund", "decide-refund", "pay-refund"];
 
 export function usesFocusedTaskHeader(name: TaskName, isBkp: boolean) {
   return focusedDocumentTasks.includes(name) || (isBkp && name !== "accept-quotation");

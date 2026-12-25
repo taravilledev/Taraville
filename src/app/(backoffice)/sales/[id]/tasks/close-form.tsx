@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
 import { SideRows } from "@/components/detail-columns";
+import { Notice } from "@/components/notice";
 import { cancelText, closingAmounts, refundChoices, retainedFor, typedCents, type RefundChoice } from "@/lib/sales/adjustment-draft";
 import { formatMoney } from "@/lib/sales/money";
 import type { PaperHead } from "../../documents/[id]/adjustment-paper";
@@ -10,10 +12,12 @@ import { Choices, DraftAdjustment, Effect, LongField, MoneyField, Tick, useProof
 import { PaperForm, type Stop } from "./paper-form";
 
 /** Ending a project for good. A quality-house project agrees what the company is owed; a Taraville one says how much goes back, and lets the plot go (ADR 0087). */
-export function CloseForm({ action, caseId, head, isTaraville, received, plot }: {
+export function CloseForm({ action, caseId, head, isTaraville, received, plot, waiting }: {
   action: (state: ActionState, data: FormData) => Promise<ActionState>; caseId: string; head: PaperHead | null; isTaraville: boolean;
   /** Null for someone who cannot see the money. */
   received: string | null; plot?: string;
+  /** Payments nobody has confirmed yet: closing rejects them. */
+  waiting: { count: number; cents: string };
 }) {
   const [choice, setChoice] = useState<RefundChoice>("none");
   const [kept, setKept] = useState(""), [reason, setReason] = useState(""), [agreement, setAgreement] = useState(""), [isSure, setIsSure] = useState(false);
@@ -33,6 +37,9 @@ export function CloseForm({ action, caseId, head, isTaraville, received, plot }:
     note={isTaraville ? "ถ้าลูกค้ากลับมาต้องเปิดโครงการใหม่" : "หลังปิดงานออกใบแจ้งชำระงวดเดิมไม่ได้อีก"}
     paper={<DraftAdjustment head={head} adjustment={{ reason, agreement_text: text, ...amounts }} />}
     side={<>
+      {waiting.count > 0 && <Notice role="alert" className="grid gap-2"><strong>มีเงินรอยืนยัน {waiting.count} รายการ รวม {formatMoney(waiting.cents)} บาท</strong>
+        <span>{isTaraville ? "ยกเลิก" : "ปิดงาน"}ตอนนี้ ระบบจะปฏิเสธ{waiting.count > 1 ? "ทุกรายการ" : "รายการนี้"}และไม่นับเป็นเงินที่รับแล้ว ถ้าเงินเข้าจริง ให้ยืนยันรับเงินก่อน</span>
+        <Link className="w-fit font-semibold underline" href={`/sales/${caseId}?tab=money#pending`} prefetch={false}>ไปตรวจเงินรอยืนยัน</Link></Notice>}
       {received !== null && <SideRows rows={[["รับมาแล้ว", `${formatMoney(received)} บาท`], ...(due ? [[due[0], `${formatMoney(due[1]!)} บาท`] as [string, string]] : [])]} />}
       {isTaraville && <Choices name="refund_choice" legend="เงินที่รับแล้ว" options={choices} value={choice} onChange={setChoice} />}
       {(!isTaraville || choice === "amount") && <MoneyField name="retained" label={isTaraville ? "ยอดที่บริษัทเก็บไว้ (บาท)" : "ยอดรวมที่บริษัทมีสิทธิ์ได้รับหลังปิดงาน (บาท)"} value={kept} onChange={setKept} />}
