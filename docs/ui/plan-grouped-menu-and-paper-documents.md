@@ -210,9 +210,20 @@ Choices made while building:
 
 Design: the last row of canvas page 1 (addendum, amendment, cancelled invoice, receipt correction, refund, cancelled booking or contract, closing agreement). Files: `money-tasks.tsx`, `exception-tasks.tsx`, `contract-addendum-form.tsx`, `task-view.tsx`.
 
-- [ ] Same header and frame as the documents. The fields, rules and actions stay as they are.
-- [ ] The document being corrected shows on the left, readonly.
-- [ ] The shut words of phases 3 and 4 link to these pages, with the document already chosen.
+- [x] Same header and frame as the documents. The fields, rules and actions stay as they are.
+- [x] The document being corrected shows on the left, readonly.
+- [x] The shut words of phases 3 and 4 link to these pages, with the document already chosen.
+
+Choices made while building:
+
+- `SavedPaper` in `sales/documents/[id]/saved-paper.tsx` draws every saved document, for its own page and for these pages. The printed output is the same as before.
+- The paper on the left is the document being corrected until something is typed, then the one that will be issued. An amendment and a closing agreement have no earlier paper of their own, so theirs is always the new one; the amendment links to the signed contract.
+- The amendment prints what it printed before: reason, agreement and new total. The canvas draws the old and new amount of each instalment on the paper; here they are in the form. Printing them is a change of the document and needs the owner's word. The amounts are already stored with each amendment.
+- An amendment lists the house instalments only. Transfer-day charges were listed too, and the database refused every amendment of a sale that had them.
+- Receipt correction asks one question, wording or amount. The replacement is drawn as it is typed. A transfer-day receipt shows its rows with the new amount spread the way the server does it (`respreadTransfer`); when the receipt does not tell which side was cleared first, the form says the rows are worked out on saving.
+- The addendum is written, printed and attached on one page. Its text is not stored between printing and attaching, as before.
+- Refunds, withdrawing a payment, changing and releasing a plot use the forms that also open in drawers and panels, beside a card or the paper they are about. BKP refunds stay in their drawers.
+- The word for money already received opens the receipt when only one can be corrected, and the money tab when there are several.
 
 ## Phase 8: pending decisions
 

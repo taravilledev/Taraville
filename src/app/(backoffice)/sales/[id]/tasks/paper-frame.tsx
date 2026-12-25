@@ -8,11 +8,14 @@ import { Button } from "@/components/ui/button";
 import type { Fix } from "@/lib/errors/error-map";
 import { cn } from "@/lib/utils";
 
-/** A document filled in on its own paper, with what it still needs beside it; under 1024px that goes below the paper. None of it prints (ADR 0096). */
-export function PaperFrame({ label, paper, children }: { label: string; paper: ReactNode; children: ReactNode }) {
-  return <div className="grid items-start gap-4 min-[1024px]:grid-cols-[minmax(0,1fr)_19rem] print:hidden">
+/**
+ * A document filled in on its own paper, with what it still needs beside it; under 1024px that goes below the paper. None of it prints (ADR 0096).
+ * With `isForm` the paper is only there to look at and the fields are beside it: the side is wider, and comes first on a narrow screen.
+ */
+export function PaperFrame({ label, paper, isForm, children }: { label: string; paper: ReactNode; isForm?: boolean; children: ReactNode }) {
+  return <div className={cn("grid items-start gap-4 print:hidden", isForm ? "min-[1024px]:grid-cols-[minmax(0,1fr)_clamp(19rem,32vw,27rem)]" : "min-[1024px]:grid-cols-[minmax(0,1fr)_19rem]")}>
     <div className="grid min-w-0 gap-4">{paper}</div>
-    <aside aria-label={label} className="flex min-w-0 flex-col rounded-lg border bg-card min-[1024px]:sticky min-[1024px]:top-4 min-[1024px]:max-h-[calc(100dvh-2rem)]">{children}</aside>
+    <aside aria-label={label} className={cn("flex min-w-0 flex-col rounded-lg border bg-card min-[1024px]:sticky min-[1024px]:top-4 min-[1024px]:max-h-[calc(100dvh-2rem)]", isForm && "max-[1023px]:order-first")}>{children}</aside>
   </div>;
 }
 

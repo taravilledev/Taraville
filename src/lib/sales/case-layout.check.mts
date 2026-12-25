@@ -56,9 +56,13 @@ for (const name of ["issue-quotation", "prepare-contract", "edit-contract", "loc
   assert.ok(focusedDocumentTasks.includes(name), `${name} uses the focused task layout`);
 }
 assert.ok(!focusedDocumentTasks.includes("accept-quotation"), "Quotation acceptance retains the full checklist");
-for (const name of ["design", "assign", "close", "request-refund", "cancel-design-invoice"] as const) {
+for (const name of ["design", "assign", "cancel-design-invoice"] as const) {
   assert.equal(usesFocusedTaskHeader(name, true), true, `${name} shares the BKP task header`);
   assert.equal(usesFocusedTaskHeader(name, false), false, "Taraville task layout remains unchanged");
+}
+// Corrections, refunds and closing stand beside a document for both companies (ADR 0096, phase 7).
+for (const name of ["fix-receipt", "cancel-invoice", "withdraw-payment", "amend", "close", "change-unit", "release", "request-refund", "decide-refund", "pay-refund"] as const) {
+  for (const isBkp of [true, false]) assert.equal(usesFocusedTaskHeader(name, isBkp), true, `${name} uses the header of the documents`);
 }
 assert.equal(usesFocusedTaskHeader("accept-quotation", true), false);
 const navigation = createElement("nav", { "aria-label": "Case sections" }, "TEST TABS");

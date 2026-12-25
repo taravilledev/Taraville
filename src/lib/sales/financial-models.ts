@@ -46,3 +46,4 @@ export const savedDocumentSchema = documentSchema.omit({ payload: true }).extend
   lines: z.object({ label: z.string(), amount_cents: cents }).array().nullish(), // what a transfer-day receipt paid for
   adjustments: z.object({ document_id: z.uuid(), number: z.string(), amount_cents: z.string().regex(/^-?\d+$/) }).array().default([]),
 });
+export type SavedDocument = z.infer<typeof savedDocumentSchema>;

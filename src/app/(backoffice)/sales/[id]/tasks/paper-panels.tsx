@@ -29,6 +29,13 @@ const hasSigned = ({ sale }: TaskData) => sale.status !== "draft" && sale.status
 const amendPage = ({ sale, tasks = [] }: TaskData) => tasks.some(task => task.name === "amend") ? { href: taskHref(sale.id, "amend"), label: "ไปทำข้อตกลงแก้ไขสัญญา" } : undefined;
 export const signedDeal = (data: TaskData): Shut => ({ why: "มาจากสัญญาที่ลงนามแล้ว ถ้าตกลงเปลี่ยนกันให้ทำข้อตกลงแก้ไขสัญญา", page: amendPage(data) });
 
+/** Straight to the receipt when only one can be corrected; otherwise to the list to pick from. */
+export function receiptPage({ sale, finance, tasks = [] }: TaskData) {
+  if (!finance) return undefined;
+  const issued = tasks.filter(task => task.name === "fix-receipt" && finance.documents.some(doc => doc.id === task.row && doc.state === "issued"));
+  return issued.length === 1 ? { href: taskHref(sale.id, "fix-receipt", issued[0].row), label: "ไปแก้ใบเสร็จ" } : { href: `/sales/${sale.id}?tab=money`, label: "ไปดูใบเสร็จในการเงิน" };
+}
+
 /** The design fee a project agreed: open until it is billed or paid. */
 export const designFee = ({ sale, tasks = [] }: TaskData): Panel => ({ title: "ค่าออกแบบ", shut: tasks.some(task => task.name === "design")
   ? { why: "มาจากค่าออกแบบที่กำหนดไว้ของโครงการนี้", page: { href: taskHref(sale.id, "design"), label: "ไปแก้ค่าออกแบบ" } }
@@ -36,13 +43,13 @@ export const designFee = ({ sale, tasks = [] }: TaskData): Panel => ({ title: "�
 
 /** What the papers of both companies print from the same records: the customer, the company and the money already received. */
 async function sharedPanels(data: TaskData, supabase: Awaited<ReturnType<typeof salesBootstrap>>["supabase"]) {
-  const { sale, finance, isExecutive, tasks = [] } = data;
+  const { sale, isExecutive, tasks = [] } = data;
   const issuer = isExecutive ? await loadIssuer(supabase, sale.brand) : undefined;
   return { issuer, panels: {
     customer: panel("แก้ข้อมูลลูกค้า", later, hasSigned(data) ? { why: "ลงนามสัญญาแล้ว และตอนนี้ยังไม่มีขั้นตอนแก้ชื่อ ที่อยู่ เบอร์โทร หลังลงนาม" } : preparer,
       !hasSigned(data) && tasks.some(task => task.name === "edit-case") ? <CaseForm sale={sale} requestId={randomUUID()} only={customerFields} /> : null),
     company: panel("บริษัทผู้ออกเอกสาร", "มีผลกับเอกสารทุกฉบับที่พิมพ์หลังจากนี้ ฉบับที่ลงนามแล้วไม่เปลี่ยน", executive, issuer ? <CompanyForm brand={sale.brand} issuer={issuer} requestId={randomUUID()} /> : null),
-    paid: { title: "เงินที่รับแล้ว", shut: { why: "รวมจากใบเสร็จที่ออกแล้ว ถ้าใบเสร็จผิดให้แก้ที่ใบเสร็จ", page: finance ? { href: `/sales/${sale.id}?tab=money`, label: "ไปดูใบเสร็จในการเงิน" } : undefined } },
+    paid: { title: "เงินที่รับแล้ว", shut: { why: "รวมจากใบเสร็จที่ออกแล้ว ถ้าใบเสร็จผิดให้แก้ที่ใบเสร็จ", page: receiptPage(data) } },
   } satisfies Partial<Record<PanelSource, Panel>> };
 }
 /** The same for a Baan Kunapap receipt or invoice: it has no plot, and its amounts come from the signed contract unless `deal` says otherwise. */
