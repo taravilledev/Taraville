@@ -74,14 +74,22 @@ export function collectionRows(caseId: string, finance: FinancialDetail, agreeme
     note: `ข้อมูลอ้างอิงก่อนปิดงาน · ${row.note}` });
 }
 
-export function collectionSummary(finance: FinancialDetail, agreement: AgreementDetail, received: string | undefined,
-  closeoutRemaining?: string, isClosed = false) {
+/** The rows of one project as the money totals read them: what is still owed, whether it was billed, and when it is due. */
+export function reportRows(caseId: string, finance: FinancialDetail, agreement: AgreementDetail, isClosed: boolean) {
+  return collectionRows(caseId, finance, agreement, [], isClosed).map(row => ({
+    id: row.id, group: row.group, label: row.label, amount: row.amountCents, outstanding: row.outstandingCents,
+    due: row.dueDate, billed: row.group === "design" ? row.links.some(link => link.label === "ดูบิล")
+      : agreement.instalments.some(item => item.id === row.id && item.invoice_id !== null),
+    reference: row.isReference ?? false, status: row.status,
+  }));
+}
+
+export function collectionSummary(finance: FinancialDetail, agreement: AgreementDetail, closeoutRemaining?: string, isClosed = false) {
   const designReceived = finance.payments.filter(payment => payment.kind === "design_fee")
     .reduce((sum, payment) => sum + BigInt(payment.amount_cents) - BigInt(payment.totals.refunded_cents ?? "0"), BigInt(0));
   const active = agreement.instalments.filter(row => row.is_active);
   const isDesignIncluded = !isClosed && hasDesignIncludedInSignedContract(agreement);
-  return { received: received ?? null,
-    pending: finance.pending.reduce((sum, payment) => sum + BigInt(payment.amount_cents), BigInt(0)).toString(),
+  return {
     isDesignIncluded,
     designRemaining: !isClosed && !isDesignIncluded && finance.design_plan ? positive(BigInt(finance.design_plan.total_cents) - designReceived).toString() : null,
     contractRemaining: isClosed ? closeoutRemaining ?? null : closeoutRemaining ?? (active.length ? active.reduce((sum, row) =>

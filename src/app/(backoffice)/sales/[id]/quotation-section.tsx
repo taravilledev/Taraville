@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { formatMoney } from "@/lib/sales/money";
+import { formatDate } from "@/lib/sales/date";
 import { findTask, taskHref } from "@/lib/sales/tasks";
 import type { AgreementDetail } from "@/lib/sales/agreement-models";
-import type { SummaryData } from "./summary-sections";
+import type { SummaryData } from "./task-link";
 import * as styles from "./quotation-section-styles";
-import { WorkspaceHeading } from "./workspace-heading";
 import { AcceptQuotationDrawer } from "./quotation-accept-drawer";
 import { Status } from "@/components/status";
 import { buttonVariants } from "@/components/ui/button";
@@ -36,9 +36,7 @@ export function QuotationSection({ data }: { data: SummaryData }) {
   const open = (doc: Document) => <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={`/sales/documents/${doc.id}`} prefetch={false}>ดู / พิมพ์ · ฉบับที่ {doc.revision}</Link>;
   const accept = (doc: Document, isPrimary: boolean) => findTask(tasks, "accept-quotation", doc.id) &&
     <AcceptQuotationDrawer sale={sale} agreement={agreement} document={doc} isPrimary={isPrimary} />;
-  return <section className={styles.section} aria-labelledby="quotations-title">
-    <WorkspaceHeading caseId={sale.id} title="ใบเสนอราคา" titleId="quotations-title"
-      description={`${documents.length} ฉบับ · ${accepted.length ? `ลูกค้ายอมรับแล้ว ${accepted.length} ฉบับ` : "ยังไม่มีฉบับที่ลูกค้ายอมรับ"}`} />
+  return <section className={styles.section} aria-label="ใบเสนอราคา">
     {latest ? <article className={styles.latest} aria-labelledby="latest-quotation">
       <div className={styles.header}><div><p className={styles.eyebrow}>ฉบับล่าสุด · ฉบับที่ {latest.revision}</p>
         <h3 id="latest-quotation">{latest.number ?? "ใบเสนอราคา · ยังไม่มีเลขเอกสาร"}</h3></div>
@@ -47,14 +45,14 @@ export function QuotationSection({ data }: { data: SummaryData }) {
         <div><dt>ยอดเสนอ</dt><dd className={styles.amount}>{amount(latest)}</dd></div>
         {latest.payload.house && <div><dt>แบบบ้าน</dt><dd>{latest.payload.house.model} · {latest.payload.house.usable_area} ตร.ม.</dd></div>}
         <div><dt>ค่าออกแบบ</dt><dd>แยกต่างหาก <span className="text-sm text-muted-foreground">ไม่รวมในราคานี้</span></dd></div>
-        {latest.payload.paper?.document_date && <div><dt>วันที่ออก</dt><dd>{latest.payload.paper.document_date}</dd></div>}
+        {latest.payload.paper?.document_date && <div><dt>วันที่ออก</dt><dd>{formatDate(latest.payload.paper.document_date)}</dd></div>}
       </dl>
       <div className={styles.next}><p>{hint}</p>
         <div className={styles.actions}>{open(latest)}
           {accept(latest, !accepted.length)}
           {issue && <Link className={!accepted.length && !acceptTask ? buttonVariants({ size: "auto" }) : buttonVariants({ variant: "outline", size: "auto" })} href={taskHref(sale.id, issue.name)} prefetch={false}>
             {!hasPrice(latest) ? "จัดทำฉบับใหม่พร้อมราคา" : "ออกฉบับแก้ไข"}</Link>}
-          {accepted.length > 0 && <Link className={buttonVariants({ size: "auto" })} href={`/sales/${sale.id}?tab=contract`} prefetch={false}>ไปสัญญา →</Link>}
+          {accepted.length > 0 && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={`/sales/${sale.id}?tab=contract`} prefetch={false}>ไปสัญญา</Link>}
         </div>
         {issue && <p className="text-sm text-muted-foreground">ฉบับใหม่เริ่มจากข้อมูลฉบับล่าสุด โดยเก็บฉบับเดิมไว้</p>}
         {!issue && !acceptTask && !accepted.length && !historyActions && <p className="text-sm text-muted-foreground">ขณะนี้บัญชีนี้ไม่มีงานแก้ไขหรือยอมรับที่ทำได้ตามสิทธิ์และสถานะโครงการ</p>}

@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import { loadWith } from "../load-for-check.mjs";
 
 const require = createRequire(import.meta.url);
 function load(path: string, imports: Record<string, unknown> = {}) {
@@ -17,7 +18,6 @@ function load(path: string, imports: Record<string, unknown> = {}) {
 const money = load("./money.ts");
 const models = load("./models.ts");
 const tasks = load("./tasks.ts");
-const dates = load("./date.ts");
 const css = { default: {} };
 const utils = load("../utils.ts");
 const ui = (file: string, imports: Record<string, unknown> = {}) => load(`../../components/${file}`, { "@/lib/utils": utils, ...imports });
@@ -25,43 +25,21 @@ const ui = (file: string, imports: Record<string, unknown> = {}) => load(`../../
 const drawerStubs = { "@/components/drawer": { Drawer: ({ trigger }: { trigger: unknown }) => trigger }, "@/components/ui/button": ui("ui/button.tsx") };
 const taskStubs = new Proxy({}, { get: () => () => null });
 const components = { "@/components/facts": ui("facts.tsx"), "@/components/panel": ui("panel.tsx"), "@/components/notice": ui("notice.tsx"), "@/lib/utils": utils,
-  "./money-drawers": load("../../app/(backoffice)/sales/[id]/money-drawers.tsx", { ...drawerStubs, "@/lib/sales/tasks": tasks, "./tasks/money-tasks": taskStubs, "./tasks/confirm-payment-task": taskStubs, "./tasks/exception-tasks": taskStubs }),
   "@/components/page-header": ui("page-header.tsx"), "@/components/status": ui("status.tsx"), "@/components/ui/button": ui("ui/button.tsx"),
-  "@/components/stat-cards": ui("stat-cards.ts") };
+};
 const fields = { "@/components/ui/field": ui("ui/field.tsx", { "@/components/ui/label": ui("ui/label.tsx"), "@/components/ui/separator": ui("ui/separator.tsx") }), "@/components/ui/input": ui("ui/input.tsx"), "@/components/ui/textarea": ui("ui/textarea.tsx"),
   "@/components/ui/native-select": ui("ui/native-select.tsx"), "@/components/check-row": ui("check-row.tsx") };
-const styles = { "./workspace-styles": load("../../app/(backoffice)/sales/[id]/workspace-styles.ts"), "./finance-collection-styles": load("../../app/(backoffice)/sales/[id]/finance-collection-styles.ts") };
 const link = { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } };
-const backLink = load("../../components/back-link.tsx", { "next/link": link, "lucide-react": new Proxy({}, { get: () => () => null }), "@/lib/utils": utils,
-  "./action-link-styles": ui("action-link-styles.ts") });
-const { CaseHeader } = load("../../app/(backoffice)/sales/[id]/case-header.tsx", {
-  "@/components/back-link": backLink,
-  "next/link": link, "@/lib/sales/models": models, "@/lib/sales/tasks": tasks,
-  "@/lib/sales/money": money, "@/lib/sales/date": dates, "../sales.module.css": css, ...components,
-}) as typeof import("../../app/(backoffice)/sales/[id]/case-header");
-const moneyWorkspaceImports = { "next/link": link, "@/lib/sales/models": models, "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
-  "@/lib/sales/financial-models": load("./financial-models.ts", { "./models": models }), "../sales.module.css": css,
-  "./workspace-section.module.css": css, "./finance-collection.module.css": css, ...components, ...styles };
-const moneyWorkspaceHeading = load("../../app/(backoffice)/sales/[id]/workspace-heading.tsx", moneyWorkspaceImports);
-const moneyPendingPayments = load("../../app/(backoffice)/sales/[id]/pending-payments.tsx", moneyWorkspaceImports);
-const transferDayModel = load("./transfer-day.ts");
-const collectionPointsModel = load("./collection-points.ts", { "./tasks": tasks, "./transfer-day": transferDayModel });
-const openLink = load("../../components/open-link.tsx", { "next/link": link, "lucide-react": new Proxy({}, { get: () => () => null }), "@/lib/utils": utils });
-const collectBox = load("../../app/(backoffice)/sales/[id]/collect-box.tsx", { "next/link": link, "@/lib/sales/tasks": tasks, "@/lib/sales/money": money, "@/lib/sales/date": dates,
-  "@/components/ui/button": ui("ui/button.tsx"), "@/components/status": ui("status.tsx"), "@/components/open-link": openLink });
-const collectionModel = load("./finance-collection.ts", { "./tasks": tasks, "./money": money, "./date": dates });
-const financeCollection = load("../../app/(backoffice)/sales/[id]/finance-collection.tsx", moneyWorkspaceImports);
-const { BkpMoneySection } = load("../../app/(backoffice)/sales/[id]/bkp-money-section.tsx", { ...moneyWorkspaceImports,
-  "./workspace-heading": moneyWorkspaceHeading, "./pending-payments": moneyPendingPayments, "./down-plan-panel": { DownPlanPanel: () => null }, "@/lib/sales/collection-points": collectionPointsModel, "@/lib/sales/transfer-day": transferDayModel, "./collect-box": collectBox, "@/components/open-link": openLink, "lucide-react": {},
-  "@/lib/sales/finance-collection": collectionModel, "./finance-collection": financeCollection }) as typeof import("../../app/(backoffice)/sales/[id]/bkp-money-section");
-const { OverviewSection, PendingPayments } = load("../../app/(backoffice)/sales/[id]/summary-sections.tsx", {
-  "next/link": link, "@/lib/sales/financial-models": load("./financial-models.ts", { "./models": models }),
-  "@/lib/sales/models": models,
-  "@/lib/sales/reservation-models": load("./reservation-models.ts"), "@/lib/sales/money": money, "@/lib/sales/date": dates, "@/lib/sales/tasks": tasks,
-  "@/app/(backoffice)/walkin/action-form": { ActionForm: ({ children }: { children: unknown }) => createElement("form", null, children as string) },
-  "../money-actions": { confirmPayment: () => {} }, "./bkp-documents": { BkpDocuments: () => null }, "./taraville-documents": { TaravilleDocuments: () => null }, "../sales.module.css": css,
-  "./pending-payments": moneyPendingPayments, "./down-plan-panel": { DownPlanPanel: () => null }, "@/lib/sales/collection-points": collectionPointsModel, "@/lib/sales/transfer-day": transferDayModel, "./collect-box": collectBox, "@/components/open-link": openLink, "lucide-react": {}, "./workspace-section.module.css": css, ...components, ...styles,
-}) as typeof import("../../app/(backoffice)/sales/[id]/summary-sections");
+// The pages below are loaded with everything they import; only the drawers are stubbed.
+const page = loadWith({ "@/components/drawer": drawerStubs["@/components/drawer"], "./tasks/money-tasks": taskStubs, "./tasks/confirm-payment-task": taskStubs, "./tasks/exception-tasks": taskStubs, "./tasks/document-tasks": taskStubs });
+const { CaseHeader } = page("app/(backoffice)/sales/[id]/case-header.tsx") as typeof import("../../app/(backoffice)/sales/[id]/case-header");
+const { manageItems, cancelProjectOpener } = page("app/(backoffice)/sales/[id]/manage-menu.ts") as typeof import("../../app/(backoffice)/sales/[id]/manage-menu");
+const { StageBar } = page("app/(backoffice)/sales/[id]/stage-bar.tsx") as typeof import("../../app/(backoffice)/sales/[id]/stage-bar");
+const { BkpMoneySection } = page("app/(backoffice)/sales/[id]/bkp-money-section.tsx") as typeof import("../../app/(backoffice)/sales/[id]/bkp-money-section");
+const { OverviewSection } = page("app/(backoffice)/sales/[id]/summary-sections.tsx") as typeof import("../../app/(backoffice)/sales/[id]/summary-sections");
+const { TaravilleStage } = page("app/(backoffice)/sales/[id]/taraville-stage.tsx") as typeof import("../../app/(backoffice)/sales/[id]/taraville-stage");
+const { QuotationSection } = page("app/(backoffice)/sales/[id]/quotation-section.tsx") as typeof import("../../app/(backoffice)/sales/[id]/quotation-section");
+const { projectSteps } = page("lib/sales/case-progress.ts") as typeof import("./case-progress");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const sale = { id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP" as const, lead_id: id(2), responsible_id: id(3), status: "draft" as const,
   version: 1, customer_name: "Synthetic customer", can_finance: true, project_id: null, unit_id: null, customer_id: id(4),
@@ -84,10 +62,24 @@ for (const name of ["design", "assign", "close", "request-refund", "cancel-desig
 }
 assert.equal(usesFocusedTaskHeader("accept-quotation", true), false);
 const navigation = createElement("nav", { "aria-label": "Case sections" }, "TEST TABS");
-const header = renderToStaticMarkup(createElement(CaseHeader, { sale, summary: null, navigation }));
-assert.ok(header.includes("TEST TABS"));
-const focused = renderToStaticMarkup(createElement(CaseHeader, { sale, summary: null, navigation, showProgress: false }));
-assert.ok(focused.includes("TEST TABS") && !focused.includes('aria-label="สถานะงาน"'));
+const header = renderToStaticMarkup(createElement(CaseHeader, { sale, house: "TEST HOUSE", navigation, showProgress: false }));
+assert.match(header, /<h1[^>]*>Synthetic customer<\/h1>.*BKP-TEST.*TEST HOUSE.*TEST TABS/, "Customer first, then the code and house, then the stages");
+assert.doesNotMatch(header, /aria-label="สถานะงาน"|จัดการโครงการ/, "No menu for a reader with no rare action");
+const rare = (name: import("./tasks").TaskName, row?: string): import("./tasks").Task => ({ name, label: name === "close" ? "ปิดงานตามข้อตกลง" : name, group: "exception", row });
+const menu = manageItems(sale, [rare("close"), rare("assign"), rare("request-refund"), rare("amend", id(7)), rare("edit-case")]);
+assert.deepEqual(menu.map(item => item.label).join("|"), "แก้ข้อมูลการขาย|เปลี่ยนผู้รับผิดชอบ|ขอคืนเงิน|ปิดงานตามข้อตกลง", "Rare actions in a fixed order, ending the work last; a task of one row stays with its row");
+assert.ok(menu.every(item => !!item.isDanger === (item.label === "ปิดงานตามข้อตกลง")), "Only the action that ends the work is red");
+assert.match(menu.at(-1)!.href!, /task=close/);
+const project = { id: id(8) } as import("../walkin/models").Project;
+assert.equal(manageItems(sale, [], project).at(-1)?.opens, cancelProjectOpener, "Cancelling the project opens its dialog");
+const unreadable = manageItems(sale, [], null).at(-1)!;
+assert.ok(unreadable.note?.includes("โหลดข้อมูลไม่ได้") && !unreadable.opens && !unreadable.href, "A project that could not be read is named, not offered");
+assert.equal(manageItems(sale, [], undefined).length, 0, "A reader who may not cancel sees nothing");
+const bar = renderToStaticMarkup(createElement(StageBar, { caseId: sale.id, brand: "TARAVILLE", current: 4, selected: "down", notes: { down: "3/12 งวด", transfer: "NOT YET" }, documentCount: 5, waiting: 1 }));
+assert.equal((bar.match(/<a /g) ?? []).length, 8, "Six stages, money and documents");
+assert.match(bar, /aria-current="page"[^>]*data-state="now".*3\/12 งวด.*ผ่อนดาวน์/);
+assert.ok(bar.includes("รอลูกค้าจ่าย 1 ใบ") && bar.includes("5 ฉบับ") && !bar.includes("NOT YET"), "A stage that is not reached shows no count");
+assert.equal((renderToStaticMarkup(createElement(StageBar, { caseId: sale.id, brand: "BAAN_KUNAPAP", current: -1, selected: "overview", documentCount: 0 })).match(/ยังไม่ถึง/g) ?? []).length, 5, "A cancelled project claims no finished stage");
 const data = { sale, tasks: [], work: [], closeout: null, refunds: [], agreement: { is_settled: false, documents: [], instalments: [] },
   summary: { net: null, received: "350000", outstanding: null }, finance: { case_id: sale.id, version: 1, issuer_ready: true, can_change_design: false,
     design_plan: null, design_bills: [], design_legacy_received_cents: "0", design_legacy_has_payments: false,
@@ -97,43 +89,40 @@ const moneyHtml = renderToStaticMarkup(createElement(BkpMoneySection, { data, st
 assert.ok(moneyHtml.indexOf('id="pending"') < moneyHtml.indexOf('id="schedule"'), "Pending precedes the schedule after the workspace heading");
 assert.doesNotMatch(moneyHtml, /tab=design#pending/);
 assert.match(moneyHtml, /Synthetic payer/);
-assert.match(renderToStaticMarkup(createElement(PendingPayments, { data, payments: data.finance.pending })), /Synthetic payer/);
-const nav = load("./case-navigation.ts") as typeof import("./case-navigation");
-assert.equal(nav.resolveCaseTab(nav.bkpCaseTabs), "overview");
-assert.equal(nav.resolveCaseTab(nav.bkpCaseTabs, "customer"), "overview");
-assert.equal(nav.resolveCaseTab(nav.bkpCaseTabs, "overview", "intake"), "overview");
-assert.equal(nav.taskReturnTab("edit-case", true), "overview");
-assert.equal(nav.resolveCaseTab(nav.bkpCaseTabs, "overview", "fees"), "money");
-assert.equal(nav.resolveCaseTab(nav.bkpCaseTabs, "overview", "contract"), "contract");
+const nav = page("lib/sales/case-navigation.ts") as typeof import("./case-navigation");
+const bkpTabs = nav.caseTabs.BAAN_KUNAPAP, trvTabs = nav.caseTabs.TARAVILLE;
+assert.equal(nav.resolveCaseTab(bkpTabs), "overview");
+assert.equal(nav.resolveCaseTab(bkpTabs, "customer"), "overview");
+assert.equal(nav.resolveCaseTab(bkpTabs, "overview", "intake"), "overview");
+assert.equal(nav.resolveCaseTab(bkpTabs, "overview", "fees"), "money");
+assert.equal(nav.resolveCaseTab(bkpTabs, "overview", "contract"), "contract");
 assert.equal(nav.resolveCaseTab(["overview"], "overview", "contract"), "overview");
 assert.equal(nav.resolveCaseTab(["overview"], "contract"), "overview");
-assert.equal(nav.taskReturnTab("confirm-payment", true, true), "money");
+assert.equal(nav.resolveCaseTab(trvTabs, "transfer"), "transfer");
+assert.equal(nav.resolveCaseTab(trvTabs, "quotation"), "overview", "A tab of the other brand opens the first one");
+assert.equal(nav.taskReturnTab("edit-case", true), "overview");
+assert.equal(nav.taskReturnTab("confirm-payment", true), "money");
 assert.equal(nav.taskReturnTab("contract-addendum", true), "contract");
+assert.equal(nav.taskReturnTab("booking-summary", false), "summary");
+for (const [brand, tabs] of Object.entries(nav.stageTabs)) assert.equal(tabs.length, projectSteps(brand as "TARAVILLE").length, "One tab for every stage");
+for (const [anchor, tab] of Object.entries(nav.movedCards)) assert.ok(trvTabs.includes(tab!), `#${anchor} of the old shared tab still lands on a tab`);
 assert.equal((moneyHtml.match(/id="design-fees"/g) ?? []).length, 1);
 assert.ok(!moneyHtml.includes("ความต้องการบ้าน"));
-assert.ok(moneyHtml.includes("TEST-R1"), "Receipt links remain in disclosure content");
-assert.doesNotMatch(moneyHtml, /<details[^>]*open=/, "Passive history and summary start collapsed");
-assert.ok(moneyHtml.includes('id="prepare"') && !moneyHtml.includes("task=prepare-payment"), "Stable anchor exposes no unavailable write action");
+assert.ok(moneyHtml.includes("TEST-R1"), "Receipts are listed");
+assert.doesNotMatch(moneyHtml, /task=prepare-payment/, "No unavailable write action");
 const empty = renderToStaticMarkup(createElement(BkpMoneySection, { data: { ...data, finance: { ...data.finance, pending: [] } }, staffId: id(3) }));
-assert.ok(empty.includes("ไม่มีรายการรับเงินรอยืนยัน"));
+assert.doesNotMatch(empty, /id="pending"/, "Nothing waits, so no card");
 const overview = renderToStaticMarkup(createElement(OverviewSection, { data, houseBrief: "TEST HOUSE BRIEF" }));
-assert.ok(overview.includes("TEST HOUSE BRIEF") && !overview.includes('aria-labelledby="design-billing-title"'), "Overview retains house information, not the full billing panel");
-assert.doesNotMatch(overview, /id="manage"/);
-const management = renderToStaticMarkup(createElement(OverviewSection, { data: { ...data, tasks: [
-  { name: "close", label: "Close", group: "exception" },
-  { name: "assign", label: "Assign", group: "exception" },
-  { name: "request-refund", label: "Row-specific task", group: "exception", row: id(7) },
-] }, houseBrief: null }));
-assert.match(management, /id="manage".*\?task=assign.*\?task=close/);
-assert.doesNotMatch(management, /task=request-refund|task=amend/);
+assert.ok(overview.includes("TEST HOUSE BRIEF") && !overview.includes('id="design-fees"'), "Overview retains house information, not the full billing panel");
+assert.doesNotMatch(overview, /วันโอนกรรมสิทธิ์|ไม่มีสิทธิ์ดูเอกสาร/);
+const withoutFinance = renderToStaticMarkup(createElement(OverviewSection, { data: { ...data, finance: null, agreement: null, sale: { ...sale, brand: "TARAVILLE" as const, can_finance: false } }, houseBrief: null }));
+assert.match(withoutFinance, /วันโอนกรรมสิทธิ์.*วันส่งมอบบ้าน.*ไม่มีสิทธิ์ดูเอกสารและข้อมูลการเงิน/, "A reader without finance keeps the handover days and learns why the rest is missing");
+assert.doesNotMatch(withoutFinance, /ราคาสุทธิ|โทรศัพท์ลูกค้า/);
+// Every Taraville stage draws its own card, also before anything was made there.
+const stage = (tab: import("./case-progress").CaseTab) => renderToStaticMarkup(createElement(TaravilleStage, { tab, data: { ...data, sale: { ...sale, brand: "TARAVILLE" as const }, finance: { ...data.finance, pending: [], documents: [] } } }));
+for (const [tab, title] of [["summary", "สรุปการจอง"], ["booking", "สัญญาจอง"], ["sale-contract", "สัญญาจะซื้อจะขาย"], ["down", "งวดดาวน์"], ["transfer", "วันโอน"]] as const) assert.ok(stage(tab).includes(title), `${tab} names its paper`);
 console.log("PASS: tabs precede workflow, focused header, pending-first money, collapsed history and overview isolation");
 
-const { QuotationSection } = load("../../app/(backoffice)/sales/[id]/quotation-section.tsx", {
-  "next/link": link, "@/lib/sales/money": money, "@/lib/sales/tasks": tasks, ...components,
-  "./quotation-section-styles": load("../../app/(backoffice)/sales/[id]/quotation-section-styles.ts"),
-  "./quotation-accept-drawer": load("../../app/(backoffice)/sales/[id]/quotation-accept-drawer.tsx", { ...drawerStubs, "./tasks/document-tasks": taskStubs }),
-  "./workspace-heading": moneyWorkspaceHeading,
-}) as typeof import("../../app/(backoffice)/sales/[id]/quotation-section");
 type AgreementDocument = import("./agreement-models").AgreementDetail["documents"][number];
 const quote = (revision: number, state = "offered", priced = true): AgreementDocument => ({
   id: id(100 + revision), kind: "quotation", revision, state, version: 1, number: `TEST-Q${revision}`, evidence_path: null,
@@ -187,27 +176,6 @@ assert.equal((uploadedEvidence.match(/อัปโหลดสำเร็จ/g)
 assert.doesNotMatch(uploadedEvidence, /<button/);
 assert.match(uploadedEvidence, /test.pdf/);
 console.log("PASS: selected, uploading and uploaded evidence statuses are distinct");
-
-const { BkpOverview } = load("../../app/(backoffice)/sales/[id]/bkp-workflow.tsx", {
-  "next/link": link, "@/lib/sales/bkp-workflow": load("./bkp-workflow.ts"), "@/lib/sales/tasks": tasks, "@/lib/sales/money": money,
-  "./workspace-heading": moneyWorkspaceHeading, "./quotation-section": { QuotationSection }, "./contract-section": { ContractSection: () => null },
-  ...components, ...styles,
-}) as typeof import("../../app/(backoffice)/sales/[id]/bkp-workflow");
-const overviewWorkspace = renderToStaticMarkup(createElement(BkpOverview, { data }));
-assert.ok(overviewWorkspace.indexOf("ภาพรวมโครงการ</h2>") < overviewWorkspace.indexOf("มูลค่าโครงการ"), "Overview facts follow the section heading");
-assert.ok(overviewWorkspace.includes("3,500.00 บาท"));
-assert.equal((overviewWorkspace.match(/ยังไม่ระบุ/g) ?? []).length, 2, "Missing project values are not represented as zero");
-assert.match(overviewWorkspace, /tab=documents/);
-const separateOverview = renderToStaticMarkup(createElement(BkpOverview, { data: {
-  ...data,
-  finance: { ...data.finance!, design_plan: { tier: "under150", usable_area: "120", total_cents: "1200000", instalments: ["350000", "350000", "500000"], note: "" } },
-  agreement: { ...data.agreement!, documents: [{ id: id(50), kind: "contract", state: "signed", number: "SYNTHETIC", revision: 1, version: 1, evidence_path: null, payload: { design_fee_separate: true } }] },
-  summary: { net: "200000000", received: "350000", outstanding: "200000000" },
-} }));
-assert.match(separateOverview, /2,012,000\.00 บาท/);
-assert.match(separateOverview, /ค้างชำระค่าก่อสร้าง<\/dt><dd>2,000,000\.00 บาท/);
-assert.match(separateOverview, /รับแล้วหลังหักคืนเงิน<\/dt><dd>3,500\.00 บาท/);
-console.log("PASS: overview hierarchy and exact financial summary");
 
 const signingEvidence = load("../../app/(backoffice)/sales/evidence-upload.tsx", {
   "@supabase/ssr": { createBrowserClient: () => { throw new Error("No upload in render checks"); } },

@@ -188,13 +188,23 @@ Choices made while building:
 
 Files: `leads/[id]/page.tsx`, `customer-work.tsx`, `src/lib/sales/lead-work.ts`; `sales/[id]/page.tsx`, `case-header.tsx`, `stage-bar.tsx`, `stage-next-step.tsx`, `summary-sections.tsx`, `taraville-documents.tsx`, `src/lib/sales/case-navigation.ts`, `case-progress.ts`.
 
-- [ ] Customer page: cards in the order project, needs, contact, website. The project card shows its stage, next task, overdue money and house model. Owner, survey choice, history and closing move into เพิ่มเติม.
-- [ ] Customer page states that must survive: several projects, finished and cancelled projects, the half-open retry, a Lead closed by someone else, readonly.
-- [ ] Project page: the work on the left; money, customer, owner and house or plot on the right. จัดการโครงการ in the header holds the rare actions.
-- [ ] **Taraville gets one tab per stage**, plus การเงิน and เอกสาร. ADR 0065 let stages share tabs because no design existed; the canvas now has one. Split the cards of `taraville-documents.tsx` by stage. Old links (`?tab=documents#booking` and the other anchors in `stage-bar.tsx`) must land on the right tab.
-- [ ] BKP: a card for the construction site with money spent and a link to its costs, from `stockProjectCost`, only with `cost_view`.
-- [ ] Notices that must survive on the project page: stale task link, blocked step, missing contract prerequisite, no finance right, cancel project (executive), closeout, refunds, handover dates.
-- [ ] Update `case-layout.check.mts`, `case-progress.check.mts` and `tasks.check.mts` in `src/lib/sales/`.
+- [x] Customer page: cards in the order project, needs, contact, website. The project card shows its stage, next task, overdue money and house model. Owner, survey choice, history and closing move into เพิ่มเติม.
+- [x] Customer page states that must survive: several projects, finished and cancelled projects, the half-open retry, a Lead closed by someone else, readonly.
+- [x] Project page: the work on the left; money, customer, owner and house or plot on the right. จัดการโครงการ in the header holds the rare actions.
+- [x] **Taraville gets one tab per stage**, plus การเงิน and เอกสาร. ADR 0065 let stages share tabs because no design existed; the canvas now has one. Split the cards of `taraville-documents.tsx` by stage. Old links (`?tab=documents#booking` and the other anchors in `stage-bar.tsx`) must land on the right tab.
+- [x] BKP: a card for the construction site with money spent and a link to its costs, from `stockProjectCost`, only with `cost_view`.
+- [x] Notices that must survive on the project page: stale task link, blocked step, missing contract prerequisite, no finance right, cancel project (executive), closeout, refunds, handover dates.
+- [x] Update `case-layout.check.mts`, `case-progress.check.mts` and `tasks.check.mts` in `src/lib/sales/`.
+
+Choices made while building:
+
+- Tabs of a Taraville project: `overview`, `summary`, `booking`, `sale-contract`, `down`, `transfer`, `money`, `documents`. A project opens on the stage in progress, on the last stage when it is complete, and on `overview` when it is cancelled. `movedCards` in `src/lib/sales/case-navigation.ts` maps each old anchor to its tab; a task page returns to the stage its money belongs to (`taskTab` in `collection-points.ts`).
+- The next-step band holds the main button. Buttons in tables and cards beside it are outlined, except the action of the card that is the step itself.
+- เอกสาร starts with the papers in the order they are made (`document-steps.ts`), each with what it waits for. The canvas has this list; the ADRs do not mention it.
+- A signed construction contract hides its four finished steps. The money filters of a BKP project stay, although the canvas does not draw them.
+- The money card counts what was billed and is not paid as ค้างชำระ, and the late part of it in red. An amount the read does not carry shows "–", never zero.
+- ปิด Lead is red in the menu as on the canvas, although closing can be undone.
+- `scripts/taraville-booking.ui.check.mts`, `scripts/taraville-transfer-day.ui.check.mts` and `scripts/sales-foundation.check.mts` follow the new tabs. The last one still looked for a filter that phase 5 removed.
 
 ## Phase 7: corrections, refunds, closing
 

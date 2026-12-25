@@ -4,14 +4,13 @@ import type { AgreementDetail } from "@/lib/sales/agreement-models";
 import { downFollowUp, downPlan, houseOnTransferDay, houseOutstanding, type DownRow } from "@/lib/sales/down-plan";
 import { formatMoney } from "@/lib/sales/money";
 import { formatDate, todayInBangkok } from "@/lib/sales/date";
-import { panelClass } from "@/components/panel";
+import { WorkCard, WorkTable } from "@/components/work-card";
 import { cn } from "@/lib/utils";
 
 const money = (value: bigint) => formatMoney(value.toString());
 const status = (row: DownRow) => row.outstanding > BigInt(0)
   ? row.paid > BigInt(0) ? `ขาด ${money(row.outstanding)}` : row.isLate ? "เลยกำหนด" : row.planDate ? "ยังไม่ถึง" : "ยังไม่ชำระ"
   : row.isMerged ? "รวมวันโอน" : "ครบ";
-const cell = "px-4 py-2.5";
 
 function FollowRow({ row, note }: { row: DownRow; note: string }) {
   return <li className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2.5"><strong className="w-16">งวด {row.number}</strong>
@@ -36,8 +35,7 @@ export function DownPlanPanel({ price, instalments, actions, rowAction, invoiceA
     { label: "ยังไม่ถึงกำหนด", amount: plan.outstanding - plan.late, colour: "bg-muted" },
     { label: "รวมไปวันโอน", amount: plan.merged, colour: "bg-input" },
   ].filter(part => part.amount > BigInt(0));
-  return <section className={cn(panelClass, "grid gap-5")} id="down-plan">
-    <h2 className="mb-0!">เงินดาวน์และยอดวันโอน</h2>
+  return <WorkCard id="down-plan" title="เงินดาวน์และยอดวันโอน">
     <dl className="flex flex-wrap items-end gap-x-6 gap-y-3 tabular-nums">
       <div><dt className="text-muted-foreground">ราคาบ้าน</dt><dd className="text-lg font-semibold">{formatMoney(price)}</dd></div>
       <div><dt className="text-muted-foreground">หัก ชำระแล้ว</dt><dd className="text-lg font-semibold">{money(BigInt(price) - due)}</dd></div>
@@ -62,16 +60,15 @@ export function DownPlanPanel({ price, instalments, actions, rowAction, invoiceA
       ? <p className="rounded-sm bg-primary-tint p-4 tabular-nums">ปิดแผนดาวน์แล้ว ยอดที่ยังไม่ชำระ <strong>{money(plan.merged)} บาท</strong> รวมอยู่ในยอดวันโอน{plan.outstanding > BigInt(0) && ` และมีดาวน์ค้างจากการแก้ใบเสร็จอีก ${money(plan.outstanding)} บาท`}</p>
       : plan.lateCount === 0 && <p className="tabular-nums">{plan.outstanding === BigInt(0) ? "รับดาวน์ครบทุกงวดแล้ว" : "ไม่มีงวดเลยกำหนด"}</p>}
     <div className="flex flex-wrap gap-3 empty:hidden">{actions}</div>
-    <details><summary>ดูรายละเอียดทั้ง {plan.rows.length} งวด</summary>
-      <div className="overflow-x-auto"><table className="w-full min-w-[38rem] tabular-nums"><thead><tr className="text-muted-foreground">
-        {["งวด", "กำหนด"].map(name => <th key={name} scope="col" className={cn(cell, "text-left font-medium")}>{name}</th>)}
-        {["ยอดงวด", "รับแล้ว", "ยังไม่ชำระ"].map(name => <th key={name} scope="col" className={cn(cell, "text-right font-medium")}>{name}</th>)}
-        {["สถานะ", "ใบแจ้งชำระ"].map(name => <th key={name} scope="col" className={cn(cell, "text-left font-medium")}>{name}</th>)}</tr></thead>
-        <tbody>{plan.rows.map(row => { const invoice = invoices.get(row.id); return <tr key={row.id} className="border-t">
-          <td className={cell}>{row.number}</td><td className={cell}>{row.planDate ? formatDate(row.planDate) : "ยังไม่ระบุ"}</td>
-          <td className={cn(cell, "text-right")}>{money(row.full)}</td><td className={cn(cell, "text-right")}>{money(row.paid)}</td><td className={cn(cell, "text-right")}>{money(row.outstanding)}</td>
-          <td className={cell}>{status(row)}</td>
-          <td className={cell}>{invoice ? <span className="flex flex-wrap items-center gap-3"><Link href={`/sales/documents/${invoice}`} prefetch={false}>เปิดใบแจ้งชำระ</Link>{invoiceAction?.(invoice)}</span> : rowAction(row.id)}</td></tr>; })}</tbody></table></div>
+    <details open><summary>รายละเอียดทั้ง {plan.rows.length} งวด</summary>
+      <div className="mt-3"><WorkTable label="งวดดาวน์" head={<><th scope="col">งวด</th><th scope="col">กำหนด</th><th scope="col" data-amount>ยอดงวด</th><th scope="col" data-amount>รับแล้ว</th>
+        <th scope="col" data-amount>ยังไม่ชำระ</th><th scope="col">สถานะ</th><th scope="col">ใบแจ้งชำระ</th></>}>
+        {plan.rows.map(row => { const invoice = invoices.get(row.id); return <tr key={row.id}>
+          <th scope="row">งวด {row.number}</th><td>{row.planDate ? formatDate(row.planDate) : "ยังไม่ระบุ"}</td>
+          <td data-amount data-label="ยอดงวด">{money(row.full)}</td><td data-amount data-label="รับแล้ว">{money(row.paid)}</td><td data-amount data-label="ยังไม่ชำระ">{money(row.outstanding)}</td>
+          <td>{status(row)}</td>
+          <td>{invoice ? <span className="flex flex-wrap items-center gap-3"><Link href={`/sales/documents/${invoice}`} prefetch={false}>เปิดใบแจ้งชำระ</Link>{invoiceAction?.(invoice)}</span> : rowAction(row.id)}</td></tr>; })}
+      </WorkTable></div>
     </details>
-  </section>;
+  </WorkCard>;
 }

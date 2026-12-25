@@ -22,8 +22,8 @@ for (const name of ["issue-design-invoice", "prepare-design-payment", "cancel-de
   assert.equal(nav.taskReturnTab(name, true), "design", "ADR 0058: design-fee billing returns to the ออกแบบ stage");
   assert.equal(nav.taskReturnTab(name, false), "design");
 }
-assert.equal(nav.taskReturnTab("confirm-payment", true, true), "money");
-assert.equal(nav.taskReturnTab("withdraw-payment", true, true), "money");
+assert.equal(nav.taskReturnTab("confirm-payment", true), "money");
+assert.equal(nav.taskReturnTab("withdraw-payment", true), "money");
 assert.equal(nav.taskReturnTab("acceptance", false), "overview");
 
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;

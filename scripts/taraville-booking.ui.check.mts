@@ -132,7 +132,8 @@ await walk("Taraville booking to sale contract in the browser", async () => {
     "1000000,9000000,20000000,20000000,20000000,120000000");
   await paperShows("contract", ["1-2345-67890-12-3", "SYN-1", "ติดต่อกัน 3 งวด", "บันทึกข้อตกลงแนบท้ายสัญญาจะซื้อจะขาย", "Synthetic one Synthetic two"]);
   await page.goto(`/sales/${sale}?tab=money`);
-  for (const owed of ["ค้าง 90,000.00 บาท", "1,890,000.00 บาท"]) await page.getByText(owed, { exact: true }).first().waitFor();
+  await page.getByRole("row", { name: /วันทำสัญญา/ }).getByRole("cell", { name: "90,000.00", exact: true }).waitFor();
+  await page.getByText("1,800,000.00", { exact: true }).first().waitFor(); // the later stages, in the money card beside the work
   console.log("ok: the signed contract opens the payment schedule, contract day next");
 
   await openTask(`issue-invoice&row=${sql(`select id from private.sales_instalments where case_id='${sale}' and label='วันทำสัญญา' and is_active`)}`);

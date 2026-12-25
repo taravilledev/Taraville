@@ -1,8 +1,10 @@
-import { ChevronRight, Pencil } from "lucide-react";
-import { primaryActionClass, secondaryActionClass, textActionClass } from "@/components/action-link-styles";
+import { Pencil, Phone } from "lucide-react";
+import { textActionClass } from "@/components/action-link-styles";
 import { Suspense } from "react";
 import Link from "next/link";
 import { leadWork } from "@/lib/sales/lead-work";
+import { brandLabels } from "@/lib/sales/models";
+import { shortDay } from "@/lib/walkin/lead-list";
 import { closeInfo, evidenceActors, leadDetail, leadProjects, leadStageGroup, saleOwners } from "@/lib/walkin/queries";
 import { primaryAction, workRows } from "@/lib/walkin/lead-page";
 import { STAGE_GROUP_LABELS, STAGE_GROUP_TONES } from "@/lib/walkin/lead-stage";
@@ -12,27 +14,25 @@ import { formatEnquiryTime } from "@/lib/walkin/enquiry";
 import { webEnquiryForLead } from "@/lib/walkin/enquiry-queries";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
-import { EvidenceHistory, SurveyChoice, SurveyChoiceStatus, formatDate } from "@/app/(backoffice)/walkin/privacy-controls";
-import { ClosedBand, CloseLead, ReopenLead } from "@/app/(backoffice)/walkin/status-controls";
+import { EvidenceHistory, SurveyChoice, SurveyChoiceStatus } from "@/app/(backoffice)/walkin/privacy-controls";
+import { ClosedBand, CloseLead } from "@/app/(backoffice)/walkin/status-controls";
 import { CustomerWork } from "./customer-work";
+import { detailCardClass, SectionTitle } from "./section-title";
 import { SurveyAnswers } from "./survey-answers";
-import { surveyAnswer } from "@/lib/walkin/survey-answers";
+import { surveyAnswer, surveyAnswerGroups } from "@/lib/walkin/survey-answers";
 import { OpenProject } from "@/app/(backoffice)/walkin/project-controls";
 import { OpenProjectDialog, OpenProjectTrigger } from "./open-project-dialog";
 import { ReassignLead } from "./reassign-lead";
 import { Drawer } from "@/components/drawer";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
-import { formCardClass } from "@/components/form-card";
-import { BrandTag } from "@/components/brand-tag";
+import { BrandMark } from "@/components/brand-tag";
+import { DetailColumns, SideCard, SideRows } from "@/components/detail-columns";
+import { HeaderMenu, type MenuItem } from "@/components/menu-popover";
 import { Badge } from "@/components/ui/badge";
 import { Status } from "@/components/status";
 import { cn } from "@/lib/utils";
 import { BackLink } from "@/components/back-link";
-
-const hintClass = "m-0 text-sm text-muted-foreground";
-const listClass = "grid gap-3 [&_dt]:text-sm [&_dt]:font-semibold [&_dt]:text-muted-foreground [&_dd]:m-0 [&_dd]:[overflow-wrap:anywhere]";
-const rowButtonClass = "-mx-2 mt-4 flex min-h-(--tap-min) w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-2 rounded-sm border-0 border-t bg-transparent px-2 text-left text-sm font-medium hover:bg-muted";
 
 export const metadata = { title: "รายละเอียดผู้สนใจ · Taraville Group", robots: { index: false, follow: false } };
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> };
@@ -54,76 +54,80 @@ async function Detail({ params, searchParams }: Props) {
   const canOpenBkp = work && lead.brand === "BAAN_KUNAPAP" && canEdit && !isClosed;
   const action = rows ? primaryAction(group, live.length) : null;
   const openProject = canOpenBkp ? <OpenProjectDialog key={lead.version} label={action === "open" ? undefined : "เปิดโครงการเพิ่ม"} isText={action !== "open"}><OpenProject lead={lead} /></OpenProjectDialog>
-    : work?.canCreate && !isClosed && <Link href={`/sales/new?lead=${lead.id}`} prefetch={false} className={action === "open" ? primaryActionClass : textActionClass}>{action === "open" ? "เปิดโครงการ" : "เปิดโครงการเพิ่ม"}</Link>;
+    : work?.canCreate && !isClosed && <Link href={`/sales/new?lead=${lead.id}`} prefetch={false} className={action === "open" ? buttonVariants() : textActionClass}>{action === "open" ? "เปิดโครงการ" : "เปิดโครงการเพิ่ม"}</Link>;
   const emptyAction = action === "open" && (canOpenBkp ? <OpenProjectTrigger />
-    : work?.canCreate && !isClosed && <Link href={`/sales/new?lead=${lead.id}`} prefetch={false} className={secondaryActionClass}>เปิดโครงการ</Link>);
-  const blockers = projects.filter(project => project.status === "active").map(project => ({ code: project.code, href: rows?.find(row => row.project?.id === project.id)?.href }));
+    : work?.canCreate && !isClosed && <Link href={`/sales/new?lead=${lead.id}`} prefetch={false} className={buttonVariants({ variant: "outline" })}>เปิดโครงการ</Link>);
+  const blockers = projects.filter(project => project.status === "active").map(project => project.code);
   const saved = (await searchParams).saved === "1";
   const ownerResult = await session.supabase.from("staff").select("id,full_name,role,is_active").eq("id", lead.owner_id).maybeSingle();
   if (ownerResult.error) throw new Error("โหลดผู้ดูแลไม่ได้ กรุณาลองใหม่");
   const owner = staffSchema.nullable().parse(ownerResult.data);
   const currentOwner = owner ? `${owner.full_name}${owner.is_active ? "" : " (ปิดใช้งาน)"}` : "ผู้ดูแลเดิม";
   const choice = surveyChoice(events);
-  return <AppShell staff={staff} wide>
-    <header className="mb-6 grid gap-3">
+  const hasAnswers = surveyAnswerGroups(lead.brand, lead.survey).some(({ questions }) => questions.some(({ key }) => key !== "sales_staff" && surveyAnswer(lead.survey, key)));
+  const menu: MenuItem[] = [
+    ...(isExecutive ? [{ label: "เปลี่ยนผู้ดูแล", opens: "open-owner" }] : []),
+    ...(canEdit ? [{ label: "เปลี่ยนตัวเลือกแบบสอบถาม", opens: "open-survey" }] : []),
+    { label: "ประวัติหลักฐานและความยินยอม", opens: "open-history" },
+    // An active Project blocks closing, so the item says why instead (ADR 0008).
+    ...(!canEdit || isClosed ? [] : blockers.length ? [{ label: "ปิด Lead", note: `ต้องยกเลิกโครงการ ${blockers.join(", ")} ก่อน (ผู้บริหารเป็นผู้ยกเลิก)` }]
+      : [{ label: "ปิด Lead", opens: "open-close", isDanger: true }]),
+  ];
+  // The menu presses the same opener, which only shows while the choice itself is on the page.
+  const surveyDrawer = canEdit && <Drawer name="survey" title="ตัวเลือกแบบสอบถามเพิ่มเติม" trigger={choice === true ? <button id="open-survey" hidden /> : <Button id="open-survey" variant="outline">เปลี่ยนตัวเลือก</Button>}>
+    <SurveyChoice lead={lead} choice={choice} /></Drawer>;
+  return <AppShell staff={staff} wide><div className="grid gap-5">
+    <header className="grid gap-3">
       <BackLink href="/leads" className="justify-self-start">ลูกค้า (Lead)</BackLink>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="m-0 mb-3 flex flex-wrap items-center gap-2">
+          <h1 className="m-0 text-title font-bold wrap-anywhere">{lead.name_title} {lead.first_name} {lead.last_name}</h1>
+          <p className="m-0 mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
             <Status tone={STAGE_GROUP_TONES[group]}>{STAGE_GROUP_LABELS[group]}{live.length > 1 ? ` · ${live.length} โครงการ` : ""}</Status>
-            <BrandTag brand={lead.brand} />
+            <span className="inline-flex items-center gap-1.5"><BrandMark brand={lead.brand} />{brandLabels[lead.brand]}</span>
             {lead.privacy_mode === "synthetic" && <Badge variant="secondary" className="px-3 py-0 font-bold text-muted-foreground">ข้อมูลสมมติสำหรับทดสอบ</Badge>}
           </p>
-          <h1 className="m-0 text-title font-bold [overflow-wrap:anywhere]">{lead.name_title} {lead.first_name} {lead.last_name}</h1>
         </div>
-        <div className="ml-auto flex flex-wrap justify-end gap-3">
-          {saved && <Link className={secondaryActionClass} href="/walkin" prefetch={false}>รับลูกค้ารายถัดไป</Link>}
-          {canEdit && <Link href={`/leads/${lead.id}/edit`} className={secondaryActionClass} prefetch={false}><Pencil aria-hidden="true" />แก้ไขข้อมูล</Link>}
+        <div className="flex flex-wrap gap-2">
+          {saved && <Button asChild variant="outline"><Link href="/walkin" prefetch={false}>รับลูกค้ารายถัดไป</Link></Button>}
+          {canEdit && <Button asChild variant="outline"><Link href={`/leads/${lead.id}/edit`} prefetch={false}><Pencil aria-hidden="true" />แก้ไขข้อมูล</Link></Button>}
+          <HeaderMenu label="เพิ่มเติม" items={menu} />
           {action === "open" && openProject}
-          {action === "continue" && live[0].href && <Link href={live[0].href} prefetch={false} className={primaryActionClass}>{live[0].isHalfOpen ? "ลองเปิดโครงการอีกครั้ง" : `ไปที่โครงการ ${live[0].code}`}</Link>}
+          {action === "continue" && live[0].href && <Button asChild><Link href={live[0].href} prefetch={false}>{live[0].isHalfOpen ? "ลองเปิดโครงการอีกครั้ง" : `ไปที่โครงการ ${live[0].code}`}</Link></Button>}
         </div>
       </div>
-      {!canEdit && <p className={hintClass}>ดูได้อย่างเดียว เจ้าของรายการและผู้บริหารมีสิทธิ์แก้ไข</p>}
+      {!canEdit && <p className="m-0 text-sm text-muted-foreground">ดูได้อย่างเดียว เจ้าของรายการและผู้บริหารมีสิทธิ์แก้ไข</p>}
     </header>
-    {isClosed && <div className="mb-6"><ClosedBand lead={lead} info={info} /></div>}
-    <div className="grid items-start min-[900px]:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)] min-[900px]:gap-x-6 [&>section]:min-w-0">
+    {isExecutive && <Drawer name="owner" title="เปลี่ยนผู้ดูแล" trigger={<button id="open-owner" hidden />}><ReassignLead lead={lead} owners={owners} /></Drawer>}
+    <Drawer name="history" title={`ประวัติหลักฐาน (${events.length})`} footer={<DialogClose asChild><Button variant="outline">ปิด</Button></DialogClose>} trigger={<button id="open-history" hidden />}>
+      <EvidenceHistory events={events} actors={actors} /></Drawer>
+    {canEdit && !isClosed && !blockers.length && <CloseLead lead={lead} openerId="open-close" openWorkCount={lead.brand === "TARAVILLE" ? live.length : 0} />}
+    {isClosed && <ClosedBand lead={lead} info={info} canReopen={canEdit} />}
+    <DetailColumns side={<>
+      <SideCard title="ติดต่อ">
+        <p className="flex items-center gap-2 text-lg font-semibold tabular-nums"><Phone size={18} aria-hidden className="text-primary" />{lead.phone}</p>
+        <SideRows rows={[["LINE ID", lead.line_id || "ไม่ได้ระบุ"], ["รู้จักจาก", surveyAnswer(lead.survey, "channel") || "ไม่ได้ระบุ"], ["ผู้ดูแล", currentOwner], ["ลงทะเบียน", shortDay(lead.created_at)]]} />
+      </SideCard>
+      {fromWeb && <SideCard title={fromWeb.status === "converted" ? "มาจากเว็บไซต์" : "มีเรื่องซ้ำจากเว็บไซต์"}>
+        <p className="whitespace-pre-wrap wrap-anywhere">{fromWeb.message || "ไม่มีข้อความ"}</p>
+        <SideRows rows={[["ส่งเมื่อ", formatEnquiryTime(fromWeb.submitted_at)], ["แบบบ้านที่สนใจ", fromWeb.model_code || "ไม่ได้ระบุ"]]} />
+      </SideCard>}
+    </>}>
       <CustomerWork rows={rows} names={names} isClosed={isClosed} action={action === "open" ? undefined : openProject} emptyAction={emptyAction} />
-      <section className={formCardClass}>
-        <h2>ข้อมูลติดต่อ</h2>
-        <dl className={cn(listClass, "grid-cols-[minmax(0,max-content)_minmax(0,1fr)]")}>
-          <dt>เบอร์โทร</dt><dd>{lead.phone}</dd>
-          <dt>LINE ID</dt><dd>{lead.line_id || "ไม่ได้ระบุ"}</dd>
-          <dt>รู้จักจาก</dt><dd>{surveyAnswer(lead.survey, "channel") || "ไม่ได้ระบุ"}</dd>
-          <dt>ผู้ดูแล</dt><dd className="flex items-center gap-1">{currentOwner}
-            {isExecutive && <Drawer name="owner" title="เปลี่ยนผู้ดูแล" trigger={<button type="button" aria-label="เปลี่ยนผู้ดูแล" title="เปลี่ยนผู้ดูแล" className="grid size-8 cursor-pointer place-items-center rounded-sm border-0 bg-transparent text-primary hover:bg-muted"><Pencil size={16} aria-hidden /></button>}>
-              <ReassignLead lead={lead} owners={owners} /></Drawer>}</dd>
-          <dt>ลงทะเบียน</dt><dd>{formatDate(lead.created_at)}</dd>
-        </dl>
-        <Drawer name="history" title={`ประวัติหลักฐาน (${events.length})`} footer={<DialogClose asChild><Button variant="outline">ปิด</Button></DialogClose>}
-          trigger={<button type="button" className={rowButtonClass}>ประวัติหลักฐานและความยินยอม<ChevronRight size={16} aria-hidden /></button>}>
-          <EvidenceHistory events={events} actors={actors} />
-        </Drawer>
+      <section>
+        <SectionTitle title="ความต้องการของลูกค้า">
+          {/* A full load: the edit form streams in after a soft navigation, so Link's hash scroll finds no #survey yet. */}
+          {canEdit && (choice !== false || hasAnswers) && <a href={`/leads/${lead.id}/edit#survey`} className={textActionClass}>แก้คำตอบ</a>}
+        </SectionTitle>
+        <div className="grid gap-3">
+          {choice === true ? surveyDrawer : <div className={cn(detailCardClass, "flex flex-wrap items-center justify-between gap-3 px-4 py-4")}>
+            <div className="grid justify-items-start gap-1"><SurveyChoiceStatus choice={choice} />
+              {choice === false && <p className="m-0 text-sm text-muted-foreground">ติดต่อกลับได้ตามเบอร์ที่ให้ไว้ ถ้าลูกค้าเปลี่ยนใจให้บันทึกความยินยอมก่อนถาม</p>}</div>
+            {surveyDrawer}
+          </div>}
+          {(choice !== false || hasAnswers) && <SurveyAnswers brand={lead.brand} survey={lead.survey} />}
+        </div>
       </section>
-    </div>
-    {fromWeb && <section className={formCardClass} aria-labelledby="from-web-title">
-      <h2 id="from-web-title">{fromWeb.status === "converted" ? "มาจากเว็บไซต์" : "มีเรื่องซ้ำจากเว็บไซต์"}</h2>
-      <dl className={cn(listClass, "grid-cols-[minmax(0,max-content)_minmax(0,1fr)]")}>
-        <dt>ส่งเมื่อ</dt><dd>{formatEnquiryTime(fromWeb.submitted_at)}</dd>
-        <dt>แบบบ้านที่สนใจ</dt><dd>{fromWeb.model_code || "ไม่ได้ระบุ"}</dd>
-        <dt>ข้อความ</dt><dd className="whitespace-pre-wrap">{fromWeb.message || "ไม่มีข้อความ"}</dd>
-      </dl>
-    </section>}
-    <section className={formCardClass}>
-      <h2>ความต้องการของลูกค้า</h2>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted px-3 py-2">
-        <SurveyChoiceStatus choice={choice} />
-        {canEdit && <Drawer name="survey" title="ตัวเลือกแบบสอบถามเพิ่มเติม" trigger={<button type="button" className={textActionClass}>เปลี่ยนตัวเลือก…</button>}>
-          <SurveyChoice lead={lead} choice={choice} /></Drawer>}
-      </div>
-      <SurveyAnswers brand={lead.brand} survey={lead.survey} />
-      {/* A full load: the edit form streams in after a soft navigation, so Link's hash scroll finds no #survey yet. */}
-      {canEdit && <a href={`/leads/${lead.id}/edit#survey`} className={cn(textActionClass, "mt-4")}><Pencil aria-hidden="true" />แก้คำตอบ</a>}
-    </section>
-    {canEdit && (isClosed ? <ReopenLead lead={lead} /> : <CloseLead lead={lead} blockers={blockers} openWorkCount={lead.brand === "TARAVILLE" ? live.length : 0} />)}
-  </AppShell>;
+    </DetailColumns>
+  </div></AppShell>;
 }

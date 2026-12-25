@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
-import { brandLabels, caseStatusLabels, caseStatusTones, type SalesCase } from "@/lib/sales/models";
-import { formatMoney } from "@/lib/sales/money";
-import { formatDate } from "@/lib/sales/date";
-import type { DueNote } from "@/lib/sales/due-note";
+import { caseStatusLabels, caseStatusTones, type SalesCase } from "@/lib/sales/models";
 import { pageHeaderClass } from "@/components/page-header";
 import { Status } from "@/components/status";
 import { BackLink } from "@/components/back-link";
-import { statCardsClass } from "@/components/stat-cards";
+import { BrandMark } from "@/components/brand-tag";
+import { HeaderMenu, type MenuItem } from "@/components/menu-popover";
 
 const stepsClass = "m-0 flex list-none flex-wrap gap-2 p-0 [&_li]:rounded-full [&_li]:border [&_li]:px-4 [&_li]:py-1 [&_li]:text-sm [&_li]:text-muted-foreground " +
   "[&_li[data-done=true]]:bg-accent [&_li[data-done=true]]:text-foreground [&_li[aria-current=step]]:border-primary [&_li[aria-current=step]]:bg-primary [&_li[aria-current=step]]:font-bold [&_li[aria-current=step]]:text-primary-foreground";
@@ -14,28 +12,26 @@ const stages = {
   TARAVILLE: ["draft", "reserved", "contracted", "completed"],
   BAAN_KUNAPAP: ["draft", "contracted", "completed"],
 } as const;
-type Summary = { net: string | null; received: string; outstanding: string | null; transfer?: { total: string; outstanding: string }; due?: DueNote | null };
 
-export function CaseHeader({ sale, summary, navigation, showProgress = true }: {
-  sale: SalesCase; summary: Summary | null; navigation?: ReactNode; showProgress?: boolean;
+/** Whose project this is, its state, and the rare actions. `showProgress` is for readers without the stage bar. */
+export function CaseHeader({ sale, house, menu = [], navigation, showProgress = true }: {
+  sale: SalesCase; house: string | null; menu?: MenuItem[]; navigation?: ReactNode; showProgress?: boolean;
 }) {
   const flow: readonly string[] = stages[sale.brand];
   const current = flow.indexOf(sale.status);
-  const money = (value: string | null) => value === null ? "—" : `${formatMoney(value)} บาท`;
+  const about = sale.brand === "TARAVILLE" ? sale.unit_label : house;
   return <>
     <div className={pageHeaderClass}>
-      <div><BackLink href="/sales">โครงการ</BackLink><p className="text-sm text-muted-foreground">{brandLabels[sale.brand]}{sale.unit_label ? ` · ${sale.unit_label}` : ""}</p><h1>{sale.code} · {sale.customer_name}</h1></div>
-      <div className="flex flex-wrap items-center gap-3"><Status tone={caseStatusTones[sale.status]}>{caseStatusLabels[sale.status]}</Status></div>
+      <div className="grid gap-1"><BackLink href="/sales">โครงการ</BackLink><h1>{sale.customer_name}</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="flex items-center gap-1.5 font-semibold"><BrandMark brand={sale.brand} />{sale.code}</span>
+          {about && <span className="text-muted-foreground">{about}</span>}
+          <Status tone={caseStatusTones[sale.status]}>{caseStatusLabels[sale.status]}</Status>
+        </div></div>
+      {menu.length > 0 && <HeaderMenu label="จัดการโครงการ" items={menu} />}
     </div>
     {navigation}
     {showProgress && current >= 0 && <ol className={stepsClass} aria-label="สถานะงาน">{flow.map((status, index) =>
-      <li key={status} aria-current={index === current ? "step" : undefined} data-done={index < current}>{caseStatusLabels[status as SalesCase["status"]]}</li>)}</ol>}
-    {summary && <dl className={statCardsClass}>
-      <div><dt>{sale.brand === "BAAN_KUNAPAP" ? "มูลค่าโครงการ (ราคาสุทธิ)" : "ราคาสุทธิ"}</dt><dd>{money(summary.net)}</dd></div>
-      <div><dt>รับแล้ว (หลังหักคืนเงิน)</dt><dd>{money(summary.received)}</dd></div>
-      <div><dt>ค้างชำระ</dt><dd>{money(summary.outstanding)}
-        {summary.due && <small className="block text-sm font-normal text-muted-foreground">ถัดไป: {summary.due.label} {money(summary.due.cents)}{summary.due.date && ` · ภายใน ${formatDate(summary.due.date)}`}</small>}</dd></div>
-      {summary.transfer && <div><dt>ค่าใช้จ่ายวันโอน (แยกจากราคาบ้าน)</dt><dd>{money(summary.transfer.total)}<small className="block text-muted-foreground">ค้าง {money(summary.transfer.outstanding)}</small></dd></div>}
-    </dl>}
+      <li key={status} data-done={index < current} aria-current={index === current ? "step" : undefined}>{caseStatusLabels[status as SalesCase["status"]]}</li>)}</ol>}
   </>;
 }
