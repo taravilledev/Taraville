@@ -195,7 +195,15 @@ Opening something is a link; doing something (record, edit, issue, cancel) is a 
   - filters apply automatically (search debounced 300ms, no "กรอง" button);
   - header buttons only for page actions, never repeating the sidebar.
 - Below 768px a table becomes cards.
+- **Tabs that split one table** sit on top of it in the same card (`DataTable tabs`, `tabLinksClass`), each with its number (`TabCount`). An empty tab keeps the tabs and says so in a row of the table.
 - **Data-dense tables never scroll horizontally.** Combine related amounts into one cell (sub-lines) instead of adding columns. They switch to cards below **1024px** (`/summary`).
+
+**Landing pages** (the page behind a menu item).
+- Order: title with the main button at its right, what waits for a decision, filters, the list.
+- A choice that filters without leaving the page is a round `ChipLink`, with a count when the number helps to choose. Tabs are only for splitting a table or a page.
+- A list whose rows open something short uses `ListDetail`: the list and the picked record side by side, the record named in the address. On a narrow screen the record takes the place of the list, with a way back.
+- `/dashboard` for an Executive starts with งานที่ต้องตาม: one line per kind of work, how many, and the one that has waited longest. The line opens the page where it is done. A line without work is not shown, and a line whose read failed is named in a notice.
+- **Age of a task** shows only where the start date is stored. A step without one shows no age.
 
 **Task tiers.**
 - Paper and editor tasks are full pages (invoice, quotation, contract draft, contract lock, Lead edit).

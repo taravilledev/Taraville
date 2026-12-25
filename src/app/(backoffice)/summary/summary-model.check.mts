@@ -230,3 +230,9 @@ assert.equal(exported.status, 200);
 assert.equal(exported.headers.get("Cache-Control"), "private, no-store");
 assert.match(exported.headers.get("Content-Disposition") ?? "", /^attachment;/);
 assert.equal(await exported.text(), csv.slice(1));
+
+// The bar: three shares of one total, a negative or missing part takes no room, and nothing is divided by zero.
+const shares = (...parts: (number | null)[]) => model.collectionShares(...parts.map(part => part === null ? null : BigInt(part)) as [bigint, bigint, bigint]).join();
+assert.equal(shares(500, 300, 200), "50,30,20");
+assert.equal(shares(-500, 300, 100), "0,75,25");
+assert.equal(shares(null, 0, 0), "0,0,0");

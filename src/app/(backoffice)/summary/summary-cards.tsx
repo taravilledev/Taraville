@@ -1,50 +1,69 @@
 import Link from "next/link";
-import { CalendarRange, ClipboardList, Clock, FileText, Receipt, Scale, Wallet, type LucideIcon } from "lucide-react";
-import { displayAmount, summaryHref, type SummaryReport } from "./summary-model";
+import { collectionShares, displayAmount, summaryHref, type SummaryReport } from "./summary-model";
 import { cn } from "@/lib/utils";
 
-type Key = "value" | "received" | "period" | "billed" | "unbilled" | "pending" | "margin";
-// Static cards only report a total; the others filter the list by the same money key. Tile colour follows meaning only.
-const cards: { key: Key; label: string; hint: string; icon: LucideIcon; tile: string; isFilter: boolean }[] = [
-  { key: "value", label: "มูลค่าโครงการ", hint: "ราคาโครงการที่ระบุในระบบ · ยังไม่มีมูลค่าไม่นับ", icon: FileText, tile: "bg-primary-tint text-primary", isFilter: false },
-  { key: "received", label: "รับสุทธิสะสม", hint: "รับจริงทั้งหมด หักเงินคืนแล้ว", icon: Wallet, tile: "bg-success-tint text-success-ink", isFilter: false },
-  { key: "period", label: "รับสุทธิในช่วง", hint: "รับและคืนเงินในช่วงที่เลือก", icon: CalendarRange, tile: "bg-success-tint text-success-ink", isFilter: false },
-  { key: "billed", label: "ค้างตามบิล", hint: "ออกบิลแล้ว รวมที่ยังไม่ถึงกำหนด", icon: Receipt, tile: "bg-warn-tint text-warn-ink", isFilter: true },
-  { key: "unbilled", label: "ยังไม่ออกบิล", hint: "งวดที่ยังไม่ออกบิล รวมค่าออกแบบ", icon: ClipboardList, tile: "bg-secondary text-muted-foreground", isFilter: true },
-  { key: "pending", label: "เงินรอยืนยัน", hint: "บันทึกเงินเข้าแล้ว ยังไม่ยืนยันรับจริง", icon: Clock, tile: "bg-warn-tint text-warn-ink", isFilter: true },
-  { key: "margin", label: "เงินรับหักต้นทุน", hint: "", icon: Scale, tile: "bg-primary-tint text-primary", isFilter: false },
-];
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const pillClass = `inline-flex min-h-8 items-center rounded-full border px-3 text-sm no-underline ${focusRing}`;
+const barTones = ["bg-success-ink", "bg-warn-ink", "bg-line-strong"];
+const ZERO = BigInt(0);
+const count = (value: number) => value.toLocaleString("th-TH");
 
 export function SummaryCards({ report, params, money }: { report: SummaryReport; params: URLSearchParams; money: string }) {
   const total = (key: string) => report.columns.find(column => column.key === key)?.total ?? null;
-  const shown = cards.filter(card => (card.key !== "period" && card.key !== "margin") || report.columns.some(column => column.key === card.key));
-  const costed = report.rows.filter(row => row.amounts.margin !== null).length;
-  const sumCost = report.rows.reduce((sum, { amounts }) => sum + (amounts.material ?? BigInt(0)) + (amounts.labour ?? BigInt(0)) + (amounts.otherCost ?? BigInt(0)), BigInt(0));
-  const marginHint = `ต้นทุน ${displayAmount(sumCost)} · ${costed.toLocaleString("th-TH")} จาก ${report.rows.length.toLocaleString("th-TH")} โครงการ`;
-  const overdue = total("overdue");
   const toggle = (key: string) => summaryHref(params, { money: money === key ? null : key }, "#projects");
-  return <section aria-label="สรุปยอดตามตัวกรอง" className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))]">
-    {shown.map(({ key, label, hint, icon: Icon, tile, isFilter }) => {
-      const isOn = money === key;
-      const body = <>
-        <span className="flex items-center gap-2 text-sm font-semibold">
-          <span className={cn("grid size-7 flex-none place-items-center rounded-md", tile)} aria-hidden="true"><Icon className="size-4" /></span>{label}
-        </span>
-        <strong className={cn("max-w-full text-xl tabular-nums [overflow-wrap:anywhere]", key === "margin" && (total(key) ?? BigInt(0)) < BigInt(0) && "text-danger-ink")}>{displayAmount(total(key))}</strong>
-        <span className="text-xs leading-snug text-muted-foreground">{key === "margin" ? marginHint : hint}</span>
-      </>;
-      const bodyClass = cn("flex flex-col items-start gap-1 rounded-md text-start text-inherit no-underline", focusRing);
-      return <div key={key} className={cn("flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-4", isOn && "border-2 border-primary bg-primary-tint")}>
-        {isFilter
-          ? <Link className={bodyClass} href={toggle(key)} prefetch={false} aria-current={isOn ? "true" : undefined}>{body}</Link>
-          : <div className="flex flex-col items-start gap-1">{body}</div>}
-        {key === "billed" && overdue !== null && overdue > BigInt(0) && <Link prefetch={false} href={toggle("overdue")} aria-current={money === "overdue" ? "true" : undefined}
-          className={cn(pillClass, "self-start font-bold", money === "overdue" ? "border-destructive bg-destructive text-primary-foreground" : "border-danger-ink/40 bg-danger-tint text-danger-ink")}>
-          เกินกำหนด {displayAmount(overdue)} ›</Link>}
-      </div>;
-    })}
+  const priced = report.rows.filter(row => row.amounts.value !== null).length;
+  const costed = report.rows.filter(row => row.amounts.margin !== null).length;
+  const sumCost = report.rows.reduce((sum, { amounts }) => sum + (amounts.material ?? ZERO) + (amounts.labour ?? ZERO) + (amounts.otherCost ?? ZERO), ZERO);
+  const margin = total("margin");
+  const hasMargin = report.columns.some(column => column.key === "margin");
+  const hasPeriod = report.columns.some(column => column.key === "period");
+  const overdue = total("overdue") ?? ZERO;
+  const boxes = [
+    { key: "received", label: "รับแล้ว", note: "หักเงินคืนแล้ว", mark: barTones[0], isFilter: false },
+    { key: "billed", label: "ค้างตามบิล", note: overdue > ZERO ? "" : "รวมที่ยังไม่ถึงกำหนด", mark: barTones[1], isFilter: true },
+    { key: "unbilled", label: "ยังไม่ออกบิล", note: "รวมค่าออกแบบ", mark: barTones[2], isFilter: true },
+    { key: "pending", label: "เงินรอยืนยัน", note: "ยังไม่นับเป็นเงินรับ", mark: "border-2 border-warn-ink", isFilter: true },
+  ];
+  return <section aria-label="สรุปยอดตามตัวกรอง" className="grid gap-3.5 rounded-lg border bg-card p-4 sm:p-5">
+    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+      <div className="min-w-0">
+        <p className="m-0 text-muted-foreground">มูลค่าโครงการ</p>
+        <strong className="block text-3xl tabular-nums [overflow-wrap:anywhere]">{displayAmount(total("value"))}</strong>
+        <p className="m-0 text-xs text-muted-foreground">{priced < report.rows.length
+          ? `${count(priced)} จาก ${count(report.rows.length)} โครงการ อีก ${count(report.rows.length - priced)} โครงการยังไม่มีมูลค่า`
+          : `ครบทั้ง ${count(report.rows.length)} โครงการ`}</p>
+      </div>
+      {hasMargin && <div className="ms-auto text-end">
+        <p className="m-0 text-muted-foreground">เงินรับหักต้นทุน</p>
+        <strong className={cn("block text-xl tabular-nums", (margin ?? ZERO) < ZERO && "text-danger-ink")}>{displayAmount(margin)}</strong>
+        <p className="m-0 text-xs text-muted-foreground">จาก {count(costed)} โครงการที่มีต้นทุน</p>
+        <p className="m-0 text-xs text-muted-foreground">ต้นทุน {displayAmount(sumCost)}</p>
+      </div>}
+    </div>
+    <div aria-hidden="true" className="flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-secondary">
+      {collectionShares(total("received"), total("billed"), total("unbilled")).map((share, index) =>
+        share > 0 && <span key={barTones[index]} className={barTones[index]} style={{ flex: `${share} 1 0` }} />)}
+    </div>
+    <div className="flex flex-wrap gap-2.5">
+      {boxes.map(({ key, label, note, mark, isFilter }) => {
+        const isOn = money === key;
+        const body = <>
+          <span className="flex items-center gap-2 text-muted-foreground"><span aria-hidden="true" className={cn("size-2.5 rounded-[2px]", mark)} />{label}</span>
+          <strong className="text-lg tabular-nums [overflow-wrap:anywhere] max-[640px]:text-md">{displayAmount(total(key))}</strong>
+          {note && <span className="text-xs text-muted-foreground">{note}</span>}
+          {key === "received" && hasPeriod && <span className="text-xs font-semibold text-primary">ในช่วงที่เลือก {displayAmount(total("period"))}</span>}
+        </>;
+        const bodyClass = "flex flex-col items-start rounded-md text-start text-inherit no-underline";
+        return <div key={key} className={cn("flex min-w-0 flex-[1_1_150px] flex-col items-start rounded-lg border px-3.5 py-2", (isOn || (key === "billed" && money === "overdue")) && "border-primary bg-primary-tint")}>
+          {isFilter
+            ? <Link className={cn(bodyClass, "w-full", focusRing)} href={toggle(key)} prefetch={false} aria-current={isOn ? "true" : undefined}>{body}</Link>
+            : <div className={bodyClass}>{body}</div>}
+          {key === "billed" && overdue > ZERO && <Link prefetch={false} href={toggle("overdue")} aria-current={money === "overdue" ? "true" : undefined}
+            className={cn("inline-flex min-h-8 items-center text-xs font-semibold text-danger-ink", money === "overdue" ? "underline" : "no-underline", focusRing)}>
+            เกินกำหนด {displayAmount(overdue)} ›</Link>}
+        </div>;
+      })}
+    </div>
   </section>;
 }
 

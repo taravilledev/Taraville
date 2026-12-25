@@ -12,7 +12,7 @@ import { SummaryControls } from "./summary-controls";
 import { ProjectList } from "./project-list";
 import { ProjectTable } from "./project-table";
 import { ReportOutputDialog } from "./report-output-dialog";
-import { ReportError, ReportScope } from "./summary-scope";
+import { ReportError, ReportGuide, ReportScope } from "./summary-scope";
 import { periodPresets, periodPresetValue, summaryFacets, summaryHref, summaryPageRange, summaryQuery, summaryReport } from "./summary-model";
 import * as styles from "./summary-styles";
 import paper from "./summary-print.module.css";
@@ -67,10 +67,13 @@ async function Summary({ searchParams }: Props) {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="grid gap-1"><h1 className="m-0 text-title">{title}</h1><ReportScope report={report} query={query} /></div>
         <div className={styles.actions}>
+          {report && <ReportGuide report={report} query={query} />}
           {report && <ReportOutputDialog key={query.params.toString()} report={report} title={title} today={today}
             csvHref={`/summary/export?${query.params}`} printHref={`/summary?${new URLSearchParams([...query.params, ["print", "1"]])}`} />}
         </div>
       </header>
+      {report && <SummaryCards report={report} params={query.params} money={filters.money} />}
+      {facets && <CloseoutChip amount={facets.closeout} params={query.params} money={filters.money} />}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <SummaryControls key={preset} q={filters.query} owner={filters.owner} owners={facets?.owners ?? []} stage={filters.stage} money={filters.money}
           sort={query.params.get("sort") ?? ""} sortOptions={sortOptions} presets={presets} preset={preset} from={query.from ?? ""} to={query.to ?? ""}
@@ -78,8 +81,6 @@ async function Summary({ searchParams }: Props) {
         {isFiltered && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href="/summary" prefetch={false}>ล้างตัวกรอง</Link>}
       </div>
       {report && facets ? <>
-        <SummaryCards report={report} params={query.params} money={filters.money} />
-        <CloseoutChip amount={facets.closeout} params={query.params} money={filters.money} />
         <section id="projects" aria-label="รายการโครงการ">
           <ProjectList report={report} rows={report.rows.slice(range.start, range.end)} query={query} stage={filters.stage}
             stageCounts={facets.stageCounts} total={facets.total} />

@@ -5,13 +5,14 @@ import { paginate } from "@/lib/stock/paging";
 import { DataRow, DataTable, RowLink } from "@/components/data-table";
 import { Drawer } from "@/components/drawer";
 import { Status } from "@/components/status";
-import { Input } from "@/components/ui/input";
 import { buttonVariants } from "@/components/ui/button";
+import { CostFilterForm } from "../../costs/cost-filter-form";
 import { ReadOnlyNotice } from "../read-only-notice";
+import { SearchBox } from "../search-box";
 import { AddProductForm } from "./catalog-forms";
 import { AddSupplierForm } from "./supplier-forms";
 import { Plus } from "lucide-react";
-import { PageStep, SearchButton } from "@/components/ui/icon-button";
+import { PageStep } from "@/components/ui/icon-button";
 
 const inactiveStatus = <Status tone="inactive">ปิดใช้งาน</Status>;
 const activeStatus = <Status tone="success">ใช้งานอยู่</Status>;
@@ -19,11 +20,9 @@ const activeStatus = <Status tone="success">ใช้งานอยู่</Stat
 /** The search box with an optional add button beside it; `add` is a Drawer, rendered only when the caller may add. */
 export function SearchRow({ tab, search, placeholder, add }: { tab: string; search: string; placeholder: string; add?: ReactNode }) {
   return <div className="mt-6 flex flex-wrap items-center gap-2">
-    <form className="flex min-w-0 flex-1 gap-2" role="search" action="/stock/catalog">
-      <input type="hidden" name="tab" value={tab} />
-      <Input name="q" defaultValue={search} maxLength={200} placeholder={placeholder} aria-label={placeholder} />
-      <SearchButton />
-    </form>
+    <CostFilterForm path="/stock/catalog" label={placeholder} keep={{ tab }} className="min-w-0 flex-1">
+      <SearchBox defaultValue={search} placeholder={placeholder} />
+    </CostFilterForm>
     {add}
   </div>;
 }
