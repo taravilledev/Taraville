@@ -70,7 +70,7 @@ export function ProjectFilters({ query, chips, basePath }: { query: ListQuery; c
       <nav className={chipRowClass} aria-label="เลือกแบรนด์สำหรับโครงการ">
         {brands.map(({ value, label }) => <ChipLink key={value} isCurrent={brand === value} href={salesHref(basePath, { ...query, brand: value, stage: "", page: 1 })}>{label}</ChipLink>)}
       </nav>
-      <CostFilterForm key={`${status} ${q}`} path={basePath} label="ค้นหาโครงการ" className="flex min-w-0 flex-[1_1_320px] flex-wrap items-center gap-2"
+      <CostFilterForm path={basePath} label="ค้นหาโครงการ" className="flex min-w-0 flex-[1_1_320px] flex-wrap items-center gap-2"
         keep={{ brand, attention, stage, ownership: ownership === "all" ? "" : ownership }}>
         <Input className="min-w-48 max-w-80 flex-[1_1_200px] max-[640px]:max-w-none" type="search" name="q" aria-label="ค้นหาชื่อลูกค้าหรือรหัส" placeholder="ค้นหาชื่อลูกค้าหรือรหัส" defaultValue={q} maxLength={100} />
         <NativeSelect aria-label="สถานะ" name="status" wrapperClassName="w-44 max-[640px]:w-full" defaultValue={status}>

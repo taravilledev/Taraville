@@ -14,7 +14,8 @@ import { contractAddendumSchema, type KeptAddendum } from "@/lib/sales/contract-
 import { todayInBangkok } from "@/lib/sales/date";
 import { ContractAddendumContent } from "../../documents/[id]/photo-contract-content";
 import styles from "./contract-paper.module.css";
-import { LongField, Tick, useProof } from "./form-parts";
+import { LongField, useProof } from "./form-parts";
+import { Tick, useSure } from "./sure-tick";
 import { PaperForm, type Stop } from "./paper-form";
 import { PaperFinish, PaperFrame, PaperSide } from "./paper-frame";
 import { PaperSteps } from "./paper-steps";
@@ -91,14 +92,14 @@ export function ContractAddendumForm({ contract, caseId, kept, keep, action }: {
 }
 
 function AttachSigned({ action, caseId, input, paper }: { action: Action; caseId: string; input: string; paper: ReactNode }) {
-  const [isSure, setIsSure] = useState(false);
   const proof = useProof({ caseId, category: "agreement", title: "ฉบับที่ลงนามแล้ว (ต้องแนบ)", missing: "แนบฉบับที่ลงนามแล้วก่อน" });
-  const stop: Stop | null = proof.stop ?? (isSure ? null : { why: "ติ๊กยืนยันก่อน", field: "confirmed", isTick: true });
+  const sure = useSure(input, proof.path);
+  const stop: Stop | null = proof.stop ?? sure.stop;
   return <PaperForm action={action} label="บันทึกเอกสารแนบท้ายที่ลงนามแล้ว" title="ออกเลขเอกสารแนบท้าย" note="สัญญาเดิมไม่เปลี่ยน ยอดสัญญาไม่เปลี่ยน" stop={stop} paper={paper} side={<>
     <p className="m-0 text-muted-foreground">ข้อความที่พิมพ์แล้วเก็บไว้ให้ ปิดหน้านี้แล้วกลับมาแนบทีหลังได้ ถ้าจะแก้ข้อความ กลับไปขั้นที่ 1 แล้วพิมพ์ให้ลงนามใหม่</p>
     <Button type="button" variant="outline" size="auto" onClick={() => window.print()}><Printer aria-hidden="true" />พิมพ์อีกครั้ง</Button>
     <input type="hidden" name="addendum_input" value={input} />
     {proof.field}
-    <Tick name="confirmed" checked={isSure} onChange={event => setIsSure(event.target.checked)}>เอกสารตรงกับที่พิมพ์และลงนามเรียบร้อยแล้ว</Tick>
+    <Tick {...sure.tick}>เอกสารตรงกับที่พิมพ์และลงนามเรียบร้อยแล้ว</Tick>
   </>} />;
 }

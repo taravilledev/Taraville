@@ -129,7 +129,7 @@ Done when: a project goes from opening to the transfer day without typing a valu
 | Document | Change |
 |---|---|
 | Invoice and receipt, design fee included (`payment-paper.tsx`) | give `ReceiptPaper` an `edit` slot and type on it; drop `isReview`; the confirming tick clears when anything on the paper changes; `PaymentPaperPreview` stays for `ConfirmPaymentTask` |
-| Quotation (`quotation-editor.tsx`) | drop `isReview`; the problems now found by `review()` become the missing list on the right; the button stays บันทึกเป็นฉบับใหม่ |
+| Quotation (`quotation-editor.tsx`) | drop `isReview`; the problems now found by `review()` become the missing list on the right; the button stays บันทึกเป็นฉบับใหม่, and a tick confirms it |
 | Construction contract (`contract-wizard.tsx`) | drop `isReview`; same missing list; pulled words as below |
 
 - [x] Contract, pulled from the accepted quotation: house model, floors, rooms, area and price. Pressing one opens a short form that saves a new quotation edition, then the acceptance form (evidence and tick) in the same panel, then returns to the contract. Shut once the contract waits for signature: unlock it first.
@@ -247,5 +247,6 @@ New facts are written on the document when it is made and never worked out from 
 
 - **User manual:** its pictures and the names of three pages go out of date with phase 1. Retake them after the release.
 - **People's habits:** three names change at once. Put the old and new names in the release note.
+- **Customer write-back:** a quotation or draft records only what differs from the paper it replaces, unless its page began with the corrected record (`follows_customer`).
 - **No preview:** the tick that clears on any change is the guard before a number is given. A BKP invoice without money can be cancelled since phase 8; one with money, or settled by earlier credit, cannot.
 - **Phone keyboard:** the bottom bar and a paper with many inputs compete for a small screen. Test on a real phone before the release of phases 1 and 3.

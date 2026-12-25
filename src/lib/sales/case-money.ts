@@ -45,14 +45,16 @@ function taravilleSplit({ sale, finance, agreement, reservation, today }: Input)
 export function caseMoney(input: Input): CaseMoney {
   const { sale, finance, agreement, summary, closeout, today } = input;
   const isBkp = sale.brand === "BAAN_KUNAPAP";
+  // The finance report counts instalments only, so before a contract has any this figure must not carry the report's name.
+  const isSigned = agreement.instalments.some(row => row.is_active);
   const { label, value, parts } = isBkp ? bkpValue(input) : { label: "ราคาสุทธิ", value: sale.net_price_cents ?? null, parts: undefined };
-  const base = { label, value, ...(parts && { parts }), received: summary.received, restLabel: isBkp ? "ยังไม่ออกบิล" : "เก็บขั้นถัดไป",
+  const base = { label, value, ...(parts && { parts }), received: summary.received, restLabel: !isBkp ? "เก็บขั้นถัดไป" : isSigned ? "ยังไม่ออกบิล" : "ยังไม่ทำสัญญา",
     pending: finance.pending.reduce((sum, item) => sum + BigInt(item.amount_cents), ZERO).toString() };
   // A cancelled project collects only what its closing agreement says.
   if (sale.status === "cancelled") return { ...base, due: closeout?.remaining_cents ?? "0", overdue: "0", rest: null };
   const totals = isBkp ? collectionTotals(reportRows(sale.id, finance, agreement, false), today) : null;
   const { due, overdue } = totals ? { due: totals.billed, overdue: totals.overdue } : taravilleSplit(input);
   // The signed instalments say what is left; before them it is the price less what is paid and due.
-  const rest = totals && agreement.instalments.some(row => row.is_active) ? totals.unbilled : value === null ? null : atLeastZero(BigInt(value) - BigInt(summary.received) - due);
+  const rest = totals && isSigned ? totals.unbilled : value === null ? null : atLeastZero(BigInt(value) - BigInt(summary.received) - due);
   return { ...base, due: due.toString(), overdue: overdue.toString(), rest: rest?.toString() ?? null };
 }

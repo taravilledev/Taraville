@@ -82,9 +82,16 @@ const contact = (input: Record<string, unknown>, version: unknown, reason = "Syn
 const quotePaper = { schema_version: 1, customer_name: "Synthetic Corrected", customer_phone: "0811111111", customer_address: "1 Quotation road", site_address: "",
   salesperson: "", manager: "", work_type: "", document_date: "2026-11-01", footnote: "" };
 const house = { model: "Synthetic house", stories: "2", bedrooms: "3", kitchens: "1", bathrooms: "2", usable_area: "180" };
-const quote = ok(await run("sales_issue_quotation", { p_case_id: sale.id, p_version: sale.version,
-  p_input: { house, total_cents: "1000000", spec_rows: [], exclusions: [], description: "Synthetic construction", paper: quotePaper } }));
+const offer = (version: unknown, input: Record<string, unknown> = {}) => run("sales_issue_quotation", { p_case_id: sale.id, p_version: version,
+  p_input: { house, total_cents: "1000000", spec_rows: [], exclusions: [], description: "Synthetic construction", paper: quotePaper, ...input } });
+const offered = ok(await offer(sale.version));
 assert.deepEqual([record().full_name, record().phone, record().address], ["Synthetic Corrected", "0811111111", "1 Quotation road"]);
+sql(`update private.sales_cases set customer_snapshot=customer_snapshot||'{"phone":"0866666666"}' where id='${sale.id}'`);
+const repeated = ok(await offer(offered.version, { description: " " }));
+assert.equal(record().phone, "0866666666", "A new edition that only repeats the last one leaves the corrected record alone");
+assert.equal((await detail(repeated.document_id)).payload.description, "", "An empty description stays empty, as the page says");
+const quote = ok(await offer(repeated.version, { follows_customer: true }));
+assert.equal(record().phone, "0811111111");
 const signedPath = await proof(sale.id, "agreement");
 const accepted = ok(await run("sales_accept_quotation", { p_document_id: quote.document_id, p_version: quote.version, p_evidence_path: signedPath }));
 refused(await contact({ phone: "0822222222", address: "2 Early road" }, accepted.version), 400, "contact_change_unavailable", "before signing the whole customer is still open");
@@ -92,16 +99,26 @@ const nationalId = "1101700230708";
 const contractPaper = { schema_version: 1, signing_place: "Synthetic office", signing_date: "2026-11-05", employer_national_id: nationalId, contractor_name: "Synthetic company",
   contractor_address: "Local testing only", contractor_representative: "Synthetic director", contractor_national_id: nationalId, witness_1: "", witness_2: "", duration_days: "180", extra_clauses: ["Synthetic clause"], conditions: "", notes: "" };
 const schedule = [1000, 1800, 1800, 1800, 1800, 1800].map((basis_points, index) => ({ basis_points, label: `Synthetic instalment ${index}`, progress_percent: index === 0 ? null : index * 20 }));
-const save = (version: unknown, address: string, kept?: Record<string, unknown>) => run("sales_save_contract_draft", { p_case_id: sale.id, p_version: version, p_quotation_id: quote.document_id,
+const save = (version: unknown, address: string, kept?: Record<string, unknown>, follows = false) => run("sales_save_contract_draft", { p_case_id: sale.id, p_version: version, p_quotation_id: quote.document_id,
   p_document_id: kept?.document_id ?? null, p_document_version: kept?.document_version ?? null,
   p_input: { customer: { full_name: "Synthetic Signer", phone: "0844444444", site_address: "Synthetic site" }, start_date: "2026-11-08", schedule,
-    contract_paper: { ...contractPaper, employer_address: address } } });
+    contract_paper: { ...contractPaper, employer_address: address }, ...(follows ? { follows_customer: true } : {}) } });
 const first = ok(await save(accepted.version, ""));
 assert.deepEqual([record().full_name, record().phone, record().address], ["Synthetic Signer", "0844444444", "1 Quotation road"], "An empty address on the contract erases nothing");
 const draft = ok(await save(first.version, "3 Contract road", first));
 assert.equal(record().address, "3 Contract road");
 assert.equal((await detail(draft.document_id)).payload.customer_recorded, true);
-const locked = ok(await run("sales_lock_contract", { p_document_id: draft.document_id, p_version: draft.version, p_document_version: draft.document_version }));
+// Someone corrects the record, then the draft is saved with the words it already had. Only a page that starts with the correction may put them back.
+const correct = (phone: string) => sql(`update private.sales_cases set customer_snapshot=customer_snapshot||'{"phone":"${phone}"}' where id='${sale.id}'`);
+correct("0855555555");
+let resaved = ok(await save(draft.version, "3 Contract road", draft));
+assert.equal(record().phone, "0855555555", "A draft that only repeats itself leaves the corrected record alone");
+sql(`update private.sales_documents set payload=payload-'customer_recorded' where id='${draft.document_id}'`);
+resaved = ok(await save(resaved.version, "3 Contract road", resaved, true));
+assert.equal(record().phone, "0855555555", "Neither does a draft from before this release, whose page could not show the correction");
+resaved = ok(await save(resaved.version, "3 Contract road", resaved, true));
+assert.equal(record().phone, "0844444444", "What is typed on a page that shows the correction is meant");
+const locked = ok(await run("sales_lock_contract", { p_document_id: resaved.document_id, p_version: resaved.version, p_document_version: resaved.document_version }));
 const signed = ok(await run("sales_sign_contract", { p_document_id: locked.document_id, p_version: locked.version, p_evidence_path: signedPath }));
 console.log("ok: quotation and contract write name, phone and address back to the project until it is signed");
 

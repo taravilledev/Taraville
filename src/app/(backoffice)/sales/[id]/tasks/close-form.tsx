@@ -8,7 +8,8 @@ import { Notice } from "@/components/notice";
 import { cancelText, closingAmounts, refundChoices, retainedFor, typedCents, type RefundChoice } from "@/lib/sales/adjustment-draft";
 import { formatMoney } from "@/lib/sales/money";
 import type { PaperHead } from "../../documents/[id]/adjustment-paper";
-import { Choices, DraftAdjustment, Effect, LongField, MoneyField, Tick, useProof } from "./form-parts";
+import { Choices, DraftAdjustment, Effect, LongField, MoneyField, useProof } from "./form-parts";
+import { Tick, useSure } from "./sure-tick";
 import { PaperForm, type Stop } from "./paper-form";
 
 /** Ending a project for good. A quality-house project agrees what the company is owed; a Taraville one says how much goes back, and lets the plot go (ADR 0087). */
@@ -20,15 +21,16 @@ export function CloseForm({ action, caseId, head, isTaraville, received, plot, w
   waiting: { count: number; cents: string };
 }) {
   const [choice, setChoice] = useState<RefundChoice>("none");
-  const [kept, setKept] = useState(""), [reason, setReason] = useState(""), [agreement, setAgreement] = useState(""), [isSure, setIsSure] = useState(false);
+  const [kept, setKept] = useState(""), [reason, setReason] = useState(""), [agreement, setAgreement] = useState("");
   const proof = useProof({ caseId, category: "agreement", title: isTaraville ? "เอกสารยกเลิกที่ลงนามแล้ว (ต้องแนบ)" : "ข้อตกลงที่ลงนามแล้ว (ต้องแนบ)",
     missing: isTaraville ? "แนบเอกสารยกเลิกที่ลงนามแล้วก่อน" : "แนบข้อตกลงที่ลงนามแล้วก่อน" });
+  const sure = useSure(choice, kept, reason, agreement, proof.path);
   const retained = isTaraville ? retainedFor(choice, received ?? "0", kept) : typedCents(kept);
   const amounts = received === null ? {} : closingAmounts(received, retained);
   const stop: Stop | null = retained === null ? { why: isTaraville ? "ใส่ยอดที่บริษัทเก็บไว้เป็นบาท" : "ใส่ยอดที่บริษัทมีสิทธิ์ได้รับเป็นบาท", field: "retained" }
     : !reason.trim() ? { why: isTaraville ? "ใส่เหตุผลที่ยกเลิกก่อน" : "ใส่เหตุผลก่อน", field: "reason" }
     : !isTaraville && !agreement.trim() ? { why: "ใส่รายละเอียดข้อตกลงที่ลงนามก่อน", field: "agreement" }
-    : proof.stop ?? (isSure ? null : { why: "ติ๊กยืนยันก่อน", field: "confirmed", isTick: true });
+    : proof.stop ?? sure.stop;
   const text = isTaraville ? cancelText(choice, reason) : agreement;
   const due = [["ลูกค้าต้องชำระเพิ่ม", amounts.remaining_cents], ["ต้องคืนลูกค้า", amounts.refund_due_cents]].find(([, cents]) => cents && cents !== "0");
   const choices = (Object.keys(refundChoices) as RefundChoice[]).map(key => [key, refundChoices[key]] as const);
@@ -48,6 +50,6 @@ export function CloseForm({ action, caseId, head, isTaraville, received, plot, w
       {proof.field}
       <Effect>{isTaraville ? "ยกเลิกแล้วแปลงจะว่างให้ลูกค้ารายอื่นจองได้ทันที ใบแจ้งชำระที่ค้างจะถูกยกเลิก ส่วนการคืนเงินให้ขอ อนุมัติ และจ่ายในหน้าการเงินตามขั้นตอนเดิม"
         : "ข้อตกลงปิดงานแทนใบแจ้งชำระเดิมและหยุดออกงวดใหม่ ประวัติเงินรับ ใบเสร็จ และการคืนเงินยังอยู่"}</Effect>
-      <Tick name="confirmed" checked={isSure} onChange={event => setIsSure(event.target.checked)}>{isTaraville ? `ตรวจยอดและเอกสารที่ลงนามแล้ว ยืนยันยกเลิก และปล่อย${plot ? ` ${plot} ` : "แปลง"}ให้ว่าง` : "ตรวจสอบยอดและหลักฐานข้อตกลงที่ลงนามแล้ว"}</Tick>
+      <Tick {...sure.tick}>{isTaraville ? `ตรวจยอดและเอกสารที่ลงนามแล้ว ยืนยันยกเลิก และปล่อย${plot ? ` ${plot} ` : "แปลง"}ให้ว่าง` : "ตรวจสอบยอดและหลักฐานข้อตกลงที่ลงนามแล้ว"}</Tick>
     </>} />;
 }

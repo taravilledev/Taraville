@@ -79,8 +79,9 @@ async function OnHand({ searchParams }: { searchParams: Promise<Search> }) {
     </div>
     {queue && queue.bills.length > 0 && <WorkQueueCard queue={queue} canIssue={access.issue} />}
     <div className="mt-5">
-      {shown && lots ? <ListDetail list={list} detail={<LotPanel product={shown} lots={lots} canIssue={access.issue} />} isPicked={picked !== undefined}
-        backHref={href({ page: here })} backLabel="กลับไปรายการสินค้า" className="@min-[768px]/list-detail:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" /> : list}
+      {/* The same frame without a product: another one would replace the search box while it is typed in. */}
+      <ListDetail list={list} detail={shown && lots && <LotPanel product={shown} lots={lots} canIssue={access.issue} />} isPicked={picked !== undefined}
+        backHref={href({ page: here })} backLabel="กลับไปรายการสินค้า" className={shown ? "@min-[768px]/list-detail:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" : "@min-[768px]/list-detail:grid-cols-1"} />
     </div>
   </AppShell>;
 }

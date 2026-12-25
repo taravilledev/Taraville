@@ -8,9 +8,10 @@ const row = (label: string, net: string, patch: Record<string, unknown> = {}) =>
   gross_cents: net, credit_cents: "0", net_cents: net, invoice_id: null, invoice_document_id: null, balance: null, ...patch });
 const billed = (due: string, patch: Record<string, unknown> = {}) => ({ invoice_id: "bill", invoice_document_id: "paper", due_date: due, invoice_due_date: due, ...patch });
 const finance = { pending: [], documents: [], design_plan: null, design_bills: [], design_legacy_has_payments: false, design_legacy_received_cents: "0" };
+const read = (patch: Record<string, unknown>) => caseMoney({ sale: { id: "case", brand: "BAAN_KUNAPAP", status: "contracted", net_price_cents: null }, finance, reservation: null, closeout: null,
+  agreement: { documents: [], instalments: [] }, summary: { net: null, received: "0" }, today, ...patch } as unknown as Input);
 const money = (patch: Record<string, unknown>) => {
-  const { label, value, received, due, overdue, rest } = caseMoney({ sale: { id: "case", brand: "BAAN_KUNAPAP", status: "contracted", net_price_cents: null }, finance, reservation: null, closeout: null,
-    agreement: { documents: [], instalments: [] }, summary: { net: null, received: "0" }, today, ...patch } as unknown as Input);
+  const { label, value, received, due, overdue, rest } = read(patch);
   return `${label} ${value} = ${received} + ${due} (${overdue}) + ${rest}`;
 };
 
@@ -19,6 +20,8 @@ const contract = { documents: [{ kind: "contract", state: "signed", payload: {} 
   row("งวดที่ 1", "100", billed("2026-12-01", { balance: { is_active: true, outstanding_cents: "0" } })),
   row("งวดที่ 2", "200", billed("2026-12-24")), row("งวดที่ 3", "300", billed(today)), row("งวดที่ 4", "400")] };
 assert.equal(money({ agreement: contract, summary: { net: "1000", received: "100" } }), "มูลค่าโครงการ 1000 = 100 + 500 (200) + 400");
+// The finance report counts instalments only, so the whole price before a contract goes by another name.
+assert.deepEqual([read({ agreement: contract }).restLabel, read({}).restLabel], ["ยังไม่ออกบิล", "ยังไม่ทำสัญญา"]);
 // Before a price the project is worth its design fee, and free design has no value to show.
 const plan = (total: string, instalments: string[]) => ({ ...finance, design_plan: { total_cents: total, instalments } });
 assert.equal(money({ finance: plan("900", ["300", "300", "300"]), summary: { net: null, received: "300" } }), "ค่าออกแบบ (ยังไม่มีมูลค่าสัญญา) 900 = 300 + 0 (0) + 600");

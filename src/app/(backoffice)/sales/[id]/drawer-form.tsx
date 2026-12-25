@@ -16,9 +16,9 @@ export function DrawerForm({ children }: { children: ReactNode }) {
     const baseline = snapshot(form), isDirty = () => snapshot(form) !== baseline;
     const leave = (event: Event) => {
       const target = event.target;
-      // The question is a dialog inside this one; its own Escape and buttons are not a way out of the drawer.
+      // The question is a dialog inside this one; its own Escape and buttons are not a way out of the drawer. Neither is a dismissed file picker, whose `cancel` bubbles up to here.
       if (!(target instanceof Element) || target.closest("dialog") !== dialog) return;
-      if (event instanceof KeyboardEvent ? event.key !== "Escape" : event.type === "click" && target !== dialog && !target.closest("[data-slot=dialog-close]")) return;
+      if (event instanceof KeyboardEvent ? event.key !== "Escape" : target !== dialog && (event.type === "cancel" || !target.closest("[data-slot=dialog-close]"))) return;
       if (!isDirty()) return;
       event.preventDefault(); event.stopPropagation();
       void confirm(leaveQuestion).then(isConfirmed => { if (isConfirmed) { setRound(value => value + 1); dialog.close(); } });

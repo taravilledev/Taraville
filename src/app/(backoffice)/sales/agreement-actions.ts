@@ -44,9 +44,9 @@ export async function signPropertyContract(context: unknown, _state: ActionState
 export async function issueQuotation(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true); const parsed = identity.safeParse(context);
   const input = quotationInputSchema.safeParse(agreementFormInput(form.get("quotation_input")));
-  if (!parsed.success || !input.success) return invalid;
+  if (!parsed.success || !input.success || form.get("confirmed") !== "on") return invalid;
   return salesMutation(session, "sales_issue_quotation", { p_case_id: parsed.data.id, p_version: parsed.data.version,
-    p_input: input.data, p_request_id: parsed.data.requestId }, form.has("stay") ? "stay" : `/sales/${parsed.data.id}?tab=quotation`);
+    p_input: { ...input.data, follows_customer: true }, p_request_id: parsed.data.requestId }, form.has("stay") ? "stay" : `/sales/${parsed.data.id}?tab=quotation`);
 }
 async function evidenceMutation(name: "sales_accept_quotation" | "sales_sign_contract", context: unknown, form: FormData) {
   const session = await requireStaff(true); const parsed = identity.extend({ caseId: z.uuid().optional() }).safeParse(context);
@@ -70,7 +70,7 @@ export async function prepareContract(context: unknown, _state: ActionState, for
   return salesMutation(session, "sales_save_contract_draft", {
     p_case_id: parsed.data.id, p_version: parsed.data.version, p_quotation_id: quotation.data,
     p_document_id: parsed.data.documentId, p_document_version: parsed.data.documentVersion,
-    p_input: input.data, p_request_id: parsed.data.requestId,
+    p_input: { ...input.data, follows_customer: true }, p_request_id: parsed.data.requestId,
   }, `/sales/${parsed.data.id}?tab=contract`);
 }
 

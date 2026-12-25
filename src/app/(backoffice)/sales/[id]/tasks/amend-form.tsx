@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { amendProblem, amendTotals, typedCents, type AmendRow } from "@/lib/sales/adjustment-draft";
 import { formatMoney } from "@/lib/sales/money";
 import type { PaperHead } from "../../documents/[id]/adjustment-paper";
-import { Choices, DraftAdjustment, Effect, LongField, Tick, useProof } from "./form-parts";
+import { Choices, DraftAdjustment, Effect, LongField, useProof } from "./form-parts";
+import { Tick, useSure } from "./sure-tick";
 import { PaperForm, type Stop } from "./paper-form";
 
 const plain = (cents: string) => formatMoney(cents).replaceAll(",", "");
@@ -18,13 +19,14 @@ export function AmendForm({ action, caseId, head, contractId, instalments }: {
 }) {
   const [rows, setRows] = useState<AmendRow[]>(() => instalments.map(row => ({ id: row.id, label: row.label, oldGross: row.gross_cents, gross: plain(row.gross_cents), credit: plain(row.credit_cents) })));
   const [work, setWork] = useState<"" | "on">("");
-  const [reason, setReason] = useState(""), [agreement, setAgreement] = useState(""), [isSure, setIsSure] = useState(false);
+  const [reason, setReason] = useState(""), [agreement, setAgreement] = useState("");
   const proof = useProof({ caseId, category: "agreement", title: "ข้อตกลงที่ลงนามแล้ว (ต้องแนบ)", missing: "แนบข้อตกลงที่ลงนามแล้วก่อน" });
+  const sure = useSure(rows, work, reason, agreement, proof.path);
   const totals = amendTotals(rows);
   const revised = rows.flatMap(row => { const gross_cents = typedCents(row.gross), credit_cents = typedCents(row.credit); return gross_cents && credit_cents ? [{ id: row.id, gross_cents, credit_cents }] : []; });
   const stop: Stop | null = amendProblem(rows) ?? (!reason.trim() ? { why: "ใส่เหตุผลที่แก้ก่อน", field: "reason" }
     : !agreement.trim() ? { why: "ใส่รายละเอียดข้อตกลงที่ลงนามก่อน", field: "agreement" }
-    : proof.stop ?? (isSure ? null : { why: "ติ๊กยืนยันก่อน", field: "confirmed", isTick: true }));
+    : proof.stop ?? sure.stop);
   const change = BigInt(totals?.change ?? "0"), isMore = change > BigInt(0);
   const type = (id: string, key: "gross" | "credit") => (value: string) => setRows(now => now.map(row => row.id === id ? { ...row, [key]: value.replaceAll(",", "") } : row));
 
@@ -51,6 +53,6 @@ export function AmendForm({ action, caseId, head, contractId, instalments }: {
       <LongField name="reason" label="เหตุผล" maxLength={1000} value={reason} onChange={setReason} />
       <LongField name="agreement" label="รายละเอียดข้อตกลงที่ลงนาม" maxLength={100000} value={agreement} onChange={setAgreement} />
       {proof.field}
-      <Tick name="confirmed" checked={isSure} onChange={event => setIsSure(event.target.checked)}>ตรวจสอบยอดและหลักฐานข้อตกลงที่ลงนามแล้ว</Tick>
+      <Tick {...sure.tick}>ตรวจสอบยอดและหลักฐานข้อตกลงที่ลงนามแล้ว</Tick>
     </>} />;
 }

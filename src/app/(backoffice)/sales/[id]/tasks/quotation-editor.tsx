@@ -9,6 +9,7 @@ import { formatMoney } from "@/lib/sales/money";
 import { houseFields, quotationInput, quotationProblems, startQuotation } from "@/lib/sales/quotation-draft";
 import type { PanelSource } from "../../documents/[id]/paper-word";
 import { goToPlace } from "./contract-places";
+import { Tick, useSure } from "./sure-tick";
 import { PaperForm } from "./paper-form";
 import { MissingPlaces } from "./paper-frame";
 import { QuotationSheet } from "./quotation-sheet";
@@ -24,11 +25,11 @@ export function QuotationEditor({ sale, agreement, designArea, isDesignFree, iss
   const [draft, setDraft] = useState(start);
   const paper = useRef<HTMLDivElement>(null);
   const { word, source, dialog } = usePaperPanels({ paper, panels });
-  const problems = quotationProblems(draft), input = quotationInput(draft), value = JSON.stringify(input);
+  const problems = quotationProblems(draft), input = quotationInput(draft), value = JSON.stringify(input), sure = useSure(value);
   const brief: Partial<Record<string, string>> = sale.house_brief ?? {}, newer = houseFields.filter(({ key }) => brief[key] && brief[key] !== draft.house[key]);
   return <>
     <PaperForm action={action} label="บันทึกเป็นฉบับใหม่" paperRef={paper} isDirty={JSON.stringify(start) !== JSON.stringify(draft)}
-      stop={problems[0] ? { why: problems[0].why, onGo: () => goToPlace(problems[0].id) } : null}
+      stop={problems[0] ? { why: problems[0].why, onGo: () => goToPlace(problems[0].id) } : sure.stop}
       title={draft.isUnpriced ? "ฉบับประมาณราคา" : `ราคาก่อสร้าง ${formatMoney(input.total_cents ?? "0")} บาท`}
       note={draft.isUnpriced ? "ต้องเพิ่มราคาในฉบับถัดไป ก่อนบันทึกลูกค้ายอมรับและเตรียมสัญญา" : latest ? "ได้เลขใหม่ และฉบับก่อนที่ลูกค้ายังไม่ยอมรับจะถูกยกเลิก" : "ได้เลขใบเสนอราคาเมื่อบันทึก"}
       sources={[{ name: "ข้อมูลทั้งใบ" }, source("ค่าออกแบบ", "deal", "design_fee"), source("บริษัทผู้ออกเอกสาร", "company", "legal_name")]}
@@ -38,6 +39,7 @@ export function QuotationEditor({ sale, agreement, designArea, isDesignFree, iss
         <MissingPlaces places={problems.map(({ id, label }) => ({ id, label, onGo: () => goToPlace(id) }))} note="ต้องแก้ให้ครบก่อนบันทึก" />
         {newer.length > 0 && <section className="grid gap-2"><strong>ความต้องการล่าสุดของลูกค้าไม่ตรงกับใบนี้</strong>{newer.map(({ key, label }) => <Button key={key} type="button" variant="outline" size="auto" className="justify-between"
           onClick={() => setDraft({ ...draft, house: { ...draft.house, [key]: brief[key]! } })}><span>{label} {brief[key]}</span><span className="text-primary">ใช้ค่านี้</span></Button>)}</section>}
+        <Tick {...sure.tick}>{latest?.state === "offered" ? "ตรวจทั้งใบแล้ว ออกฉบับใหม่และยกเลิกฉบับที่เสนอไว้" : "ตรวจทั้งใบแล้ว ออกเลขใบเสนอราคาได้"}</Tick>
       </>}
       paper={<QuotationSheet draft={draft} onChange={setDraft} wrong={new Set(problems.map(problem => problem.id))} isDesignFree={isDesignFree} issuerName={issuerName} word={word} />} />
     {dialog}

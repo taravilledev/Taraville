@@ -3,13 +3,14 @@
 begin;
 
 -- 1. What a quotation or a contract draft says about the customer goes back to the customer's record (decision 10, changes ADR 0040).
--- A place left blank on the paper erases nothing.
-create function private.sales_record_customer(p_case_id uuid, p_name text, p_phone text, p_address text)
+-- A place left blank on the paper erases nothing, and neither does one that only repeats the paper it replaces (p_before): the record may have been corrected since.
+-- A page that starts with those corrections says so with 'follows_customer', and then every word on it is meant. Code before this release never sends it.
+create function private.sales_record_customer(p_case_id uuid, p_typed jsonb, p_before jsonb)
 returns void language sql security definer set search_path = '' as $$
-  update private.sales_cases set customer_snapshot = customer_snapshot || jsonb_strip_nulls(jsonb_build_object(
-    'full_name',nullif(btrim(p_name),''),'phone',nullif(btrim(p_phone),''),'address',nullif(btrim(p_address),''))) where id = p_case_id;
+  update private.sales_cases set customer_snapshot = customer_snapshot || coalesce((select jsonb_object_agg(key,btrim(value)) from jsonb_each_text(p_typed)
+    where btrim(value)<>'' and btrim(value) is distinct from btrim(p_before->>key)),'{}'::jsonb) where id = p_case_id;
 $$;
-revoke all on function private.sales_record_customer(uuid,text,text,text) from public, anon, authenticated;
+revoke all on function private.sales_record_customer(uuid,jsonb,jsonb) from public, anon, authenticated;
 
 create or replace function private.sales_issue_quotation(p_case_id uuid, p_version bigint, p_input jsonb, p_request_id uuid)
  RETURNS jsonb
@@ -28,7 +29,7 @@ begin
     raise exception using errcode='22023',message='quotation_unavailable'; end if;
   if jsonb_typeof(p_input) is distinct from 'object' or octet_length(p_input::text)>120000
     or not p_input ?& array['house','total_cents','spec_rows','exclusions']
-    or exists(select 1 from jsonb_object_keys(p_input) k where k not in ('house','total_cents','spec_rows','exclusions','description','paper'))
+    or exists(select 1 from jsonb_object_keys(p_input) k where k not in ('house','total_cents','spec_rows','exclusions','description','paper','follows_customer'))
     or jsonb_typeof(v_house) is distinct from 'object'
     or jsonb_typeof(p_input->'spec_rows') is distinct from 'array'
     or jsonb_typeof(p_input->'exclusions') is distinct from 'array' then
@@ -84,10 +85,14 @@ begin
     if v_total is null or v_total<=0 then raise exception using errcode='22023',message='positive_quotation_price_required'; end if;
   end if;
   if v_paper is not null then
-    perform private.sales_record_customer(p_case_id,v_paper->>'customer_name',v_paper->>'customer_phone',v_paper->>'customer_address');
+    perform private.sales_record_customer(p_case_id,
+      jsonb_build_object('full_name',v_paper->'customer_name','phone',v_paper->'customer_phone','address',v_paper->'customer_address'),
+      case when p_input->'follows_customer' is distinct from 'true'::jsonb then (select jsonb_build_object('full_name',d.payload->'paper'->'customer_name',
+          'phone',d.payload->'paper'->'customer_phone','address',d.payload->'paper'->'customer_address')
+        from private.sales_documents d where d.case_id=p_case_id and d.kind='quotation' order by d.revision desc limit 1) end);
   end if;
   v_doc := private.sales_new_document(p_case_id,'quotation','offered',jsonb_build_object(
-    'description',coalesce(nullif(btrim(p_input->>'description'),''),v_house->>'model'),'house',v_house,
+    'description',coalesce(btrim(p_input->>'description'),''),'house',v_house,
     'details',v_house,'spec_rows',p_input->'spec_rows','exclusions',p_input->'exclusions',
     'price_set',v_price_set,'design_fee_separate',true,'total_cents',coalesce(v_total,0)::text)
     || case when v_paper is null then '{}'::jsonb else jsonb_build_object('paper',v_paper) end,
@@ -130,7 +135,7 @@ begin
     raise exception using errcode='22023',message='accepted_quotation_required'; end if;
   if jsonb_typeof(p_input) is distinct from 'object' or octet_length(p_input::text)>780000
     or not p_input ?& array['start_date','schedule']
-    or exists(select 1 from jsonb_object_keys(p_input) k where k not in ('customer','start_date','schedule','additional_terms','contract_paper'))
+    or exists(select 1 from jsonb_object_keys(p_input) k where k not in ('customer','start_date','schedule','additional_terms','contract_paper','follows_customer'))
     or jsonb_typeof(p_input->'start_date') is distinct from 'string'
     or (p_input->>'start_date' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
       and not (p_input->>'start_date'='' and (p_input ? 'contract_paper' or v_doc.payload ? 'contract_paper'))) then
@@ -167,7 +172,14 @@ begin
     'credit_cents',v_credit::text,'design_fee_separate',v_quote.payload->'design_fee_separate','additional_terms',v_terms,'contract_paper',v_paper,
     'customer',v_customer,'start_date',p_input->>'start_date','schedule_input',p_input->'schedule','schedule',v_rows,
     'customer_recorded',true));
-  perform private.sales_record_customer(p_case_id,v_customer->>'full_name',v_customer->>'phone',v_paper->>'employer_address');
+  -- A draft saved before this release has not been compared with the record yet, so what it repeats stays on the paper until the page has shown the difference.
+  perform private.sales_record_customer(p_case_id,
+    jsonb_build_object('full_name',v_customer->'full_name','phone',v_customer->'phone','address',v_paper->'employer_address'),
+    case when p_input->'follows_customer' is distinct from 'true'::jsonb or (p_document_id is not null and not v_doc.payload ? 'customer_recorded')
+      then case when p_document_id is null then jsonb_build_object('full_name',v_quote.payload->'paper'->'customer_name',
+          'phone',v_quote.payload->'paper'->'customer_phone','address',v_quote.payload->'paper'->'customer_address')
+        else jsonb_build_object('full_name',v_doc.payload->'customer'->'full_name','phone',v_doc.payload->'customer'->'phone',
+          'address',v_doc.payload->'contract_paper'->'employer_address') end end);
   if p_document_id is null then
     v_doc := private.sales_new_document(p_case_id,'contract','draft',v_data,v_quote.id);
   else

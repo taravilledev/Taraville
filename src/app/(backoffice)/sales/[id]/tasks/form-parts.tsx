@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { choiceClass } from "@/app/(backoffice)/costs/sub-type-picker";
 import { noticeClass } from "@/components/notice";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -40,9 +40,6 @@ export function Choices<Value extends string>({ name, legend, options, value, on
   </div>;
 }
 
-export function Tick({ children, ...props }: Omit<ComponentProps<"input">, "type">) {
-  return <label className="flex min-h-(--tap-min) items-start gap-2 py-1"><input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" {...props} /><span>{children}</span></label>;
-}
 /** What saving will do. */
 export const Effect = ({ children }: { children: ReactNode }) => <p className={cn(noticeClass, "m-0")} role="note">{children}</p>;
 

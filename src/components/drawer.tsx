@@ -38,6 +38,8 @@ export function Drawer({ name, title, trigger, footer, children, isCentred, isWi
   const dropParam = (event: SyntheticEvent) => {
     // React passes on the close of a dialog inside this one, for example a confirm; that must not close the drawer.
     if (event.target !== event.currentTarget) return
+    // The event comes after the closing: by then the drawer can be open again.
+    if (event.currentTarget instanceof HTMLDialogElement && event.currentTarget.open) return
     const url = new URL(window.location.href)
     if (url.searchParams.get("drawer") !== name) return
     url.searchParams.delete("drawer")
