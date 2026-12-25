@@ -65,7 +65,8 @@ export function collectionRows(caseId: string, finance: FinancialDetail, agreeme
       status: isPaid ? "ครบยอดแล้ว" : needsAcceptance ? "รอตรวจรับงาน" : row.invoice_id ? "รอรับชำระ" : isCreditOnly ? "รอบันทึกสรุปเครดิต" : "ยังไม่ออกบิล",
       filter: isPaid ? "complete" : needsAcceptance ? "acceptance" : row.invoice_id ? "payment" : "ready", primaryAction,
       links: row.invoice_document_id ? [{ label: "ดูบิล / เครดิต", href: `/sales/documents/${row.invoice_document_id}` }, ...(cancel ? [cancel] : [])] : [], history: [],
-      acceptanceDate: row.acceptance_date ?? null, dueDate: row.due_date ?? null,
+      // The bill's own date first, as the project list counts it; a deposit has no other.
+      acceptanceDate: row.acceptance_date ?? null, dueDate: row.invoice_due_date ?? row.due_date ?? null,
       note: `ยอดงวด ${formatMoney(row.gross_cents)} · เครดิต ${formatMoney(row.credit_cents)} บาท${row.needs_acceptance ? "" : " · มัดจำไม่ต้องตรวจรับ"}`,
     };
   });
