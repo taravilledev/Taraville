@@ -1,9 +1,12 @@
+import type { ReactNode } from "react";
 import { z } from "zod";
 import { downInstalments, formatMoney } from "@/lib/sales/money";
 import { formatDate } from "@/lib/sales/date";
 import type { customerSnapshotSchema } from "@/lib/sales/models";
-type CustomerSnapshot = z.infer<typeof customerSnapshotSchema>;
+import { cn } from "@/lib/utils";
+import { asPrinted, type PaperWord } from "./paper-word";
 import styles from "./booking-summary-paper.module.css";
+type CustomerSnapshot = z.infer<typeof customerSnapshotSchema>;
 
 const cents = z.string().nullish();
 export const summaryPayloadSchema = z.object({
@@ -28,47 +31,54 @@ const detail = (details: Record<string, unknown>, key: string) => {
 // Free-text conditions and freebies print one numbered row per line, like the company form.
 const lines = (text: string) => text.split("\n").map(line => line.trim()).filter(Boolean);
 
-export function BookingSummaryPaper({ summary, customer, number, documentDate }: {
-  summary: SummaryPayload; customer: CustomerSnapshot; number: string | null; documentDate: string;
+/** The places a booking summary is typed in. */
+export type SummarySlots = Record<"mortgage" | "payment_method" | "booking" | "booking_date" | "contract" | "contract_date" | "down" | "down_count" | "down_date" | "conditions" | "freebies", ReactNode>;
+/** While it is typed on, each label keeps its value beside it and the pairs go one under another on a narrow paper. */
+const typedTable = "[&_tr]:grid [&_tr]:grid-cols-[9em_minmax(0,1fr)_7.5em_minmax(0,1fr)] [&_tr]:items-center @max-[38rem]:[&_tr]:grid-cols-[9em_minmax(0,1fr)] [&_[colspan]]:col-[2/-1]";
+
+export function BookingSummaryPaper({ summary, customer, number, documentDate, word = asPrinted, edit }: {
+  summary: SummaryPayload; customer: CustomerSnapshot; number: string | null; documentDate: string; word?: PaperWord; edit?: SummarySlots;
 }) {
   const house = summary.house;
   const down = summary.down_cents && summary.down_count ? downInstalments(summary.down_cents, summary.down_count) : null;
   const conditions = lines(summary.conditions);
   const freebies = lines(summary.freebies);
-  return <article className={styles.paper}>
-    <header className={styles.brand}><h1>ธาราวิลล์</h1><p>{summary.development}</p></header>
+  const usableArea = house?.usable_area_m2 != null ? word("plot", "house_model", house.usable_area_m2) : word("sale", "usable_area", detail(summary.details, "usable_area"));
+  const amount = (key: "mortgage" | "booking" | "contract", cents: string | null | undefined) => <>{edit?.[key] ?? money(cents)} บาท</>;
+  return <article className={cn(styles.paper, edit && "@container")}>
+    <header className={styles.brand}><h1>ธาราวิลล์</h1><p>{word("project", "name", summary.development)}</p></header>
     <p className={styles.meta}>สรุปราคาและเงื่อนไขการจอง · เลขที่ {number ?? "ยังไม่ออกเลข"} · วันที่ {formatDate(documentDate)}</p>
     <dl className={styles.facts}>
-      <div className={styles.wide}><dt>ชื่อลูกค้า</dt><dd>{customer.full_name}</dd></div>
-      <div><dt>ชื่อเล่น</dt><dd>{customer.nickname || "-"}</dd></div>
-      <div><dt>เบอร์โทร</dt><dd>{customer.phone || "-"}</dd></div>
-      <div className={styles.wide}><dt>ที่อยู่</dt><dd>{customer.address || "-"}</dd></div>
-      <div className={styles.wide}><dt>ฝ่ายขาย</dt><dd>{customer.salesperson || "-"}</dd></div>
-      <div><dt>โครงการ</dt><dd>{summary.development}</dd></div>
-      <div><dt>แบบบ้าน</dt><dd>{detail(summary.details, "model")}</dd></div>
-      <div><dt>แปลงที่</dt><dd>{summary.plot}</dd></div>
+      <div className={styles.wide}><dt>ชื่อลูกค้า</dt><dd>{word("customer", "full_name", customer.full_name)}</dd></div>
+      <div><dt>ชื่อเล่น</dt><dd>{word("customer", "nickname", customer.nickname || "-")}</dd></div>
+      <div><dt>เบอร์โทร</dt><dd>{word("customer", "phone", customer.phone || "-")}</dd></div>
+      <div className={styles.wide}><dt>ที่อยู่</dt><dd>{word("customer", "address", customer.address || "-")}</dd></div>
+      <div className={styles.wide}><dt>ฝ่ายขาย</dt><dd>{word("customer", "salesperson", customer.salesperson || "-")}</dd></div>
+      <div><dt>โครงการ</dt><dd>{word("project", "name", summary.development)}</dd></div>
+      <div><dt>แบบบ้าน</dt><dd>{word("sale", "model", detail(summary.details, "model"))}</dd></div>
+      <div><dt>แปลงที่</dt><dd>{word("unit", "unit", summary.plot)}</dd></div>
     </dl>
     <section className={styles.block}><h2>แบบบ้าน</h2>
-      <p>บ้าน {house?.storeys ?? "-"} ชั้น · ห้องนอน {house?.bedrooms ?? "-"} · ห้องน้ำ {house?.bathrooms ?? "-"}</p>
-      <p>พื้นที่ใช้สอย {house?.usable_area_m2 ?? detail(summary.details, "usable_area")} ตร.ม. · เนื้อที่ดิน {detail(summary.details, "land_area")} ตร.ว.</p>
+      <p>บ้าน {word("plot", "house_model", house?.storeys ?? "-")} ชั้น · ห้องนอน {word("plot", "house_model", house?.bedrooms ?? "-")} · ห้องน้ำ {word("plot", "house_model", house?.bathrooms ?? "-")}</p>
+      <p>พื้นที่ใช้สอย {usableArea} ตร.ม. · เนื้อที่ดิน {word("sale", "land_area", detail(summary.details, "land_area"))} ตร.ว.</p>
     </section>
     <section className={styles.block}><h2>ราคาขาย</h2>
-      <table className={styles.table}><tbody>
-        <tr><th>ราคาขาย</th><td>{money(summary.list_cents)} บาท</td><th>ราคาโปรโมชั่น</th><td>{money(summary.promotion_cents)} บาท</td></tr>
-        <tr><th>ราคาลูกค้า</th><td>{money(summary.total_cents)} บาท</td><th>ราคายื่นกู้</th><td>{money(summary.mortgage_cents)} บาท</td></tr>
-        <tr><th>ส่วนลด</th><td>{money(summary.discount_cents)} บาท</td><th>วิธีชำระ</th><td>{summary.payment_method === "loan" ? "กู้ธนาคาร" : summary.payment_method === "cash" ? "เงินสด" : "-"}</td></tr>
-        <tr><th>ทำสัญญาจอง</th><td>{money(summary.booking_cents)} บาท</td><th>วันนัด</th><td>{date(summary.booking_date)}</td></tr>
-        <tr><th>ทำสัญญา</th><td>{money(summary.contract_cents)} บาท</td><th>วันนัด</th><td>{date(summary.contract_date)}</td></tr>
-        <tr><th>ผ่อนดาวน์</th><td>{down ? `${summary.down_count} งวด ๆ ละ ${money(down.each)} บาท${down.last !== down.each ? ` (งวดสุดท้าย ${money(down.last)})` : ""}` : `${money(summary.down_cents)} บาท`}</td>
-          <th>วันนัด</th><td>{date(summary.down_date)}</td></tr>
+      <table className={cn(styles.table, edit && typedTable)}><tbody>
+        <tr><th>ราคาขาย</th><td>{word("sale", "list_price", money(summary.list_cents))} บาท</td><th>ราคาโปรโมชั่น</th><td>{word("sale", "promotion_price", money(summary.promotion_cents))} บาท</td></tr>
+        <tr><th>ราคาลูกค้า</th><td>{word("sale", "list_price", money(summary.total_cents))} บาท</td><th>ราคายื่นกู้</th><td>{amount("mortgage", summary.mortgage_cents)}</td></tr>
+        <tr><th>ส่วนลด</th><td>{word("sale", "discount", money(summary.discount_cents))} บาท</td><th>วิธีชำระ</th><td>{edit?.payment_method ?? (summary.payment_method === "loan" ? "กู้ธนาคาร" : summary.payment_method === "cash" ? "เงินสด" : "-")}</td></tr>
+        <tr><th>ทำสัญญาจอง</th><td>{amount("booking", summary.booking_cents)}</td><th>วันนัด</th><td>{edit?.booking_date ?? date(summary.booking_date)}</td></tr>
+        <tr><th>ทำสัญญา</th><td>{amount("contract", summary.contract_cents)}</td><th>วันนัด</th><td>{edit?.contract_date ?? date(summary.contract_date)}</td></tr>
+        <tr><th>ผ่อนดาวน์</th><td>{edit ? <>{edit.down} บาท แบ่ง {edit.down_count} งวด{down && ` ๆ ละ ${money(down.each)} บาท${down.last !== down.each ? ` (งวดสุดท้าย ${money(down.last)})` : ""}`}</> : down ? `${summary.down_count} งวด ๆ ละ ${money(down.each)} บาท${down.last !== down.each ? ` (งวดสุดท้าย ${money(down.last)})` : ""}` : `${money(summary.down_cents)} บาท`}</td>
+          <th>วันนัด</th><td>{edit?.down_date ?? date(summary.down_date)}</td></tr>
         <tr><th>คงเหลือชำระวันโอน</th><td colSpan={3}>{money(summary.balance_cents)} บาท</td></tr>
       </tbody></table>
     </section>
     <section className={styles.block}><h2>เงื่อนไข</h2>
-      {conditions.length ? <ol>{conditions.map((line, index) => <li key={index}>{line}</li>)}</ol> : <p>-</p>}
+      {edit?.conditions ?? (conditions.length ? <ol>{conditions.map((line, index) => <li key={index}>{line}</li>)}</ol> : <p>-</p>)}
     </section>
     <section className={styles.block}><h2>แถมฟรี</h2>
-      {freebies.length ? <ol>{freebies.map((line, index) => <li key={index}>{line}</li>)}</ol> : <p>-</p>}
+      {edit?.freebies ?? (freebies.length ? <ol>{freebies.map((line, index) => <li key={index}>{line}</li>)}</ol> : <p>-</p>)}
     </section>
     <div className={styles.signatures}><p>ลงชื่อ ................................ ลูกค้า</p><p>ลงชื่อ ................................ ฝ่ายขาย</p></div>
   </article>;

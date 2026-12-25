@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ComponentProps } from "react";
 import { formatMoney } from "@/lib/sales/money";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { cancelInvoice, issueInvoice, issuePointInvoice } from "../../agreement-actions";
@@ -7,10 +7,14 @@ import { EvidenceUpload } from "../../evidence-upload";
 import { PaymentPaper } from "./payment-paper";
 import { InvoicePaper } from "./invoice-paper";
 import { ReceivePaper } from "./receive-paper";
+import { loadPaperPanels } from "./paper-panels";
 import { AcceptanceForm } from "../acceptance-form";
 import { checkRowClass } from "@/components/check-row";
 import { isBookingDue, isBookingPaid } from "@/lib/sales/reservation-models";
 import { idOf, type TaskData } from "./task-data";
+import type { PanelSource } from "../../documents/[id]/paper-word";
+import type { Panel } from "./use-paper-panels";
+import { todayInBangkok } from "@/lib/sales/date";
 import { noticeClass } from "@/components/notice";
 import { Status } from "@/components/status";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -22,12 +26,24 @@ export const receivesNow = ({ sale, finance }: Pick<TaskData, "sale" | "finance"
   && ["financial.prepare", "financial.confirm", "receipt.issue"].every(key => sale.permissions[key]);
 
 /** What every Taraville form prints besides the money itself. */
-export const paperProps = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => ({ issuer: finance?.issuer, plot: finance?.plot, houseName: finance?.house_name,
+const paperProps = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => ({ issuer: finance?.issuer, plot: finance?.plot, houseName: finance?.house_name,
   customer: { full_name: sale.customer_name, address: sale.customer_snapshot?.address, phone: sale.customer_snapshot?.phone } });
-export const receiveProps = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => ({ ...paperProps({ sale, finance }), caseId: sale.id,
-  action: preparePayment.bind(null, idOf(sale, sale.id, finance?.version)), isReceiveNow: receivesNow({ sale, finance }) });
+type Forms = { data: TaskData; /** Where this paper's own rows come from, when that is not the contract. */ deal?: Panel };
+async function panelsOf({ data, deal }: Forms): Promise<Record<PanelSource, Panel>> {
+  const { panels } = await loadPaperPanels(data);
+  return deal ? { ...panels, deal } : panels;
+}
+/** A Taraville receipt or invoice with the form behind every word it did not get here. */
+export async function ReceiveOnPaper({ data, deal, ...form }: Forms & Pick<ComponentProps<typeof ReceivePaper>, "items" | "hiddenFields" | "downPlan" | "transferRows">) {
+  const { sale, finance } = data;
+  return <ReceivePaper {...paperProps(data)} {...form} caseId={sale.id} action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} isReceiveNow={receivesNow(data)} panels={await panelsOf({ data, deal })} />;
+}
+export async function InvoiceOnPaper({ data, deal, ...form }: Forms & Omit<ComponentProps<typeof InvoicePaper>, keyof ReturnType<typeof paperProps> | "panels">) {
+  return <InvoicePaper {...paperProps(data)} {...form} panels={await panelsOf({ data, deal })} />;
+}
 
-export function PreparePaymentTask({ sale, finance, reservation }: TaskData) {
+export function PreparePaymentTask(data: TaskData) {
+  const { sale, finance, reservation } = data;
   if (sale.brand === "TARAVILLE") {
     const left = BigInt(reservation?.summary?.booking_cents ?? "0") - BigInt(reservation?.booking_received_cents ?? "0");
     const booking = { kind: "booking" as const, description: `เงินจองแปลง ${finance?.plot ?? ""}`.trim(), owed: left > BigInt(0) ? left.toString() : "0" };
@@ -36,7 +52,7 @@ export function PreparePaymentTask({ sale, finance, reservation }: TaskData) {
     const isWaitingForBooking = isBookingDue(reservation) && !isBookingPaid(reservation);
     return <>
       {sale.status === "reserved" && !isBookingDue(reservation) && <p className="text-sm text-muted-foreground">ก่อนเตรียมรับเงินจอง ให้บันทึกยอดจองในสรุปการจองของแปลงและราคาปัจจุบัน</p>}
-      <ReceivePaper {...receiveProps({ sale, finance })} hiddenFields={{ invoice_id: "" }}
+      <ReceiveOnPaper data={data} hiddenFields={{ invoice_id: "" }}
         items={sale.status !== "reserved" ? [other] : isWaitingForBooking ? [booking, other] : [other, booking]} />
     </>;
   }
@@ -50,12 +66,13 @@ export function PreparePaymentTask({ sale, finance, reservation }: TaskData) {
   </>;
 }
 
-export function PrepareInstalmentTask({ sale, finance, agreement, row }: TaskData) {
+export function PrepareInstalmentTask(data: TaskData) {
+  const { sale, finance, agreement, row } = data;
   const item = agreement?.instalments.find(candidate => candidate.id === row);
   if (!item) return null;
   const owed = item.balance?.outstanding_cents ?? item.net_cents;
   const target = { invoice_id: item.invoice_id ?? "", ...(item.invoice_id ? {} : { instalment_id: item.id }) };
-  if (sale.brand === "TARAVILLE") return <ReceivePaper {...receiveProps({ sale, finance })} items={[{ kind: "instalment", description: item.label, owed }]} hiddenFields={target} />;
+  if (sale.brand === "TARAVILLE") return <ReceiveOnPaper data={data} items={[{ kind: "instalment", description: item.label, owed }]} hiddenFields={target} />;
   return <PaymentPaper brand={sale.brand} mode="receipt" action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
     customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
     customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={item.label}
@@ -103,13 +120,14 @@ export function FixReceiptTask({ sale, finance, row }: TaskData) {
   </>;
 }
 
-export function IssueInvoiceTask({ sale, finance, agreement, row }: TaskData) {
+export function IssueInvoiceTask(data: TaskData) {
+  const { sale, agreement, row } = data;
   const item = agreement?.instalments.find(candidate => candidate.id === row);
   if (!item) return null;
   const contract = agreement?.documents.find(doc => doc.id === item.contract_id);
   const hasAcceptanceDue = sale.brand === "BAAN_KUNAPAP" && item.needs_acceptance && contract?.payload.contract_paper?.payment_due_days === 30;
   if (hasAcceptanceDue && (!item.acceptance_date || !item.due_date)) return <p className={noticeClass}>ยังไม่มีวันที่ตรวจรับจริงและวันครบกำหนดของงวดนี้ กรุณาตรวจข้อมูลการตรวจรับก่อนออกบิล</p>;
-  if (sale.brand === "TARAVILLE") return <InvoicePaper {...paperProps({ sale, finance })} action={issueInvoice.bind(null, idOf(sale, item.id))} label={item.label}
+  if (sale.brand === "TARAVILLE") return <InvoiceOnPaper data={data} action={issueInvoice.bind(null, idOf(sale, item.id))} label={item.label}
     amountCents={item.balance?.outstanding_cents ?? item.net_cents} grossCents={item.gross_cents} creditCents={item.credit_cents} receivedCents={item.balance?.allocated_cents}
     suggestedDueDate={item.plan_date ?? undefined} />;
   return <>
@@ -124,10 +142,12 @@ export function IssueInvoiceTask({ sale, finance, agreement, row }: TaskData) {
 }
 
 /** The booking invoice stands on the reservation contract; the money is received as booking money. */
-export function IssueBookingInvoiceTask({ sale, finance, reservation }: TaskData) {
-  const gross = reservation?.summary?.booking_cents;
+export function IssueBookingInvoiceTask(data: TaskData) {
+  const { sale, reservation } = data;
+  const gross = reservation?.summary?.booking_cents, agreed = reservation?.last_summary?.booking_date;
   if (!gross || !reservation) return null;
-  return <InvoicePaper {...paperProps({ sale, finance })} action={issuePointInvoice.bind(null, "booking", idOf(sale))} label="เงินจอง" grossCents={gross}
+  // The day agreed on the booking summary, while it is still to come.
+  return <InvoiceOnPaper data={data} suggestedDueDate={typeof agreed === "string" && agreed >= todayInBangkok() ? agreed : undefined} action={issuePointInvoice.bind(null, "booking", idOf(sale))} label="เงินจอง" grossCents={gross}
     receivedCents={reservation.booking_received_cents} amountCents={(BigInt(gross) - BigInt(reservation.booking_received_cents)).toString()} />;
 }
 
