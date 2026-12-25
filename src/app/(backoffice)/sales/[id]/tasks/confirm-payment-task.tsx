@@ -16,7 +16,7 @@ export function ConfirmPaymentTask({ sale, finance, agreement, row, isDrawer = f
   if (!payment || !finance?.issuer_ready) return <p role="status">ยังยืนยันไม่ได้ กรุณาตรวจรายการและการตั้งค่าบริษัทผู้ออกเอกสาร</p>;
   const lines = payment.is_transfer && agreement
     ? spreadTransfer(transferDay(agreement.instalments).rows, payment.amount_cents, payment.clears_first ?? "house").lines : undefined;
-  const preview = <PaymentPaperPreview mode="receipt" brand={sale.brand} issuer={finance.issuer} plot={finance.plot} houseName={finance.house_name} customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address}
+  const preview = <PaymentPaperPreview brand={sale.brand} issuer={finance.issuer} plot={finance.plot} houseName={finance.house_name} customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address}
       customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson} receiptKind={payment.kind}
       label={paymentKinds[payment.kind]} amountCents={payment.amount_cents} date={payment.paid_date} method={payment.method}
       payerName={payment.payer_name} description={payment.description} lines={lines} />;

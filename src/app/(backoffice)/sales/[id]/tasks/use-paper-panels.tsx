@@ -7,13 +7,13 @@ import { EditPanel, type PanelTarget } from "./edit-panel";
 import type { ValueSource } from "./paper-frame";
 import { KeepTyped } from "./task-body";
 
-/** The form that keeps a value, or why this person cannot open it. */
-export type Panel = { title: string } & ({ note: string; form: ReactNode; shut?: undefined } | { shut: Shut });
-type Opened = { before: Map<string, string[]>; link: HTMLElement; top: number; panels: object; saved?: string };
+/** The form that keeps a value, or why this person cannot open it. `continues` is the save that brings its next form instead of closing it. */
+export type Panel = { title: string } & ({ note: string; form: ReactNode; shut?: undefined; continues?: string } | { shut: Shut });
+type Opened = { before: Map<string, string[]>; link: HTMLElement; top: number; panels: object; saved?: string; continues?: string };
 type Options<Name extends string> = {
   paper: RefObject<HTMLElement | null>;
-  /** They come from the server with the paper's own values, so a new object after a save means the page behind the panel is fresh. */
-  panels: Record<Name, Panel>;
+  /** A value without one prints as it is. They come from the server with the paper's own values, so a new object after a save means the page behind the panel is fresh. */
+  panels: Partial<Record<Name, Panel>>;
   /** What is left to do after a save, for the message. */
   next?: string;
   /** Messages for saves that redo a document instead of changing a value, by RPC name. */
@@ -37,6 +37,11 @@ export function usePaperPanels<Name extends string>({ paper, panels, next, redon
   useEffect(() => {
     const was = opened.current;
     if (!was?.saved || was.panels === panels) return;
+    if (panel && was.saved === was.continues) {
+      opened.current = { ...was, panels, saved: undefined };
+      toast.success(redone?.[was.saved] ?? "บันทึกแล้ว");
+      return;
+    }
     opened.current = null;
     keepTyped(false);
     if (!paper.current) return;
@@ -44,14 +49,15 @@ export function usePaperPanels<Name extends string>({ paper, panels, next, redon
     changed.forEach(word => word.setAttribute("data-hit", ""));
     if (was.link.isConnected) window.scrollBy(0, was.link.getBoundingClientRect().top - was.top);
     toast.success(redone?.[was.saved] ?? `บันทึกแล้ว${changed.length ? ` ค่าที่เปลี่ยนตามเป็นสีเขียว ${changed.length} จุด` : ""}`, { description: next });
-  }, [paper, panels, saves, next, redone, keepTyped]);
+  }, [paper, panel, panels, saves, next, redone, keepTyped]);
 
   const clearMarks = () => paper.current?.querySelectorAll("[data-hit]").forEach(word => word.removeAttribute("data-hit"));
   function open(name: Name, target: PanelTarget, link: HTMLElement) {
     clearMarks();
     const before = new Map<string, string[]>();
     if (paper.current) for (const word of wordsOf(paper.current)) before.set(word.dataset.go ?? "", [...before.get(word.dataset.go ?? "") ?? [], textOf(word)]);
-    opened.current = { before, link, top: link.getBoundingClientRect().top, panels };
+    const kept: Panel | undefined = panels[name];
+    opened.current = { before, link, top: link.getBoundingClientRect().top, panels, continues: kept && !kept.shut ? kept.continues : undefined };
     keepTyped(true);
     setPanel({ name, target });
   }
@@ -74,16 +80,18 @@ export function usePaperPanels<Name extends string>({ paper, panels, next, redon
 
   /** A printed value as a word to press. */
   const word = (name: Name, field: string, shown: ReactNode, item?: number) => {
-    const { title, shut } = panels[name], id = `${name}.${field}`;
+    const kept: Panel | undefined = panels[name], id = `${name}.${field}`;
+    if (!kept) return shown;
+    const { title, shut } = kept;
     return shut ? <PaperShut id={id} label={title} shut={shut}>{shown}</PaperShut> : <PaperLink id={id} label={title} onGo={link => open(name, { name: field, item }, link)}>{shown}</PaperLink>;
   };
   /** The same place in the list of where values come from. */
   const source = (label: string, name: Name, field: string): ValueSource => {
-    const { shut } = panels[name];
+    const shut = (panels[name] as Panel | undefined)?.shut;
     return shut ? { name: label, why: shut.why } : { name: label, onEdit: button => open(name, { name: field }, button) };
   };
-  const form = panel && panels[panel.name];
+  const form: Panel | null | undefined = panel && panels[panel.name];
   /** Goes outside the page's own form: a form cannot hold another one. */
-  const dialog = panel && form && !form.shut && <EditPanel title={form.title} note={form.note} target={panel.target} onClose={close} onSaved={saved}>{form.form}</EditPanel>;
+  const dialog = panel && form && !form.shut && <EditPanel title={form.title} note={form.note} target={panel.target} continues={form.continues} onClose={close} onSaved={saved}>{form.form}</EditPanel>;
   return { open, press, clearMarks, word, source, dialog };
 }

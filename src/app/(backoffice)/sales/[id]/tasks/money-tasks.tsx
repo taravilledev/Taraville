@@ -4,10 +4,9 @@ import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { cancelInvoice, issueInvoice, issuePointInvoice } from "../../agreement-actions";
 import { correctPayment, correctReceipt, preparePayment, withdrawPayment } from "../../money-actions";
 import { EvidenceUpload } from "../../evidence-upload";
-import { PaymentPaper } from "./payment-paper";
 import { InvoicePaper } from "./invoice-paper";
 import { ReceivePaper } from "./receive-paper";
-import { loadPaperPanels } from "./paper-panels";
+import { loadBkpPanels, loadPaperPanels } from "./paper-panels";
 import { AcceptanceForm } from "../acceptance-form";
 import { checkRowClass } from "@/components/check-row";
 import { isBookingDue, isBookingPaid } from "@/lib/sales/reservation-models";
@@ -25,18 +24,19 @@ import { Textarea } from "@/components/ui/textarea";
 export const receivesNow = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => sale.brand === "TARAVILLE" && finance?.issuer_ready === true
   && ["financial.prepare", "financial.confirm", "receipt.issue"].every(key => sale.permissions[key]);
 
-/** What every Taraville form prints besides the money itself. */
-const paperProps = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => ({ issuer: finance?.issuer, plot: finance?.plot, houseName: finance?.house_name,
-  customer: { full_name: sale.customer_name, address: sale.customer_snapshot?.address, phone: sale.customer_snapshot?.phone } });
+/** What every receipt and invoice prints besides the money itself. */
+const paperProps = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => ({ brand: sale.brand, issuer: finance?.issuer, plot: finance?.plot, houseName: finance?.house_name,
+  customer: { full_name: sale.customer_name, address: sale.customer_snapshot?.address, phone: sale.customer_snapshot?.phone, salesperson: sale.customer_snapshot?.salesperson } });
 type Forms = { data: TaskData; /** Where this paper's own rows come from, when that is not the contract. */ deal?: Panel };
-async function panelsOf({ data, deal }: Forms): Promise<Record<PanelSource, Panel>> {
+async function panelsOf({ data, deal }: Forms): Promise<Partial<Record<PanelSource, Panel>>> {
+  if (data.sale.brand === "BAAN_KUNAPAP") return loadBkpPanels(data, deal);
   const { panels } = await loadPaperPanels(data);
   return deal ? { ...panels, deal } : panels;
 }
-/** A Taraville receipt or invoice with the form behind every word it did not get here. */
-export async function ReceiveOnPaper({ data, deal, ...form }: Forms & Pick<ComponentProps<typeof ReceivePaper>, "items" | "hiddenFields" | "downPlan" | "transferRows">) {
+/** A receipt or invoice with the form behind every word it did not get here. */
+export async function ReceiveOnPaper({ data, deal, ...form }: Forms & Pick<ComponentProps<typeof ReceivePaper>, "items" | "hiddenFields" | "downPlan" | "transferRows"> & { action?: ComponentProps<typeof ReceivePaper>["action"] }) {
   const { sale, finance } = data;
-  return <ReceivePaper {...paperProps(data)} {...form} caseId={sale.id} action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} isReceiveNow={receivesNow(data)} panels={await panelsOf({ data, deal })} />;
+  return <ReceivePaper action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} {...paperProps(data)} {...form} caseId={sale.id} isReceiveNow={receivesNow(data)} panels={await panelsOf({ data, deal })} />;
 }
 export async function InvoiceOnPaper({ data, deal, ...form }: Forms & Omit<ComponentProps<typeof InvoicePaper>, keyof ReturnType<typeof paperProps> | "panels">) {
   return <InvoicePaper {...paperProps(data)} {...form} panels={await panelsOf({ data, deal })} />;
@@ -58,26 +58,17 @@ export function PreparePaymentTask(data: TaskData) {
   }
   return <>
     <p className="text-sm text-muted-foreground">รับค่าออกแบบผ่านบิลรายงวดในหน้าการเงิน</p>
-    <PaymentPaper brand={sale.brand} mode="receipt" action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
-      customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
-      customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label="เงินเข้าที่ยังไม่ระบุงวด"
-      amountCents="0" amountEditable kindOptions={[{ value: "unallocated", label: "เงินเข้าที่ยังไม่ระบุงวด" }]} description=""
-      hiddenFields={{ invoice_id: "" }} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />
+    <ReceiveOnPaper data={data} items={[{ kind: "unallocated", description: "", owed: "0" }]} hiddenFields={{ invoice_id: "" }} />
   </>;
 }
 
 export function PrepareInstalmentTask(data: TaskData) {
-  const { sale, finance, agreement, row } = data;
+  const { agreement, row } = data;
   const item = agreement?.instalments.find(candidate => candidate.id === row);
   if (!item) return null;
   const owed = item.balance?.outstanding_cents ?? item.net_cents;
   const target = { invoice_id: item.invoice_id ?? "", ...(item.invoice_id ? {} : { instalment_id: item.id }) };
-  if (sale.brand === "TARAVILLE") return <ReceiveOnPaper data={data} items={[{ kind: "instalment", description: item.label, owed }]} hiddenFields={target} />;
-  return <PaymentPaper brand={sale.brand} mode="receipt" action={preparePayment.bind(null, idOf(sale, sale.id, finance?.version))} caseId={sale.id}
-    customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
-    customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={item.label}
-    amountCents={owed} amountEditable
-    hiddenFields={{ kind: "instalment", ...target }} finalLabel="ส่งรายการรับเงินเพื่อตรวจยืนยัน" />;
+  return <ReceiveOnPaper data={data} items={[{ kind: "instalment", description: item.label, owed }]} hiddenFields={target} />;
 }
 
 export function WithdrawPaymentTask({ sale, finance, row }: Pick<TaskData, "sale" | "finance" | "row">) {
@@ -127,18 +118,9 @@ export function IssueInvoiceTask(data: TaskData) {
   const contract = agreement?.documents.find(doc => doc.id === item.contract_id);
   const hasAcceptanceDue = sale.brand === "BAAN_KUNAPAP" && item.needs_acceptance && contract?.payload.contract_paper?.payment_due_days === 30;
   if (hasAcceptanceDue && (!item.acceptance_date || !item.due_date)) return <p className={noticeClass}>ยังไม่มีวันที่ตรวจรับจริงและวันครบกำหนดของงวดนี้ กรุณาตรวจข้อมูลการตรวจรับก่อนออกบิล</p>;
-  if (sale.brand === "TARAVILLE") return <InvoiceOnPaper data={data} action={issueInvoice.bind(null, idOf(sale, item.id))} label={item.label}
+  return <InvoiceOnPaper data={data} action={issueInvoice.bind(null, idOf(sale, item.id))} label={item.label}
     amountCents={item.balance?.outstanding_cents ?? item.net_cents} grossCents={item.gross_cents} creditCents={item.credit_cents} receivedCents={item.balance?.allocated_cents}
-    suggestedDueDate={item.plan_date ?? undefined} />;
-  return <>
-    {item.net_cents === "0" && <p className="text-sm text-muted-foreground">ชำระครบด้วยเครดิตเดิม ไม่รับเงินใหม่และไม่ออกใบเสร็จซ้ำ</p>}
-    <PaymentPaper brand={sale.brand} mode="invoice" action={issueInvoice.bind(null, idOf(sale, item.id))} caseId={sale.id}
-      customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address} label={item.label} amountCents={item.balance?.outstanding_cents ?? item.net_cents}
-      customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson}
-      grossCents={item.gross_cents} creditCents={item.credit_cents} receivedCents={item.balance?.allocated_cents}
-      fixedDueDate={hasAcceptanceDue ? item.due_date ?? undefined : undefined} acceptanceDate={hasAcceptanceDue ? item.acceptance_date ?? undefined : undefined}
-      finalLabel={item.net_cents === "0" ? "บันทึกงวดที่ชำระครบด้วยเครดิตเดิม" : "ยืนยันออกใบแจ้งชำระ"} />
-  </>;
+    suggestedDueDate={(hasAcceptanceDue ? item.due_date : item.plan_date) ?? undefined} acceptanceDate={hasAcceptanceDue ? item.acceptance_date ?? undefined : undefined} />;
 }
 
 /** The booking invoice stands on the reservation contract; the money is received as booking money. */

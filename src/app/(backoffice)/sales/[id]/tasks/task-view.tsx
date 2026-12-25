@@ -4,7 +4,6 @@ import { bkpCaseTabs, taskReturnTab } from "@/lib/sales/case-navigation";
 import { projectSteps } from "@/lib/sales/case-progress";
 import { taskLabel, type Task, type TaskName } from "@/lib/sales/tasks";
 import type { TaskData } from "./task-data";
-import quotation from "./quotation-editor.module.css";
 import { AssignTask, CompleteCaseTask, EditCaseTask, RecordHandoverTask } from "./case-tasks";
 import { AcceptQuotationTask, DesignTask, IssueQuotationTask, PrepareContractTask, SignContractTask, LockContractTask, UnlockContractTask, ContractAddendumTask } from "./document-tasks";
 import { ReservePaperTask, SummaryPaperTask } from "./booking-paper-tasks";
@@ -51,12 +50,11 @@ export function TaskView({ task, data, context }: { task: Task; data: TaskData; 
   const stage = isBkp ? projectSteps("BAAN_KUNAPAP")[bkpCaseTabs.findIndex(tab => tab === visibleBackTab)] : undefined;
   const isStageBack = !!stage && visibleBackTab !== "overview";
   const isFocused = usesFocusedTaskHeader(task.name, isBkp);
-  const ownsHeader = ["issue-quotation", "prepare-contract", "edit-contract", "lock-contract"].includes(task.name);
   const hasPaperBody = ["issue-quotation", "prepare-contract", "edit-contract", "lock-contract", "contract-addendum", "issue-invoice", "issue-booking-invoice", "issue-transfer-invoice", "receive-transfer-day", "prepare-instalment",
     "prepare-payment", "issue-design-invoice", "prepare-design-payment", "confirm-payment", "sign-property-contract", "booking-summary", "reserve", "transfer-amount", "receive-down-payment"].includes(task.name);
   const versions = task.name === "sign-property-contract" ? "" : `${data.sale.version}:${data.finance?.version ?? 0}`;
-  return <section className={isFocused ? quotation.task : panelClass}>
-    {isFocused && !ownsHeader && <TaskHeader sale={data.sale} title={taskLabel(task.name, data.sale.brand)} backTab={visibleBackTab}
+  return <section className={isFocused ? "grid min-w-0 gap-4 [&_form_button[type=submit]]:ms-auto" : panelClass}>
+    {isFocused && task.name !== "lock-contract" && <TaskHeader sale={data.sale} title={taskLabel(task.name, data.sale.brand)} backTab={visibleBackTab}
       backLabel={isStageBack ? `กลับขั้น${stage} · ${data.sale.code} · ${data.sale.customer_name}` : `กลับ${backLabels[visibleBackTab]}`}
       phase={isStageBack ? stage : backLabels[visibleBackTab]} hasContext={!isStageBack} />}
     {!isFocused && <>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useActionState, useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
+import { UnsavedChangesGuard } from "@/app/(backoffice)/walkin/unsaved-changes-guard";
 import { Button } from "@/components/ui/button";
 import { PaperFinish, PaperFrame, PaperHint, PaperSide, ValueSources, type ValueSource } from "./paper-frame";
 
@@ -12,10 +13,13 @@ type Props = {
   /** What sending it will do, and what follows from it. */
   title: string; note: string; stop: Stop | null;
   paperRef: RefObject<HTMLDivElement | null>; paper: ReactNode; side: ReactNode; sources: ValueSource[];
+  /** Given by a paper that takes long to fill in: leaving it with something typed asks first. */
+  isDirty?: boolean;
 };
 
 /** A page that is one paper with one button: typed on the paper, checked beside it, sent once (ADR 0096). Put the panels of `usePaperPanels` after it, not inside. */
-export function PaperForm({ action, label, title, note, stop, paperRef, paper, side, sources }: Props) {
+export function PaperForm({ action, label, title, note, stop, paperRef, paper, side, sources, isDirty }: Props) {
+  const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const [state, submit, isPending] = useActionState(action, { error: "" });
   function goTo(name: string) {
@@ -25,9 +29,11 @@ export function PaperForm({ action, label, title, note, stop, paperRef, paper, s
     field.focus({ preventScroll: true });
   }
   useEffect(() => { if (state.field && !isPending) goTo(state.field); }, [state, isPending]);
-  return <form ref={form} action={submit} noValidate onReset={event => event.preventDefault()} className="print:hidden">
+  return <form ref={form} id={id} action={submit} noValidate onReset={event => event.preventDefault()} className="print:hidden">
+    {isDirty !== undefined && <UnsavedChangesGuard formId={id} isDirty={isDirty} />}
     <fieldset disabled={isPending} className="m-0 min-w-0 border-0 p-0">
-      <PaperFrame label="ตรวจก่อนบันทึก" paper={<><PaperHint sources={sources} /><div ref={paperRef}>{paper}</div></>}>
+      <PaperFrame label="ตรวจก่อนบันทึก" paper={<><PaperHint sources={sources} />
+        <div ref={paperRef} onKeyDown={event => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); /* Enter in one place must not issue the document */ }}>{paper}</div></>}>
         <PaperSide>{side}<ValueSources sources={sources} /></PaperSide>
         <PaperFinish title={title} note={stop?.why ?? note} tone={!stop ? "ready" : stop.isTick ? "wait" : "stop"} error={state.error} fix={state.fix}>
           <Button type="submit" size="auto" aria-disabled={!!stop || undefined} className="aria-disabled:opacity-60"
