@@ -52,7 +52,8 @@
 .words strong { flex: 1; text-align: center; background: var(--tint); }
 .total { border: 1px dotted currentColor; border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; }
 .footer { margin-block-start: 1.4em; }
-.signatures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+/* From the top: only the receiver has a name under the line, and the other line would sink to the bottom of the row. */
+.signatures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
 .signatures > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35em; align-items: end; }
 .signatureLine { min-height: 1.8em; border-bottom: 1px dotted currentColor; }
 .signatures p { grid-column: 2; text-align: center; }
@@ -92,4 +93,10 @@
   .taraville > section { margin-block: .4em 0; padding: 0; break-inside: avoid; }
   .taraville > section :is(h3, ul) { margin-block: 0; }
   .receipt :is(.details, .totals, .footer, tr) { break-inside: avoid; }
+  /* The bar above says the paper is cancelled, and the paper alone would pass for a valid one. Both are set tighter to share the
+     A5 sheet, and a paper that is still too long breaks across sheets instead of leaving the bar on a sheet of its own. */
+  body:has(.receipt[data-issued="true"]) [role="status"][data-tone] { margin-block-end: 2mm; padding-block: 1mm; font-size: 10pt; line-height: 1.4; }
+  [role="status"][data-tone] ~ .receipt[data-issued="true"] { break-inside: auto; font-size: 9.5pt; line-height: 1.3; }
+  [role="status"][data-tone] ~ .receipt:not(.taraville) .header { margin-block-end: var(--space-2); }
+  [role="status"][data-tone] ~ .receipt:not(.taraville) .footer { margin-block-start: .8em; }
 }
