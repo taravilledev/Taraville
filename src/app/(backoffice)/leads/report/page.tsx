@@ -12,6 +12,7 @@ import { ReportPrint } from "./report-print";
 import { shortDay } from "@/lib/walkin/lead-list";
 import { ReportSummary } from "./report-summary";
 import styles from "./report.module.css";
+import { ReportTabs } from "../../reports/report-tabs";
 
 export const metadata = { title: "รายงาน Lead · Taraville Group", robots: { index: false, follow: false } };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -47,10 +48,11 @@ async function Report({ searchParams }: Props) {
     <div className={`grid gap-4 ${styles.page}`}>
       <ReportPrint key={JSON.stringify([month, brand, owner])} leads={leads.map(lead => ({ ...lead, phone: maskPhone(lead.phone) }))} title={title} scope={scope} preparedBy={preparedBy} brand={brand} filterLines={filterLines}>
         <div className="flex flex-col gap-1">
-          <h1 className="m-0 text-title/[1.5] font-bold">รายงาน Lead</h1>
+          <h1 className="m-0 text-title/[1.5] font-bold">{isSale ? "รายงาน Lead" : "รายงาน"}</h1>
           <p className="m-0 text-sm text-muted-foreground">จัดทำเมื่อ {shortDay(new Date().toISOString())} โดย {session.staff.full_name}</p>
         </div>
       </ReportPrint>
+      {!isSale && <div className={styles.noPrint}><ReportTabs current="/leads/report" /></div>}
       <ReportControls month={month} latestMonth={currentMonth()} brand={brand} owner={owner} owners={report.owners} isSale={isSale} />
       <div className={`grid gap-4 ${styles.noPrint}`}>
         {isSale && <p role="note" className="m-0 flex items-center gap-2.5 rounded-sm border bg-secondary px-3.5 py-2.5 text-sm">

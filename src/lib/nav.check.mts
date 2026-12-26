@@ -5,15 +5,15 @@ import { activeHref, navItems, navMenu } from "./nav.ts"
 type Menu = ReturnType<typeof navMenu>
 const hrefs = (nav: Menu) => nav.groups.map(group => [group.label, ...group.items.map(item => item.href)])
 const jobs = (nav: Menu) => nav.jobs.map(job => job.href)
-const SELL = ["งานขาย", "/walkin/enquiries", "/leads", "/sales", "/leads/report"]
+const SELL = ["งานขาย", "/walkin/enquiries", "/leads", "/sales"]
 
 const executive = navMenu("executive")
 assert.deepEqual(executive.groups.map(group => group.items.map(item => item.label)), [
-  ["ภาพรวม", "การเงินบ้านคุณภาพ"],
-  ["เรื่องจากเว็บไซต์", "ลูกค้า (Lead)", "โครงการ", "รายงาน Lead"],
+  ["ภาพรวม", "รายงาน"],
+  ["เรื่องจากเว็บไซต์", "ลูกค้า (Lead)", "โครงการ"],
   ["ไซต์ก่อสร้าง", "ค่าใช้จ่าย", "บิลซื้อ", "ของในคลัง", "สินค้าและผู้ขาย"],
 ])
-assert.deepEqual(hrefs(executive), [["", "/dashboard", "/summary"], SELL,
+assert.deepEqual(hrefs(executive), [["", "/dashboard", "/reports"], SELL,
   ["ก่อสร้าง", "/stock/projects", "/costs", "/stock/bills", "/stock/on-hand", "/stock/catalog"]])
 assert.deepEqual(jobs(executive), ["/stock/bills/new", "/costs?drawer=record", "/stock/issue"])
 
@@ -33,7 +33,7 @@ const staff: [string, Partial<typeof none> | null, string[] | null, string[]][] 
 ]
 for (const [name, grants, build, staffJobs] of staff) {
   const nav = navMenu("sale", grants && { ...none, ...grants })
-  assert.deepEqual(hrefs(nav), [["", "/dashboard"], SELL, ...(build ? [build] : [])], name)
+  assert.deepEqual(hrefs(nav), [["", "/dashboard"], [...SELL, "/leads/report"], ...(build ? [build] : [])], name)
   assert.deepEqual(jobs(nav), staffJobs, name)
   assert.equal(nav.settings.href, "/sales/settings/catalog", name)
 }
@@ -42,11 +42,13 @@ assert.equal(navMenu("sale").groups[0].items[0].label, "หน้าหลัก
 const cases: [string, string | undefined][] = [
   ["/dashboard", "/dashboard"],
   ["/dashboardx", undefined],
-  ["/summary", "/summary"],
+  ["/reports", "/reports"],
+  ["/reports/bills", "/reports"],
+  ["/summary", "/reports"],
   ["/walkin", undefined],
   ["/walkin/enquiries", "/walkin/enquiries"],
   ["/leads/1a2b", "/leads"],
-  ["/leads/report", "/leads/report"],
+  ["/leads/report", "/reports"],
   ["/sales/1a2b", "/sales"],
   ["/sales/settings/catalog", "/sales/settings/catalog"],
   ["/sales/settings/permissions", "/sales/settings/catalog"],

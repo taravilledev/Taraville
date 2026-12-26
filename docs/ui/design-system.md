@@ -15,6 +15,8 @@ Visual reference: the Figma file "Untitled", Page 2 (`G8BAzX7STervFQjfrnsO5V`). 
 | text/primary · secondary · muted | `#1C1917` · `#57534E` · `#78716C` | |
 | primary · hover · subtle | `#1E3A5F` · `#162C49` · `#E9EEF5` | buttons, links, current step, active nav |
 | cost-material · cost-other | `#B7791F` · `#A8A29E` | construction cost only: marks and bars for ค่าวัสดุ and อื่น ๆ (ค่าแรง uses primary). Never text, never a status; the group's name always stands beside the mark |
+| warn | `#D97706` | the square beside ออกใบแจ้งชำระแล้ว ยังไม่ได้รับเงิน in the reports. A mark only, never text (use warn-ink) |
+| spent | `#2F6FB5` | construction costs beside money received (success-ink) in the report chart and its bars. Never text; the name always stands beside the mark |
 
 **Rules.**
 - Primary marks things you can act on.
@@ -74,11 +76,11 @@ Touch keeps body text at 16/26 and 44px controls. Under `pointer: fine`, control
 | Group | Item | Page | Who sees it |
 |---|---|---|---|
 | – | ภาพรวม (Executive) / หน้าหลัก (Staff) | `/dashboard`, where everyone lands after login | everyone |
-| – | การเงินบ้านคุณภาพ | `/summary` | Executive |
+| – | รายงาน (four tabs: สรุปทั้งบริษัท, ใบแจ้งชำระและใบเสร็จ, การเงินบ้านคุณภาพ, Lead) | `/reports`; also `/reports/bills`, `/summary`, `/leads/report` | Executive |
 | งานขาย | เรื่องจากเว็บไซต์ (with the count of new ones) | `/walkin/enquiries` | everyone |
 | งานขาย | ลูกค้า (Lead) | `/leads` | everyone |
 | งานขาย | โครงการ | `/sales` | everyone |
-| งานขาย | รายงาน Lead | `/leads/report` | everyone |
+| งานขาย | รายงาน Lead | `/leads/report` | Staff; an Executive opens it as a tab of รายงาน |
 | ก่อสร้าง | ไซต์ก่อสร้าง | `/stock/projects` | `view` |
 | ก่อสร้าง | ค่าใช้จ่าย | `/costs` | `view` + `cost_view` |
 | ก่อสร้าง | บิลซื้อ | `/stock/bills` | `view` + `cost_view` + `receive` |
@@ -255,5 +257,5 @@ Opening something is a link; doing something (record, edit, issue, cancel) is a 
 **Test data.** The UI has no synthetic-data or test-mode controls (ADR 0062).
 
 **Menu labels** (replace §5). Two items are renamed:
-- "การเงิน" → **"การเงินบ้านคุณภาพ"**; the page title is the same; the printed report is "สรุปการเงินบ้านคุณภาพ".
-- "รายงาน" → **"รายงาน Lead"**; the page title is "รายงาน Lead ประจำเดือน {เดือน}".
+- "การเงิน" → **"การเงินบ้านคุณภาพ"**, since ADR 0098 a tab of รายงาน; the printed report is "สรุปการเงินบ้านคุณภาพ".
+- "รายงาน" → **"รายงาน Lead"** for Staff (an Executive's รายงาน is the page with four tabs); the printed title is "รายงาน Lead ประจำเดือน {เดือน}".

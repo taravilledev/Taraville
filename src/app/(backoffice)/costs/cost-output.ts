@@ -1,5 +1,5 @@
 import { csvCell } from "@/lib/walkin/lead-csv";
-import { satangToBaht } from "@/lib/stock/opening-input";
+import { plainBaht } from "@/lib/stock/bill-labels";
 import { companyText, costGroupLabel, kindText, sumCents, thaiShortDate } from "@/lib/stock/cost-view";
 import type { CostList, CostRow } from "@/lib/stock/costs";
 import { rowEvidence } from "./cost-table";
@@ -16,7 +16,6 @@ export const sheetCells = (row: CostRow) => [
 ];
 export const outputTotal = (list: CostList) => sumCents(list.months.map(item => item.amount_cents));
 
-const plainBaht = (cents: string) => cents.startsWith("-") ? `-${satangToBaht(cents.slice(1))}` : satangToBaht(cents);
 /** With a BOM so Excel reads the Thai text. Amounts are plain numbers, so Excel can add them up. */
 export function costCsv(list: CostList) {
   const lines = [SHEET_HEADERS.map(csvCell), ...list.rows.map(row => [...sheetCells(row).map(csvCell), plainBaht(row.amount_cents)]),

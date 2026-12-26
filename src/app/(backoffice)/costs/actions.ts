@@ -42,6 +42,7 @@ export async function recordPayment(input: unknown): Promise<RecordState> {
   revalidatePath("/costs", "layout");
   revalidatePath("/stock", "layout");
   revalidatePath("/summary");
+  revalidatePath("/reports", "layout");
   return saved.data;
 }
 

@@ -28,6 +28,7 @@ export async function salesMutation(session: Awaited<ReturnType<typeof requireSt
   revalidatePath("/costs", "layout");
   revalidatePath("/dashboard");
   revalidatePath("/summary");
+  revalidatePath("/reports", "layout");
   if (destination === "stay") return { error: "", saved: name }; // the form is open over a page, which refreshes with this response
   const href = destination === "design" ? `/sales/${result.data.id}?tab=design#design-fees`
     : destination === "finance" ? `/sales/${result.data.id}?tab=money`
