@@ -4,6 +4,7 @@ import { Status, type StatusTone } from "@/components/status";
 import { buttonVariants } from "@/components/ui/button";
 import { blankClauseNumbers } from "@/lib/sales/contract-clauses";
 import type { Issuer } from "./issuer-data";
+import { Pencil } from "lucide-react";
 
 export function contractStatus(issuer?: Issuer): { tone: StatusTone; label: string } {
   if (!issuer?.contract_text.trim()) return { tone: "waiting", label: "มีข้อความตั้งต้นแล้ว · รอตรวจและบันทึก" };
@@ -17,7 +18,7 @@ export function ContractSection({ brandName, issuer, editHref }: { brandName: st
   return <Panel className="grid min-w-0 gap-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="grid gap-1"><h2 className="!m-0">ข้อความสัญญามาตรฐาน (ข้อ 4–13)</h2><Status tone={status.tone}>{status.label}</Status></div>
-      <Link href={editHref} className={buttonVariants({ variant: "outline", size: "auto" })}>แก้ข้อความสัญญา</Link>
+      <Link href={editHref} className={buttonVariants({ variant: "outline", size: "auto" })}><Pencil aria-hidden="true" />แก้ข้อความสัญญา</Link>
     </div>
     {issuer?.contract_text.trim() && <pre className="m-0 line-clamp-6 max-h-48 overflow-hidden whitespace-pre-wrap rounded-sm bg-secondary p-4 font-sans text-sm [overflow-wrap:anywhere]">{issuer.contract_text}</pre>}
     <p className="m-0 text-sm text-muted-foreground">ใช้กับสัญญาของ{brandName}</p>

@@ -51,6 +51,8 @@ function DialogContent({
   ...props
 }: Omit<React.ComponentProps<"dialog">, "title"> & { title: string; description?: string }) {
   const { ref, id } = useDialog()
+  // A link inside it leaves the page but only hides this one; a dialog left open would block the next page. Same as `RouteDialog`.
+  React.useLayoutEffect(() => { const dialog = ref.current; return () => dialog?.close() }, [ref])
   return (
     <dialog
       ref={ref}

@@ -1,17 +1,17 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStockStaff } from "@/lib/supabase/staff";
 import { stockAccess } from "@/lib/stock/access";
 import { signedMoney } from "@/lib/stock/bill-labels";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
+import { BackLink } from "@/components/back-link";
 import { ForbiddenNotice } from "@/components/forbidden-notice";
 import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { PaymentDetail, readPayment, recordedText } from "./payment-detail";
 
-export const metadata = { title: "รายการจ่าย · ค่าใช้จ่ายก่อสร้าง · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "รายการจ่าย · ค่าใช้จ่าย · Taraville Group", robots: { index: false, follow: false } };
 export default function PaymentPage({ params }: { params: Promise<{ id: string }> }) {
   return <Suspense fallback={<PageSkeleton />}><Payment params={params} /></Suspense>;
 }
@@ -26,7 +26,7 @@ async function Payment({ params }: { params: Promise<{ id: string }> }) {
   const payment = await readPayment(supabase, id);
   if (!payment) notFound();
   return <AppShell staff={staff}>
-    <Link href={`/costs?project=${payment.project_id}`} prefetch={false}>ค่าใช้จ่ายของ {payment.site_name ?? payment.project_code}</Link>
+    <BackLink href={`/costs?project=${payment.project_id}`}>ค่าใช้จ่าย</BackLink>
     <div className={`${pageHeaderClass} mt-2`}>
       <div><h1 className="[overflow-wrap:anywhere]">จ่าย {payment.payee}</h1><p>{recordedText(payment)}</p></div>
       <p className="text-title/[1.3] font-bold text-foreground! tabular-nums">{signedMoney(payment.net_cents)} <span className="text-md font-normal">บาท</span></p>

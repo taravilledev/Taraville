@@ -15,6 +15,8 @@ Visual reference: the Figma file "Untitled", Page 2 (`G8BAzX7STervFQjfrnsO5V`). 
 | text/primary · secondary · muted | `#1C1917` · `#57534E` · `#78716C` | |
 | primary · hover · subtle | `#1E3A5F` · `#162C49` · `#E9EEF5` | buttons, links, current step, active nav |
 | cost-material · cost-other | `#B7791F` · `#A8A29E` | construction cost only: marks and bars for ค่าวัสดุ and อื่น ๆ (ค่าแรง uses primary). Never text, never a status; the group's name always stands beside the mark |
+| warn | `#D97706` | the square beside ออกใบแจ้งชำระแล้ว ยังไม่ได้รับเงิน in the reports. A mark only, never text (use warn-ink) |
+| spent | `#2F6FB5` | construction costs beside money received (success-ink) in the report chart and its bars. Never text; the name always stands beside the mark |
 
 **Rules.**
 - Primary marks things you can act on.
@@ -68,33 +70,40 @@ Touch keeps body text at 16/26 and 44px controls. Under `pointer: fine`, control
 
 ## 5. Shell and landing
 
-- **Layout.** A left sidebar replaces the top tabs. It holds the group mark, the menu and an account card at the bottom.
+- **Layout.** A left sidebar holds the group mark, the รับลูกค้า button, the menu and the account button at the bottom. The menu is a pure function, `navMenu` in `src/lib/nav.ts`.
+- **One menu, two named groups. Every item opens its page directly**; there are no card pages in between.
 
-| Role | Menu | Lands on after login |
-|---|---|---|
-| Sale | หน้าหลัก · รับลูกค้า · ลูกค้า (Lead) · โครงการ · รายงาน | หน้าหลัก: Work Queue, key money figures, own projects |
-| Executive | ภาพรวม · รับลูกค้า · ลูกค้า (Lead) · โครงการ · การเงิน · รายงาน · ตั้งค่า | ภาพรวม (the existing executive overview) |
+| Group | Item | Page | Who sees it |
+|---|---|---|---|
+| – | ภาพรวม (Executive) / หน้าหลัก (Staff) | `/dashboard`, where everyone lands after login | everyone |
+| – | รายงาน (four tabs: สรุปทั้งบริษัท, ใบแจ้งชำระและใบเสร็จ, การเงินบ้านคุณภาพ, Lead) | `/reports`; also `/reports/bills`, `/summary`, `/leads/report` | Executive |
+| งานขาย | เรื่องจากเว็บไซต์ (with the count of new ones) | `/walkin/enquiries` | everyone |
+| งานขาย | ลูกค้า (Lead) | `/leads` | everyone |
+| งานขาย | โครงการ | `/sales` | everyone |
+| งานขาย | รายงาน Lead | `/leads/report` | Staff; an Executive opens it as a tab of รายงาน |
+| ก่อสร้าง | ไซต์ก่อสร้าง | `/stock/projects` | `view` |
+| ก่อสร้าง | ค่าใช้จ่าย | `/costs` | `view` + `cost_view` |
+| ก่อสร้าง | บิลซื้อ | `/stock/bills` | `view` + `cost_view` + `receive` |
+| ก่อสร้าง | ของในคลัง | `/stock/on-hand` | `view` |
+| ก่อสร้าง | สินค้าและผู้ขาย | `/stock/catalog` | `view` |
+| bottom | ตั้งค่า | `/sales/settings/catalog` | everyone |
 
-- **Menu entries for existing pages.**
-
-| Menu item | Page |
-|---|---|
-| การเงิน | `/summary` |
-| รายงาน | `/leads/report` |
-| ตั้งค่า | `/sales/settings`: in the sidebar for Executives only. A Sale with catalog rights reaches it from the ตั้งค่า button on `/sales`, which uses the existing capability check. |
-
-- **Why ตั้งค่า is not capability-gated in the sidebar.** The sidebar would have had to call `sales_bootstrap` on every page, and that loads every Lead and customer.
-- **Widths.** The sidebar is full at ≥1180px, an icon rail at 768–1179px and a drawer below 768px.
+- **Grants.** They come from `stock_access`; an Executive has all of them. A group with no item shows no heading. Hiding a link is extra: the RPC still refuses.
+- **รับลูกค้า** is the main button above the menu. The arrow beside it opens บันทึกบิลซื้อ, บันทึกค่าใช้จ่าย and เบิกสินค้า, each only with its grant.
+- **ตั้งค่า** has one tab bar for sales and stock settings. An Executive sees all five tabs. The menu does not check a person's tabs, because that needs `sales_bootstrap`, which loads every Lead and customer; `/sales/settings/catalog` sends on a person who may not open it.
+- **Widths.** Full sidebar at ≥1180px. At 768–1179px a rail with a short name under each icon, without the arrow. Below 768px a bar at the bottom: หน้าแรก, ลูกค้า, รับลูกค้า, โครงการ, เมนู; เมนู opens the whole list.
+- **Bottom bar.** Its height is `--bar-h`, which is 0 wherever the bar is not shown. A footer that sticks to the bottom of the page uses `bottom-(--bar-h)`. A page that fills in a document passes `isDocument` to `AppShell` and has no bar.
+- **Way back.** A page in the menu has none. An inner page has one `<BackLink>` above its title with the name of the page it goes to: the menu item, or the page it was opened from when it sits deeper (a customer's edit form goes back to that customer).
 - **Walk-in.** `/walkin` is a full-screen focus mode with no sidebar. Its ✕ warns about unsaved values.
 - **Project list.** It lives at `/sales` for both roles, and `/dashboard` is the role home.
 - **Unchanged:** routes and permissions.
 
 ## 6. Stage names (Work Stage)
 
-| Brand | 1 | 2 | 3 | 4 | 5 |
-|---|---|---|---|---|---|
-| BKP | เปิดโครงการ | ออกแบบ | ใบเสนอราคา | สัญญา | รับชำระ |
-| Taraville | เปิดโครงการ | จองแปลง | สรุปการจอง | สัญญา | รับชำระ |
+| Brand | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| BKP | เปิดโครงการ | ออกแบบ | ใบเสนอราคา | สัญญา | รับชำระ | ส่งมอบบ้าน |
+| Taraville | เปิดโครงการ | สรุปการจอง | สัญญาจอง | สัญญาจะซื้อจะขาย | ผ่อนดาวน์ | โอนและส่งมอบ |
 
 - **Where the labels change:**
   - the task progress card and the overview strip (`src/lib/sales/bkp-workflow.ts`);
@@ -108,7 +117,7 @@ Glossary entry for `CONTEXT.md`. Insert it after **Work Queue**:
 
 ```markdown
 **Work Stage** (staff UI label: ขั้น):
-One of the five named phases of Customer Work, shown in the same words on every screen. Baan Kunapap: เปิดโครงการ · ออกแบบ · ใบเสนอราคา · สัญญา · รับชำระ. Taraville: เปิดโครงการ · จองแปลง · สรุปการจอง · สัญญา · รับชำระ. Collecting the design fee belongs to ออกแบบ and may run alongside ใบเสนอราคา; it is not a stage of its own. Chosen by the owner on 2026-11-19.
+One of the six named phases of Customer Work, shown in the same words on every screen. Baan Kunapap: เปิดโครงการ · ออกแบบ · ใบเสนอราคา · สัญญา · รับชำระ · ส่งมอบบ้าน. Taraville: เปิดโครงการ · สรุปการจอง · สัญญาจอง · สัญญาจะซื้อจะขาย · ผ่อนดาวน์ · โอนและส่งมอบ. Collecting the design fee belongs to ออกแบบ and may run alongside ใบเสนอราคา; it is not a stage of its own. Chosen by the owner on 2026-11-19.
 _Avoid_: รับลูกค้า, รับค่าแบบ, ออกแบบและรับค่าแบบ, กำหนดค่าออกแบบ, สัญญาและงวด, การเงิน (as stage names)
 ```
 
@@ -160,9 +169,11 @@ Decided by the owner during the redesign grilling (ADR 0060, git-ignored). They 
 Opening something is a link; doing something (record, edit, issue, cancel) is a button, `buttonVariants({ variant: "outline", size: "auto" })` when it is not the page's main action. Nothing clickable may look like plain text: a link with no class gets the in-sentence style from `globals.css`, and `design-system.check.mts` keeps that rule in place.
 
 **Icons.**
-- Icons appear in the sidebar, stat cards, section headings on home and work-list pages, task-kind rows, `<OpenLink>` rows (paper = document, receipt = receipt, calendar = down-payment plan), and on actions as follows (owner, 2026-12-24). Every dialog header, the password field and the cost and stock-bill dialogs follow it (`IconButton`, `CloseButton` in `components/ui/icon-button.tsx`); the other screens are converted in rounds.
+- Icons appear in the sidebar, stat cards, section headings on home and work-list pages, task-kind rows, `<OpenLink>` rows (paper = document, receipt = receipt, calendar = down-payment plan), and on actions as follows (owner, 2026-12-24). Every staff screen follows it (`IconButton`, `CloseButton` in `components/ui/icon-button.tsx`).
 - Icon alone: close, open full screen, remove a row or file, search, previous/next, move up, show/hide password, clear a filter chip. Always with an accessible name, a `title` hint and a square target of `--control-h` (36px pointer, 44px touch).
 - Icon with words: add, edit, attach, print, export, back, open the full page, cancel a record.
+- A search form that also has other filters keeps the word beside the icon, because its button applies them all. A form with only a search box uses `<SearchButton>`.
+- Shared parts: `<RemoveButton>`, `<SearchButton>`, `<PageStep>` (`ui/icon-button.tsx`) and `<BackLink>` (`components/back-link.tsx`). Never type an arrow, a plus or an × as text.
 - Words only: saving or confirming a form, anything that moves money, and the final step of an irreversible action. Customer-facing pages keep words.
 - One meaning = one icon across the app (X = close or clear only, removing is Trash2, ban = cancel a record, banknote = money in, clock = waiting, people = Leads, folder = projects, bars = report).
 - A stat card puts its icon in a 28px tile. The tile is tinted by meaning; the card background stays white.
@@ -186,7 +197,22 @@ Opening something is a link; doing something (record, edit, issue, cancel) is a 
   - filters apply automatically (search debounced 300ms, no "กรอง" button);
   - header buttons only for page actions, never repeating the sidebar.
 - Below 768px a table becomes cards.
+- **Tabs that split one table** sit on top of it in the same card (`DataTable tabs`, `tabLinksClass`), each with its number (`TabCount`). An empty tab keeps the tabs and says so in a row of the table.
 - **Data-dense tables never scroll horizontally.** Combine related amounts into one cell (sub-lines) instead of adding columns. They switch to cards below **1024px** (`/summary`).
+
+**Landing pages** (the page behind a menu item).
+- Order: title with the main button at its right, what waits for a decision, filters, the list.
+- A choice that filters without leaving the page is a round `ChipLink`, with a count when the number helps to choose. Tabs are only for splitting a table or a page.
+- A list whose rows open something short uses `ListDetail`: the list and the picked record side by side, the record named in the address. On a narrow screen the record takes the place of the list, with a way back.
+- `/dashboard` for an Executive starts with งานที่ต้องตาม: one line per kind of work, how many, and the one that has waited longest. The line opens the page where it is done. A line without work is not shown, and a line whose read failed is named in a notice.
+- **Age of a task** shows only where the start date is stored. A step without one shows no age.
+
+**Customer and project pages** (a page about one record).
+- `DetailColumns`: the work on the left, facts on the right (`SideCard`, `SideRows`). Below 1024px the facts go under the work.
+- Rare actions sit in one `HeaderMenu` at the title: จัดการโครงการ, เพิ่มเติม. The action that ends the work is last and red. An action that is blocked stays in the list as a line that says why; one that the person has no right to is not listed.
+- A project has one tab per stage (`StageBar`), then การเงิน and เอกสาร. The band above it names the next step and holds the main button; other buttons on the page are outlined.
+- A card of work is `WorkCard`, with `WorkFacts` for figures, `WorkTable` for rows and `WorkActions` for buttons.
+- When a card moves to another tab, its old address keeps working (`movedCards`).
 
 **Task tiers.**
 - Paper and editor tasks are full pages (invoice, quotation, contract draft, contract lock, Lead edit).
@@ -195,6 +221,35 @@ Opening something is a link; doing something (record, edit, issue, cancel) is a 
 - The record it creates opens in the same frame and the same titled sections (`wideDialogClass`, `Section`). A dialog rendered outside the app shell, such as an intercepted route, must carry `dense` itself, or it falls back to the full-size type and controls.
 - Read-only lists that belong to a record also open in a drawer (evidence history).
 
+**Documents on the paper** (ADR 0096). A document is filled in on the paper that prints; there is no form beside it and no preview after it. Every document that is filled in works this way. Taraville: booking summary, reservation contract, invoice, receipt, sale contract and transfer-day amount. BKP: quotation, construction contract, invoice and receipt, design fee included. Corrections, refunds and closing keep their fields beside the paper (see **A paper to look at**). Accepting money that is already recorded still shows the receipt to check, not to fill in. The parts are in `sales/[id]/tasks/`.
+- **Frame** (`PaperFrame`): the paper on the left; on the right the blank places (`MissingPlaces`) and where the values came from (`ValueSources`), which scroll inside `PaperSide`, then, always in view on a computer, the reason it cannot go on and one main button (`PaperFinish`). Below 1024px the right side goes under the paper. None of it prints.
+- **Every word is one of three kinds:**
+
+| Kind | Looks like | Pressing it |
+|---|---|---|
+| typed here (`PaperInput`) | blue place | type |
+| kept elsewhere (`PaperLink`) | blue text, solid line | opens the form that keeps it, over the page, at that field (`usePaperPanels`, `EditPanel`) |
+| shut (`PaperShut`) | black text, dotted line as printed | says why it cannot change here and who can change it, with a link when a page does and this person may open it |
+
+- **A blank follows the same rule** and is amber with a dashed line, unless it may stay blank. A blank that is shut keeps its dotted line. No blank is dead.
+- After a save in a panel the words that changed turn green, the page stays where it was, and what was typed on the paper is kept.
+- The reason a word is shut is the real one: a missing right names who has it; a thing that is not possible now says so.
+- **One paper, one button** (`PaperForm`): a page that is typed, checked beside and sent once. The headline says the result in figures, the sentence under it says what sending does or what is still missing. The button stays pressable while something is missing and leads there; a tick still to come is grey, a real problem is amber.
+- **A paper to look at** (`PaperForm` without `sources`, `PaperFrame isForm`): cancelling an invoice, correcting a receipt, amending or closing a contract, adding text to one. The paper on the left is only shown; the fields are on the right, which is wider, and come first below 1024px. The paper is the document being corrected until something is typed, then the document that will be issued, with the typed words in blue. A form that also opens in a drawer or a panel keeps its `ActionForm` and stands beside the same frame (`side-pages.tsx`). The fields are in `form-parts.tsx`; the file is `useProof`.
+- **Side pages** (`Beside` in `side-pages.tsx`): refund, release, withdraw, change a plot, change a contact. Facts on the left, form on the right. Every one asks before typed words are left behind. On a Quality House project the short forms (money, design package, accept a quotation, sign or unlock a contract) open in a drawer, and `DrawerForm` asks before it closes; what is thrown away is gone when it opens again. A question is asked before a save starts, never inside `useTransition`: there its words do not show.
+- **What a page will do to something else is said before the button**, in an amber `Notice` with the count, the amount and a link: closing a project rejects the payments that wait.
+- **A new thing on a printed paper is a fact on the document**, written when it is issued. Never work it out from a date or from today's data, or old papers change.
+- **Steps** (`PaperSteps`): numbered steps above a paper that takes more than one (print, then attach the signed copy; ask, decide, pay).
+- **Saved documents** (`SavedPaper`): one component draws every saved document, on its own page and beside a form. A new kind of document is added there once.
+- **Slots and words**: a paper takes `edit` (what is typed, by place) and `word` (what is kept elsewhere, by source). Without them it prints. Both are optional, so the saved document and the page share one component.
+- **Panels**: `loadPaperPanels` gives the form behind each source, or the reason it is shut, for the person signed in. A page adds only what is special to it. A form that may change some words of a source and not the others says which (`only`); the others stay shut with their own reason.
+- A panel closes when it saves. When its save brings the next form (`continues`), it stays open and the focus goes to the new title: a new quotation edition, then its acceptance.
+- A long list typed on the paper (instalments, materials, clauses) has its add button under the list and a remove button in the row. The focus goes to the row that was added.
+- A blue place is 16px on a touch screen; anything smaller makes an iPhone zoom in.
+- A value that is only a dash is at least 44px wide, so that it can be pressed.
+- A tick that says "checked" is taken away when what was checked changes. A tick that records something in hand, such as a copy of an ID card, stays.
+- The paper component draws the same words on screen and in print. Screen-only marks are Tailwind classes on the words, never the paper's stylesheet.
+
 **Access** (refines §5).
 - Role-locked pages stay invisible: no menu entry, and a direct URL shows "ไม่พบหน้านี้".
 - Grantable work (a capability, or being the owner) shows "ยังไม่มีสิทธิ์ทำงานนี้". It names what is needed and who grants it.
@@ -202,5 +257,5 @@ Opening something is a link; doing something (record, edit, issue, cancel) is a 
 **Test data.** The UI has no synthetic-data or test-mode controls (ADR 0062).
 
 **Menu labels** (replace §5). Two items are renamed:
-- "การเงิน" → **"การเงินบ้านคุณภาพ"**; the page title is "สรุปการเงินบ้านคุณภาพ".
-- "รายงาน" → **"รายงาน Lead"**; the page title is "รายงาน Lead ประจำเดือน {เดือน}".
+- "การเงิน" → **"การเงินบ้านคุณภาพ"**, since ADR 0098 a tab of รายงาน; the printed report is "สรุปการเงินบ้านคุณภาพ".
+- "รายงาน" → **"รายงาน Lead"** for Staff (an Executive's รายงาน is the page with four tabs); the printed title is "รายงาน Lead ประจำเดือน {เดือน}".

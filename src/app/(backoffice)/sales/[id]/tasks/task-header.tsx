@@ -6,10 +6,13 @@ import type { CaseTab } from "@/lib/sales/case-progress";
 import type { TaskName } from "@/lib/sales/tasks";
 import * as styles from "./task-header-styles";
 import { buttonVariants } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 
 export const focusedDocumentTasks: readonly TaskName[] = ["contract-addendum", "issue-quotation", "prepare-contract", "edit-contract",
   "lock-contract", "unlock-contract", "sign-contract", "acceptance", "issue-invoice", "issue-booking-invoice", "issue-transfer-invoice", "receive-transfer-day", "prepare-instalment", "prepare-payment",
-  "issue-design-invoice", "prepare-design-payment", "confirm-payment", "sign-property-contract"];
+  "issue-design-invoice", "prepare-design-payment", "confirm-payment", "sign-property-contract",
+  "booking-summary", "reserve", "transfer-amount", "receive-down-payment",
+  "fix-receipt", "cancel-invoice", "withdraw-payment", "edit-contact", "amend", "close", "change-unit", "release", "request-refund", "decide-refund", "pay-refund"];
 
 export function usesFocusedTaskHeader(name: TaskName, isBkp: boolean) {
   return focusedDocumentTasks.includes(name) || (isBkp && name !== "accept-quotation");
@@ -21,7 +24,7 @@ export function TaskHeader({ sale, title, backTab, backLabel, phase, status, has
 }) {
   return <header className={styles.header}>
     <nav className={styles.navigation} aria-label="การนำทางงาน">
-      <Link className={cn(buttonVariants({ variant: "outline", size: "auto" }), "max-w-full shrink whitespace-normal text-start")} href={`/sales/${sale.id}?tab=${backTab}`} prefetch={false}><span aria-hidden="true">←</span> {backLabel}</Link>
+      <Link className={cn(buttonVariants({ variant: "outline", size: "auto" }), "max-w-full shrink whitespace-normal text-start")} href={`/sales/${sale.id}?tab=${backTab}`} prefetch={false}><ArrowLeft aria-hidden="true" />{backLabel}</Link>
       <Link className={styles.overview} href={`/sales/${sale.id}?tab=overview`} prefetch={false}>ภาพรวมโครงการ</Link>
     </nav>
     <div className={styles.heading}>{phase && <p className={styles.phase}>{phase}</p>}

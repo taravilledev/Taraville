@@ -14,7 +14,7 @@ function load(file: string, require: (name: string) => unknown) {
   return exports;
 }
 const stageModule = load("./lead-stage.ts", name => nodeRequire(name));
-const { currentMonth, foldStageGroups, monthLabel, rankOwners, reportFiltersSchema, sortLeads, summarizeSelectedLeads } = load("./monthly-report.ts",
+const { currentMonth, foldStageGroups, monthLabel, rankOwners, reportFiltersSchema, shiftMonth, sortLeads, summarizeSelectedLeads } = load("./monthly-report.ts",
   name => name === "zod" ? nodeRequire("zod") : name === "./lead-stage" ? stageModule : {}) as typeof import("./monthly-report");
 
 // 2026-09-30 18:00 UTC is already 1 October in Bangkok.
@@ -44,6 +44,8 @@ assert.equal(summarizeSelectedLeads([
 
 // The by-stage box folds raw codes into the /leads groups: received + contacted = ยังไม่เปิดโครงการ.
 assert.deepEqual({ ...foldStageGroups({ received: 3, contacted: 2, project_opened: 4, closed: 1 }) }, { open: 5, project: 4, closed: 1 });
+assert.equal(shiftMonth("2026-01", -1), "2025-12");
+assert.equal(shiftMonth("2026-12", 1), "2027-01");
 assert.deepEqual({ ...foldStageGroups({}) }, { open: 0, project: 0, closed: 0 });
 // The paper summary counts exactly the printed rows, not the whole month.
 const month = [

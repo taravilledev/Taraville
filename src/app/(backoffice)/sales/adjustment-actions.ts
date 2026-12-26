@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { requireStaff } from "@/lib/supabase/staff";
 import { salesMutation } from "@/lib/sales/mutations";
+import { cancelText } from "@/lib/sales/adjustment-draft";
 import { parseMoney } from "@/lib/sales/money";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
 
@@ -88,8 +89,7 @@ export async function saveAdjustment(mode: "amend" | "close", context: unknown, 
   // ADR 0087: the Taraville cancel form has no agreement text; the refund choice and reason make it.
   const choice = z.enum(["none", "all", "amount"]).nullable().safeParse(form.get("refund_choice"));
   if (!choice.success) return { error: "เลือกการคืนเงินก่อนบันทึก" };
-  const choiceText = { none: "ไม่คืนเงิน", all: "คืนเงินทั้งหมด", amount: "คืนเงินบางส่วน" };
-  const text = choice.data ? `ยกเลิกการจอง/สัญญา · ${choiceText[choice.data]} · เหตุผล: ${String(form.get("reason") ?? "").trim()}` : form.get("agreement");
+  const text = choice.data ? cancelText(choice.data, String(form.get("reason") ?? "")) : form.get("agreement");
   const fields = agreement.safeParse({ reason: form.get("reason"), text, proof: form.get("proof_path") });
   if (!parsed.success || !fields.success || form.get("confirmed") !== "on") return { error: "กรอกข้อตกลง แนบหลักฐาน และยืนยันก่อนบันทึก" };
   const common = { p_case_id: parsed.data.id, p_version: parsed.data.version, p_request_id: parsed.data.requestId,

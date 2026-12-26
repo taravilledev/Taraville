@@ -12,9 +12,9 @@ export const capabilityLabels = {
   "refund.request": "ขอคืนเงิน", "refund.approve": "อนุมัติคืนเงิน", "refund.pay": "บันทึกจ่ายคืน",
   "contract.sign": "บันทึกเซ็นสัญญา", "contract.amend": "แก้ไขข้อตกลงหลังเซ็น", "contract.cancel": "ยกเลิกสัญญา",
   "billing.issue": "ออกใบแจ้งชำระ", "acceptance.record": "บันทึกตรวจรับงาน", "catalog.manage": "จัดการโครงการหมู่บ้านและบ้าน/แปลง", "website.manage": "จัดการเนื้อหาหน้าเว็บไซต์",
-  "stock.view": "ดูสินค้าและยอดคงเหลือ", "stock.cost_view": "ดูต้นทุนและยอดเงินในบิลซื้อ", "stock.receive": "ทำและยืนยันบิลซื้อ",
+  "stock.view": "ดูสินค้าและของในคลัง", "stock.cost_view": "ดูต้นทุนและยอดเงินในบิลซื้อ", "stock.receive": "ทำและยืนยันบิลซื้อ",
   "stock.issue": "เบิกสินค้า", "stock.product.maintain": "จัดการสินค้า", "stock.supplier.maintain": "จัดการผู้ขาย",
-  "stock.project.maintain": "จัดการโครงการฝั่งสต็อก",
+  "stock.project.maintain": "จัดการไซต์ก่อสร้าง",
 } as const;
 export type Capability = keyof typeof capabilityLabels;
 export const capabilitySchema = z.object({ action: z.enum(Object.keys(capabilityLabels) as [Capability, ...Capability[]]), enabled: z.boolean(), scope: z.enum(["own", "all"]) });
@@ -29,7 +29,10 @@ export const addressPartsSchema = z.object({ house_no: part, moo: part, soi: par
 // Writers require a name, but the DB only checks the snapshot is an object; a blank name must not crash the page.
 export const customerSnapshotSchema = z.object({ full_name: z.string().default(""), phone: z.string().default(""), address: z.string().default(""), nickname: z.string().default(""), salesperson: z.string().default(""),
   // ADR 0088: printed on the reservation and sale contracts.
-  id_card_no: z.string().optional(), birth_date: z.string().optional(), address_parts: addressPartsSchema.optional() });
+  id_card_no: z.string().optional(), birth_date: z.string().optional(), address_parts: addressPartsSchema.optional(),
+  // Only on a Baan Kunapap invoice or receipt issued since ADR 0096 decision 12: the ID card number of the signed contract.
+  tax_id: z.string().optional() });
+export type CustomerSnapshot = z.infer<typeof customerSnapshotSchema>;
 export const caseSummarySchema = z.object({
   id: z.uuid(), code: z.string(), brand: brandSchema, lead_id: z.uuid(), responsible_id: z.uuid(),
   status: z.enum(["draft", "reserved", "contracted", "completed", "cancelled"]),
@@ -92,7 +95,7 @@ export const caseDetailSchema = caseSummarySchema.extend({
   details: z.record(z.string(), z.unknown()).optional(), list_price_cents: money.optional(),
   promotion_price_cents: money.optional(), discount_cents: money.optional(), net_price_cents: money.optional(),
   unit_label: z.string().nullish(),
-  // ADR 0076: Taraville transfer/handover dates (always null for BKP); can_complete = the viewer is an executive.
+  // ADR 0076, 0097: the land-office transfer (always null for BKP) and the house handover; can_complete = the viewer is an executive.
   transfer_date: z.iso.date().nullable().default(null), handover_date: z.iso.date().nullable().default(null), can_complete: z.boolean().default(false),
   house_brief: z.record(z.string(), z.string()).nullish(),
   // ADR 0082: BKP only, with financial.view; options = active BKP models plus the current link.

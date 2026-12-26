@@ -1,8 +1,9 @@
 import { useId } from "react";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
-import { addressPartKeys, addressPartLabels, type SalesCase } from "@/lib/sales/models";
+import type { SalesCase } from "@/lib/sales/models";
 import { formatMoney } from "@/lib/sales/money";
 import { saveCase } from "../actions";
+import { AddressFields } from "./address-fields";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,10 +23,7 @@ export function CaseForm({ sale, requestId, only }: { sale: SalesCase; requestId
       <Field hidden={isHidden("salesperson")}><FieldLabel htmlFor={`${id}-salesperson`}>ฝ่ายขายในเอกสาร</FieldLabel><Input id={`${id}-salesperson`} name="salesperson" maxLength={200} defaultValue={snapshot?.salesperson} /></Field>
       <Field hidden={isHidden("id_card_no")}><FieldLabel htmlFor={`${id}-id_card_no`}>เลขบัตรประชาชน</FieldLabel><Input id={`${id}-id_card_no`} name="id_card_no" inputMode="numeric" maxLength={17} pattern="[0-9 \-]*" defaultValue={snapshot?.id_card_no} /></Field>
       <Field hidden={isHidden("birth_date")}><FieldLabel htmlFor={`${id}-birth_date`}>วันเกิด</FieldLabel><Input id={`${id}-birth_date`} name="birth_date" type="date" defaultValue={snapshot?.birth_date} /></Field>
-      {/* ADR 0088: the split address prints on the contracts; the one-line address below stays for the other papers. */}
-      {addressPartKeys.map(key => <Field key={key} hidden={isHidden(`address_${key}`)}><FieldLabel htmlFor={`${id}-address_${key}`}>{addressPartLabels[key]}</FieldLabel>
-        <Input id={`${id}-address_${key}`} name={`address_${key}`} maxLength={200} defaultValue={snapshot?.address_parts?.[key]} /></Field>)}
-      <Field className="col-span-full" hidden={isHidden("address")}><FieldLabel htmlFor={`${id}-address`}>ที่อยู่ลูกค้า</FieldLabel><Textarea id={`${id}-address`} className="min-h-[100px]" name="address" maxLength={2000} defaultValue={snapshot?.address} /></Field>
+      <AddressFields id={id} parts={snapshot?.address_parts} address={snapshot?.address} only={only} />
       <Field hidden={isHidden("model")}><FieldLabel htmlFor={`${id}-model`}>แบบบ้าน</FieldLabel><Input id={`${id}-model`} name="model" maxLength={200} defaultValue={detail("model")} /></Field>
       <Field hidden={isHidden("stories")}><FieldLabel htmlFor={`${id}-stories`}>จำนวนชั้น</FieldLabel><Input id={`${id}-stories`} name="stories" inputMode="numeric" pattern="[0-9]*" maxLength={3} defaultValue={detail("stories")} /></Field>
       <Field hidden={isHidden("bedrooms")}><FieldLabel htmlFor={`${id}-bedrooms`}>ห้องนอน</FieldLabel><Input id={`${id}-bedrooms`} name="bedrooms" inputMode="numeric" pattern="[0-9]*" maxLength={3} defaultValue={detail("bedrooms")} /></Field>

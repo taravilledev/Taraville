@@ -35,7 +35,7 @@ export async function issueStock(ctx: unknown, _state: ActionState, form: FormDa
   });
   if (result.error) return salesFailure(result.error, {}, session.staff);
   const saved = z.object({ id: z.uuid() }).safeParse(result.data);
-  if (!saved.success) return { error: "เบิกแล้วแต่โหลดใบเบิกไม่ได้ กรุณาเปิดหน้าสต็อกใหม่" };
+  if (!saved.success) return { error: "เบิกแล้วแต่โหลดใบเบิกไม่ได้ กรุณาเปิดหน้าของในคลังใหม่" };
   revalidatePath("/stock", "layout");
   redirect(withSuccessFeedback(`/stock/slips/${saved.data.id}`, "stock_issue"));
 }

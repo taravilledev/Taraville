@@ -6,7 +6,7 @@ export type StageTrack = { badge: string; label: string; position: number | null
 // Stage track view (boards SaleHome, SalesList): `current` is the 0-based index from projectProgress().
 export function stageTrack(steps: readonly string[], current: number, status: StageTrackStatus): StageTrack {
   if (status === "cancelled") return { badge: "×", label: "ปิดงาน / ยกเลิก", position: null, segments: steps.map(() => "todo") }
-  if (status === "done") return { badge: "✓", label: "ชำระครบ", position: null, segments: steps.map(() => "done") }
+  if (status === "done") return { badge: "✓", label: "ปิดโครงการแล้ว", position: null, segments: steps.map(() => "done") }
   const at = Math.min(Math.max(current, 0), steps.length - 1)
   return {
     badge: String(at + 1),

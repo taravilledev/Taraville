@@ -12,9 +12,9 @@ const base: NextStepInput = { brand: "BAAN_KUNAPAP", status: "draft", can: {}, h
   isBookingDue: false, hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
   quotations: { offered: 0, accepted: 0 }, contract: "none", instalment: null };
 
-assert.deepEqual(projectProgress(base)?.steps, names);
+// The money report follows a project up to its payments; the handover after them is a stage of the project only (ADR 0097).
+assert.deepEqual(projectProgress(base)?.steps, [...names, "ส่งมอบบ้าน"]);
 assert.deepEqual(Object.values(bkpOverviewStages), names);
-assert.equal(projectProgress({ ...base, status: "contracted", isSettled: true })?.steps[4], "ชำระครบ");
 
 const plan = { tier: "under150", usable_area: "120", total_cents: "1200000", instalments: ["350000", "350000", "500000"], note: "" };
 const finance = (design_plan: Finance["design_plan"], paid = "0"): Finance => ({
@@ -48,11 +48,11 @@ const overviewIndex = { intake: 0, design: 1, quotation: 2, contract: 3, money: 
 const rows = fixtures.map(item => {
   const flow = bkpWorkflow(item.finance, { documents: item.documents, is_settled: item.isSettled ?? false, instalments: [] });
   const overview = overviewIndex[bkpOverviewStage(flow)];
-  const progress = projectProgress({ ...base, ...item.input })?.current;
+  const progress = Math.min(projectProgress({ ...base, ...item.input })?.current ?? -1, overviewIndex.money);
   return { name: item.name, overview, progress };
 });
 console.table(rows);
 const disagreements = rows.filter(row => row.overview !== row.progress).map(row => row.name);
 
-// ADR 0057: one BKP stage. projectProgress (lists, stage track) must land where bkpOverviewStage (workspace, /summary) does.
+// ADR 0057: one BKP stage. projectProgress (lists, stage track) must land where bkpOverviewStage (/summary) does, which stops at รับชำระ.
 assert.deepEqual(disagreements, []);

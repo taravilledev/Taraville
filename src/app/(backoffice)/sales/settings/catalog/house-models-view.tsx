@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 import Link from "next/link";
 import { brandLabels, type HouseModel, type SalesBootstrap } from "@/lib/sales/models";
 import { BrandTag } from "@/components/brand-tag";
+import { ChipLink, chipRowClass } from "@/components/chip-links";
 import { DataRow, DataTable } from "@/components/data-table";
 import { Drawer } from "@/components/drawer";
 import { panelClass } from "@/components/panel";
@@ -18,15 +19,15 @@ import { catalogPage, matchesQuery } from "./catalog-list";
 import { HouseModelDelete, HouseModelForm } from "./house-model-form";
 import { WebContentForm } from "./web-content-form";
 import { webStatuses, type WebContents } from "@/lib/sales/web-content";
+import { Pencil, Plus, Search } from "lucide-react";
+import { PageStep } from "@/components/ui/icon-button";
 
 const base = "/sales/settings/catalog";
 const statuses = { active: "เปิดใช้งาน", inactive: "ปิดใช้งาน" };
-const switchClass = "inline-flex w-fit gap-1 rounded-md border bg-card p-1 [&_a]:inline-flex [&_a]:min-h-(--tap-min) [&_a]:items-center [&_a]:rounded-sm [&_a]:px-4 [&_a]:font-semibold [&_a]:text-muted-foreground [&_a]:no-underline [&_a[aria-current=page]]:bg-primary [&_a[aria-current=page]]:text-primary-foreground";
-
 export function CatalogViewSwitch({ view }: { view: "projects" | "models" }) {
-  return <nav className={switchClass} aria-label="มุมมองข้อมูลกลาง">
-    <Link href={base} prefetch={false} aria-current={view === "projects" ? "page" : undefined}>โครงการหมู่บ้าน</Link>
-    <Link href={base + "?view=models"} prefetch={false} aria-current={view === "models" ? "page" : undefined}>แบบบ้าน</Link>
+  return <nav className={chipRowClass} aria-label="มุมมองข้อมูลกลาง">
+    <ChipLink href={base} isCurrent={view === "projects"}>โครงการหมู่บ้าน</ChipLink>
+    <ChipLink href={base + "?view=models"} isCurrent={view === "models"}>แบบบ้าน</ChipLink>
   </nav>;
 }
 
@@ -60,7 +61,7 @@ export function HouseModelsView({ staff, workspace, params, web }: {
   }
 
   return <SettingsShell staff={staff} workspace={workspace} section="catalog" title="ตั้งค่า" description="ข้อมูลกลางที่ใช้ในงานขายของทั้งสองแบรนด์"
-    actions={canEdit && <Drawer name="new-model" title="เพิ่มแบบบ้าน" trigger={<button type="button" className={primary}>เพิ่มแบบบ้าน</button>}>
+    actions={canEdit && <Drawer name="new-model" title="เพิ่มแบบบ้าน" trigger={<button type="button" className={primary}><Plus aria-hidden="true" />เพิ่มแบบบ้าน</button>}>
       <HouseModelForm series={series} requestId={randomUUID()} />
     </Drawer>}>
     <CatalogViewSwitch view="models" />
@@ -76,7 +77,7 @@ export function HouseModelsView({ staff, workspace, params, web }: {
         <option value="">ทุกสถานะ</option>
         {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </NativeSelect></Field>
-      <button className={primary}>ค้นหา</button>
+      <button className={primary}><Search aria-hidden="true" />ค้นหา</button>
       {filtered && <Link href={base + "?view=models"} className={outline} prefetch={false}>ล้างตัวกรอง</Link>}
     </form>
     {!page.rows.length ? <p className={panelClass}>{filtered ? "ไม่พบรายการตามตัวกรอง"
@@ -94,7 +95,7 @@ export function HouseModelsView({ staff, workspace, params, web }: {
           {web && <td>{content ? webStatuses[content.status] : "ยังไม่มี"}</td>}
           {(canEdit || web) && <td><div className="flex flex-wrap gap-2">
             {canEdit && <Drawer name={`model-${model.id}`} title={"แก้ไขแบบบ้าน " + model.code}
-              trigger={<button type="button" className={cn(outline, "relative z-2")} aria-label={"แก้ไขแบบบ้าน " + model.code}>แก้ไข</button>}>
+              trigger={<button type="button" className={cn(outline, "relative z-2")} aria-label={"แก้ไขแบบบ้าน " + model.code}><Pencil aria-hidden="true" />แก้ไข</button>}>
               <HouseModelForm model={model} series={series} requestId={randomUUID()} />
               <HouseModelDelete model={model} requestId={randomUUID()} />
             </Drawer>}
@@ -108,8 +109,8 @@ export function HouseModelsView({ staff, workspace, params, web }: {
     <footer className={ui.footerClass}>
       <p className="text-sm text-muted-foreground">{models.length} รายการ{page.pages > 1 && ` · หน้า ${page.page} จาก ${page.pages}`}</p>
       {page.pages > 1 && <nav className="flex flex-wrap items-center gap-3" aria-label="หน้ารายการ">
-        {page.page > 1 && <Link className={outline} href={listHref(page.page - 1)} prefetch={false}>ก่อนหน้า</Link>}
-        {page.page < page.pages && <Link className={outline} href={listHref(page.page + 1)} prefetch={false}>ถัดไป</Link>}
+        {page.page > 1 && <PageStep to="prev" href={listHref(page.page - 1)} />}
+        {page.page < page.pages && <PageStep to="next" href={listHref(page.page + 1)} />}
       </nav>}
     </footer>
   </SettingsShell>;

@@ -1,6 +1,6 @@
 -- Disposable local PostgreSQL after all migrations. Run ONLY inside a transaction that is rolled back:
 --   psql "$DB" -X -v ON_ERROR_STOP=1 -c begin -f supabase/checks/sales-handover-close.check.sql -c rollback
--- ADR 0076: sales_record_handover (transfer/handover dates) and sales_complete_case (executive closes a paid-up project).
+-- ADR 0076 and 0097: sales_record_handover (transfer/handover dates) and sales_complete_case (executive closes a paid-up project of either brand after its handover).
 do $$ begin
   if current_user <> 'postgres' then raise exception 'Run in the disposable local database as postgres'; end if;
 end $$;
@@ -35,7 +35,7 @@ begin
   if p_brand = 'TARAVILLE' then
     v_development := gen_random_uuid(); v_unit := gen_random_uuid();
     insert into private.sales_developments(id, name, created_by) values (v_development, 'Fixture development ' || p_code, v_exec);
-    insert into private.sales_units(id, development_id, code, created_by) values (v_unit, v_development, 'Fixture plot ' || p_code, v_exec);
+    insert into private.sales_units(id, development_id, code, is_finished, created_by) values (v_unit, v_development, 'Fixture plot ' || p_code, true, v_exec);
   else
     v_project := gen_random_uuid();
     insert into public.projects(id, code, brand, lead_id, created_by, create_request_id) values (v_project, 'FIX-' || p_code, p_brand, v_lead, v_exec, gen_random_uuid());
@@ -83,6 +83,7 @@ insert into fx select 'tv_unpaid', pg_temp.mk_case('HC-TV-UNPAID', 'TARAVILLE', 
 insert into fx select 'tv_draft', pg_temp.mk_case('HC-TV-DRAFT', 'TARAVILLE', 'draft', false);
 insert into fx select 'bkp_paid', pg_temp.mk_case('HC-BKP-PAID', 'BAAN_KUNAPAP', 'contracted', true);
 insert into fx select 'bkp_unpaid', pg_temp.mk_case('HC-BKP-UNPAID', 'BAAN_KUNAPAP', 'contracted', false);
+insert into fx select 'bkp_draft', pg_temp.mk_case('HC-BKP-DRAFT', 'BAAN_KUNAPAP', 'draft', false);
 create function pg_temp.cid(p_name text) returns uuid language sql as $$ select id from fx where name = p_name $$;
 create function pg_temp.ver(p_name text) returns bigint language sql as $$ select version from private.sales_cases where id = pg_temp.cid(p_name) $$;
 create function pg_temp.call_handover(p_name text, p_transfer text, p_handover text, p_request uuid default gen_random_uuid(), p_version bigint default null)
@@ -123,7 +124,7 @@ begin
   perform pg_temp.expect_error(format('select pg_temp.call_handover(%L, %L, %L)', 'tv_paid', v_today + 1, v_today), '22023', 'invalid_handover_date');
   perform pg_temp.expect_error(format('select pg_temp.call_handover(%L, %L, %L)', 'tv_paid', v_today, v_today + 1), '22023', 'invalid_handover_date');
   perform pg_temp.expect_error('select pg_temp.call_handover(''tv_paid'', null, null)', '22023', 'invalid_handover_date');
-  perform pg_temp.expect_error(format('select pg_temp.call_handover(%L, %L, %L)', 'bkp_paid', v_today, v_today), '22023', 'handover_unavailable');
+  perform pg_temp.expect_error(format('select pg_temp.call_handover(%L, %L, %L)', 'bkp_draft', null, v_today), '22023', 'handover_unavailable');
   perform pg_temp.expect_error(format('select pg_temp.call_handover(%L, %L, %L)', 'tv_draft', v_today, v_today), '22023', 'handover_unavailable');
   perform pg_temp.expect_error(format('select pg_temp.call_handover(%L, %L, %L, gen_random_uuid(), 999)', 'tv_paid', v_today, v_today), 'PT409', 'stale_case');
   perform pg_temp.expect_error(format('select pg_temp.call_handover(%L, %L, %L, null)', 'tv_paid', v_today, v_today), '22023', 'request_id_required');
@@ -189,13 +190,27 @@ begin
   perform pg_temp.expect_error(format('select pg_temp.call_handover(%L, %L, %L)', 'tv_paid', v_today, v_today), '22023', 'handover_unavailable');
   assert (select handover_date = v_today from private.sales_cases where id = pg_temp.cid('tv_paid')), 'dates frozen once completed';
 
-  -- complete: BKP needs no dates
+  -- BKP (ADR 0097): one date, never a land-office transfer, and only once every stage that needs it is accepted
+  perform pg_temp.expect_error(format('select pg_temp.call_handover(%L, %L, %L)', 'bkp_unpaid', v_today, v_today), '22023', 'invalid_handover_date');
+  perform pg_temp.expect_error('select pg_temp.call_handover(''bkp_unpaid'', null, null)', '22023', 'invalid_handover_date');
+  perform pg_temp.expect_error(format('select pg_temp.call_handover(%L, null, %L)', 'bkp_unpaid', v_today + 1), '22023', 'invalid_handover_date');
+  update private.sales_instalments set needs_acceptance = true where case_id = pg_temp.cid('bkp_unpaid');
+  perform pg_temp.expect_error(format('select pg_temp.call_handover(%L, null, %L)', 'bkp_unpaid', v_today), '22023', 'work_not_accepted');
+  update private.sales_instalments set needs_acceptance = false where case_id = pg_temp.cid('bkp_unpaid');
+  perform pg_temp.call_handover('bkp_unpaid', null, v_today::text);
+  assert (select handover_date = v_today and transfer_date is null and status = 'contracted' from private.sales_cases where id = pg_temp.cid('bkp_unpaid')), 'BKP handed over with money still owed';
   perform pg_temp.as_user(v_exec);
-  perform pg_temp.call_complete('bkp_paid');
-  assert (select status from private.sales_cases where id = pg_temp.cid('bkp_paid')) = 'completed', 'BKP completed without dates';
+  perform pg_temp.expect_error(format('select pg_temp.call_complete(%L)', 'bkp_unpaid'), '22023', 'case_not_completable');
 
-  -- the DB refuses dates on a BKP case
-  perform pg_temp.expect_error(format('update private.sales_cases set handover_date = current_date where id = %L', pg_temp.cid('bkp_unpaid')), '23514',
+  -- complete: BKP needs its handover date too
+  perform pg_temp.expect_error(format('select pg_temp.call_complete(%L)', 'bkp_paid'), '22023', 'case_not_completable');
+  perform pg_temp.call_handover('bkp_paid', null, (v_today - 1)::text);
+  assert (private.sales_case_facts(pg_temp.cid('bkp_paid'))->'input'->>'hasHandover')::boolean, 'BKP handover reaches the lists';
+  perform pg_temp.call_complete('bkp_paid');
+  assert (select status from private.sales_cases where id = pg_temp.cid('bkp_paid')) = 'completed', 'BKP completed after its handover';
+
+  -- the DB refuses a land-office transfer on a BKP case
+  perform pg_temp.expect_error(format('update private.sales_cases set transfer_date = current_date where id = %L', pg_temp.cid('bkp_unpaid')), '23514',
     'new row for relation "sales_cases" violates check constraint "sales_cases_handover_brand"');
   raise notice 'sales-handover-close PASS';
 end $$;

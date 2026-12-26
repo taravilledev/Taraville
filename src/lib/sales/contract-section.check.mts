@@ -1,39 +1,17 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { runInNewContext } from "node:vm";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
-import type { SummaryData } from "../../app/(backoffice)/sales/[id]/summary-sections";
+import { loadWith } from "../load-for-check.mjs";
+import type { SummaryData } from "../../app/(backoffice)/sales/[id]/task-link";
 import type { AgreementDetail } from "./agreement-models";
 import type { Task, TaskName } from "./tasks";
 
-const require = createRequire(import.meta.url);
-function load(path: string, imports: Record<string, unknown> = {}) {
-  const exports: Record<string, unknown> = {};
-  const source = readFileSync(new URL(path, import.meta.url), "utf8");
-  runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText,
-    { exports, require: (name: string) => imports[name] ?? require(name) });
-  return exports;
-}
-const utils = load("../utils.ts");
-const ui = (file: string) => load(`../../components/${file}`, { "@/lib/utils": utils });
-const link = { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as ReactNode); } };
-const app = (file: string, imports: Record<string, unknown> = {}) => load(`../../app/(backoffice)/sales/[id]/${file}`, imports);
-const button = ui("ui/button.tsx");
-const heading = app("workspace-heading.tsx", { "next/link": link, "./workspace-styles": app("workspace-styles.ts") });
-// Drawer shells are stubbed to name + trigger: the contract stage renders only the trigger; the sign/unlock forms have their own checks.
-const drawers = app("contract-drawers.tsx", { "next/link": link, "@/lib/sales/tasks": load("./tasks.ts"), "@/components/ui/button": button,
-  "./tasks/document-tasks": new Proxy({}, { get: () => () => null }), "@/components/drawer": { Drawer: ({ name, trigger }: { name: string; trigger: ReactNode }) => createElement("span", { "data-drawer": name }, trigger) } });
-const { ContractSection } = app("contract-section.tsx", {
-  "next/link": link, "@/lib/sales/money": load("./money.ts"), "@/lib/sales/tasks": load("./tasks.ts"),
-  "@/lib/sales/bkp-workflow": load("./bkp-workflow.ts"), "./workspace-heading": heading, "./workspace-styles": app("workspace-styles.ts"),
-  "./contract-readiness": app("contract-readiness.ts", { "@/lib/sales/contract-paper": load("./contract-paper.ts"), "@/lib/sales/contract-template": load("./contract-template.ts"),
-    "@/lib/errors/error-map": load("../errors/error-map.ts") }),
-  "./contract-steps": app("contract-steps.tsx", { "next/link": link, "./contract-section-styles": app("contract-section-styles.ts") }), "./contract-drawers": drawers,
-  "@/components/notice": ui("notice.tsx"), "@/components/status": ui("status.tsx"), "@/components/ui/button": button,
-}) as typeof import("../../app/(backoffice)/sales/[id]/contract-section");
+// Drawer shells are stubbed to name + trigger: the forms inside have their own checks.
+const taskStubs = new Proxy({}, { get: () => () => null });
+const load = loadWith({ "@/components/drawer": { Drawer: ({ name, trigger }: { name: string; trigger: ReactNode }) => createElement("span", { "data-drawer": name }, trigger) },
+  "./tasks/money-tasks": taskStubs, "./tasks/confirm-payment-task": taskStubs, "./tasks/exception-tasks": taskStubs, "./tasks/document-tasks": taskStubs });
+const { buttonVariants } = load("components/ui/button.tsx") as typeof import("../../components/ui/button");
+const { ContractSection } = load("app/(backoffice)/sales/[id]/contract-section.tsx") as typeof import("../../app/(backoffice)/sales/[id]/contract-section");
 type Document = AgreementDetail["documents"][number];
 const id = (value: number) => `00000000-0000-4000-a000-${String(value).padStart(12, "0")}`;
 const document = (value: number, kind: string, state: string, payload: Document["payload"] = {}, revision = 1): Document => ({
@@ -51,7 +29,6 @@ const data: SummaryData = {
 const render = (documents: Document[], tasks: Task[] = [], cancelled = false) => renderToStaticMarkup(createElement(ContractSection,
   { data: { ...data, sale: { ...data.sale, status: cancelled ? "cancelled" : "draft" }, agreement: { is_settled: false, documents, instalments: [] }, tasks } }));
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const { buttonVariants } = button as typeof import("../../components/ui/button");
 // Class names as they appear in rendered markup (React escapes & and ').
 const classAttr = (className: string) => renderToStaticMarkup(createElement("a", { className })).match(/class="([^"]*)"/)![1];
 const primaryAction = (label: string) => new RegExp(`class="${escape(classAttr(buttonVariants({ size: "auto" })))}"[^>]*>${escape(label)}</`);

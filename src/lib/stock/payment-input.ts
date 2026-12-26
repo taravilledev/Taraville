@@ -48,7 +48,7 @@ export const isPaidDate = (value: string, today: string) => day.test(value) && v
 export const bangkokToday = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" });
 /** `today` is the Bangkok calendar day. `vat` and `withheld` are read only when their tick is on. */
 export function paymentAmounts(fields: PaymentFields, today: string): PaymentProblem | { netCents: string; withheldCents: string; vatCents: string } {
-  if (!fields.projectId) return { field: "projectId", error: "กรุณาเลือกโครงการ" };
+  if (!fields.projectId) return { field: "projectId", error: "กรุณาเลือกไซต์" };
   if (!fields.categoryId) return { field: "categoryId", error: "กรุณาเลือกประเภทค่าใช้จ่าย" };
   if (!fields.payee.trim()) return { field: "payee", error: "กรุณาใส่ชื่อผู้รับเงิน" };
   if (!day.test(fields.claimedOn) || fields.claimedOn > today) return { field: "claimedOn", error: "กรุณาใส่วันที่เบิก ไม่เกินวันนี้" };

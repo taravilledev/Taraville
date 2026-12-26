@@ -4,13 +4,13 @@ import { nextStep, type NextStepInput } from "./case-progress.ts";
 // @ts-expect-error node runs this file directly and needs the .ts extension
 import { availableTasks, findTask, taskLabels, taskNames, type TaskContext } from "./tasks.ts";
 
-const keys = ["financial.prepare", "financial.confirm", "receipt.issue", "receipt.cancel", "contract.sign", "contract.cancel", "contract.amend",
+const keys = ["financial.view", "financial.prepare", "financial.confirm", "receipt.issue", "receipt.cancel", "contract.sign", "contract.cancel", "contract.amend",
   "billing.issue", "acceptance.record", "refund.request", "refund.approve", "refund.pay"];
 const everything = Object.fromEntries(keys.map(key => [key, true]));
 const nothing = Object.fromEntries(keys.map(key => [key, false]));
 const ID = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 
-const ctxBase: TaskContext = { brand: "TARAVILLE", status: "draft", can: everything, canAssign: false, hasNetPrice: true, isSettled: false, hasHandover: false, canComplete: false, design: { canChange: true },
+const ctxBase: TaskContext = { brand: "TARAVILLE", status: "draft", can: everything, canAssign: false, hasNetPrice: true, isSettled: false, hasHandover: false, canComplete: false, isWorkAccepted: true, design: { canChange: true },
   isBalanceOpen: false, hasUnpaidDown: false, isDownPlanClosed: false, hasSettlement: false, hasTransferDate: false, canReserve: false, hasBookingContract: false, isBookingPaid: false, hasPayments: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
   instalments: [], workAcceptance: [], refunds: [] };
 const stepBase: NextStepInput = { brand: "TARAVILLE", status: "draft", can: everything, hasNetPrice: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, isHouseFinished: true, hasSettlement: false, isBookingPaid: false,
@@ -64,6 +64,10 @@ assert.equal(findTask(availableTasks({ ...ctxBase, status: "reserved", canReserv
 
 // Row tasks need their row; a different row is not that task.
 const received = availableTasks({ ...ctxBase, brand: "BAAN_KUNAPAP", status: "contracted", instalments: [{ ...row, accepted: true, hasInvoice: true, canReceive: true }] });
+// Before signing the whole customer can be edited, after it only the address and phone, and nothing once the project is cancelled.
+for (const [status, name] of [["draft", "edit-case"], ["contracted", "edit-contact"], ["completed", "edit-contact"], ["cancelled", undefined]] as const)
+  assert.equal(availableTasks({ ...ctxBase, brand: "BAAN_KUNAPAP", status }).find(task => task.name === "edit-case" || task.name === "edit-contact")?.name, name, status);
+assert.ok(!availableTasks({ ...ctxBase, brand: "BAAN_KUNAPAP", status: "contracted", can: { ...ctxBase.can, "financial.prepare": false } }).some(task => task.name === "edit-contact"), "Without the right to prepare papers the contact page is not offered");
 assert.equal(findTask(received, "prepare-instalment", ID(8)), undefined);
 assert.equal(findTask(received, "prepare-instalment", undefined), undefined);
 assert.ok(findTask(received, "prepare-instalment", ID(9)));
@@ -157,12 +161,15 @@ const addendumDeniedContexts: TaskContext[] = [
 for (const denied of addendumDeniedContexts) assert.equal(findTask(availableTasks(denied), "contract-addendum", ID(15)), undefined);
 console.log("Contract addendum requires a signed BKP contract and both capabilities");
 
-// ADR 0076: record dates (Taraville, contracted, contract.sign) and close (executive, paid up, Taraville also needs a handover date).
+// ADR 0076, 0097: record dates (contracted, contract.sign, BKP once its work is accepted) and close (executive, paid up, handed over).
 const has = (patch: Partial<TaskContext>, name: import("./tasks").TaskName) => findTask(availableTasks({ ...ctxBase, ...patch }), name, undefined) !== undefined;
 assert.ok(has({ status: "contracted" }, "record-handover"));
 assert.ok(!has({ status: "contracted", can: { ...everything, "contract.sign": false } }, "record-handover"), "needs contract.sign");
+assert.ok(!has({ status: "contracted", can: { ...everything, "financial.view": false } }, "record-handover"), "the database refuses a reader who may not see money");
 for (const status of ["draft", "reserved", "completed", "cancelled"] as const) assert.ok(!has({ status }, "record-handover"), `no dates while ${status}`);
-assert.ok(!has({ status: "contracted", brand: "BAAN_KUNAPAP" }, "record-handover"), "dates are Taraville only");
+assert.ok(has({ status: "contracted", brand: "BAAN_KUNAPAP" }, "record-handover"));
+assert.ok(!has({ status: "contracted", brand: "BAAN_KUNAPAP", isWorkAccepted: false }, "record-handover"), "BKP work is accepted first");
+assert.ok(has({ status: "contracted", isWorkAccepted: false }, "record-handover"), "Taraville has no work to accept");
 const closable = { status: "contracted", isSettled: true, hasHandover: true, canComplete: true } as const;
 assert.ok(has(closable, "complete-case"));
 assert.ok(!has({ ...closable, canComplete: false }, "complete-case"), "executives only");
@@ -180,7 +187,8 @@ const merged = { ...owing, hasUnpaidDown: false, isDownPlanClosed: true };
 assert.ok(has(merged, "restore-down-payments") && !has(merged, "merge-down-payments") && !has(merged, "receive-down-payment") && !has(merged, "add-down-payment"));
 assert.ok(!has({ ...merged, isBalanceOpen: false }, "restore-down-payments"), "a billed balance locks the plan");
 assert.ok(!has({ ...closable, hasHandover: false }, "complete-case"), "Taraville needs the handover date");
-assert.ok(has({ ...closable, hasHandover: false, brand: "BAAN_KUNAPAP" }, "complete-case"), "BKP needs no dates");
+assert.ok(!has({ ...closable, hasHandover: false, brand: "BAAN_KUNAPAP" }, "complete-case"), "BKP needs it too");
+assert.ok(has({ ...closable, brand: "BAAN_KUNAPAP" }, "complete-case"));
 assert.ok(!has({ ...closable, status: "completed" }, "complete-case"), "closed once");
 // ADR 0087: Taraville labels the close task as the cancel; BKP keeps its label.
 assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "reserved" }).find(task => task.name === "close")?.label, "ยกเลิกการจอง/สัญญา");

@@ -1,4 +1,6 @@
 import type { AgreementDetail } from "./agreement-models";
+import { taskReturnTab } from "./case-navigation";
+import type { CaseTab } from "./case-progress";
 import type { FinancialDetail } from "./financial-models";
 import type { SalesCase } from "./models";
 import type { Reservation } from "./reservation-models";
@@ -16,8 +18,24 @@ const zero = BigInt(0);
 const isDown = (row: Instalment) => row.label.startsWith("เงินดาวน์");
 const owed = (row: Instalment) => BigInt(row.balance?.outstanding_cents ?? row.net_cents);
 const sum = (rows: Instalment[], value: (row: Instalment) => bigint) => rows.reduce((total, row) => total + value(row), zero).toString();
+const pointKey = (row: Instalment): PointKey | null => row.label === "เงินจอง" ? "booking" : row.label === "วันทำสัญญา" ? "contract" : isDown(row) ? "down" : isTransferRow(row) ? "transfer" : null;
 /** Rows shown by one of the four points; anything else on an amended contract keeps its own line. */
-export const isPointRow = (row: Instalment) => row.label === "เงินจอง" || row.label === "วันทำสัญญา" || isDown(row) || isTransferRow(row);
+export const isPointRow = (row: Instalment) => pointKey(row) !== null;
+
+/** The stage tab that holds each point (ADR 0095). */
+export const pointTabs: Record<PointKey, CaseTab> = { booking: "booking", contract: "sale-contract", down: "down", transfer: "transfer" };
+/** Where a task page returns to. Taraville money that belongs to a stage goes back to that stage; anything else stays on การเงิน. */
+export function taskTab(task: Pick<Task, "name" | "row">, sale: Pick<SalesCase, "brand" | "status">, instalments: Instalment[] = []): CaseTab {
+  const isRowMoney = task.name === "prepare-instalment" || task.name === "issue-invoice" || task.name === "cancel-invoice";
+  if (sale.brand === "TARAVILLE" && (isRowMoney || task.name === "prepare-payment")) {
+    // Before the sale contract the booking amount is the only money there is.
+    if (sale.status === "reserved") return pointTabs.booking;
+    const row = isRowMoney ? instalments.find(item => item.id === task.row || item.invoice_document_id === task.row) : undefined;
+    const key = row && pointKey(row);
+    if (key) return pointTabs[key];
+  }
+  return taskReturnTab(task.name, sale.brand === "BAAN_KUNAPAP");
+}
 
 /** Where a Taraville sale collects money (ADR 0091), each with what is owed, its open invoices and what this person may do. */
 export function collectionPoints({ sale, agreement, finance, reservation, tasks }: Input): CollectionPoint[] {

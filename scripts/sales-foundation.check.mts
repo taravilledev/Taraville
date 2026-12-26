@@ -278,7 +278,7 @@ async function page(path: string, user: Actor) {
   return response.text();
 }
 const salesHome = await page("/sales", executive);
-assert.ok(salesHome.includes("กรองตารางโครงการตามงาน") && salesHome.includes("ติดตามโครงการ"), "The Work Queue sits above the list");
+assert.match(salesHome, /aria-label="งานที่รอ"[\s\S]*<table/, "The waiting work sits above the list");
 assert.ok((await page("/sales/settings", executive)).includes("/sales/settings/permissions"));
 const permissionsHtml = await page(`/sales/settings/permissions?staff=${owner.id}`, executive);
 assert.ok(!/<details(?! class="[^"]*__account)/.test(permissionsHtml), "Permissions: no form inside details");

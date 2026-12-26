@@ -93,10 +93,19 @@ export const panelFilterCount = (filters: LeadFilters) => {
 const bangkokDay = (date: Date) => date.toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
 const dayNumber = (key: string) => Date.parse(`${key}T00:00:00Z`) / 86_400_000;
 
+/** Whole Asia/Bangkok calendar days from that moment to now. */
+export const daysSince = (iso: string, now = new Date()) => Math.max(0, dayNumber(bangkokDay(now)) - dayNumber(bangkokDay(new Date(iso))));
+
+/** How long a task has waited, as a sentence under its title. */
+export const waitedFor = (iso: string) => { const days = daysSince(iso); return days ? `รอมา ${days.toLocaleString("th-TH")} วัน` : "เริ่มวันนี้"; };
+
+/** "22 ธ.ค. 69" on the Bangkok calendar. */
+export const shortDay = (iso: string) => new Date(iso).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "2-digit" });
+
 /** "วันนี้" / "N วันก่อน" / "N เดือนก่อน" by Asia/Bangkok calendar day; null means never. */
 export function relativeDays(iso: string | null, now = new Date()) {
   if (!iso) return "ยังไม่มี";
-  const days = Math.max(0, dayNumber(bangkokDay(now)) - dayNumber(bangkokDay(new Date(iso))));
+  const days = daysSince(iso, now);
   if (days === 0) return "วันนี้";
   if (days === 1) return "เมื่อวาน";
   if (days < 30) return `${days} วันก่อน`;

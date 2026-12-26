@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { secondaryActionClass } from "@/components/action-link-styles";
 import { noticeClass } from "@/components/notice";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -12,14 +11,14 @@ import { RequiredMark } from "./required-mark";
 
 type Props = {
   action: (state: ActionState, data: FormData) => Promise<ActionState>;
-  name: string; reasons: { code: string; label: string }[]; openWorkCount: number;
+  name: string; openerId: string; reasons: { code: string; label: string }[]; openWorkCount: number;
 };
 
 /** Reason dialog for closing a Lead (reversible, so a plain dialog: not red). */
-export function CloseLeadDialog({ action, name, reasons, openWorkCount }: Props) {
+export function CloseLeadDialog({ action, name, openerId, reasons, openWorkCount }: Props) {
   const [reason, setReason] = useState("");
   return <Dialog>
-    <DialogTrigger className={secondaryActionClass}>ปิด Lead…</DialogTrigger>
+    <DialogTrigger id={openerId} hidden />
     <DialogContent title={`ปิด Lead “${name}”?`} description="Lead จะย้ายไปแท็บ “ปิด” และไม่ขึ้นในรายการงานของคุณ ข้อมูลและประวัติยังอยู่ครบ เปิดกลับได้ทุกเมื่อ">
       {openWorkCount > 0 && <p className={noticeClass} role="note">ลูกค้ารายนี้ยังมีรายการขายที่ดำเนินอยู่ {openWorkCount} รายการ การปิด Lead ไม่ได้ยกเลิกรายการเหล่านั้น</p>}
       <ActionForm action={action} label="ปิด Lead">

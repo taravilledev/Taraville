@@ -7,7 +7,10 @@ import { financialSchema } from "./financial-models";
 import { agreementSchema } from "./agreement-models";
 import { refundSchema } from "./refund-models";
 import { moneySummary, nextStep, projectProgress, type NextStepInput } from "./case-progress";
-import type { SalesCase } from "./models";
+import { caseMoney } from "./case-money";
+import { todayInBangkok } from "./date";
+import { houseLabel } from "./house-label";
+import { caseListRowSchema, type SalesCase } from "./models";
 import { bkpWorkflow } from "./bkp-workflow";
 import { taskContext } from "./task-context";
 import { designFacts } from "./tasks";
@@ -28,10 +31,18 @@ async function read<T>(supabase: Supabase, when: boolean, name: string, caseId: 
   return parse(data);
 }
 
+/** Since when the next task has waited. Only the list read stores it, so this asks the list for one code; without it no age is shown. */
+async function waitingSince(supabase: Supabase, { id, code, can_finance }: SalesCase) {
+  if (!can_finance) return null;
+  const { data, error } = await supabase.rpc("sales_case_list", { p_status: "all", p_brand: null, p_query: code });
+  const rows = error ? null : caseListRowSchema.array().safeParse(data);
+  return rows?.success ? rows.data.find(row => row.id === id)?.facts?.waiting_since ?? null : null;
+}
+
 /** Everything the case summary and the Lead card derive from one case. Finance reads run only for `can_finance`. */
 export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
   const id = sale.id; const canFinance = sale.can_finance;
-  const [workRead, financeRead, agreementRead, closeoutRead, reservationRead, refundRead] = await Promise.all([
+  const [workRead, financeRead, agreementRead, closeoutRead, reservationRead, refundRead, waiting] = await Promise.all([
     read(supabase, !canFinance && sale.brand === "BAAN_KUNAPAP" && sale.status === "contracted" && sale.permissions["acceptance.record"],
       "sales_acceptance_detail", id, "โหลดรายการตรวจรับไม่ได้ กรุณาลองใหม่", data => workSchema.parse(data)),
     read(supabase, canFinance, "sales_financial_detail", id, "โหลดข้อมูลรับเงินไม่ได้ กรุณาลองใหม่", data => financialSchema.parse(data)),
@@ -39,6 +50,7 @@ export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
     read(supabase, canFinance && sale.status === "cancelled", "sales_closeout_detail", id, "โหลดยอดปิดงานไม่ได้ กรุณาลองใหม่", data => closeoutSchema.parse(data ?? null)),
     read(supabase, canFinance && sale.brand === "TARAVILLE", "sales_reservation_detail", id, "โหลดสถานะจองไม่ได้ กรุณาลองใหม่", data => reservationSchema.parse(data)),
     read(supabase, canFinance, "sales_refund_detail", id, "โหลดข้อมูลคืนเงินไม่ได้ กรุณาลองใหม่", data => refundSchema.array().parse(data)),
+    waitingSince(supabase, sale),
   ]);
   const work = workRead ?? []; const finance = financeRead; const agreement = agreementRead;
   const closeout = closeoutRead; const reservation = reservationRead; const refunds = refundRead ?? [];
@@ -75,5 +87,6 @@ export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
   } : null;
   const step = input ? nextStep(input) : null;
   const progress = input ? projectProgress(input) : null;
-  return { work, finance, agreement, closeout, reservation, refunds, pending, summary, step, progress };
+  const money = finance && agreement && summary ? caseMoney({ sale, finance, agreement, reservation, summary, closeout, today: todayInBangkok() }) : null;
+  return { work, finance, agreement, closeout, reservation, refunds, summary, step, progress, money, house: houseLabel(sale, reservation), waitingSince: waiting };
 }

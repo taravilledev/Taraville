@@ -42,3 +42,14 @@ export function spreadTransfer(rows: TransferRow[], amount: string, first: Clear
   return { lines, over: left.toString(), house: owed.house.toString(), charges: owed.charges.toString(),
     needsChoice: isShort && new Set(rows.map(row => row.isCharge)).size === 2 };
 }
+
+/** The rows of a transfer-day receipt once its amount is corrected. The server takes the old amount off every row and spreads the new one the same way.
+ * Null when the new amount does not fit, or when the receipt does not tell which side was cleared first and it matters. */
+export function respreadTransfer(instalments: Instalment[], lines: { label: string; amount_cents: string }[], was: string, now: string) {
+  const covered = new Map(lines.map(line => [line.label, BigInt(line.amount_cents)]));
+  const { rows } = transferDay(instalments.map(row => row.balance && isTransferRow(row)
+    ? { ...row, balance: { ...row.balance, outstanding_cents: (BigInt(row.balance.outstanding_cents) + (covered.get(row.label) ?? zero)).toString() } } : row));
+  const same = (a: typeof lines, b: typeof lines) => a.length === b.length && a.every((line, i) => line.label === b[i].label && line.amount_cents === b[i].amount_cents);
+  const [first, other] = (["house", "charges"] as const).filter(side => same(spreadTransfer(rows, was, side).lines, lines)).map(side => spreadTransfer(rows, now, side));
+  return first && first.over === "0" && (!other || same(first.lines, other.lines)) ? first.lines : null;
+}

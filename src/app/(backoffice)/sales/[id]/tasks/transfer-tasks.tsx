@@ -10,21 +10,22 @@ import { issuePointInvoice } from "../../agreement-actions";
 import { transferDay, transferDayLabel } from "@/lib/sales/transfer-day";
 import { downPlan, earlierUnpaid, houseOutstanding } from "@/lib/sales/down-plan";
 import { todayInBangkok } from "@/lib/sales/date";
-import { paperProps, receiveProps } from "./money-tasks";
-import { InvoicePaper } from "./invoice-paper";
-import { ReceivePaper } from "./receive-paper";
-import { OverLoanTaxFields } from "./over-loan-tax-fields";
+import { InvoiceOnPaper, ReceiveOnPaper } from "./money-tasks";
+import { loadPaperPanels } from "./paper-panels";
+import { SettlementPaperForm } from "./settlement-paper-form";
+import { suggestedOverLoan } from "@/lib/sales/settlement-draft";
+import type { Panel } from "./use-paper-panels";
 import { idOf, type TaskData } from "./task-data";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { customerSnapshotSchema } from "@/lib/sales/models";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
-import { Textarea } from "@/components/ui/textarea";
 
 const balanceOf = (agreement: TaskData["agreement"]) => (agreement?.instalments ?? [])
   .filter(row => row.is_active && row.charge_kind === "house").sort((a, b) => b.position - a.position)[0];
 
-// Satang to what the amount field accepts; nothing charged stays blank.
-const amount = (value: string | null | undefined) => value && value !== "0" ? formatMoney(value).replaceAll(",", "") : "";
+/** The rows of a transfer-day paper: they were worked out on the transfer-day summary, not agreed in the contract. */
+const transferRowsFrom = ({ sale, tasks }: TaskData): Panel => ({ title: "รายการวันโอน", shut: { why: "มาจากสรุปยอดวันโอน คิดใหม่ได้จนกว่าจะออกใบแจ้งชำระหรือรับเงินวันโอน",
+  page: tasks?.some(task => task.name === "transfer-amount") ? { href: taskHref(sale.id, "transfer-amount"), label: "ไปคิดยอดวันโอนใหม่" } : undefined } });
 
 export function AddDownPaymentTask({ sale, agreement }: TaskData) {
   const id = useId();
@@ -35,11 +36,11 @@ export function AddDownPaymentTask({ sale, agreement }: TaskData) {
   </ActionForm>;
 }
 
-export function ReceiveDownPaymentTask({ sale, finance, agreement }: TaskData) {
-  const plan = downPlan(agreement?.instalments ?? [], todayInBangkok());
+export function ReceiveDownPaymentTask(data: TaskData) {
+  const plan = downPlan(data.agreement?.instalments ?? [], todayInBangkok());
   if (!plan) return null;
   const unpaid = plan.rows.filter(row => row.outstanding > BigInt(0)).map(row => ({ number: row.number, outstanding: row.outstanding.toString() }));
-  return <ReceivePaper {...receiveProps({ sale, finance })} items={[{ kind: "instalment", description: "เงินดาวน์", owed: unpaid[0]?.outstanding ?? "0" }]}
+  return <ReceiveOnPaper data={data} items={[{ kind: "instalment", description: "เงินดาวน์", owed: unpaid[0]?.outstanding ?? "0" }]}
     downPlan={{ unpaid, late: plan.late.toString() }} hiddenFields={{ invoice_id: "", is_down: "true" }} />;
 }
 
@@ -58,18 +59,16 @@ function EarlierUnpaidNotice({ sale, agreement, canMergeDown }: TaskData) {
 }
 
 export function ReceiveTransferDayTask(data: TaskData) {
-  const { sale, finance, agreement } = data;
-  const day = transferDay(agreement?.instalments ?? []);
+  const day = transferDay(data.agreement?.instalments ?? []);
   if (!day.rows.length) return null;
-  return <><EarlierUnpaidNotice {...data} /><ReceivePaper {...receiveProps({ sale, finance })} items={[{ kind: "instalment", description: transferDayLabel, owed: day.outstanding }]}
+  return <><EarlierUnpaidNotice {...data} /><ReceiveOnPaper data={data} deal={transferRowsFrom(data)} items={[{ kind: "instalment", description: transferDayLabel, owed: day.outstanding }]}
     transferRows={day.rows} hiddenFields={{ invoice_id: "", is_transfer: "true" }} /></>;
 }
 
 export function IssueTransferInvoiceTask(data: TaskData) {
-  const { sale, finance, agreement } = data;
-  const day = transferDay(agreement?.instalments ?? []);
+  const day = transferDay(data.agreement?.instalments ?? []);
   if (!day.rows.length) return null;
-  return <><EarlierUnpaidNotice {...data} /><InvoicePaper {...paperProps({ sale, finance })} action={issuePointInvoice.bind(null, "transfer", idOf(sale))}
+  return <><EarlierUnpaidNotice {...data} /><InvoiceOnPaper data={data} deal={transferRowsFrom(data)} action={issuePointInvoice.bind(null, "transfer", idOf(data.sale))}
     label={`ยอดชำระวันโอน ${day.rows.length} รายการ`} grossCents={day.gross} creditCents={day.credit} receivedCents={day.received} amountCents={day.outstanding}
     lines={day.rows.map(row => ({ label: row.label, amount_cents: row.gross }))} /></>;
 }
@@ -98,24 +97,17 @@ export function RestoreDownPaymentsTask({ sale, agreement }: TaskData) {
   </ActionForm>;
 }
 
-export function TransferAmountTask({ sale, agreement, settlement }: TaskData) {
-  const id = useId();
-  const difference = settlement?.freebies_difference_cents;
-  return <ActionForm action={setTransferAmount.bind(null, idOf(sale))} label="บันทึกยอดวันโอน">
-    <p>ค่าบ้านที่ยังไม่ชำระตอนนี้ {formatMoney(houseOutstanding(agreement?.instalments ?? []).toString())} บาท (รวมงวดดาวน์ที่ค้าง) ระบบจะออกใบสรุปยอดวันโอน บันทึกใหม่ได้จนกว่าจะออกใบแจ้งชำระ</p>
-    <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
-      <Field><FieldLabel htmlFor={`${id}-fee`}>ค่าโอนกรรมสิทธิ์ (บาท)</FieldLabel><Input id={`${id}-fee`} name="transfer_fee" inputMode="decimal" defaultValue={amount(settlement?.transfer_fee_cents)} /></Field>
-      <Field><FieldLabel htmlFor={`${id}-meter`}>ค่ามิเตอร์น้ำและไฟฟ้า (บาท)</FieldLabel><Input id={`${id}-meter`} name="meter" inputMode="decimal" defaultValue={amount(settlement?.meter_cents)} /></Field>
-      <Field><FieldLabel htmlFor={`${id}-mortgage`}>ค่าจดจำนอง (บาท)</FieldLabel><Input id={`${id}-mortgage`} name="mortgage_fee" inputMode="decimal" defaultValue={amount(settlement?.mortgage_fee_cents)} />
-        <FieldDescription>เฉพาะลูกค้าที่กู้ธนาคาร ไม่มีให้เว้นว่าง</FieldDescription></Field>
-      <Field><FieldLabel htmlFor={`${id}-appraisal`}>ค่าประเมิน (บาท)</FieldLabel><Input id={`${id}-appraisal`} name="appraisal" inputMode="decimal" defaultValue={amount(settlement?.appraisal_cents)} />
-        <FieldDescription>ไม่มีให้เว้นว่าง</FieldDescription></Field>
-      <OverLoanTaxFields overLoanCents={settlement?.over_loan_cents ?? "0"} taxCents={settlement?.over_loan_tax_cents ?? "0"} />
-      <Field><FieldLabel htmlFor={`${id}-sign`}>ส่วนต่างของแถม</FieldLabel><NativeSelect id={`${id}-sign`} name="difference_sign" defaultValue={difference?.startsWith("-") ? "deduct" : "add"}>
-        <option value="add">ลูกค้าจ่ายเพิ่ม</option><option value="deduct">หักให้ลูกค้า</option></NativeSelect></Field>
-      <Field><FieldLabel htmlFor={`${id}-difference`}>ยอดส่วนต่างของแถม (บาท)</FieldLabel><Input id={`${id}-difference`} name="difference" inputMode="decimal" defaultValue={amount(difference?.replace("-", ""))} />
-        <FieldDescription>ไม่มีส่วนต่างให้เว้นว่าง ยอดนี้เปลี่ยนราคาบ้าน</FieldDescription></Field>
-    </div>
-    <Field><FieldLabel htmlFor={`${id}-note`}>หมายเหตุ</FieldLabel><Textarea id={`${id}-note`} name="note" maxLength={1000} defaultValue={settlement?.note} /></Field>
-  </ActionForm>;
+/** The transfer-day summary, typed on its own paper. Saving again takes the last gift difference out of the price before adding the new one. */
+export async function TransferAmountTask(data: TaskData) {
+  const { sale, agreement, settlement, finance, reservation } = data;
+  const { panels, workspace } = await loadPaperPanels(data);
+  const balance = balanceOf(agreement), before = BigInt(settlement?.freebies_difference_cents ?? "0");
+  const without = (value: string | null | undefined) => (BigInt(value ?? "0") - before).toString();
+  const [development, plot] = sale.unit_label?.split(" · ") ?? [];
+  const model = workspace.developments.flatMap(item => item.units).find(unit => unit.id === sale.unit_id)?.details.model;
+  const mortgage = reservation?.last_summary?.mortgage_cents, price = without(sale.net_price_cents);
+  return <SettlementPaperForm action={setTransferAmount.bind(null, idOf(sale))} last={settlement ?? null} customer={customerSnapshotSchema.parse(sale.customer_snapshot ?? {})} date={todayInBangkok()} panels={panels}
+    suggestedOverLoan={suggestedOverLoan(typeof mortgage === "string" ? mortgage : null, price)}
+    base={{ price, outstanding: without(houseOutstanding(agreement?.instalments ?? []).toString()), deductible: (BigInt(without(balance?.gross_cents)) - BigInt(balance?.credit_cents ?? "0")).toString() }}
+    facts={{ development, plot, model: typeof model === "string" ? model : settlement?.model ?? finance?.house_name, contract_number: settlement?.contract_number ?? agreement?.documents.find(doc => doc.id === balance?.contract_id)?.number }} />;
 }

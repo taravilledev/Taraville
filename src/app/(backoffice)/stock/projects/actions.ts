@@ -26,7 +26,7 @@ export async function registerProject(context: unknown, _state: ActionState, for
   const { data, error } = await session.supabase.rpc("stock_register_project", input);
   if (error) return salesFailure(error, input, session.staff);
   const project = z.object({ id: z.uuid() }).safeParse(data);
-  if (!project.success) return { error: "บันทึกแล้วแต่โหลดรายการไม่ได้ กรุณาเปิดหน้ารายการโครงการใหม่" };
+  if (!project.success) return { error: "บันทึกแล้วแต่โหลดรายการไม่ได้ กรุณาเปิดหน้ารายการไซต์ใหม่" };
   return salesMutation(session, "stock_save_plot", {
     p_project_id: project.data.id, p_plot_id: null, p_name: fields.data.firstPlot, p_is_active: true, p_request_id: randomUUID(),
   }, `/stock/projects/${project.data.id}`);
@@ -81,7 +81,7 @@ export async function deactivatePlot(context: unknown, _state: ActionState, form
 
 export async function cancelStockProject(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStockStaff(true);
-  if (session.staff.role !== "executive") return { error: "เฉพาะผู้บริหารเท่านั้นที่ยกเลิกโครงการได้" };
+  if (session.staff.role !== "executive") return { error: "เฉพาะผู้บริหารเท่านั้นที่ยกเลิกไซต์ได้" };
   const ids = z.object({ projectId: z.uuid(), version, requestId }).safeParse(context);
   const reason = z.string().trim().min(1).max(500).safeParse(form.get("reason"));
   if (!ids.success || !reason.success || form.get("confirm_operation") !== "on") {

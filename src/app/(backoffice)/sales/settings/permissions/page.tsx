@@ -54,7 +54,7 @@ async function Permissions({ searchParams }: SettingsPageProps) {
     </DataTable>}
   </SettingsShell>;
 
-  const back = { href: base, label: "จัดสิทธิ์งานและการเงิน" };
+  const back = { href: base, label: "สิทธิ์พนักงาน" };
   if (!user.is_active) return <SettingsShell {...shell} title={user.full_name} description={`${roleWithTitle(user.role, user.job_title)} · ยังไม่เปิดใช้`} back={back}>
     <JobTitleForm staffId={user.id} jobTitle={user.job_title ?? null} requestId={randomUUID()} />
     <p className="m-0 text-sm text-muted-foreground">บัญชีนี้ยังไม่เปิดใช้ ตั้งได้เฉพาะตำแหน่ง สิทธิ์รายคนตั้งได้หลังเปิดใช้บัญชี</p>

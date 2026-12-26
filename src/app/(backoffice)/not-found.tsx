@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { formCardClass } from "@/components/form-card";
 import { serverClient } from "@/lib/supabase/server";
+import { ArrowLeft } from "lucide-react";
 
 export const metadata = { title: "ไม่พบหน้านี้ · Taraville Group", robots: { index: false, follow: false } };
 export default function NotFound() {
@@ -19,7 +20,7 @@ async function NotFoundActions() {
   const isSignedIn = await serverClient().then(supabase => supabase.auth.getUser()).then(({ data, error }) => !error && !!data.user, () => false);
   return isSignedIn
     ? <>
-      <Link className={primaryActionClass} href="/dashboard">กลับหน้าหลัก</Link>
+      <Link className={primaryActionClass} href="/dashboard"><ArrowLeft aria-hidden="true" />กลับหน้าหลัก</Link>
       <Link className={secondaryActionClass} href="/leads">ไปที่รายการ Lead</Link>
     </>
     : <Link className={primaryActionClass} href="/login">เข้าสู่ระบบ</Link>;

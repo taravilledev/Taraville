@@ -59,7 +59,7 @@ export function BillDraftForm({ setupPromise, projectId, plotId, file, footer }:
 
   const { sums, rows } = form;
   const places = sums ? centsByPlace(rows.map((row, index) => ({ kind: row.kind, projectId: row.projectId, cents: sums.lines[index] }))) : [];
-  const placeName = (id: string) => placeLabel[id] ?? setup.projects.find(item => item.id === id)?.label ?? "โครงการ";
+  const placeName = (id: string) => placeLabel[id] ?? setup.projects.find(item => item.id === id)?.label ?? "ไซต์";
   return <>
     <fieldset disabled={isBusy} className="m-0 grid min-w-0 content-start gap-5 border-0 p-0">
       <Section title="บิลจากร้าน"><BillHeaderFields form={form} className="grid gap-3 min-[480px]:grid-cols-2 min-[1100px]:grid-cols-4" /></Section>

@@ -1,11 +1,11 @@
 import { csvCell } from "@/lib/walkin/lead-csv";
-import { satangToBaht } from "@/lib/stock/opening-input";
+import { plainBaht } from "@/lib/stock/bill-labels";
 import { companyText, costGroupLabel, kindText, sumCents, thaiShortDate } from "@/lib/stock/cost-view";
 import type { CostList, CostRow } from "@/lib/stock/costs";
 import { rowEvidence } from "./cost-table";
 
 /** Print and CSV keep the customer's sheet: these 12 headers in this order (ADR 0094). */
-export const SHEET_HEADERS = ["บริษัท", "ประเภท", "โครงการ", "แปลงที่", "วันที่เบิก", "รหัส", "ค่าใช้จ่าย", "วันที่จ่าย", "จ่าย", "มีบิลภาษี", "รายละเอียด", "รวมทั้งหมด"] as const;
+export const SHEET_HEADERS = ["บริษัท", "ประเภท", "ไซต์", "แปลงที่", "วันที่เบิก", "รหัส", "ค่าใช้จ่าย", "วันที่จ่าย", "จ่าย", "มีบิลภาษี", "รายละเอียด", "รวมทั้งหมด"] as const;
 // shortcut: 5 reads of 1,000 rows, one after another. A longer list is exported year by year.
 export const OUTPUT_LIMIT = 5000;
 
@@ -16,7 +16,6 @@ export const sheetCells = (row: CostRow) => [
 ];
 export const outputTotal = (list: CostList) => sumCents(list.months.map(item => item.amount_cents));
 
-const plainBaht = (cents: string) => cents.startsWith("-") ? `-${satangToBaht(cents.slice(1))}` : satangToBaht(cents);
 /** With a BOM so Excel reads the Thai text. Amounts are plain numbers, so Excel can add them up. */
 export function costCsv(list: CostList) {
   const lines = [SHEET_HEADERS.map(csvCell), ...list.rows.map(row => [...sheetCells(row).map(csvCell), plainBaht(row.amount_cents)]),

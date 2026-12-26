@@ -3,12 +3,11 @@ import { bkpWorkflow } from "@/lib/sales/bkp-workflow";
 import { formatMoney } from "@/lib/sales/money";
 import { findTask, type TaskName } from "@/lib/sales/tasks";
 import type { AgreementDetail } from "@/lib/sales/agreement-models";
-import type { SummaryData } from "./summary-sections";
+import type { SummaryData } from "./task-link";
 import type { TaskData } from "./tasks/task-data";
 import { contractReadiness } from "./contract-readiness";
 import { ContractSteps, type ContractStep } from "./contract-steps";
 import { ContractTaskAction } from "./contract-drawers";
-import { WorkspaceHeading } from "./workspace-heading";
 import * as ws from "./workspace-styles";
 import { noticeClass } from "@/components/notice";
 import { Status, type StatusTone } from "@/components/status";
@@ -61,20 +60,16 @@ export function ContractSection({ data, contractTemplate, isExecutive = false }:
       detail: state === "draft" ? "กรอกคู่สัญญา ข้อเพิ่มเติม และตารางงวด" : contract ? "บันทึกร่างแล้ว" : "กรอกคู่สัญญา ข้อเพิ่มเติม และตารางงวด",
       actions: state === "draft" && action("edit-contract", contract?.id, !isReady) },
     { title: "ล็อกสัญญาเพื่อเซ็น", state: state === "draft" ? isReady ? "now" : "todo" : contract ? "done" : "todo",
-      detail: state === "awaiting_signature" || state === "signed" ? `เลขที่ ${contract?.number ?? "—"}` : "ระบบออกเลขสัญญาและตรึงเนื้อหา · ตรวจความพร้อมก่อนออกเลข",
+      detail: state === "awaiting_signature" ? `เลขที่ ${contract?.number ?? "—"}` : "ระบบออกเลขสัญญาและตรึงเนื้อหา · ตรวจความพร้อมก่อนออกเลข",
       actions: state === "draft" ? action("lock-contract", contract?.id, isReady) : state === "awaiting_signature" ? action("unlock-contract", contract?.id) : undefined,
       blocker: blockers.length ? { label: "ยังล็อกไม่ได้:", text: blockers.map(item => item.detail).join(" · "), fixes } : undefined },
-    { title: "บันทึกลงนามสัญญา", state: state === "awaiting_signature" ? "now" : state === "signed" ? "done" : "todo",
-      detail: state === "signed" ? `ลงนามแล้ว${scheduleCount ? ` · ${scheduleCount} งวดขึ้นที่ขั้นรับชำระ` : ""}` : "พิมพ์ให้ลงนาม แล้วแนบไฟล์ที่เซ็น · งวดขึ้นที่ขั้นรับชำระ",
-      actions: state === "awaiting_signature" ? action("sign-contract", contract?.id, true) : state === "signed" ? <>
-        <Link className={buttonVariants({ size: "auto" })} href={`/sales/${sale.id}?tab=money#schedule`} prefetch={false}>{sale.status === "cancelled" ? "ดูยอดและประวัติรับเงิน" : "ไปการเงิน · งวดสัญญา"}</Link>
-        {action("contract-addendum", contract?.id)}</> : undefined },
+    { title: "บันทึกลงนามสัญญา", state: state === "awaiting_signature" ? "now" : "todo",
+      detail: "พิมพ์ให้ลงนาม แล้วแนบไฟล์ที่เซ็น · งวดขึ้นที่ขั้นรับชำระ",
+      actions: state === "awaiting_signature" && action("sign-contract", contract?.id, true) },
   ];
-  return <section className={ws.section} aria-labelledby="contract-section-title">
-    <WorkspaceHeading caseId={sale.id} title="สัญญาและเอกสารแนบท้าย" titleId="contract-section-title"
-      description={contract ? `${currentLabel} · ${stateLabel(contract)}` : "ยังไม่มีสัญญาที่ใช้งานอยู่"} />
+  return <section className={ws.section} aria-label="สัญญาและเอกสารแนบท้าย">
     {sale.status === "cancelled" && <p className={noticeClass}>โครงการยกเลิกแล้ว เอกสารเดิมยังเปิดดูเพื่ออ้างอิงได้</p>}
-    <article className={`${ws.card} ${ws.current}`} aria-labelledby="current-contract-title">
+    <article className={ws.card} aria-labelledby="current-contract-title">
       {contract ? <>
         <div className={ws.rowHeading}><div><p className={ws.eyebrow}>{currentLabel} · ฉบับที่ {contract.revision}</p>
           <h3 id="current-contract-title">{contract.number ?? "ร่างสัญญา · ยังไม่ออกเลข"}</h3></div>
@@ -85,7 +80,8 @@ export function ContractSection({ data, contractTemplate, isExecutive = false }:
           <div><dt>ตารางงวดตามฉบับนี้</dt><dd>{scheduleCount == null ? "ยังไม่ระบุ" : `${scheduleCount} งวด`}</dd></div>
           <div><dt>ใบเสนอราคาอ้างอิง</dt><dd>{reference ? <Link href={`/sales/documents/${reference.id}`} prefetch={false}>{reference.number ?? "ใบเสนอราคา"} · ฉบับที่ {reference.revision}</Link> : "ยังไม่ระบุ"}</dd></div>
         </dl>
-        <div className={ws.actions}>{open(contract)}</div>
+        <div className={ws.actions}>{open(contract)}{state === "signed" && <>{action("contract-addendum", contract.id)}
+          <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={`/sales/${sale.id}?tab=money#schedule`} prefetch={false}>{sale.status === "cancelled" ? "ดูยอดและประวัติรับเงิน" : "ไปงวดตามสัญญา"}</Link></>}</div>
       </> : <>
         <h3 id="current-contract-title">ยังไม่มีสัญญาที่ใช้งานอยู่</h3>
         <p>{sale.status === "cancelled" ? "ดูสัญญาฉบับเดิมและเอกสารยกเลิกได้จากประวัติด้านล่าง" : accepted.length
@@ -98,7 +94,7 @@ export function ContractSection({ data, contractTemplate, isExecutive = false }:
         <div className={ws.actions}><Link className={buttonVariants({ variant: "outline", size: "auto" })} href={`/sales/${sale.id}?tab=quotation`} prefetch={false}>ดูใบเสนอราคา</Link></div>
       </>}
       <div className={ws.next}>
-        <ContractSteps steps={steps} />
+        {state !== "signed" && <ContractSteps steps={steps} />}
         {state === "awaiting_signature" && findTask(tasks, "unlock-contract", contract?.id)
           && <p className={ws.note}>การกลับไปแก้ร่างจะเก็บเลขฉบับนี้เป็นเอกสารยกเลิก และออกเลขใหม่เมื่อล็อกร่างอีกครั้ง</p>}
         {state === "draft" && <p className={ws.note}>หน้าตรวจความพร้อมจะตรวจข้อมูลที่จำเป็นและข้อความบริษัทอีกครั้ง เครดิตจะตรวจจากเงินที่ยืนยันแล้ว ณ ตอนออกเลข</p>}

@@ -59,7 +59,7 @@ export function BillDetail({ bill, isDialog, isCancelling }: { bill: Bill; isDia
             <Link className={primaryActionClass} href="/stock/bills/new" prefetch={false}>บันทึกบิลใหม่</Link></div></CancelledFacts>
           : <Section title="บันทึกผิด"><div className="grid gap-3"><p className="m-0 text-sm">บิลที่ยืนยันแล้วแก้ไม่ได้ ถ้าคีย์ผิดให้{bill.can_reverse ? "ยกเลิกรายการนี้" : "ผู้บริหารยกเลิกบิล"} แล้วบันทึกใหม่ให้ถูก</p>
             {bill.can_reverse && <div><ReverseForm id={bill.id} subject={`บิล ${bill.number}${total ? ` ยอด ${total}` : ""}`} action={reverseBill} isOpenAtFirst={isCancelling} effects={[
-              ...(projectCents !== BigInt(0) ? [`ยอด ${signedMoney(projectCents.toString())} จะไม่นับในค่าใช้จ่ายโครงการ`] : []),
+              ...(projectCents !== BigInt(0) ? [`ยอด ${signedMoney(projectCents.toString())} จะไม่นับในค่าใช้จ่ายไซต์`] : []),
               ...stored.map(item => `${item} จะถูกดึงออกจากคลัง`), ...slips.map(slip => `ใบเบิก ${slip.number} จะถูกยกเลิกไปด้วย`), "บิลยังเปิดดูย้อนหลังได้"]} /></div>}</div></Section>}
       </div>
       <div className="grid min-w-0 content-start gap-5 max-md:[&>section:last-child]:border-b min-[1100px]:-ml-5 min-[1100px]:border-l min-[1100px]:pl-5">

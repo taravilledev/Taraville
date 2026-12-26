@@ -53,11 +53,11 @@ function importReview(kind: LegacyKind, picked: Pick<LegacyRow, "name" | "unit_l
   const names = picked.slice(0, 10).map(row => kind === "product" && row.unit_label ? `${row.name} (${row.unit_label})` : row.name);
   const more = count - names.length;
   return {
-    title: `เอา${noun[kind]} ${count.toLocaleString("th-TH")} รายการเข้าข้อมูลหลัก`, cancelLabel: "กลับไปดูก่อน", confirmLabel: "ยืนยัน เอามา", isDestructive: false,
+    title: `เอา${noun[kind]} ${count.toLocaleString("th-TH")} รายการเข้าหน้าสินค้าและผู้ขาย`, cancelLabel: "กลับไปดูก่อน", confirmLabel: "ยืนยัน เอามา", isDestructive: false,
     description: [
       `${names.join(" · ")}${more > 0 ? ` และอีก ${more.toLocaleString("th-TH")} รายการ` : ""}`,
       picked.some(row => row.group_size > 1) ? "ชื่อซ้ำแบบอื่นในกลุ่มเดียวกันจะถูกซ่อน" : "",
-      "เอามาแล้วย้อนในหน้านี้ไม่ได้ ถ้าเอาผิดต้องไปปิดใช้งานที่ข้อมูลหลัก",
+      "เอามาแล้วย้อนในหน้านี้ไม่ได้ ถ้าเอาผิดต้องไปปิดใช้งานที่หน้าสินค้าและผู้ขาย",
     ].filter(Boolean).join(" · "),
   };
 }

@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStockStaff } from "@/lib/supabase/staff";
 import { stockAccess } from "@/lib/stock/access";
@@ -14,8 +13,9 @@ import { ForbiddenNotice } from "@/components/forbidden-notice";
 import { noticeClass } from "@/components/notice";
 import { OUTPUT_LIMIT, outputTotal, SHEET_HEADERS, sheetCells } from "../cost-output";
 import { projectName } from "../project-name";
+import { BackLink } from "@/components/back-link";
 
-export const metadata = { title: "พิมพ์ค่าใช้จ่ายก่อสร้าง · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "พิมพ์ค่าใช้จ่าย · Taraville Group", robots: { index: false, follow: false } };
 type Search = Promise<Record<string, string | string[] | undefined>>;
 export default function CostPrintPage({ searchParams }: { searchParams: Search }) {
   return <Suspense fallback={<PageSkeleton />}><Paper searchParams={searchParams} /></Suspense>;
@@ -48,7 +48,7 @@ async function Paper({ searchParams }: { searchParams: Search }) {
   if (!list || (filters.project && !project)) notFound();
   const subType = list.sub_types.find(item => item.expense_category_id === filters.category);
   const scope = [
-    project ? `โครงการ ${projectName(project)}` : "ทุกโครงการ", filters.company && `บริษัท ${companyLabel[filters.company]}`, filters.kind && `ประเภท ${costKindLabel[filters.kind]}`,
+    project ? `ไซต์ ${projectName(project)}` : "ทุกไซต์", filters.company && `บริษัท ${companyLabel[filters.company]}`, filters.kind && `ประเภท ${costKindLabel[filters.kind]}`,
     filters.group ? costGroupLabel[filters.group] : `ทุกกลุ่ม (${COST_GROUPS.map(group => costGroupLabel[group]).join(", ")})`, subType?.label, periodText(filters), filters.status && "เฉพาะรายการรอจ่าย", filters.q && `ค้นหา “${filters.q}”`,
   ].filter(Boolean).join(", ");
   const withheld = sumCents(list.rows.map(row => row.withheld_cents));
@@ -56,8 +56,8 @@ async function Paper({ searchParams }: { searchParams: Search }) {
   return <AppShell staff={staff} wide>
     <style>{printCss}</style>
     <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
-      <Link href={costHref(filters)} prefetch={false}>กลับหน้าค่าใช้จ่ายก่อสร้าง</Link><PrintButton disabled={list.row_count === 0} /></div>
-    {list.row_count > OUTPUT_LIMIT && <p className={`${noticeClass} mb-4`}>มี {list.row_count.toLocaleString("th-TH")} รายการ หน้านี้แสดง {OUTPUT_LIMIT.toLocaleString("th-TH")} รายการล่าสุด กรุณาเลือกปี โครงการ หรือกลุ่มก่อนพิมพ์</p>}
+      <BackLink href={costHref(filters)}>ค่าใช้จ่าย</BackLink><PrintButton disabled={list.row_count === 0} /></div>
+    {list.row_count > OUTPUT_LIMIT && <p className={`${noticeClass} mb-4`}>มี {list.row_count.toLocaleString("th-TH")} รายการ หน้านี้แสดง {OUTPUT_LIMIT.toLocaleString("th-TH")} รายการล่าสุด กรุณาเลือกปี ไซต์ หรือกลุ่มก่อนพิมพ์</p>}
     <div className="cost-paper overflow-x-auto rounded-md border bg-card p-5">
       <h1 className="m-0 text-lg">สรุปค่าใช้จ่ายก่อสร้าง</h1>
       <p className="m-0 text-sm">{scope}</p>

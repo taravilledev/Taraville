@@ -1,5 +1,8 @@
 export const shellClass = "flex min-h-dvh flex-col"
 
+// Room for the phone's bottom bar: sticky footers inside the page sit on --bar-h too.
+export const phoneBarSpaceClass = "max-md:[--bar-h:calc(4.25rem+env(safe-area-inset-bottom))] max-md:pb-(--bar-h) print:pb-0"
+
 export const shellMainClass =
   "mx-auto w-[min(100%-48px,var(--content-w))] flex-1 pt-6 pb-[max(2rem,env(safe-area-inset-bottom))] " +
   "min-[1180px]:w-[min(100%-80px,1040px)] max-[640px]:w-[calc(100%-28px)] max-[640px]:pt-4"

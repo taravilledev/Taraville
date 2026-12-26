@@ -15,7 +15,8 @@ const workSchema = z.object({
 });
 const tagsSchema = z.record(z.uuid(), z.object({ count: z.number().int(), status: statusSchema, plot_code: z.string().nullable() }));
 export type LeadCase = z.infer<typeof workSchema>["cases"][number];
-export type LeadCaseDetail = { plot: string | null; nextStep: string | null; outstanding: string | null; progress: ProjectProgress | null };
+/** `home` is the plot and the house; `due` and `overdue` are satang strings. */
+export type LeadCaseDetail = { home: string | null; nextStep: string | null; waitingSince: string | null; due: string; overdue: string; progress: ProjectProgress | null };
 export type LeadWork = { canCreate: boolean; cases: (LeadCase & { detail: LeadCaseDetail | null })[] };
 
 /** Financial extras for a case card. Any failure drops them: the card keeps its status-only form. */
@@ -24,8 +25,9 @@ async function caseDetail(supabase: Supabase, id: string): Promise<LeadCaseDetai
     const { data, error } = await supabase.rpc("sales_case_detail", { p_case_id: id });
     if (error) return null;
     const sale = caseDetailSchema.parse(data);
-    const { step, summary, progress } = await loadCaseData(supabase, sale);
-    return { plot: sale.unit_label ?? null, nextStep: step?.title ?? null, outstanding: summary?.outstanding ?? null, progress };
+    const { step, money, progress, house, waitingSince } = await loadCaseData(supabase, sale);
+    return { home: [sale.unit_label, house].filter(Boolean).join(" · ") || null, nextStep: step?.title ?? null, waitingSince: step && step.kind !== "done" ? waitingSince : null,
+      due: money?.due ?? "0", overdue: money?.overdue ?? "0", progress };
   } catch { return null; }
 }
 

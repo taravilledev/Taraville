@@ -9,6 +9,7 @@ import { ActionForm, type ActionState } from "./action-form";
 import { ContactFields, type ContactErrors } from "./contact-fields";
 import { SurveyConsent } from "./consent-fields";
 import { formHasDraft } from "./form-draft";
+import { Pencil } from "lucide-react";
 
 const STEPS = ["ข้อมูลติดต่อ", "แบบสอบถาม", "ตรวจและบันทึก"] as const;
 type Step = 1 | 2 | 3;
@@ -92,7 +93,7 @@ export function WalkinSteps({ formId, staff, owners, action, survey, attestation
     </ol>
     <ActionForm id={formId} sticky action={action} onFieldError={revealField}
       next={step === 3 ? undefined : { label: step === 1 ? "ถัดไป · แบบสอบถาม" : "ถัดไป · ตรวจและบันทึก", onClick: goNext }}
-      secondaryAction={step === 1 ? undefined : { label: "← ย้อนกลับ", onClick: () => goTo((step - 1) as Step) }}>
+      secondaryAction={step === 1 ? undefined : { label: "ย้อนกลับ", onClick: () => goTo((step - 1) as Step) }}>
       <div onChange={onChange}>
         <div hidden={step !== 1}><ContactFields staff={staff} owners={owners} errors={errors} isStepped /></div>
         <section hidden={step !== 2} id="survey" className={formCardClass} aria-labelledby="survey-title">
@@ -104,14 +105,14 @@ export function WalkinSteps({ formId, staff, owners, action, survey, attestation
         <div hidden={step !== 3}>
           <section className={formCardClass} aria-labelledby="review-contact-title">
             <div className={sectionHeadingClass}><h2 id="review-contact-title">ข้อมูลติดต่อ</h2>
-              <button type="button" className={textActionClass} onClick={() => goTo(1)}>แก้ข้อมูลติดต่อ</button></div>
+              <button type="button" className={textActionClass} onClick={() => goTo(1)}><Pencil aria-hidden="true" />แก้ข้อมูลติดต่อ</button></div>
             <dl className="m-0 grid grid-cols-[7rem_1fr] gap-y-2 text-sm [&_dd]:m-0 [&_dt]:text-muted-foreground">
               <dt>ชื่อ</dt><dd>{snapshot.name}</dd><dt>เบอร์โทร</dt><dd>{snapshot.phone}</dd><dt>ผู้ดูแล</dt><dd>{ownerName}</dd>
             </dl>
           </section>
           <section className={formCardClass} aria-labelledby="review-survey-title">
             <div className={sectionHeadingClass}><h2 id="review-survey-title">แบบสอบถาม</h2>
-              <button type="button" className={textActionClass} onClick={() => goTo(2)}>แก้แบบสอบถาม</button></div>
+              <button type="button" className={textActionClass} onClick={() => goTo(2)}><Pencil aria-hidden="true" />แก้แบบสอบถาม</button></div>
             <p className={`${formHintClass} mb-0`}>{snapshot.answered
               ? `ตอบ ${snapshot.answered} ข้อ · ${snapshot.isConsent ? "ลูกค้ายินยอมแล้ว" : "ลูกค้ายังไม่ยินยอม"}`
               : "ไม่มีแบบสอบถาม · บันทึกคำขอติดต่อกลับอย่างเดียว"}</p>

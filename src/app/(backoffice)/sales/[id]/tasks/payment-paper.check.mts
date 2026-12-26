@@ -1,108 +1,60 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { runInNewContext } from "node:vm";
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
-import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
+import { loadWith } from "../../../../../lib/load-for-check.mjs";
 
-const require = createRequire(import.meta.url);
-function load(relative: string, imports: Record<string, unknown> = {}) {
-  const exports: Record<string, unknown> = {};
-  runInNewContext(ts.transpileModule(readFileSync(new URL(relative, import.meta.url), "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText, { exports, require: (name: string) => imports[name] ?? require(name) });
-  return exports;
-}
-const utils = { "@/lib/utils": load("../../../../../lib/utils.ts") };
-const ui = (name: string, imports: Record<string, unknown> = {}) => load(`../../../../../components/ui/${name}.tsx`, { ...utils, ...imports });
-const checkRow = load("../../../../../components/check-row.tsx");
-const states: unknown[] = [];
-let cursor = 0;
-let currentAction: (state: ActionState, data: FormData) => Promise<ActionState> = async () => ({ error: "unbound" });
-const receiptPaper = load("../../documents/[id]/receipt-paper.tsx", {
-  "@/lib/sales/money": load("../../../../../lib/sales/money.ts"),
-  "@/lib/sales/date": load("../../../../../lib/sales/date.ts"),
-  "./contract-money-text": load("../../documents/[id]/contract-money-text.ts"),
-  "./receipt-paper.module.css": { default: {} },
-}) as typeof import("../../documents/[id]/receipt-paper");
-const taravilleReceipt = load("../../documents/[id]/taraville-receipt-paper.tsx", {
-  "@/lib/sales/house-type": load("../../../../../lib/sales/house-type.ts"),
-  "@/lib/sales/transfer-day": load("../../../../../lib/sales/transfer-day.ts"),
-  "@/lib/sales/money": load("../../../../../lib/sales/money.ts"),
-  "./contract-money-text": load("../../documents/[id]/contract-money-text.ts"),
-  "./receipt-paper": receiptPaper,
-  "./receipt-paper.module.css": { default: {} },
-}) as typeof import("../../documents/[id]/taraville-receipt-paper");
-const paper = load("./payment-paper.tsx", {
-  react: { ...require("react"), useState: (initial: unknown) => {
-    const index = cursor++;
-    if (states[index] === undefined) states[index] = typeof initial === "function" ? initial() : initial;
-    return [states[index], (value: unknown) => { states[index] = value; }];
-  }, useRef: () => ({ current: null }), useEffect: () => {} },
-  "next/image": { default: (props: Record<string, unknown>) => createElement("img", props) },
-  "@/app/(backoffice)/walkin/action-form": { ActionForm: ({ action, children, label }: { action: typeof currentAction; children: string; label: string }) => {
-    currentAction = action;
-    return createElement("form", null, children, createElement("button", { type: "submit" }, label));
-  } },
-  "@/lib/sales/money": load("../../../../../lib/sales/money.ts"),
-  "@/lib/sales/date": load("../../../../../lib/sales/date.ts"),
-  "@/lib/sales/down-plan": load("../../../../../lib/sales/down-plan.ts"), "@/lib/sales/transfer-day": load("../../../../../lib/sales/transfer-day.ts"),
-  "@/components/ui/button": ui("button"),
-  "@/components/check-row": checkRow,
-  "@/components/ui/native-select": ui("native-select"),
-  "@/lib/sales/financial-models": { paymentMethods: { cash: "เงินสด", transfer: "โอนเงิน", cheque: "เช็คที่เรียกเก็บแล้ว" } },
-  "../../evidence-upload": { EvidenceUpload: () => createElement("input", { type: "hidden", name: "proof_path", value: "test-proof" }) },
-  "../../documents/[id]/receipt-paper": receiptPaper,
-  "../../documents/[id]/taraville-receipt-paper": taravilleReceipt,
-  "../../sales.module.css": { default: {} }, "./payment-paper.module.css": { default: {} },
-}) as typeof import("./payment-paper");
-let writes = 0;
-const base = { caseId: "case", customerName: "Synthetic customer", customerAddress: "Synthetic address", label: "Design fee instalment", amountCents: "350000",
-  finalLabel: "FINAL MUTATION", action: async () => { writes++; return { error: "server rejection retains form" }; } };
-const render = (props: Parameters<typeof paper.PaymentPaper>[0]) => { cursor = 0; return renderToStaticMarkup(createElement(paper.PaymentPaper, props)); };
-const invoiceProps = { ...base, mode: "invoice" as const, hiddenFields: { position: "1" } };
-const invoice = render(invoiceProps);
-assert.equal((invoice.match(/<form/g) ?? []).length, 1);
-assert.match(invoice, /<input(?=[^>]*name="due_date")(?=[^>]*required="")(?=[^>]*value="")[^>]*>/);
-assert.ok(invoice.includes("แก้ไขใบแจ้งชำระบนเอกสาร") && invoice.includes("3,500.00"));
-assert.ok(!invoice.includes("FINAL MUTATION"), "Initial submit is preview, not issue");
-assert.ok((await currentAction({ error: "" }, new FormData())).error, "Blank due date cannot enter review");
-assert.equal(writes, 0);
-const dated = new FormData(); dated.set("due_date", "2026-12-01");
-await currentAction({ error: "" }, dated);
-assert.equal(states[1], "2026-12-01", "Preview uses the submitted date even when native input state lags");
-assert.equal(writes, 0, "Preview does not invoke server action");
-const invoiceReview = render(invoiceProps);
-assert.ok(invoiceReview.includes("ตัวอย่างใบแจ้งชำระ") && invoiceReview.includes("FINAL MUTATION"));
-assert.match(invoiceReview, /name="confirmed"/);
-assert.doesNotMatch(invoiceReview, /name="amount"/);
-assert.ok(invoiceReview.includes('name="position" value="1"'));
-await currentAction({ error: "" }, new FormData());
-assert.equal(writes, 1, "Final review submit uses existing server action");
-states.length = 0;
-const receiptProps = { ...base, mode: "receipt" as const };
-const receipt = render(receiptProps);
-assert.ok(receipt.includes("เตรียมใบเสร็จบนเอกสาร") && receipt.includes("แก้ยอดไม่ได้"));
-assert.doesNotMatch(receipt, /name="amount(?:_cents)?"/);
-assert.ok(receipt.includes('name="proof_path"'));
-states[2] = "transfer";
-render(receiptProps);
-const noProof = new FormData(); noProof.set("paid_date", String(states[1]));
-assert.match((await currentAction({ error: "" }, noProof)).error, /แนบหลักฐาน/, "Transfer needs evidence before preview");
-const proof = new FormData(); proof.set("proof_path", "synthetic-proof"); proof.set("paid_date", String(states[1]));
-await currentAction({ error: "" }, proof);
-assert.equal(writes, 1);
-const receiptReview = render(receiptProps);
-assert.ok(receiptReview.includes("ตัวอย่างใบเสร็จ · ยังไม่ออกเลข · ยังไม่ยืนยันรับเงินจริง"));
-assert.ok(receiptReview.includes('name="proof_path"'), "Upload stays mounted through review");
-assert.ok(receiptReview.includes('name="method" value="transfer"'));
-assert.doesNotMatch(receiptReview, /name="funds_confirmed"/, "Preparation never confirms money");
-states.length = 0;
-const normalReceipt = render({ ...receiptProps, amountEditable: true, kindOptions: [{ value: "unallocated", label: "เงินเข้า" }] });
-assert.ok(normalReceipt.includes('name="amount"') && normalReceipt.includes('name="kind"'));
+const load = loadWith({
+  "../../slip-upload": { SlipUpload: ({ title }: { title: string }) => createElement("p", null, title) },
+  "../agreement-actions": { recordAcceptance: () => {} }, "../evidence-upload": { EvidenceUpload: () => null },
+});
+const tasks = "app/(backoffice)/sales/[id]/tasks", papers = "app/(backoffice)/sales/documents/[id]";
+const paper = load(`${tasks}/payment-paper.tsx`) as typeof import("./payment-paper");
+const { InvoicePaper } = load(`${tasks}/invoice-paper.tsx`) as typeof import("./invoice-paper");
+const { ReceivePaper } = load(`${tasks}/receive-paper.tsx`) as typeof import("./receive-paper");
+const receiptPaper = load(`${papers}/receipt-paper.tsx`) as typeof import("../../documents/[id]/receipt-paper");
+const taravilleReceipt = load(`${papers}/taraville-receipt-paper.tsx`) as typeof import("../../documents/[id]/taraville-receipt-paper");
+
+// ---- Baan Kunapap invoices and receipts are typed on their own paper, with no preview screen (ADR 0096).
+const shut = (why: string) => ({ title: "Synthetic", shut: { why } });
+const bkp = { brand: "BAAN_KUNAPAP" as const, action: async () => ({ error: "" }), customer: { full_name: "Synthetic customer", address: "Synthetic address", salesperson: "Synthetic seller" },
+  issuer: { legal_name: "Synthetic BKP Co.", address: "Synthetic office", contact: "000", tax_id: "0000000000000" },
+  panels: { customer: { title: "Customer", note: "", form: "customer form" }, company: shut("Executives only"), deal: shut("From the design fee"), paid: shut("From receipts") } };
+const invoice = (props: Partial<ComponentProps<typeof InvoicePaper>> = {}) => renderToStaticMarkup(createElement(InvoicePaper, { ...bkp, label: "Design fee 1", amountCents: "350000", grossCents: "350000", ...props }));
+const designInvoice = invoice({ hiddenFields: { position: "1" }, before: { label: "Plans delivered", note: "Synthetic note" } });
+assert.equal((designInvoice.match(/<form/g) ?? []).length, 1);
+assert.match(designInvoice, /aria-label="ใบแจ้งชำระที่กำลังกรอก"/);
+assert.match(designInvoice, /<input(?=[^>]*type="date")(?=[^>]*name="due_date")(?=[^>]*value="")[^>]*>/, "The due date starts blank");
+assert.match(designInvoice, /Synthetic BKP Co\..*3,500\.00/);
+assert.ok(designInvoice.includes('name="position" value="1"'));
+assert.doesNotMatch(designInvoice, /name="amount"|ดูตัวอย่าง|แปลงที่จอง/, "No amount to type, no preview step, no plot to go to");
+assert.match(designInvoice, /aria-disabled="true"[^>]*>ยืนยันออกใบแจ้งชำระ/);
+assert.match(invoice({ suggestedDueDate: "2099-12-01", before: { label: "Plans delivered", note: "" } }), /ติ๊กยืนยันว่าPlans deliveredก่อน/, "Billing waits for the delivery tick");
+assert.match(invoice({ suggestedDueDate: "2099-12-01" }), /ติ๊กยืนยันก่อนออกใบแจ้งชำระ/);
+assert.match(designInvoice, /data-go="customer\.full_name"[^>]*>Synthetic customer/);
+assert.match(designInvoice, /data-go="deal\.amount"[^>]*>3,500\.00/);
+const accepted = invoice({ suggestedDueDate: "2026-12-01", acceptanceDate: "2026-11-01" });
+assert.match(accepted, /<input type="hidden" name="due_date" value="2026-12-01"/, "The contract sets this due date, so it is not typed");
+assert.doesNotMatch(accepted, /type="date"/);
+assert.match(accepted, /วันที่ตรวจรับจริง · ชำระภายใน 30 วัน/);
+assert.match(accepted, /นับจากวันที่ตรวจรับจริง .* อีก 30 วันปฏิทินตามสัญญา/);
+assert.match(invoice({ amountCents: "0", creditCents: "350000" }), /สรุปชำระด้วยเครดิตเดิม.*บันทึกงวดที่ชำระครบด้วยเครดิตเดิม/);
+
+const receive = (props: Partial<ComponentProps<typeof ReceivePaper>> = {}) => renderToStaticMarkup(createElement(ReceivePaper, { ...bkp, caseId: "case", isReceiveNow: false, items: [{ kind: "instalment", description: "Instalment 1", owed: "350000" }], ...props }));
+const instalment = receive({ hiddenFields: { invoice_id: "bill" } });
+assert.match(instalment, /<input(?=[^>]*name="amount")(?=[^>]*value="3500.00")[^>]*>/, "The amount owed is suggested and can be changed");
+assert.ok(instalment.includes('name="invoice_id" value="bill"') && instalment.includes('name="kind" value="instalment"'));
+assert.ok(instalment.includes("ส่งรายการรับเงินเพื่อตรวจยืนยัน"));
+assert.doesNotMatch(instalment, /name="funds_confirmed"|ดูตัวอย่าง/, "Preparing never confirms money");
+const design = receive({ items: [{ kind: "design_fee", description: "Design fee 1", owed: "350000", isFixed: true }] });
+assert.doesNotMatch(design, /name="amount"|ใส่ยอดค้าง/, "A design fee bill is paid whole");
+assert.match(design, /data-go="deal\.amount"[^>]*>3,500\.00/);
+assert.match(design, /<td>1\.00<\/td><td>งวด<\/td>/);
+assert.match(receive({ items: [{ kind: "unallocated", description: "", owed: "0" }] }), /ใส่จำนวนเงินที่รับ/);
+
+// ---- What the person who confirms the money sees, and the printed papers.
+const receiptProps = { brand: "BAAN_KUNAPAP" as const, customerName: "Synthetic customer", customerAddress: "Synthetic address", label: "Design fee instalment", amountCents: "350000", issuer: bkp.issuer };
 const preview = renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...receiptProps, date: "2026-11-09", payerName: "<script>", method: "cash" }));
+assert.match(preview, /Synthetic BKP Co\./, "The preview names the company the receipt will print");
 assert.ok(preview.includes("&lt;script&gt;") && preview.includes("2569"));
 assert.ok(!preview.includes("<input") && !preview.includes("<form"));
 const taraville = { ...receiptProps, brand: "TARAVILLE" as const, plot: "D18(999/63)",
@@ -150,33 +102,12 @@ assert.match(issuedInvoice, /ยอดต้องชำระตามเอก
 assert.match(issuedInvoice, /เจ็ดพันห้าร้อยบาทถ้วน/);
 assert.match(issuedInvoice, /ยอดสุทธิหลังปรับ/);
 assert.doesNotMatch(issuedInvoice, /ผู้รับเงิน|วิธีชำระ/);
-console.log("PASS: inline payment papers, local review before mutation, exact fixed design amount, proof retention and brand-safe readonly preview");
+console.log("PASS: invoices and receipts typed on the paper, fixed design amount and due date, printed papers of both companies");
 
-states.length = 0;
-const acceptanceInvoice = { ...invoiceProps, fixedDueDate: "2026-12-01", acceptanceDate: "2026-11-01" };
-const fixed = render(acceptanceInvoice);
-assert.match(fixed, /<input(?=[^>]*name="due_date")(?=[^>]*readOnly="")(?=[^>]*value="2026-12-01")[^>]*>/);
-assert.match(fixed, /วันที่ตรวจรับจริง/);
-const wrongDate = new FormData(); wrongDate.set("due_date", "2026-12-02");
-assert.match((await currentAction({ error: "" }, wrongDate)).error, /วันที่ตรวจรับจริงบวก 30 วัน/);
-const actualDue = new FormData(); actualDue.set("due_date", "2026-12-01");
-await currentAction({ error: "" }, actualDue);
-const fixedReview = render(acceptanceInvoice);
-assert.match(fixedReview, /วันที่ตรวจรับจริง · ชำระภายใน 30 วัน/);
-assert.match(fixedReview, /name="due_date" value="2026-12-01"/);
-
-const { AcceptanceForm } = load("../acceptance-form.tsx", {
-  "@/app/(backoffice)/walkin/action-form": { ActionForm: ({ children }: { children: string }) => createElement("form", null, children) },
-  "../agreement-actions": { recordAcceptance: () => {} }, "../evidence-upload": { EvidenceUpload: () => null }, "../sales.module.css": { default: {} },
-  "@/lib/sales/down-plan": load("../../../../../lib/sales/down-plan.ts"), "@/lib/sales/transfer-day": load("../../../../../lib/sales/transfer-day.ts"),
-  "@/components/ui/button": ui("button"),
-  "@/components/check-row": checkRow,
-  "@/components/ui/field": ui("field", { "@/components/ui/label": ui("label"), "@/components/ui/separator": ui("separator") }),
-  "@/components/ui/input": ui("input"), "@/components/ui/textarea": ui("textarea"),
-}) as typeof import("../acceptance-form");
+const { AcceptanceForm } = load("app/(backoffice)/sales/[id]/acceptance-form.tsx") as typeof import("../acceptance-form");
 const acceptanceProps = { caseId: "case", identity: { id: "row", version: 1, requestId: "request" } };
 const datedAcceptance = renderToStaticMarkup(createElement(AcceptanceForm, { ...acceptanceProps, requiresDate: true }));
 assert.match(datedAcceptance, /<input(?=[^>]*name="acceptance_date")(?=[^>]*required="")[^>]*>/);
 assert.match(datedAcceptance, /max="\d{4}-\d{2}-\d{2}"/);
 assert.doesNotMatch(renderToStaticMarkup(createElement(AcceptanceForm, acceptanceProps)), /name="acceptance_date"/);
-console.log("PASS: actual acceptance date entry, readonly derived invoice date and unchanged legacy date flow");
+console.log("PASS: actual acceptance date entry, unchanged legacy date flow");

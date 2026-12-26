@@ -23,7 +23,7 @@ const buttonStyles = cva(
         default: "h-(--control-h) px-4 py-2 has-[>svg]:px-3",
         sm: "h-(--tap-min) gap-1.5 rounded-sm px-3 has-[>svg]:px-2.5",
         lg: "h-(--control-h) rounded-sm px-6 has-[>svg]:px-4",
-        auto: "min-h-(--tap-min) gap-0 border px-4 py-2",
+        auto: "min-h-(--tap-min) gap-0 has-[>svg]:gap-2 border px-4 py-2",
         icon: "size-(--control-h)",
         "icon-sm": "size-(--tap-min)",
       },

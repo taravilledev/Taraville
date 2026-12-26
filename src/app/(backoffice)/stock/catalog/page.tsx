@@ -10,13 +10,14 @@ import { Drawer } from "@/components/drawer";
 import { ForbiddenNotice } from "@/components/forbidden-notice";
 import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
-import { tabLinksClass } from "@/components/tab-links";
-import { textActionClass } from "@/components/action-link-styles";
+import { TabCount, tabLinksClass } from "@/components/tab-links";
+import { secondaryActionClass } from "@/components/action-link-styles";
+import { Archive } from "lucide-react";
 import { saveExpenseCategory, saveUnit } from "./actions";
 import { AddLabelledForm, LabelledList } from "./catalog-forms";
 import { Products, Suppliers, addButton } from "./catalog-lists";
 
-export const metadata = { title: "ข้อมูลหลัก · สต็อก · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "สินค้าและผู้ขาย · Taraville Group", robots: { index: false, follow: false } };
 type Params = Promise<{ tab?: string | string[]; q?: string | string[]; page?: string | string[] }>;
 export default function CatalogPage({ searchParams }: { searchParams: Params }) {
   return <Suspense fallback={<PageSkeleton />}><Catalog searchParams={searchParams} /></Suspense>;
@@ -39,14 +40,15 @@ async function Catalog({ searchParams }: { searchParams: Params }) {
   const search = one(params.q).trim().slice(0, 200);
   const [catalog, access] = await Promise.all([stockCatalog(supabase), stockAccess(supabase)]);
   if (!catalog || !access) return <AppShell staff={staff}>
-    <ForbiddenNotice need="ดูข้อมูลหลักสต็อกได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock" backLabel="กลับหน้าสต็อก" />
+    <ForbiddenNotice need="ดูสินค้าและผู้ขายได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" />
   </AppShell>;
+  const counts = { products: catalog.products.length, suppliers: catalog.suppliers.length, units: catalog.units.length, categories: catalog.expense_categories.length };
   return <AppShell staff={staff}>
-    <Link className={textActionClass} href="/stock" prefetch={false}>← สต็อก</Link>
-    <div className={`${pageHeaderClass} mt-2`}><div><h1>ข้อมูลหลัก</h1><p>สินค้า ผู้ขาย หน่วย และหมวดค่าใช้จ่ายที่ใช้ร่วมกันทุกงานสต็อก</p></div>
-      {(access.product_maintain || access.supplier_maintain) && <Link className={textActionClass} href="/stock/catalog/legacy" prefetch={false}>ของจากระบบเก่า</Link>}</div>
-    <nav className={`${tabLinksClass} mt-6`} aria-label="ข้อมูลหลัก">
-      {visibleTabs.map(item => <Link key={item.key} href={`/stock/catalog?tab=${item.key}`} prefetch={false} aria-current={item.key === tab ? "page" : undefined}>{item.label}</Link>)}
+    <div className={pageHeaderClass}><div><h1>สินค้าและผู้ขาย</h1><p>ใช้ร่วมกันในบิลซื้อ การเบิก และค่าใช้จ่าย</p></div>
+      {(access.product_maintain || access.supplier_maintain) && <Link className={secondaryActionClass} href="/stock/catalog/legacy" prefetch={false}><Archive aria-hidden="true" />ของจากระบบเก่า</Link>}</div>
+    <nav className={`${tabLinksClass} mt-6`} aria-label="หมวดรายการ">
+      {visibleTabs.map(item => <Link key={item.key} href={`/stock/catalog?tab=${item.key}`} prefetch={false} aria-current={item.key === tab ? "page" : undefined}>
+        {item.label}<TabCount>{counts[item.key]}</TabCount></Link>)}
     </nav>
     {tab === "products" && <Products catalog={catalog} access={access} search={search} page={parsePage(one(params.page))} />}
     {tab === "suppliers" && <Suppliers catalog={catalog} access={access} search={search} />}

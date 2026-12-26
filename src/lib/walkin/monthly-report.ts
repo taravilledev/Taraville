@@ -29,6 +29,9 @@ export const reportFiltersSchema = z.object({
 /** Current month as YYYY-MM on the Asia/Bangkok calendar. */
 export const currentMonth = (now = new Date()) => now.toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }).slice(0, 7);
 
+/** The YYYY-MM `step` months away. */
+export const shiftMonth = (month: string, step: number) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + step, 1)).toISOString().slice(0, 7);
+
 /** "ตุลาคม 2569" for a YYYY-MM value (Buddhist year, as the rest of the app). */
 export function monthLabel(month: string) {
   return new Date(`${month}-15T12:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", month: "long", year: "numeric" });
