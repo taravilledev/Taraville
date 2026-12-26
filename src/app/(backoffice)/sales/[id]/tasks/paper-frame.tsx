@@ -1,0 +1,51 @@
+"use client";
+
+import { useId, type ReactNode } from "react";
+import { Pencil } from "lucide-react";
+import { formErrorClass } from "@/components/form-feedback";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+/** A document filled in on its own paper, with what it still needs beside it; under 1024px that goes below the paper. None of it prints (ADR 0096). */
+export function PaperFrame({ label, paper, children }: { label: string; paper: ReactNode; children: ReactNode }) {
+  return <div className="grid items-start gap-4 min-[1024px]:grid-cols-[minmax(0,1fr)_19rem] print:hidden">
+    <div className="grid min-w-0 gap-4">{paper}</div>
+    <aside aria-label={label} className="flex min-w-0 flex-col rounded-lg border bg-card min-[1024px]:sticky min-[1024px]:top-4 min-[1024px]:max-h-[calc(100dvh-2rem)]">{children}</aside>
+  </div>;
+}
+
+/** The part of the side that scrolls when it is taller than the screen; `PaperFinish` goes after it. */
+export function PaperSide({ children }: { children: ReactNode }) {
+  return <div className="grid min-h-0 gap-4 p-4 min-[1024px]:overflow-y-auto">{children}</div>;
+}
+
+/** Every blank place on the paper; pressing one goes to it. */
+export function MissingPlaces({ places, note }: { places: { id: string; label: string; onGo: () => void }[]; note: string }) {
+  return <section className="grid gap-2"><strong className={places.length ? undefined : "text-success-ink"}>{places.length ? `ยังว่าง ${places.length} ช่อง` : "✓ กรอกครบแล้ว"}</strong>
+    {places.length > 0 && <><p className="m-0 text-sm text-muted-foreground">{note}</p>
+      <div className="flex flex-wrap gap-2">{places.map(({ id, label, onGo }) => <button key={id} type="button" onClick={onGo}
+        className="min-h-(--tap-min) cursor-pointer rounded-t-sm border-0 border-b-2 border-dashed border-warn-ink bg-warn-tint px-3 text-start text-foreground">{label}</button>)}</div></>}
+  </section>;
+}
+
+/** Where a group of values comes from: typed on this paper, changed in a form that opens over it, or shut with the reason. */
+export type ValueSource = { name: string; onEdit?: (button: HTMLElement) => void; why?: string };
+export function ValueSources({ sources }: { sources: ValueSource[] }) {
+  return <section className="grid gap-1"><strong>ค่าบนกระดาษมาจาก</strong>
+    <ul className="m-0 list-none p-0">{sources.map(({ name, onEdit, why }) => <li key={name} className="flex min-h-(--tap-min) items-center justify-between gap-3 border-b py-1 last:border-b-0">
+      <span className="min-w-0">{name}{why && <small className="block text-sm text-muted-foreground">{why}</small>}</span>
+      {onEdit ? <Button type="button" variant="outline" size="sm" aria-label={`แก้${name}`} onClick={event => onEdit(event.currentTarget)}><Pencil aria-hidden="true" />แก้</Button>
+        : !why && <span className="shrink-0 text-sm text-muted-foreground">กรอกบนกระดาษ</span>}</li>)}</ul>
+  </section>;
+}
+
+const tones = { stop: "text-warn-ink", wait: "text-muted-foreground", ready: "text-success-ink" };
+/** The end of the side: why it cannot go on, and the one main button. It stays in sight while the rest of the side scrolls. */
+export function PaperFinish({ title, note, tone, error, children }: { title?: string; note: string; tone: keyof typeof tones; error: string; children: ReactNode }) {
+  const id = useId();
+  return <section className="grid shrink-0 gap-3 border-t p-4">
+    <div>{title && <strong className="text-md">{title}</strong>}<p id={id} role="status" className={cn("m-0", tones[tone])}>{note}</p></div>
+    {error && <p className={formErrorClass} role="alert">{error}</p>}
+    <div role="group" aria-describedby={id} className="grid gap-2">{children}</div>
+  </section>;
+}

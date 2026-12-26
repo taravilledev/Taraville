@@ -67,6 +67,27 @@ export const hasBuyerAddress = (values: PaperValues) => buyerAddressKeys.some(ke
 export const blankFields = (values: PaperValues, address: string, hasMissedCount: boolean) => paperFieldKeys.filter(key => !values[key].trim() && !paperFields[key].isOptional
   && (key !== "missed_count" || hasMissedCount)
   && !(key.startsWith("address_") && address.trim() && !hasBuyerAddress(values)));
+const area = { soi: "ซอย", road: "ถนน", subdistrict: "ตำบล", district: "อำเภอ", province: "จังหวัด" };
+type Kept = {
+  seller: { signer_name: string; contact: string; address_parts: Record<string, string> };
+  property: { location: Record<string, string>; land_price_per_wah_cents: string | null } | null | undefined; contractText: string;
+  summary: { details: Record<string, unknown>; house?: { usable_area_m2: number | null } | null; down_cents?: string | null; down_count?: number | null; down_date?: string | null };
+};
+/** Blank places whose value is kept outside the contract, as `source.name` of the word to press. The company's one-line address prints while its split one is empty. */
+export function keptBlanks({ seller, property, contractText, summary }: Kept): { id: string; label: string }[] {
+  const { signer_name, contact, address_parts: address } = seller;
+  const hasDown = !!summary.down_cents && summary.down_cents !== "0";
+  const places: [id: string, label: string, value: unknown][] = [
+    ["company.signer_name", "ผู้มีอำนาจลงนาม", signer_name],
+    ...Object.entries(Object.values(address).some(Boolean) ? { house_no: "บ้านเลขที่", moo: "หมู่ที่", ...area } : {}).map(([key, label]): [string, string, unknown] => [`company.address_${key}`, `${label}ของบริษัท`, address[key]]),
+    ["company.contact", "โทรศัพท์บริษัท", contact],
+    ["sale.model", "แบบบ้าน", summary.details.model], ["sale.usable_area", "พื้นที่ใช้สอย", summary.details.usable_area || summary.house?.usable_area_m2],
+    ...Object.entries(area).map(([key, label]): [string, string, unknown] => [`project.location_${key}`, `${label}ของโครงการ`, property?.location[key]]),
+    ["project.land_price_per_wah", "ราคาที่ดินต่อตารางวา", property?.land_price_per_wah_cents],
+    ["summary.down_count", "จำนวนงวดดาวน์", !hasDown || summary.down_count], ["summary.down_date", "วันนัดดาวน์งวดแรก", !hasDown || !summary.down_count || summary.down_date],
+    ["text.clause", "ข้อความสัญญา ข้อ 4–13", contractText]];
+  return places.filter(([, , value]) => !String(value ?? "").trim()).map(([id, label]) => ({ id, label }));
+}
 /** Why the paper cannot be printed yet; a blank place other than the name and the date only prints as a line. */
 export function paperProblem(values: PaperValues, today: string): { error: string; field: PaperField } | null {
   const id = digits(values.id_card_no).length;
