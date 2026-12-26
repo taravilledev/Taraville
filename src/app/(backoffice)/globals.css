@@ -22,12 +22,15 @@
   --danger: #b91c1c;
   --danger-ink: #991b1b;
   --danger-tint: #fee2e2;
+  --warn: #d97706;
   --warn-ink: #92400e;
   --warn-tint: #fef3c7;
   --warn-line: #fcd34d;
   /* Construction cost groups (ADR 0094): labour is --primary, อื่น ๆ is the neutral. Marks only, never text. */
   --cost-material: #b7791f;
   --cost-other: #a8a29e;
+  /* Construction costs beside money received (--success-ink) in the report chart. */
+  --spent: #2f6fb5;
   --brand-tv: #30b448;
   --brand-tv-accent: #f08424;
   --brand-bk: #303c54;
@@ -102,9 +105,11 @@
   --color-danger-ink: var(--danger-ink);
   --color-danger-tint: var(--danger-tint);
   --color-warn-ink: var(--warn-ink);
+  --color-warn: var(--warn);
   --color-warn-tint: var(--warn-tint);
   --color-warn-line: var(--warn-line);
   --color-cost-material: var(--cost-material);
+  --color-spent: var(--spent);
   --color-cost-other: var(--cost-other);
   --color-brand-tv: var(--brand-tv);
   --color-brand-tv-accent: var(--brand-tv-accent);

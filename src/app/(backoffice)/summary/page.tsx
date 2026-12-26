@@ -18,6 +18,7 @@ import * as styles from "./summary-styles";
 import paper from "./summary-print.module.css";
 import { buttonVariants } from "@/components/ui/button";
 import { PageStep } from "@/components/ui/icon-button";
+import { ReportHeader } from "../reports/report-header";
 
 const title = "การเงินบ้านคุณภาพ";
 export const metadata = { title: `${title} · Taraville Group`, robots: { index: false, follow: false } };
@@ -64,14 +65,11 @@ async function Summary({ searchParams }: Props) {
 
   return <AppShell staff={staff} wide>
     <div className={styles.page}>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="grid gap-1"><h1 className="m-0 text-title">{title}</h1><ReportScope report={report} query={query} /></div>
-        <div className={styles.actions}>
+      <ReportHeader current="/summary" note={<ReportScope report={report} query={query} />}>
           {report && <ReportGuide report={report} query={query} />}
           {report && <ReportOutputDialog key={query.params.toString()} report={report} title={`สรุป${title}`} today={today}
             csvHref={`/summary/export?${query.params}`} printHref={`/summary?${new URLSearchParams([...query.params, ["print", "1"]])}`} />}
-        </div>
-      </header>
+      </ReportHeader>
       {report && <SummaryCards report={report} params={query.params} money={filters.money} />}
       {facets && <CloseoutChip amount={facets.closeout} params={query.params} money={filters.money} />}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

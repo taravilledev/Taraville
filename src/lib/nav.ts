@@ -1,6 +1,6 @@
 import type { StockAccess } from "@/lib/stock/access"
 
-export type NavIcon = "home" | "overview" | "enquiries" | "leads" | "projects" | "finance" | "report" | "settings" | "sites" | "costs" | "bills" | "store" | "products" | "issue"
+export type NavIcon = "home" | "overview" | "enquiries" | "leads" | "projects" | "report" | "settings" | "sites" | "costs" | "bills" | "store" | "products" | "issue"
 // short: the name under the icon on the tablet rail. owns: paths outside href that belong to this item and light it.
 export type NavItem = { href: string; label: string; icon: NavIcon; short?: string; owns?: string[] }
 // jobs: what the arrow beside รับลูกค้า opens.
@@ -8,12 +8,13 @@ export type Nav = { groups: { label: string; items: NavItem[] }[]; settings: Nav
 
 export const homeLabel = { executive: "ภาพรวม", sale: "หน้าหลัก" }
 
-const FINANCE: NavItem = { href: "/summary", label: "การเงินบ้านคุณภาพ", short: "การเงิน", icon: "finance" }
+// ADR 0098: an Executive reads every report behind one item; Staff keep the Lead report, the only one they may open.
+const REPORTS: NavItem = { href: "/reports", label: "รายงาน", icon: "report", owns: ["/summary", "/leads/report"] }
+const LEAD_REPORT: NavItem = { href: "/leads/report", label: "รายงาน Lead", short: "รายงาน", icon: "report" }
 const SELL: NavItem[] = [
   { href: "/walkin/enquiries", label: "เรื่องจากเว็บไซต์", short: "เว็บไซต์", icon: "enquiries" },
   { href: "/leads", label: "ลูกค้า (Lead)", short: "ลูกค้า", icon: "leads" },
   { href: "/sales", label: "โครงการ", icon: "projects" },
-  { href: "/leads/report", label: "รายงาน Lead", short: "รายงาน", icon: "report" },
 ]
 const SITES: NavItem = { href: "/stock/projects", label: "ไซต์ก่อสร้าง", short: "ไซต์", icon: "sites" }
 const COSTS: NavItem = { href: "/costs", label: "ค่าใช้จ่าย", icon: "costs" }
@@ -35,8 +36,8 @@ export function navMenu(role: "sale" | "executive", access?: StockAccess | null)
   const canReceive = can("view", "cost_view", "receive")
   return {
     groups: [
-      { label: "", items: [{ href: "/dashboard", label: homeLabel[role], icon: isExecutive ? "overview" as const : "home" as const }, ...(isExecutive ? [FINANCE] : [])] },
-      { label: "งานขาย", items: SELL },
+      { label: "", items: [{ href: "/dashboard", label: homeLabel[role], icon: isExecutive ? "overview" as const : "home" as const }, ...(isExecutive ? [REPORTS] : [])] },
+      { label: "งานขาย", items: isExecutive ? SELL : [...SELL, LEAD_REPORT] },
       { label: "ก่อสร้าง", items: can("view") ? [SITES, ...(hasCosts ? [COSTS] : []), ...(canReceive ? [BILLS] : []), STORE, PRODUCTS] : [] },
     ].filter(group => group.items.length > 0),
     settings: { href: "/sales/settings/catalog", label: "ตั้งค่า", icon: "settings", owns: ["/sales/settings", "/stock/settings", "/stock/opening"] },

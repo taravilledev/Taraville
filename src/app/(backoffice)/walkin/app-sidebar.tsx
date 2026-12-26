@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { BriefcaseBusiness, ChartColumn, ChevronDown, Coins, HardHat, House, Inbox, LayoutDashboard, Lock, LogOut, Menu, Package, PackageMinus, ShoppingCart, SlidersHorizontal, Tags, UserPlus, Users, Wallet } from "lucide-react";
+import { BriefcaseBusiness, ChartColumn, ChevronDown, Coins, HardHat, House, Inbox, LayoutDashboard, Lock, LogOut, Menu, Package, PackageMinus, ShoppingCart, SlidersHorizontal, Tags, UserPlus, Users } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { MenuPopover } from "@/components/menu-popover";
@@ -15,7 +15,7 @@ import type { Staff } from "@/lib/walkin/models";
 import { roleWithTitle } from "@/lib/staff-labels";
 
 const ICONS: Record<NavIcon, ComponentType<{ size?: number; "aria-hidden"?: boolean }>> = {
-  home: House, overview: LayoutDashboard, finance: Wallet, enquiries: Inbox, leads: Users, projects: BriefcaseBusiness, report: ChartColumn,
+  home: House, overview: LayoutDashboard, enquiries: Inbox, leads: Users, projects: BriefcaseBusiness, report: ChartColumn,
   sites: HardHat, costs: Coins, bills: ShoppingCart, store: Package, products: Tags, issue: PackageMinus, settings: SlidersHorizontal,
 };
 // Three widths, one markup: the full sidebar (≥1180px), a rail with short names under the icons (768–1179px) and the phone sheet (<768px).
