@@ -11,7 +11,7 @@
 ## Confirmed facts, do not re-derive
 
 - `manual/` is its own package. The app does not install it, and Vercel builds the app with the folder present.
-- `.github/workflows/manual.yml` starts an empty database, serves the app, takes the pictures, checks them and builds the site in about 3 minutes. It runs on a pull request that touches the manual, on a push to `chore/release-v*`, and by hand. It publishes nothing.
+- `.github/workflows/manual.yml` starts an empty database, serves the app, takes the pictures, checks them and builds the site in about 4 minutes. It runs on a pull request that touches the manual, on a push to `chore/release-v*`, when a GitHub Release is published, and by hand. Only a run on `main` or a `v*` tag publishes.
 - Pictures are not in git. CI keeps them for 3 days.
 - The stock volume has 12 pages with the front page, and 50 pictures, on v0.22.2.
 - The picture scripts run in the order of `manual.yml`: each one uses the sample bills, slips and sites of the ones before it. A new script goes into that list.
@@ -52,11 +52,15 @@ Each page lists `src/lib/nav.ts` in `covers`, so a renamed menu fails the check.
 
 ### 3. Publish
 
-- Second job in `manual.yml`, after the build: upload the site and deploy it. Only this job gets `pages: write` and `id-token: write`. Pin the actions by commit.
+- The job `publish` in `manual.yml` deploys what `build` packed. Only this job gets `pages: write` and `id-token: write`. Every run packs the site, so a pull request tests that step too.
 - Runs when a GitHub Release is published, and by hand from `main` for a corrected word.
-- Admin, once: Settings, Pages, source "GitHub Actions"; environment `github-pages` allows `main` and tags `v*`. By default only the default branch may deploy, and a release runs on a tag.
+- Admin, once, before the first release that carries this job:
+  1. Settings, Pages, Build and deployment, Source: "GitHub Actions".
+  2. Settings, Environments, `github-pages`, Deployment branches and tags: "Selected branches and tags" with the branch `main` and the tag `v*`. A release runs on a tag, and without the tag rule GitHub may refuse it.
 - If pictures or checks fail, nothing is deployed: the site stays on the last good version and the app's release is not held back.
-- Way back: run the workflow again on the last good tag.
+- Way back: `gh workflow run manual.yml --ref <last good tag>`. The first tag that can do this is the first release with this job.
+- Try again after a failure: start a new run the same way. "Re-run all jobs" fails, because the run then holds two packed sites and the deploy action refuses to choose. "Re-run failed jobs" works within a day when only `publish` failed.
+- After the first deploy, open the site by its link and check: pictures load, links between pages work, search finds a Thai word, and the page source says `noindex`.
 
 ### 4. Send staff there
 
