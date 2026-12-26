@@ -4,6 +4,7 @@ import { assertEmpty, Camera, signInExecutive } from "./capture.mts";
 
 // Stock manual, "เบิกสินค้า": choosing a site and a product, the quantity and its lots, the slip. Page: manual/src/content/docs/stock/issue.md
 // Runs after stock-catalog.mts and stock-opening.mts: it issues the 40 bags counted there. The picture of the empty warehouse is taken there too.
+// The two pictures of "ของในคลัง" are taken here, while the store holds two lots of the same product. Page: manual/src/content/docs/stock/on-hand.md
 const product = "ปูนซีเมนต์ ตัวอย่าง 50 กก.";
 assertEmpty("public.projects", "private.stock_bills", "private.stock_slips");
 const rpc = await signInExecutive();
@@ -17,7 +18,7 @@ const plot = await save("stock_save_plot", { p_project_id: project.id, p_plot_id
 // 60 more bags from a later bill: an issue of 50 shows the older lot going first.
 const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
 const bill = await save("stock_save_bill_draft", { p_id: null, p_version: null,
-  p_header: { supplier_id: suppliers[0].id, supplier_bill_no: "ตัวอย่าง-001", bill_date: today, vat_mode: "none", invoice_vat_cents: "0" },
+  p_header: { supplier_id: suppliers[0].id, supplier_bill_no: "ตัวอย่าง-001", bill_date: today, vat_mode: "added", invoice_vat_cents: "67200" },
   p_lines: [{ kind: "material", product_id: productId, quantity: "60", unit_price_centi: "1600000" }] });
 await save("stock_confirm_bill", { p_id: bill.id, p_version: bill.version, p_acknowledge_duplicate: false, p_late_reason: null, p_overrides: [] });
 
@@ -28,6 +29,12 @@ await (await Camera.open()).run(async camera => {
 
   await camera.go("/stock/on-hand");
   await camera.shot("stock-19-a", [camera.menu("ของในคลัง"), page.locator("main").getByRole("link", { name: "เบิกสินค้า", exact: true })]);
+
+  const row = page.getByRole("row", { name: product });
+  await row.getByRole("link").first().click();
+  await page.waitForURL(/product=/);
+  await camera.shot("stock-15-a", [camera.menu("ของในคลัง"), [page.getByRole("link", { name: /^มีของ/ }), page.getByRole("link", { name: /^หมด/ })], row]);
+  await camera.shot("stock-15-b", [page.getByRole("region", { name: product }).locator("ol"), page.getByRole("link", { name: "เบิกสินค้านี้" })]);
 
   await camera.go("/stock/issue");
   await page.locator("#issue-project").selectOption(project.id);
