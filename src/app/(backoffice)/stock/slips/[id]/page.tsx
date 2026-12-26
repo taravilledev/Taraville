@@ -22,7 +22,7 @@ import { slipHref } from "../slip-href";
 import { PrintButton } from "./print-button";
 import { BackLink } from "@/components/back-link";
 
-export const metadata = { title: "ใบเบิก · สต็อก · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "ใบเบิก · Taraville Group", robots: { index: false, follow: false } };
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 export default function SlipPage(props: Props) {
   return <Suspense fallback={<PageSkeleton />}><SlipContent {...props} /></Suspense>;
@@ -42,7 +42,7 @@ async function SlipContent({ params, searchParams }: Props) {
   const { supabase, staff } = await requireStockStaff();
   const access = await stockAccess(supabase);
   if (!access?.view) return <AppShell staff={staff}>
-    <ForbiddenNotice need="ดูใบเบิกได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock" backLabel="กลับหน้าสต็อก" />
+    <ForbiddenNotice need="ดูใบเบิกได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" />
   </AppShell>;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const slip = await stockSlip(supabase, id);
@@ -58,7 +58,7 @@ async function SlipContent({ params, searchParams }: Props) {
   const next = typeof query.next === "string" ? query.next.split(",").filter(isUuid) : [];
   return <AppShell staff={staff}>
     <style>{printCss}</style>
-    <BackLink className="no-print" href="/stock">หน้าหลักสต็อก</BackLink>
+    <BackLink className="no-print" href="/stock/on-hand">ของในคลัง</BackLink>
     <div className={`${pageHeaderClass} mt-2`}>
       <div><h1 className="flex flex-wrap items-center gap-3">{slip.number}{slip.reversed_at && <Status tone="inactive">ยกเลิกแล้ว</Status>}</h1>
         <p>{slip.source === "bill" ? `ใบเบิกอัตโนมัติจากบิล ${slip.bill_number ?? "-"} · ${where}` : `ใบเบิกจากคลัง · ${where}`}</p></div>

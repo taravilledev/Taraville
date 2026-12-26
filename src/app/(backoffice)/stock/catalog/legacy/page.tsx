@@ -18,7 +18,7 @@ import { Search } from "lucide-react";
 import { PageStep } from "@/components/ui/icon-button";
 import { BackLink } from "@/components/back-link";
 
-export const metadata = { title: "ของจากระบบเก่า · ข้อมูลหลัก · สต็อก · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "ของจากระบบเก่า · สินค้าและผู้ขาย · Taraville Group", robots: { index: false, follow: false } };
 type Params = Promise<Record<string, string | string[] | undefined>>;
 export default function LegacyPage({ searchParams }: { searchParams: Params }) {
   return <Suspense fallback={<PageSkeleton />}><Legacy searchParams={searchParams} /></Suspense>;
@@ -26,7 +26,7 @@ export default function LegacyPage({ searchParams }: { searchParams: Params }) {
 
 const kindLabel = { product: "สินค้า", supplier: "ผู้ขาย" } as const;
 const sortLabel = { most_bought: "ซื้อบ่อยสุด", recent: "ซื้อล่าสุด", name: "ชื่อ" } as const;
-const forbidden = <ForbiddenNotice need="เลือกของจากระบบเก่าได้เฉพาะผู้ที่ได้รับสิทธิ์เพิ่มสินค้าหรือผู้ขาย" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock/catalog" backLabel="กลับหน้าข้อมูลหลัก" />;
+const forbidden = <ForbiddenNotice need="เลือกของจากระบบเก่าได้เฉพาะผู้ที่ได้รับสิทธิ์เพิ่มสินค้าหรือผู้ขาย" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock/catalog" backLabel="กลับหน้าสินค้าและผู้ขาย" />;
 
 async function Legacy({ searchParams }: { searchParams: Params }) {
   const { supabase, staff } = await requireStockStaff();
@@ -53,8 +53,8 @@ async function Legacy({ searchParams }: { searchParams: Params }) {
     { status: "all", label: "ทั้งหมด" },
   ] as const;
   return <AppShell staff={staff}>
-    <BackLink href="/stock/catalog">ข้อมูลหลัก</BackLink>
-    <div className={`${pageHeaderClass} mt-2`}><div><h1>ของจากระบบเก่า</h1><p>เลือกสินค้าและผู้ขายจากระบบเก่าที่ยังใช้อยู่ แล้วกด “เอามา” เพื่อเพิ่มเข้าข้อมูลหลัก ที่ไม่ใช้กด “ไม่เอา”</p></div></div>
+    <BackLink href="/stock/catalog">สินค้าและผู้ขาย</BackLink>
+    <div className={`${pageHeaderClass} mt-2`}><div><h1>ของจากระบบเก่า</h1><p>เลือกสินค้าและผู้ขายจากระบบเก่าที่ยังใช้อยู่ แล้วกด “เอามา” เพื่อเพิ่มเข้าหน้าสินค้าและผู้ขาย ที่ไม่ใช้กด “ไม่เอา”</p></div></div>
     {kinds.length > 1 && <nav className={`${tabLinksClass} mt-6`} aria-label="ประเภทรายการ">
       {kinds.map(kind => <Link key={kind} href={legacyHref(params, { kind, status: "undecided", sort: "most_bought", search: "", left: false, page: 1 })} prefetch={false} aria-current={kind === params.kind ? "page" : undefined}>{kindLabel[kind]}</Link>)}
     </nav>}

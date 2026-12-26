@@ -123,7 +123,7 @@ async function Costs({ searchParams }: { searchParams: Search }) {
     </div>
     {projects.length === 0 ? <Panel className="mt-6">
       <h2>ยังไม่มีโครงการ</h2><p>ลงทะเบียนโครงการก่อน แล้วกลับมาบันทึกค่าใช้จ่ายที่หน้านี้</p>
-      {access.project_maintain && <Link className={`${primaryActionClass} mt-4`} href="/stock/projects" prefetch={false}>ไปหน้าโครงการ</Link>}
+      {access.project_maintain && <Link className={`${primaryActionClass} mt-4`} href="/stock/projects" prefetch={false}>ไปหน้าไซต์ก่อสร้าง</Link>}
     </Panel> : <>
       <div className="mt-4 mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -135,7 +135,7 @@ async function Costs({ searchParams }: { searchParams: Search }) {
               <Link prefetch={false} scroll={false} href={costHref(filters, { status: filters.status ? undefined : "unpaid", category: undefined, payee: undefined, show: 0 })}>{filters.status ? "ดูทุกรายการ" : "ดูเฉพาะรอจ่าย"}</Link></p>}
             {withheld !== "0" && <p className="m-0 mt-1 text-sm text-foreground/75">ไม่รวมภาษีที่หักไว้ {signedMoney(withheld)} (ยอดก่อนหัก {signedMoney(sumCents([amount, withheld]))})</p>}</>}
           {project && <p className="m-0 mt-1 text-sm">{project.cost_kind ? [...new Set([companyText(project.cost_company, project.cost_kind), kindText(project.cost_kind)])].join(", ") : "ยังไม่ได้ระบุบริษัทและประเภท"}{" "}
-            <Link href={`/stock/projects/${project.id}`} prefetch={false}>{access.project_maintain && project.status === "active" ? "แก้ข้อมูลโครงการ" : "ดูโครงการ"}</Link></p>}
+            <Link href={`/stock/projects/${project.id}`} prefetch={false}>{access.project_maintain && project.status === "active" ? "แก้ข้อมูลไซต์" : "ดูไซต์"}</Link></p>}
         </div>
         <ScopeFilters filters={filters} projects={projects} project={project} />
       </div>

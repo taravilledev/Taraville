@@ -120,10 +120,10 @@ export function IssueEditor({ projects, products, lots, showCost, initialProduct
     {costColumn && rows.length > 0 && <p className={formHintClass}>ต้นทุนในตารางเป็นค่าประมาณ · ต้นทุนจริงคิดตามส่วนของล็อตตอนยืนยัน</p>}
     {shortCount > 0 && <p className="text-destructive" role="alert">ของในคลังไม่พอ {shortCount} รายการ · ลดจำนวน หรือบันทึกบิลซื้อเข้าคลังก่อน ระบบไม่ให้ยอดติดลบ</p>}
 
-    {ready ? <ActionForm action={action} label="ยืนยันเบิก" pendingLabel="กำลังเบิก…" secondaryAction={{ label: "ยกเลิก", href: "/stock" }}>
+    {ready ? <ActionForm action={action} label="ยืนยันเบิก" pendingLabel="กำลังเบิก…" secondaryAction={{ label: "ยกเลิก", href: "/stock/on-hand" }}>
       <input type="hidden" name="payload" value={payload} />
     </ActionForm> : <div className="mt-4 flex items-center justify-between gap-6 pt-2 pb-3 max-[640px]:flex-col max-[640px]:items-stretch">
-      <a className={secondaryActionClass} href="/stock">ยกเลิก</a>
+      <a className={secondaryActionClass} href="/stock/on-hand">ยกเลิก</a>
       <button type="button" className={primaryActionClass} disabled>ยืนยันเบิก</button>
     </div>}
     {!ready && shortCount === 0 && <p className={formHintClass}>{!projectId ? "เลือกโครงการ" : rows.length === 0 ? "เพิ่มสินค้าที่จะเบิกอย่างน้อย 1 รายการ" : "ตรวจจำนวนที่เบิกให้ถูกต้องก่อน"}แล้วจึงยืนยันเบิกได้</p>}

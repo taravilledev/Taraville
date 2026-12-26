@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
 import { z } from "zod";
 import { salesBootstrap } from "@/lib/sales/queries";
 import { leadWork } from "@/lib/sales/lead-work";
@@ -9,8 +8,7 @@ import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { NewCaseForm } from "./new-case-form";
 import { pageHeaderClass } from "@/components/page-header";
 import { panelClass } from "@/components/panel";
-import { buttonVariants } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { BackLink } from "@/components/back-link";
 
 export const metadata = { title: "เปิดโครงการ · Taraville Group", robots: { index: false, follow: false } };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -32,7 +30,7 @@ async function NewCase({ searchParams }: Props) {
     : !work.canCreate ? "Lead นี้เปิดโครงการไม่ได้ในขณะนี้ (Lead ปิดอยู่ หรือไม่สามารถเริ่มดำเนินโครงการใหม่ได้)"
     : query.project && !selectedProject ? "ไม่พบโครงการที่เปิดจาก Lead นี้ได้ กรุณาเลือกโครงการจากหน้า Lead อีกครั้ง" : null;
   return <AppShell staff={staff}><div className="grid gap-6">
-    <div className={pageHeaderClass}><h1>เปิดโครงการ</h1><Link className={buttonVariants({ variant: "outline", size: "auto" })} href={lead ? `/leads/${lead.id}` : "/leads"} prefetch={false}><ArrowLeft aria-hidden="true" />กลับหน้า Lead</Link></div>
+    <div className={pageHeaderClass}><div><BackLink href={lead ? `/leads/${lead.id}` : "/leads"}>{lead?.full_name ?? "ลูกค้า (Lead)"}</BackLink><h1>เปิดโครงการ</h1></div></div>
     <section className={panelClass}>
       {reason || !lead ? <p role="alert">{reason}</p>
         : <NewCaseForm workspace={workspace} lead={lead} projects={projects} projectId={selectedProject?.id ?? ""} requestId={randomUUID()}

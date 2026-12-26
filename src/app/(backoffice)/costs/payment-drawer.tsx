@@ -153,7 +153,7 @@ export function PaymentDrawer({ projectId, projects, choices, billSetup, today }
               <option value="">{project && !project.plots.length ? "โครงการนี้ไม่มีแปลง" : "ไม่ระบุแปลง"}</option>{project?.plots.map(plot => <option key={plot.id} value={plot.id}>{plot.name}</option>)}</NativeSelect></label>
           </div>
           {project && <p className="m-0">{project.kind ? <>บริษัท <strong className="font-semibold">{project.company}</strong> ประเภท <strong className="font-semibold">{project.kind}</strong></>
-            : <>ยังไม่ได้ระบุบริษัทและประเภท <Link href={`/stock/projects/${project.id}`} prefetch={false}>ไปตั้งที่หน้าโครงการ</Link></>}</p>}
+            : <>ยังไม่ได้ระบุบริษัทและประเภท <Link href={`/stock/projects/${project.id}`} prefetch={false}>ไปตั้งที่หน้าไซต์ก่อสร้าง</Link></>}</p>}
         </Section>
         <Section title="จ่ายค่าอะไร">
           <GroupPicker group={group} onChange={next => { setGroup(next); set({ categoryId: "" }); }} />

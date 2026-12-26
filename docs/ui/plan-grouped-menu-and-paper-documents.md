@@ -1,0 +1,204 @@
+# Grouped menu and documents on the paper: implementation plan
+
+> **For the person or agent doing a phase:** one phase is one branch and one PR into `dev`. Do not commit, push, deploy or apply a migration without the owner's word. If a step needs a choice this plan does not make, stop and ask.
+
+**Goal:** every staff page is one press away, and every document is typed on its own paper with earlier data already on it.
+
+**Decisions:** ADR 0095 (menu) and ADR 0096 (documents). `docs/adr/` is git-ignored, so the rules that code must follow are repeated here.
+
+**Design:** the approved canvas has two pages. Page 1 holds the menu, landing pages, customer and project pages, and the pages for corrections, refunds and closing. Page 2 holds the ten documents, before and after. The document pages on page 1 are superseded by page 2.
+
+**Status:** on the GitHub project board, one issue per phase. This file keeps the details only.
+
+## Order
+
+| Phase | What | Database | Needs |
+|---|---|---|---|
+| 1 | Menu, names, way back | none | – |
+| 2 | Shared paper parts, sale contract as first user | none | – |
+| 3 | Taraville documents | one read-only RPC | 2 |
+| 4 | BKP documents | none | 2 |
+| 5 | Landing pages | none | 1 |
+| 6 | Customer and project pages | none | 1 |
+| 7 | Corrections, refunds, closing | none | 2 |
+| 8 | The four pending decisions | migrations | owner's answers, 4 |
+
+Phases 1 and 2 touch different files and can run side by side. So can 3 and 4 after 2, and 5 and 6 after 1.
+
+## Rules for every phase
+
+- Next.js 16: read the matching guide in `node_modules/next/dist/docs/` before touching redirects, layouts or Server Actions.
+- No new dependency. No new `*.module.css`. No raw palette colours (`src/lib/design-system.check.mts` enforces the last two).
+- Files stay at 300 lines or fewer. No `any`, no dead code.
+- Routes and permissions do not change. Hiding a button is extra; the RPC still refuses.
+- **Printed output does not change.** Compare a printed page before and after for every document touched (`scripts/print-pages.ui.check.mts`).
+- Copy is Thai. Code, identifiers and commits are English.
+- A phase is done when it was used in a browser at desktop, tablet (768 to 1179 px) and phone width, as an executive and as staff, against the local or dev database.
+
+## Confirmed facts: do not look these up again
+
+**Menu**
+- `navItems(role, access)` and `activeHref` in `src/lib/nav.ts` are pure and checked by `src/lib/nav.check.mts`. `AppShell` (`walkin/app-shell.tsx`) reads `stock_access` once for a staff user and passes the list to `AppSidebar` (`walkin/app-sidebar.tsx`).
+- `/stock` is a card page. Its executive card for goods older than 14 days (`WorkQueueCard`) shows the same `stockWorkQueue` data as `StockQueueSection` on `/dashboard`.
+- `BackLink` is used by 20 pages and components. Seven stock pages link back to `/stock`, and so do 12 uses of `ForbiddenNotice`.
+- `/sales/settings` is a card page over three sections. `visibleSettings(workspace)` decides which ones a person may open.
+
+**Documents**
+- `ContractForm`, `EditPanel`, `PaperInput` and `PaperLink` in `sales/[id]/tasks/` already do what ADR 0096 asks, for the sale contract only. A form saves in place when it posts `stay`; `saveCase`, `saveIssuer`, the catalog actions, the booking summary, the reservation and the plot change already accept it.
+- `TaravilleReceiptPaper` has an `edit` slot, so the paper on screen is the paper that prints. `ReceivePaper` and `InvoicePaper` use it and have no preview. `ReceiptPaper` (BKP) has no such slot.
+- The separate preview (`isReview`) exists in three files: `quotation-editor.tsx`, `contract-wizard.tsx` and `payment-paper.tsx`. The last one also serves design-fee invoices and receipts.
+- `customer_snapshot` holds name, phone, address, nickname, salesperson, `id_card_no`, `birth_date` and `address_parts`. `private.sales_save_case` refuses it once the case is past `reserved` (`signed_amendment_required`).
+- An edit to a lead's name or phone already flows into its unsigned projects (migration `20270102110000`).
+- `sales_property_contract_preview` refuses any case that is not `reserved`, so it cannot feed a reservation contract that has not been made yet.
+- `stock_work_queue` answers executives only; `costProjects` needs `cost_view` and covers BKP only.
+- The latest booking summary, as printed, is `reservation.last_summary`. It holds `booking_date`, `contract_date`, `down_date`, `down_count` and `mortgage_cents`.
+- Only Taraville invoices can be cancelled, and only before money is received (`private.sales_can_cancel_invoice`). A BKP invoice issued by mistake has no way back, so its confirming tick matters.
+
+## Phase 1: menu, names, way back
+
+Files: `src/lib/nav.ts`, `src/lib/nav.check.mts`, `walkin/app-sidebar.tsx`, `walkin/app-shell.tsx`, `src/components/back-link.tsx`, `stock/page.tsx`, `sales/settings/page.tsx`, `sales/settings/settings-shell.tsx`, `stock/opening/page.tsx`, `stock/settings/page.tsx`, the pages that use `BackLink`, `docs/ui/design-system.md` §5.
+
+- [x] `nav.ts`: return groups (`label`, `items`) in the order below, the quick jobs and the phone bar from one pure function. An item may list extra paths it owns, so `/stock/issue` and `/stock/slips` light up ของในคลัง, and `/stock/opening` and `/stock/settings` light up ตั้งค่า.
+
+  | Group | Items |
+  |---|---|
+  | – | ภาพรวม or หน้าหลัก · การเงินบ้านคุณภาพ (executive) |
+  | งานขาย | เรื่องจากเว็บไซต์ · ลูกค้า (Lead) · โครงการ · รายงาน Lead |
+  | ก่อสร้าง | ไซต์ก่อสร้าง · ค่าใช้จ่าย · บิลซื้อ · ของในคลัง · สินค้าและผู้ขาย |
+  | bottom | ตั้งค่า |
+
+  Grants: ค่าใช้จ่าย needs `view` + `cost_view`; บิลซื้อ needs `view` + `receive` + `cost_view`; the rest of ก่อสร้าง needs `view`. An empty group shows no heading.
+- [x] `nav.check.mts`: the lists for executive, staff with no grant, `view` only, and `view` + `cost_view` without `receive`; the owner of each inner path above.
+- [x] Sidebar: รับลูกค้า as the main button on top, with an arrow that opens บันทึกบิลซื้อ (`/stock/bills/new`), บันทึกค่าใช้จ่าย (`/costs?drawer=record`) and เบิกสินค้า (`/stock/issue`), each only with its grant. No arrow when there are none.
+- [x] Phone: a bottom bar with หน้าแรก, ลูกค้า, รับลูกค้า, โครงการ, เมนู. เมนู opens a full-screen list. Hide the bar in print, on the walk-in form and on document pages. Leave room for it under the page (`env(safe-area-inset-bottom)`).
+- [x] `/stock` redirects to `/stock/on-hand`. `/sales/settings` redirects to the first section the person may open, and keeps today's notice when there is none.
+- [x] A person without the stock grant who opens `/stock/on-hand` must get a way out that is not `/stock`, or they would go round in a circle. Point `ForbiddenNotice` on the stock pages to `/dashboard`.
+- [x] Settings tabs: the three sections, then สต็อก (`/stock/settings`) and ยอดยกมา (`/stock/opening`) for executives. The two groups check rights in different ways (`salesBootstrap` and `requireStockStaff`): keep each page's own check, and share only the tab bar. Do not load `sales_bootstrap` for the two stock tabs: an executive sees all five.
+- [x] Names in titles, metadata and empty states: ไซต์ก่อสร้าง, ของในคลัง, สินค้าและผู้ขาย. Do not touch ยอดคงเหลือ where it means money (money and transfer pages).
+- [x] One way back: above the title of each inner page, the menu item's name as a link. Remove the other back links on those pages. Project task pages keep `TaskHeader`, which already names the stage they return to.
+- [x] Move `WorkQueueCard` (goods older than 14 days, executive only) from `/stock` to the top of `/stock/on-hand`, so nothing is lost with the card page.
+
+Done when: every page in the table is one press from any page on a computer; all old links still open; no page links to `/stock` or to the settings card page.
+
+## Phase 2: shared paper parts
+
+Files: `sales/[id]/tasks/contract-form.tsx`, `contract-places.tsx`, `edit-panel.tsx`, `receive-paper.tsx`, new `paper-frame.tsx` and `use-paper-panels.ts` beside them, `docs/ui/design-system.md` §8.
+
+- [ ] `use-paper-panels.ts`: move out of `ContractForm` what opens a panel, remembers the values before it, marks the changed ones green after the refresh and keeps the scroll position.
+- [ ] `contract-places.tsx`: add the third kind of word, *shut*. Pressing it shows one sentence (why, who) and, when a page makes the change, a link to it. Keyboard and screen reader work like `PaperLink`.
+- [ ] `paper-frame.tsx`: paper on the left; on the right the missing places, where the values came from, the reason it cannot go on, and one main button. Under 1024 px the right side goes below the paper. Nothing of it prints.
+- [ ] Move the sale contract into the frame. Its behaviour stays: two steps, `needs`, unsaved warning, print after save.
+- [ ] No dead blank on the sale contract. Witnesses and typist are already typed there. An empty signer name or company address part opens the company panel, and an empty land price per square wah or location part opens the project panel, or says who may fill it. The canvas shows the signer and the land price typed on the contract; keep them in their one home instead, because the reservation contract prints them too.
+
+Done when: the sale contract passes the same walk as before (fill, print, change the price from the paper, redo the summary and the reservation, sign), and pressing each blank does something.
+
+## Phase 3: Taraville documents
+
+| Document | Today | Change |
+|---|---|---|
+| Invoice (`invoice-paper.tsx`) | on the paper | frame; shut words; booking invoice takes its due date from `last_summary.booking_date` when that day has not passed |
+| Receipt (`receive-paper.tsx`) | on the paper | frame; shut words |
+| Booking summary (`booking-summary-task.tsx`) | plain form | typed on `BookingSummaryPaper` through `edit` slots, like `TaravilleReceiptPaper` |
+| Reservation contract (`ReserveTask` in `case-tasks.tsx`) | three ticks, no paper | the contract itself, every word pulled, the three ticks on the right |
+| Transfer-day amount (`TransferAmountTask`) | plain form | typed on `SettlementPaper` through `edit` slots; the over-loan amount starts as `mortgage_cents` minus the price when that is above zero, and stays editable |
+
+Which panel a pulled word opens:
+
+| Words | Opens | Shut when |
+|---|---|---|
+| name, phone, address, ID card, birth date, salesperson | `CaseForm` with only those fields | the contract is signed |
+| price, discount, house model, usable area | `CaseForm` with `priceFields` | the contract is signed; then an amendment |
+| booking, contract-day and down money, dates, conditions, gifts | `BookingSummaryTask` | the contract is signed |
+| plot | `ChangeUnitTask` | the project is still a draft: the plot was chosen when it opened |
+| project name and address | `DevelopmentForm` | the person has no catalog right |
+| company | `CompanyForm` | the person is not an executive |
+| instalment and amount on an invoice | nothing | always; the way is an amendment |
+| money received | nothing | always; the way is a receipt correction |
+
+- [ ] New read-only RPC `sales_booking_contract_preview(p_case_id)`: what the reservation contract would say now, for `draft` and `reserved` cases with a current summary. Same shape and grants as `sales_property_contract_preview`, using `private.sales_property_facts`. Migration file, rollback note and a check in `scripts/taraville-reservation.check.mts`. The owner approves before it is applied to production.
+- [ ] A price or model change from the reservation contract makes the summary stale: block the main button and redo the summary in the same panel.
+- [ ] Extend `scripts/taraville-booking.ui.check.mts` and `scripts/taraville-transfer-day.ui.check.mts` to the new pages.
+
+Done when: a project goes from opening to the transfer day without typing a value twice, and every printed paper equals the one printed before this phase for the same data.
+
+## Phase 4: BKP documents
+
+| Document | Change |
+|---|---|
+| Invoice and receipt, design fee included (`payment-paper.tsx`) | give `ReceiptPaper` an `edit` slot and type on it; drop `isReview`; the confirming tick clears when anything on the paper changes; `PaymentPaperPreview` stays for `ConfirmPaymentTask` |
+| Quotation (`quotation-editor.tsx`) | drop `isReview`; the problems now found by `review()` become the missing list on the right; the button stays บันทึกเป็นฉบับใหม่ |
+| Construction contract (`contract-wizard.tsx`) | drop `isReview`; same missing list; pulled words as below |
+
+- [ ] Contract, pulled from the accepted quotation: house model, floors, rooms, area and price. Pressing one opens a short form that saves a new quotation edition, then the acceptance form (evidence and tick) in the same panel, then returns to the contract. Shut once the contract waits for signature: unlock it first.
+- [ ] Contract, shut: design fee already received (from receipts), with a link to the receipt correction.
+- [ ] New contract drafts start with the employer's ID card number from the customer record when there is one, and with the quotation's exclusions in the conditions annex. Both stay editable. A saved draft is never refilled.
+- [ ] Customer words on an invoice or receipt: open `CaseForm` while unsigned (design fee), shut after signing.
+- [ ] Locking, signing, unlocking and addenda keep their pages and drawers.
+- [ ] Both editors carry their own copy of the leave warning. Use `UnsavedChangesGuard` if it covers the same cases, otherwise leave them.
+- [ ] Update `src/lib/sales/quotation-paper.check.mts`, `contract-paper.check.mts`, `design-billing.check.mts` and `payment-paper.check.mts` where they expect the preview.
+
+Done when: a project goes from design fee to a paid instalment with no preview screen, and the printed papers are unchanged.
+
+## Phase 5: landing pages
+
+Each page is its own small PR. **What the design does not draw stays**: it was drawn with sample data and leaves out states, not features. The last column is the list to check before merging.
+
+| Page | Change | Extra read | Must still be there |
+|---|---|---|---|
+| `/dashboard`, executive | one list งานที่ต้องตาม in three groups (money, sales, construction), oldest first with its age | pending receipts (`executiveSummary`), unpaid costs (`costList`), unclaimed enquiries (`webEnquiries`), draft bills (`stockBills`) | bills due in 7 days, load-error notice, the old `?attention` redirect |
+| `/dashboard`, staff | not drawn: no change | – | everything |
+| `/summary` | card order, one bar for received, billed and not billed, received in its own column | – | period, closeout chip, sorting, paging, CSV of chosen rows, cost breakdown, notes on unknown amounts |
+| `/walkin/enquiries` | list with a detail pane, counts on both tabs | the other tab's list | open the Lead, duplicate status, `tel:` link, delete confirm, row errors |
+| `/leads` | tab order open, project, closed, all; budget before owner; project column only where it says something | – | `RetentionReview`, pager, date sort, filter chips, CSV |
+| `/sales` | stage as number, name and bar; project code under the customer; work chips for staff too | – | staff's own and all tabs, paging, the 100-row notice |
+| `/leads/report` | one headline card in a sentence | – | staff's team notice and hidden owner column, sorting, print |
+| `/stock/projects` | active and cancelled chips, company and type, a warning when they are missing, เพิ่มไซต์ on top, paid and waiting money | `costProjects`, only with `cost_view` | origin, readonly and no-permission notices |
+| `/costs` | the split by site becomes a tab | – | sub-type chips, month filter, withheld tax, one-site view, the 2,000-row limit, `/costs/projects` link |
+| `/stock/bills` | drafts of every month in a block on top, site names | `stockBills` without a month, `stockProjects` | opening-not-confirmed notice, duplicate-number warning |
+| `/stock/on-hand` | issue button on top, lots in a side pane, counts for in stock and used up | second `stock_on_hand` call | pager, closed badge, cost hidden without `cost_view` |
+| `/stock/catalog` | counts on the tabs | – | `/stock/catalog/legacy`, pager, executive-only tabs, product and supplier pages |
+| Settings | website state on each development; cut-over and VAT on one tab | – | development detail, units, web content, inactive staff, contract text, opening draft and reversal |
+
+- [ ] A figure that needs a grant is not fetched without it, not only hidden.
+- [ ] On `/dashboard` the new reads run side by side, and one that fails hides its own rows only.
+- [ ] **Age of a task** (รอมา N วัน) shows only where a start date already exists: quotation, signature, pending receipt, refund, overdue bill, enquiry, draft bill, aged goods. No date is invented for other steps and no SQL is added for it.
+
+## Phase 6: customer and project pages
+
+Files: `leads/[id]/page.tsx`, `customer-work.tsx`, `src/lib/sales/lead-work.ts`; `sales/[id]/page.tsx`, `case-header.tsx`, `stage-bar.tsx`, `stage-next-step.tsx`, `summary-sections.tsx`, `taraville-documents.tsx`, `src/lib/sales/case-navigation.ts`, `case-progress.ts`.
+
+- [ ] Customer page: cards in the order project, needs, contact, website. The project card shows its stage, next task, overdue money and house model. Owner, survey choice, history and closing move into เพิ่มเติม.
+- [ ] Customer page states that must survive: several projects, finished and cancelled projects, the half-open retry, a Lead closed by someone else, readonly.
+- [ ] Project page: the work on the left; money, customer, owner and house or plot on the right. จัดการโครงการ in the header holds the rare actions.
+- [ ] **Taraville gets one tab per stage**, plus การเงิน and เอกสาร. ADR 0065 let stages share tabs because no design existed; the canvas now has one. Split the cards of `taraville-documents.tsx` by stage. Old links (`?tab=documents#booking` and the other anchors in `stage-bar.tsx`) must land on the right tab.
+- [ ] BKP: a card for the construction site with money spent and a link to its costs, from `stockProjectCost`, only with `cost_view`.
+- [ ] Notices that must survive on the project page: stale task link, blocked step, missing contract prerequisite, no finance right, cancel project (executive), closeout, refunds, handover dates.
+- [ ] Update `case-layout.check.mts`, `case-progress.check.mts` and `tasks.check.mts` in `src/lib/sales/`.
+
+## Phase 7: corrections, refunds, closing
+
+Design: the last row of canvas page 1 (addendum, amendment, cancelled invoice, receipt correction, refund, cancelled booking or contract, closing agreement). Files: `money-tasks.tsx`, `exception-tasks.tsx`, `contract-addendum-form.tsx`, `task-view.tsx`.
+
+- [ ] Same header and frame as the documents. The fields, rules and actions stay as they are.
+- [ ] The document being corrected shows on the left, readonly.
+- [ ] The shut words of phases 3 and 4 link to these pages, with the document already chosen.
+
+## Phase 8: pending decisions
+
+Nothing here starts before the owner answers. Until then the paper says why the word is shut.
+
+| Question | Recommended | Work |
+|---|---|---|
+| Can a customer's address and phone change after signing? | Yes, with a reason, for later papers only. The name stays shut. | new RPC with an event record; a short form for the panel |
+| Do BKP edits on a quotation or contract go back to the customer's record while unsigned? | Yes, as Taraville does | `sales_issue_quotation` and `sales_prepare_contract` also update `customer_snapshot` |
+| Tick บ้านเดี่ยว on BKP invoices and receipts? | Yes | `receipt-paper.tsx`, new papers only |
+| Print the ID card number as the customer's tax number on BKP papers? | Yes, "—" when there is none | read it from the signed contract; `receipt-paper.tsx` |
+
+Take the newest definition of each function from the dev database before changing it, not from the oldest migration file. Papers already issued must print as they did.
+
+## Risks
+
+- **User manual:** its pictures and the names of three pages go out of date with phase 1. Retake them after the release.
+- **People's habits:** three names change at once. Put the old and new names in the release note.
+- **No preview:** a BKP invoice cannot be cancelled once issued. The tick that clears on any change is the only guard, so test it on its own.
+- **Phone keyboard:** the bottom bar and a paper with many inputs compete for a small screen. Test on a real phone before the release of phases 1 and 3.

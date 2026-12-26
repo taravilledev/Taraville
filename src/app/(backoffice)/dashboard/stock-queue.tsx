@@ -11,7 +11,7 @@ export function StockQueueSection({ queue }: { queue: StockQueue }) {
         <h2 id="dashboard-stock-queue">งานสต็อก <span className="font-normal text-muted-foreground">{queue.total_bills ? `${queue.total_bills} บิล` : "ไม่มี"}</span></h2>
         <p className="m-0 text-muted-foreground">ของที่รับเข้าคลังเกิน 14 วันแล้วยังไม่ถูกเบิก · อาจตั้งใจส่งหน้างานแต่ลงปลายทางเป็นคลัง</p>
       </div>
-      <Link className="text-primary underline underline-offset-4" href="/stock/on-hand" prefetch={false}>ดูยอดคงเหลือ</Link>
+      <Link className="text-primary underline underline-offset-4" href="/stock/on-hand" prefetch={false}>ดูของในคลัง</Link>
     </div>
     {queue.bills.length === 0 ? <p className="mt-4 mb-0 text-muted-foreground">ไม่มีของค้างในคลังเกิน 14 วัน</p> : <>
       <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[40rem] text-sm">

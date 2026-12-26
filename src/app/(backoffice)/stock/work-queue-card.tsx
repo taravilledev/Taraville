@@ -3,7 +3,7 @@ import { Panel } from "@/components/panel";
 import { formatThaiDate } from "@/lib/stock/opening-input";
 import { queueQty, type StockQueue } from "@/lib/stock/work-queue";
 
-/** ADR 0072: Executive-only card on /stock, one row per product line; the caller hides it when empty. */
+/** ADR 0072: Executive-only card on /stock/on-hand, one row per product line; the caller hides it when empty. */
 export function WorkQueueCard({ queue }: { queue: StockQueue }) {
   const rows = queue.bills.flatMap(bill => bill.lines.map(line => ({ bill, line })));
   return <Panel className="mt-6" aria-labelledby="stock-work-queue">

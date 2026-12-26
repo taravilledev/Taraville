@@ -66,7 +66,7 @@ async function Detail({ params, searchParams }: Props) {
   const choice = surveyChoice(events);
   return <AppShell staff={staff} wide>
     <header className="mb-6 grid gap-3">
-      <BackLink href="/leads" className="justify-self-start">กลับรายการผู้สนใจ</BackLink>
+      <BackLink href="/leads" className="justify-self-start">ลูกค้า (Lead)</BackLink>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="m-0 mb-3 flex flex-wrap items-center gap-2">

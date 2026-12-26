@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { salesBootstrap, salesWebContents } from "@/lib/sales/queries";
 import { webStatuses } from "@/lib/sales/web-content";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
-import { SettingsShell, type SettingsPageProps } from "../settings-shell";
+import { SettingsShell, visibleSettings, type SettingsPageProps } from "../settings-shell";
 import { catalogPage, matchesQuery, unitStatus } from "./catalog-list";
 import { ProjectTable, UnitTable, statusLabels } from "./catalog-tables";
 import { DevelopmentForm } from "./development-form";
@@ -13,6 +14,7 @@ import { CatalogViewSwitch, HouseModelsView } from "./house-models-view";
 import { WebContentForm } from "./web-content-form";
 import { cn } from "@/lib/utils";
 import * as ui from "../settings-styles";
+import { noticeClass } from "@/components/notice";
 import { panelClass } from "@/components/panel";
 import { Drawer } from "@/components/drawer";
 import { buttonVariants } from "@/components/ui/button";
@@ -31,6 +33,11 @@ export default function CatalogPage(props: SettingsPageProps) {
 
 async function Catalog({ searchParams }: SettingsPageProps) {
   const { staff, workspace } = await salesBootstrap();
+  // ตั้งค่า in the menu opens here: a person without this tab goes to their first one, or is told there is none.
+  const [first] = visibleSettings(workspace);
+  if (first && first.id !== "catalog") redirect(first.href);
+  if (!first) return <SettingsShell staff={staff} workspace={workspace} section="catalog" title="ตั้งค่า">
+    <p className={noticeClass}>คุณไม่มีหัวข้อตั้งค่าที่เปิดได้</p></SettingsShell>;
   const params = await searchParams;
   const web = workspace.can_website ? await salesWebContents() : null;
   if (params.view === "models") return <HouseModelsView staff={staff} workspace={workspace} params={params} web={web} />;
@@ -65,7 +72,7 @@ async function Catalog({ searchParams }: SettingsPageProps) {
     description={development ? [development.is_active ? "เปิดใช้งาน" : "ปิดใช้งาน", development.address,
       web && "หน้าเว็บ: " + (content ? webStatuses[content.status] : "ยังไม่มี")].filter(Boolean).join(" · ")
       : "ข้อมูลกลางที่ใช้ในงานขายของทั้งสองแบรนด์"}
-    back={development ? { href: base, label: "โครงการหมู่บ้าน" } : undefined}
+    back={development ? { href: base, label: "โครงการและบ้าน/แปลง" } : undefined}
     actions={development ? <>
       {canEdit && <Drawer name="edit-project" title="แก้ไขโครงการหมู่บ้าน" trigger={<button type="button" className={outline}><Pencil aria-hidden="true" />แก้ไขโครงการ</button>}>
         <DevelopmentForm development={development} />

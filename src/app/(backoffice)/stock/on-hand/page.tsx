@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireStockStaff } from "@/lib/supabase/staff";
 import { stockAccess } from "@/lib/stock/access";
 import { stockOnHand, stockOpenLots } from "@/lib/stock/issue";
+import { stockWorkQueue } from "@/lib/stock/work-queue";
 import { PRODUCT_PAGE_SIZE, parsePage } from "@/lib/stock/paging";
 import { formatThaiDate } from "@/lib/stock/opening-input";
 import { formatMoney } from "@/lib/sales/money";
@@ -14,9 +15,9 @@ import { Panel } from "@/components/panel";
 import { primaryActionClass, secondaryActionClass, textActionClass } from "@/components/action-link-styles";
 import { Status } from "@/components/status";
 import { PageStep, SearchButton } from "@/components/ui/icon-button";
-import { BackLink } from "@/components/back-link";
+import { WorkQueueCard } from "../work-queue-card";
 
-export const metadata = { title: "ยอดคงเหลือ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "ของในคลัง · Taraville Group", robots: { index: false, follow: false } };
 type Search = { q?: string; tab?: string; page?: string; product?: string };
 export default function OnHandPage({ searchParams }: { searchParams: Promise<Search> }) {
   return <Suspense fallback={<PageSkeleton />}><OnHand searchParams={searchParams} /></Suspense>;
@@ -29,14 +30,14 @@ async function OnHand({ searchParams }: { searchParams: Promise<Search> }) {
   const { supabase, staff } = await requireStockStaff();
   const access = await stockAccess(supabase);
   if (!access?.view) return <AppShell staff={staff}>
-    <ForbiddenNotice need="ดูยอดคงเหลือได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock" backLabel="กลับหน้าสต็อก" />
+    <ForbiddenNotice need="ดูของในคลังได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" />
   </AppShell>;
   const inStock = query.tab !== "out";
   const search = (query.q ?? "").trim();
   const page = parsePage(query.page ?? "");
-  const data = await stockOnHand(supabase, { search, inStock, page, size: PRODUCT_PAGE_SIZE });
+  const [data, queue] = await Promise.all([stockOnHand(supabase, { search, inStock, page, size: PRODUCT_PAGE_SIZE }), access.is_executive ? stockWorkQueue(supabase) : null]);
   if (!data) return <AppShell staff={staff}>
-    <ForbiddenNotice need="ดูยอดคงเหลือได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock" backLabel="กลับหน้าสต็อก" />
+    <ForbiddenNotice need="ดูของในคลังได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" />
   </AppShell>;
   const selected = data.rows.find(row => row.id === query.product);
   const lots = selected && uuid.test(selected.id) ? await stockOpenLots(supabase, selected.id) : null;
@@ -49,11 +50,11 @@ async function OnHand({ searchParams }: { searchParams: Promise<Search> }) {
   const last = Math.min(data.total_count, (page - 1) * PRODUCT_PAGE_SIZE + data.rows.length);
   const cost = data.total_value_pre_vat_cents !== undefined;
   return <AppShell staff={staff}>
-    <BackLink href="/stock">สต็อก</BackLink>
-    <div className={`${pageHeaderClass} mt-2`}>
-      <div><h1>ยอดคงเหลือ</h1><p>ของในคลังตอนนี้ · ไม่รวมของที่ส่งตรงหน้างาน</p></div>
+    <div className={pageHeaderClass}>
+      <div><h1>ของในคลัง</h1><p>จำนวนที่เหลือตอนนี้ · ไม่รวมของที่ส่งตรงหน้างาน</p></div>
       {cost && <div className="text-right"><p className="m-0 text-sm">มูลค่าในคลัง (ก่อน VAT)</p><p className="m-0 text-title font-bold">{formatMoney(data.total_value_pre_vat_cents!)} บาท</p></div>}
     </div>
+    {queue && queue.bills.length > 0 && <WorkQueueCard queue={queue} />}
     <Panel className="mt-6">
       <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
         <label>ค้นหาสินค้า <input name="q" defaultValue={search} className="rounded-sm border px-2 py-1" /></label>

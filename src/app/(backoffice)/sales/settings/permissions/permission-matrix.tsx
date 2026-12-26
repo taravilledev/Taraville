@@ -80,7 +80,7 @@ export function PermissionMatrix({ staffId, staffName, groups }: { staffId: stri
       </ul>
     </section>)}
     {state.error && <p className={formErrorClass} role="alert">{state.error}</p>}
-    <div className="sticky bottom-0 z-[5] -mx-3 flex flex-wrap items-center justify-between gap-2 border-t bg-background px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-[640px]:-mx-2 max-[640px]:px-2">
+    <div className="sticky bottom-(--bar-h) z-[5] -mx-3 flex flex-wrap items-center justify-between gap-2 border-t bg-background px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-[640px]:-mx-2 max-[640px]:px-2">
       <strong aria-live="polite">{changes.length ? `เปลี่ยน ${changes.length} รายการ · ยังไม่ได้บันทึก` : "ยังไม่มีการเปลี่ยนแปลง"}</strong>
       <span className="flex gap-2">
         <Button type="button" variant="secondary" disabled={!changes.length || isPending} onClick={() => setEdits({})}>ยกเลิกการเปลี่ยน</Button>

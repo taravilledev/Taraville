@@ -15,7 +15,7 @@ import { issueStock } from "./actions";
 import { IssueEditor } from "./issue-editor";
 import { BackLink } from "@/components/back-link";
 
-export const metadata = { title: "เบิกสินค้า · สต็อก · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "เบิกสินค้า · Taraville Group", robots: { index: false, follow: false } };
 export default function IssuePage({ searchParams }: { searchParams: Promise<{ product?: string }> }) {
   return <Suspense fallback={<PageSkeleton />}><Issue searchParams={searchParams} /></Suspense>;
 }
@@ -25,7 +25,7 @@ async function Issue({ searchParams }: { searchParams: Promise<{ product?: strin
   const { supabase, staff } = await requireStockStaff();
   const access = await stockAccess(supabase);
   if (!access?.view || !access.issue) return <AppShell staff={staff}>
-    <ForbiddenNotice need="เบิกสินค้าได้เฉพาะผู้ที่ได้รับสิทธิ์ “เบิกสินค้า”" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้ · ระหว่างนี้ดูยอดคงเหลือได้" backHref="/stock/on-hand" backLabel="ไปที่ยอดคงเหลือ" />
+    <ForbiddenNotice need="เบิกสินค้าได้เฉพาะผู้ที่ได้รับสิทธิ์ “เบิกสินค้า”" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้ · ระหว่างนี้ดูของในคลังได้" backHref="/stock/on-hand" backLabel="ไปที่ของในคลัง" />
   </AppShell>;
   const [catalog, projects, lots] = await Promise.all([stockCatalog(supabase), stockProjects(supabase), stockOpenLots(supabase, null)]);
   const units = new Map((catalog?.units ?? []).map(unit => [unit.id, unit.label]));
@@ -33,12 +33,12 @@ async function Issue({ searchParams }: { searchParams: Promise<{ product?: strin
   const stocked = new Set((lots ?? []).map(lot => lot.product_id));
   // Nothing in the warehouse (always so before the opening count is confirmed): say why instead of a form that can only fail.
   if (lots && lots.length === 0) return <AppShell staff={staff}>
-    <BackLink href="/stock">สต็อก</BackLink>
+    <BackLink href="/stock/on-hand">ของในคลัง</BackLink>
     <Panel className="mt-4"><h1>เบิกสินค้า</h1>
       <p className={noticeClass}>ยังเบิกสินค้าไม่ได้ · ยังไม่มีของในคลัง ของจะเข้าคลังหลังผู้บริหารยืนยันยอดยกมาหรือยืนยันบิลซื้อ</p></Panel>
   </AppShell>;
   return <AppShell staff={staff}>
-    <BackLink href="/stock">สต็อก</BackLink>
+    <BackLink href="/stock/on-hand">ของในคลัง</BackLink>
     <div className={`${pageHeaderClass} mt-2`}><div><h1>เบิกสินค้า</h1><p>เบิกของจากคลังไปโครงการ · ระบบตัดจากล็อตที่เก่าที่สุดก่อน</p></div></div>
     <Panel className="mt-6">
       <IssueEditor
