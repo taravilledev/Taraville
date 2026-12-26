@@ -30,6 +30,7 @@ const papers = {
   quotation: newest("d.kind='quotation' and d.payload ? 'paper'"),
   "short contract": newest("d.kind='contract' and d.payload ? 'contract_paper' and jsonb_array_length(d.payload->'schedule') < 6"),
   "contract with the default six instalments": newest("d.kind='contract' and d.payload ? 'contract_paper' and jsonb_array_length(d.payload->'schedule') = 6"),
+  "cancelled receipt": newest("d.kind='receipt' and d.state='cancelled'"),
   "booking contract": newest("d.kind='booking' and d.state='issued'", "TARAVILLE"),
 };
 const bars = { "no status bar": null, "one line": "ยกเลิกแล้ว · ถูกแทนที่โดยฉบับที่ 3",
