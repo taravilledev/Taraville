@@ -1,6 +1,7 @@
 import { AddDownPaymentTask, MergeDownPaymentsTask, IssueTransferInvoiceTask, ReceiveDownPaymentTask, ReceiveTransferDayTask, RestoreDownPaymentsTask, TransferAmountTask } from "./transfer-tasks";
 import type { ComponentType, ReactNode } from "react";
-import { bkpCaseTabs, taskReturnTab } from "@/lib/sales/case-navigation";
+import { stageTabs } from "@/lib/sales/case-navigation";
+import { taskTab } from "@/lib/sales/collection-points";
 import { projectSteps } from "@/lib/sales/case-progress";
 import { taskLabel, type Task, type TaskName } from "@/lib/sales/tasks";
 import type { TaskData } from "./task-data";
@@ -41,24 +42,21 @@ const views: Record<TaskName, ComponentType<TaskData>> = {
 export function TaskView({ task, data, context }: { task: Task; data: TaskData; context?: ReactNode }) {
   const View = views[task.name];
   const isBkp = data.sale.brand === "BAAN_KUNAPAP";
-  const isDesignPayment = data.finance?.pending.some(payment => payment.id === task.row && payment.kind === "design_fee");
-  const backTab = taskReturnTab(task.name, isBkp, isDesignPayment);
-  const backLabels = { overview: data.sale.brand === "BAAN_KUNAPAP" ? "ภาพรวมโครงการ" : "หน้ารายการขาย", design: "ออกแบบ",
-    quotation: "ใบเสนอราคา", contract: "สัญญา", documents: "เอกสาร", money: "การเงิน" };
-  const visibleBackTab = backTab === "money" && !data.sale.can_finance ? "overview" : backTab;
-  // BKP task pages name the stage they return to, with the project beside it (design payments go back to ออกแบบ).
-  const stage = isBkp ? projectSteps("BAAN_KUNAPAP")[bkpCaseTabs.findIndex(tab => tab === visibleBackTab)] : undefined;
+  const visibleBackTab = data.sale.can_finance ? taskTab(task, data.sale, data.agreement?.instalments) : "overview";
+  // Task pages name the stage they return to, with the project beside it.
+  const stage = projectSteps(data.sale.brand)[stageTabs[data.sale.brand].indexOf(visibleBackTab)];
   const isStageBack = !!stage && visibleBackTab !== "overview";
+  const backLabel = isStageBack ? stage : visibleBackTab === "money" ? "การเงิน" : isBkp ? "ภาพรวมโครงการ" : "หน้ารายการขาย";
   const isFocused = usesFocusedTaskHeader(task.name, isBkp);
   const hasPaperBody = ["issue-quotation", "prepare-contract", "edit-contract", "lock-contract", "contract-addendum", "issue-invoice", "issue-booking-invoice", "issue-transfer-invoice", "receive-transfer-day", "prepare-instalment",
     "prepare-payment", "issue-design-invoice", "prepare-design-payment", "confirm-payment", "sign-property-contract", "booking-summary", "reserve", "transfer-amount", "receive-down-payment"].includes(task.name);
   const versions = task.name === "sign-property-contract" ? "" : `${data.sale.version}:${data.finance?.version ?? 0}`;
   return <section className={isFocused ? "grid min-w-0 gap-4 [&_form_button[type=submit]]:ms-auto" : panelClass}>
     {isFocused && task.name !== "lock-contract" && <TaskHeader sale={data.sale} title={taskLabel(task.name, data.sale.brand)} backTab={visibleBackTab}
-      backLabel={isStageBack ? `กลับขั้น${stage} · ${data.sale.code} · ${data.sale.customer_name}` : `กลับ${backLabels[visibleBackTab]}`}
-      phase={isStageBack ? stage : backLabels[visibleBackTab]} hasContext={!isStageBack} />}
+      backLabel={isStageBack ? `กลับขั้น${stage} · ${data.sale.code} · ${data.sale.customer_name}` : `กลับ${backLabel}`}
+      phase={backLabel} hasContext={!isStageBack} />}
     {!isFocused && <>
-      <p><BackLink href={`/sales/${data.sale.id}?tab=${visibleBackTab}`}>กลับ{backLabels[visibleBackTab]}</BackLink></p>
+      <p><BackLink href={`/sales/${data.sale.id}?tab=${visibleBackTab}`}>กลับ{backLabel}</BackLink></p>
       <h2>{taskLabel(task.name, data.sale.brand)}</h2>
     </>}
     {context}

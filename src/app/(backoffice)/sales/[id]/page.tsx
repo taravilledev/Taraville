@@ -3,28 +3,35 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { salesCase } from "@/lib/sales/queries";
 import { loadCaseData } from "@/lib/sales/case-loader";
-import { bkpCaseTabs, resolveCaseTab, taskReturnTab } from "@/lib/sales/case-navigation";
+import { caseTabs, resolveCaseTab, stageTabs } from "@/lib/sales/case-navigation";
 import { type CaseTab } from "@/lib/sales/case-progress";
 import { availableTasks, findTask, isContractOpen, taskLabels, type TaskName } from "@/lib/sales/tasks";
 import { taskContext } from "@/lib/sales/task-context";
+import { documentLibrary } from "@/lib/sales/document-library";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { CaseHeader } from "./case-header";
-import { BkpOverview, BkpAgreementSection } from "./bkp-workflow";
-import { collectionPoints } from "@/lib/sales/collection-points";
-import { StageBar, stageTabs } from "./stage-bar";
+import { CaseDocuments } from "./case-documents";
+import { CaseSide } from "./case-side";
+import { cancelProjectOpener, manageItems } from "./manage-menu";
+import { MovedCard } from "./moved-card";
+import { BkpAgreementSection } from "./bkp-workflow";
+import { collectionPoints, taskTab } from "@/lib/sales/collection-points";
+import { StageBar } from "./stage-bar";
 import { StageNextStep } from "./stage-next-step";
-import { designFeeNote } from "./design-fee-note";
+import { stageNotes } from "./stage-notes";
 import { HouseBriefPanel } from "./house-brief-panel";
 import { DesignBillingPanel } from "./design-billing-panel";
-import { DocumentsSection, MoneySection, OverviewSection } from "./summary-sections";
+import { OverviewSection } from "./summary-sections";
+import { TaravilleMoney } from "./taraville-money";
+import { TaravilleStage } from "./taraville-stage";
 import { BkpMoneySection } from "./bkp-money-section";
 import { TaskView } from "./tasks/task-view";
 import { usesFocusedTaskHeader } from "./tasks/task-header";
-import { Status } from "@/components/status";
+import { DetailColumns } from "@/components/detail-columns";
 import { noticeClass } from "@/components/notice";
 import { FixNotice } from "@/components/fix-notice";
-import { CancelProjectSection } from "@/app/(backoffice)/walkin/cancel-project-section";
+import { cancellableProject, CancelProjectDialog } from "@/app/(backoffice)/walkin/cancel-project-section";
 import { guidance } from "@/lib/errors/error-map";
 import { savedDocumentSchema } from "@/lib/sales/financial-models";
 import { settlementPayloadSchema } from "../documents/[id]/settlement-paper";
@@ -38,21 +45,12 @@ const drawerTasks: Partial<Record<TaskName, { tab: CaseTab; name: string }>> = {
   "request-refund": { tab: "money", name: "request-refund" }, "decide-refund": { tab: "money", name: "decide-refund" }, "pay-refund": { tab: "money", name: "pay-refund" } };
 const one = (value: string | string[] | undefined) => typeof value === "string" ? value : undefined;
 
-// Plot status from the reservation read; a draft does not hold its plot, so another project may have taken it.
-function plotStatus(status: string, reservation: { active: boolean; is_taken: boolean } | null) {
-  if (!reservation) return null;
-  if (reservation.active) return <div><Status tone="success">{status === "completed" ? "ขายแล้ว" : "จองแล้ว · กันให้โครงการนี้"}</Status></div>;
-  if (status !== "draft") return null;
-  if (reservation.is_taken) return <div><Status tone="fix">ไม่ว่าง · โครงการอื่นจองแล้ว</Status></div>;
-  return <div><Status tone="waiting">ว่าง · ร่างยังไม่กันแปลง</Status></div>;
-}
-
 export default function CasePage(props: Props) { return <Suspense fallback={<PageSkeleton />}><CaseDetail {...props} /></Suspense>; }
 async function CaseDetail({ params, searchParams }: Props) {
   const { id } = await params;
   const query = await searchParams;
   const { staff, sale, supabase } = await salesCase(id);
-  const { work, finance, agreement, closeout, reservation, refunds, summary, step, progress } = await loadCaseData(supabase, sale);
+  const { work, finance, agreement, closeout, reservation, refunds, summary, step, progress, money, house, waitingSince } = await loadCaseData(supabase, sale);
   const assignments = sale.can_assign ? await supabase.from("staff").select("id,full_name").eq("is_active", true).in("role", ["sale", "executive"]).order("full_name") : { data: [], error: null };
   if (assignments.error) throw new Error("โหลดผู้รับผิดชอบไม่ได้ กรุณาลองใหม่");
   const owners = z.object({ id: z.uuid(), full_name: z.string() }).array().parse(assignments.data);
@@ -73,14 +71,13 @@ async function CaseDetail({ params, searchParams }: Props) {
   const isExecutive = staff.role === "executive";
   const hasBkpWorkspace = isBkp && sale.can_finance;
   const hasStageBar = sale.can_finance && !!finance && !!agreement;
-  const tabs: readonly CaseTab[] = sale.can_finance ? isBkp ? bkpCaseTabs : ["overview", "documents", "money"] : ["overview"];
-  const requestedTab = one(query.tab);
-  // The workspace opens on the tab of the stage in progress; a task page highlights the stage it belongs to.
-  const stageTab = progress?.complete && !isBkp ? "overview" : progress ? stageTabs[sale.brand][progress.complete ? stageTabs[sale.brand].length - 1 : progress.current] : "overview";
-  const tab = resolveCaseTab(hasBkpWorkspace ? [...tabs, "documents"] : tabs, requestedTab ?? (sale.can_finance ? stageTab : undefined), one(query.flow));
+  const stages = stageTabs[sale.brand];
+  const tabs: readonly CaseTab[] = sale.can_finance ? caseTabs[sale.brand] : ["overview"];
+  // The project opens on the tab of the stage in progress; a task page highlights the stage it belongs to.
+  const stageTab = progress ? stages[progress.complete ? stages.length - 1 : progress.current] : "overview";
+  const tab = resolveCaseTab(tabs, one(query.tab) ?? (sale.can_finance ? stageTab : undefined), one(query.flow));
   const data = { sale, finance, agreement, refunds, closeout, tasks, work, summary, reservation };
   const houseBrief = <HouseBriefPanel sale={sale} task={task} tab={tab} />;
-  const isDesignBillingTask = !!task && ["issue-design-invoice", "prepare-design-payment", "cancel-design-invoice"].includes(task.name);
   let contractTemplate: { contract_text: string; contract_text_approved?: boolean; contractor_name?: string; contractor_address?: string; is_synthetic?: boolean } | undefined;
   const isContractTask = !!task && ["prepare-contract", "edit-contract", "lock-contract"].includes(task.name);
   // The header notice and the contract tab's blockers only need the template while a draft can still be locked; a failed read there just hides them.
@@ -101,29 +98,31 @@ async function CaseDetail({ params, searchParams }: Props) {
   const missingPrerequisite = hasBkpWorkspace && sale.status === "draft" ? missingContractPrerequisite(contractTemplate) : null;
   const isFocusedTask = !!task && usesFocusedTaskHeader(task.name, isBkp);
   const isShowingNextStep = task && step?.task === task.name && step.row === task.row;
+  const cancelProject = isExecutive && isBkp && !task ? await cancellableProject(supabase, sale) : undefined;
   const navigation = hasStageBar ? <>
-    <StageBar waiting={collectionPoints(data).reduce((count, point) => count + point.invoices.length, 0)} caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? stageTabs[sale.brand].length : progress.current : -1} selected={task ? taskReturnTab(task.name, isBkp) : tab}
-      designNote={designFeeNote(finance, agreement)} />
-    {plotStatus(sale.status, reservation)}
-    <StageNextStep caseId={sale.id} brand={sale.brand} step={isShowingNextStep ? null : step} isExecutive={isExecutive} />
+    <StageNextStep caseId={sale.id} brand={sale.brand} step={isShowingNextStep ? null : step} waitingSince={waitingSince} isExecutive={isExecutive} />
+    <StageBar caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? stages.length : progress.current : -1} selected={task ? taskTab(task, sale, agreement.instalments) : tab}
+      notes={stageNotes(sale.brand, finance, agreement)} documentCount={documentLibrary(finance, agreement, sale.brand).length} waiting={collectionPoints(data).reduce((count, point) => count + point.invoices.length, 0)} />
   </> : null;
-  return <AppShell staff={staff} wide isDocument={isFocusedTask}><div className="grid gap-6">
-    {!isFocusedTask && <CaseHeader sale={sale} summary={!isBkp ? summary : null} showProgress={!isBkp && !hasStageBar} navigation={navigation} />}
-    {missingPrerequisite && !isFocusedTask && <FixNotice {...guidance(missingPrerequisite, { brand: sale.brand, isExecutive })} />}
-    {!isDesignBillingTask && !isFocusedTask && task?.name !== "accept-quotation" && (task || (!isBkp && tab !== "overview")) && houseBrief}
+  const taskView = task && <TaskView task={task} context={task.name === "design" ? houseBrief : undefined}
+    data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, settlement, tasks,
+      canMergeDown: !!findTask(tasks, "merge-down-payments", undefined) }} />;
+  if (isFocusedTask) return <AppShell staff={staff} wide isDocument>{taskView}</AppShell>;
+  return <AppShell staff={staff} wide><div className="grid gap-5">
+    <CaseHeader sale={sale} house={house} menu={manageItems(sale, tasks, cancelProject)} showProgress={!isBkp && !hasStageBar} navigation={navigation} />
+    {cancelProject && <CancelProjectDialog sale={sale} project={cancelProject} openerId={cancelProjectOpener} />}
+    {missingPrerequisite && <FixNotice {...guidance(missingPrerequisite, { brand: sale.brand, isExecutive })} />}
     {one(query.notice) === "task" && <p className={noticeClass} role="status">งานที่เปิดไม่ได้แล้ว เพราะสถานะหรือสิทธิ์เปลี่ยน กรุณาเลือกจากหน้านี้ใหม่</p>}
-    {task ? <TaskView task={task} context={task.name === "design" ? houseBrief : undefined}
-      data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, settlement, tasks,
-        canMergeDown: !!findTask(tasks, "merge-down-payments", undefined) }} /> : <>
-      {tab === "overview" && <>
-        {hasBkpWorkspace && <BkpOverview data={data} />}
-        <OverviewSection data={data} houseBrief={houseBrief} />
+    <DetailColumns side={<CaseSide supabase={supabase} sale={sale} money={money} summary={summary} house={house} reservation={reservation} />}>
+      {taskView ?? <>
+        {!isBkp && (tab === "documents" || tab === "money") && <MovedCard caseId={sale.id} />}
+        {tab === "overview" ? <OverviewSection data={data} houseBrief={houseBrief} />
+          : tab === "documents" ? <CaseDocuments data={data} />
+          : !isBkp ? tab === "money" ? <TaravilleMoney data={data} /> : <TaravilleStage data={data} tab={tab} />
+          : tab === "design" ? finance && agreement && <DesignBillingPanel sale={sale} finance={finance} agreement={agreement} tasks={tasks} />
+          : tab === "money" ? <BkpMoneySection data={data} staffId={staff.id} />
+          : (tab === "quotation" || tab === "contract") && <BkpAgreementSection data={data} tab={tab} contractTemplate={contractTemplate} isExecutive={isExecutive} />}
       </>}
-      {tab === "design" && finance && agreement && <DesignBillingPanel sale={sale} finance={finance} agreement={agreement} tasks={tasks} />}
-      {(tab === "quotation" || tab === "contract") && <BkpAgreementSection data={data} tab={tab} contractTemplate={contractTemplate} isExecutive={isExecutive} />}
-      {tab === "documents" && <DocumentsSection data={data} />}
-      {tab === "money" && (isBkp ? <BkpMoneySection data={data} staffId={staff.id} /> : <MoneySection data={data} />)}
-    </>}
-    {isExecutive && isBkp && !task && <CancelProjectSection supabase={supabase} sale={sale} />}
+    </DetailColumns>
   </div></AppShell>;
 }

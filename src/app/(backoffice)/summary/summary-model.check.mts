@@ -13,7 +13,9 @@ function load(path: string, imports: Record<string, unknown> = {}) {
   return exports;
 }
 const cost = load("./summary-cost.ts") as typeof import("./summary-cost");
+const totals = load("../../../lib/sales/collection-totals.ts") as typeof import("../../../lib/sales/collection-totals");
 const model = load("./summary-model.ts", {
+  "../../../lib/sales/collection-totals": totals,
   "./summary-cost": cost,
   "../../../lib/sales/money": load("../../../lib/sales/money.ts"),
   "../../../lib/sales/bkp-workflow": load("../../../lib/sales/bkp-workflow.ts"),
@@ -22,7 +24,8 @@ const model = load("./summary-model.ts", {
     "./survey-questions": load("../../../lib/walkin/survey-questions.ts"),
   }),
 }) as typeof import("./summary-model");
-const { collectionTotals, displayAmount, isOverdue, periodSchema, summaryEntries, summaryQuery,
+const { collectionTotals, isOverdue } = totals;
+const { displayAmount, periodSchema, summaryEntries, summaryQuery,
   summaryPageRange, summaryReport, selectSummaryReport, summaryCsv, amountState,
   filterSummaryReportRows, updateSummarySelection, summaryFacets, summaryHref, periodPresets, periodPresetValue } = model;
 
@@ -232,7 +235,7 @@ assert.match(exported.headers.get("Content-Disposition") ?? "", /^attachment;/);
 assert.equal(await exported.text(), csv.slice(1));
 
 // The bar: three shares of one total, a negative or missing part takes no room, and nothing is divided by zero.
-const shares = (...parts: (number | null)[]) => model.collectionShares(...parts.map(part => part === null ? null : BigInt(part)) as [bigint, bigint, bigint]).join();
+const shares = (...parts: (number | null)[]) => totals.collectionShares(...parts.map(part => part === null ? null : BigInt(part)) as [bigint, bigint, bigint]).join();
 assert.equal(shares(500, 300, 200), "50,30,20");
 assert.equal(shares(-500, 300, 100), "0,75,25");
 assert.equal(shares(null, 0, 0), "0,0,0");

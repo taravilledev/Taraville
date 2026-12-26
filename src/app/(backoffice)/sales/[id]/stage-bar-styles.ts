@@ -1,11 +1,11 @@
-// Utility class sets for the project stage bar; chips scroll sideways on narrow screens.
-export const bar = "flex min-w-0 items-stretch gap-1 overflow-x-auto rounded-xl border bg-card p-1"
+// Utility class sets for the project stage bar: equal boxes in one row that scrolls sideways when they do not fit.
+export const bar = "flex min-w-0 overflow-x-auto rounded-lg border bg-card"
 export const tab =
-  "flex min-h-14 flex-1 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm text-foreground no-underline hover:bg-muted " +
-  "aria-[current=page]:bg-primary-tint aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:shadow-[inset_0_-2px_0_var(--primary)] " +
+  "group flex min-h-14 flex-[1_0_auto] flex-col justify-center gap-0.5 whitespace-nowrap border-t-[3px] border-t-line-strong px-3.5 py-2 text-sm text-foreground no-underline hover:bg-muted " +
+  "[&+&]:border-l data-[state=done]:border-t-success data-[state=now]:border-t-primary data-[state=util]:border-t-transparent " +
+  "aria-[current=page]:bg-primary-tint aria-[current=page]:font-semibold aria-[current=page]:text-primary " +
   "focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
-export const utility = `${tab} ml-2 flex-none`
 export const badge =
-  "grid size-6 flex-none place-items-center rounded-full text-xs font-bold bg-muted text-muted-foreground " +
-  "data-[state=done]:bg-success data-[state=done]:text-primary-foreground data-[state=now]:bg-primary data-[state=now]:text-primary-foreground"
-export const note = "text-xs font-normal text-muted-foreground data-now:font-semibold data-now:text-primary"
+  "grid size-[18px] flex-none place-items-center rounded-full bg-muted text-xs leading-none font-bold text-muted-foreground " +
+  "group-data-[state=done]:bg-success group-data-[state=done]:text-primary-foreground group-data-[state=now]:bg-primary group-data-[state=now]:text-primary-foreground"
+export const note = "flex min-h-[18px] items-center gap-1.5 text-xs font-normal text-muted-foreground"

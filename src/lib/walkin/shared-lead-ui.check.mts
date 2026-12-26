@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { runInNewContext } from "node:vm";
 import { createElement, type ReactNode } from "react";
-import { renderToReadableStream } from "react-dom/server";
+import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import type { Lead, Project, Staff } from "./models";
 import type { PrivacyEvent } from "./privacy";
@@ -55,6 +55,9 @@ const mocks: Record<string, unknown> = {
   "@/app/(backoffice)/walkin/app-shell": { AppShell: passthrough },
   "@/app/(backoffice)/walkin/page-skeleton": { PageSkeleton: () => createElement("p", null, "Loading fixture") },
   "@/app/(backoffice)/walkin/retention-review": { RetentionReview: () => null },
+  // The menu draws its items only once it is open, so the check lists them.
+  "@/components/menu-popover": { HeaderMenu: ({ items }: { items: { label: string; note?: string; href?: string; opens?: string }[] }) =>
+    createElement("menu", null, items.map(item => createElement("li", { key: item.label, "data-opens": item.opens }, `${item.label}${item.note ? ` — ${item.note}` : ""}`))) },
   "@/app/(backoffice)/walkin/form-header": { FormHeader: () => null },
   "@/app/(backoffice)/walkin/lead-form": { LeadForm: () => createElement("form", { "data-edit-form": "true" }) },
 };
@@ -94,8 +97,7 @@ const DetailPage = load(new URL("../../app/(backoffice)/leads/[id]/page.tsx", im
 const EditPage = load(new URL("../../app/(backoffice)/leads/[id]/edit/page.tsx", import.meta.url)).default as Page;
 const ManagePage = load(new URL("../../app/(backoffice)/leads/[id]/manage/page.tsx", import.meta.url)).default as Page;
 const HistoryPage = load(new URL("../../app/(backoffice)/leads/[id]/history/page.tsx", import.meta.url)).default as Page;
-const CancelProjectSection = load(new URL("../../app/(backoffice)/walkin/cancel-project-section.tsx", import.meta.url)).CancelProjectSection as
-  (props: { supabase: unknown; sale: { project_id: string | null; lead_id: string; id: string; status: string } }) => Promise<ReactNode>;
+const { cancellableProject, CancelProjectDialog } = load(new URL("../../app/(backoffice)/walkin/cancel-project-section.tsx", import.meta.url)) as unknown as typeof import("../../app/(backoffice)/walkin/cancel-project-section");
 const ListPage = load(new URL("../../app/(backoffice)/leads/page.tsx", import.meta.url)).default as Page;
 async function render(Page: Page) {
   const errors: unknown[] = [];
@@ -122,7 +124,7 @@ for (const actor of [reader, owner, executive]) {
   assert.deepEqual(detail.errors, [], `Detail render failed for ${actor.full_name}`);
   const page = html(detail.html);
   for (const text of ["Shared customer", "Owner Sale", "หญิง", "ลูกค้าไม่ให้ข้อมูลเพิ่มเติม"]) assert.ok(page.includes(text), `Shared detail missing ${text}`);
-  assert.ok(page.includes("<h2>ความต้องการของลูกค้า</h2>") && page.includes("<h2>โครงการ</h2>"));
+  assert.ok(/<h2[^>]*>โครงการ<\/h2>.*<h2[^>]*>ความต้องการของลูกค้า<\/h2>/.test(page), "Projects first, then what the Customer needs");
   for (const gone of ["ตัวเลือก ▾", "/manage", "/history", 'href="tel:', "บันทึกการติดต่อ", "ติดต่อล่าสุด", "ยืนยันยกเลิกโครงการ", "ยืนยันเปิดรายการอีกครั้ง"]) {
     assert.ok(!page.includes(gone), `Lead page must not carry ${gone}`);
   }
@@ -131,13 +133,14 @@ for (const actor of [reader, owner, executive]) {
   const isAuthorized = actor !== reader;
   assert.equal(page.includes("แก้ไขข้อมูล"), isAuthorized);
   assert.equal(page.includes('aria-controls="open-project-dialog"'), isAuthorized, "Only an authorized actor can start a BKP Project");
-  assert.equal(page.includes("เปลี่ยนตัวเลือก…"), isAuthorized);
+  assert.equal(page.includes('data-opens="open-survey"'), isAuthorized);
   assert.equal(page.includes("ยืนยันตัวเลือกให้ข้อมูลเพิ่มเติม"), isAuthorized, "Opt-in lives in the survey drawer");
   assert.ok(!page.includes("ยืนยันถอนตัวเลือกและล้างคำตอบเพิ่มเติม"), "Withdraw is offered only while the Customer has opted in");
-  assert.equal(page.includes('aria-label="เปลี่ยนผู้ดูแล"'), actor === executive, "Only Executive gets the owner pencil");
+  assert.equal(page.includes('data-opens="open-owner"'), actor === executive, "Only Executive may change the owner");
+  assert.ok(page.includes('data-opens="open-history"'), "Any staff member may open the evidence history");
   assert.equal(page.includes("พนักงานขายที่ดูแล"), actor === executive);
-  assert.equal(page.includes("ปิด Lead…") && page.includes('name="reason"'), isAuthorized, "Close Lead opens a reason dialog for owner and Executive");
-  assert.ok(!page.includes("ยังปิด Lead นี้ไม่ได้"));
+  assert.equal(page.includes('data-opens="open-close"') && page.includes('name="reason"'), isAuthorized, "Close Lead opens a reason dialog for owner and Executive");
+  assert.ok(!page.includes("ต้องยกเลิกโครงการ"));
   const edit = await render(EditPage);
   if (actor === reader) {
     assert.deepEqual(edit.errors, [], "Nonowner edit renders the forbidden notice, not an error");
@@ -171,7 +174,7 @@ for (const actor of [reader, owner, executive]) {
   const page = html(closed.html);
   assert.ok(page.includes("Lead นี้ปิดแล้ว") && page.includes("Historical close reason") && page.includes("Historical closer"));
   assert.equal(page.includes("<button>เปิด Lead อีกครั้ง</button>"), actor !== reader);
-  assert.ok(!page.includes("ปิด Lead…") && !page.includes('aria-controls="open-project-dialog"'), "A closed Lead can neither close again nor open a Project");
+  assert.ok(!page.includes('data-opens="open-close"') && !page.includes('aria-controls="open-project-dialog"'), "A closed Lead can neither close again nor open a Project");
   assert.ok(page.includes("เปิด Lead อีกครั้งก่อนจึงจะเปิดโครงการได้"));
 }
 lead = { ...baseLead };
@@ -188,11 +191,11 @@ for (const actor of [reader, owner, executive]) {
   const page = html(detail.html);
   assert.ok(page.includes("BKP-69-123") && page.includes("SC-1"));
   assert.ok(!page.includes("/sales/"), "A row the reader cannot open has no link");
-  assert.ok(page.includes("ลูกค้าเลือกให้ข้อมูลเพิ่มเติม") && !page.includes("ยืนยันตัวเลือกให้ข้อมูลเพิ่มเติม"), "Opted in: only withdraw is offered");
+  assert.ok(!page.includes("ยืนยันตัวเลือกให้ข้อมูลเพิ่มเติม"), "Opted in: only withdraw is offered");
   assert.equal(page.includes("ยืนยันถอนตัวเลือกและล้างคำตอบเพิ่มเติม"), actor !== reader);
   assert.ok(!page.includes("ยืนยันยกเลิกโครงการ"), "Cancel Project moved to the Project page");
-  assert.ok(!page.includes("ปิด Lead…"), "An active Project prevents closing");
-  assert.equal(page.includes("ยังปิด Lead นี้ไม่ได้") && page.includes("ต้องยกเลิกโครงการก่อน"), actor !== reader, "The blocker is said in advance, not a bare disabled button");
+  assert.ok(!page.includes('data-opens="open-close"') && !page.includes('name="reason"'), "An active Project prevents closing");
+  assert.equal(/ปิด Lead — ต้องยกเลิกโครงการ BKP-69-123/.test(page), actor !== reader, "The blocker is said in advance, not a bare disabled button");
 }
 // A Project without a sale is half open: a retry card (and the primary action) leads to the sale form for that Project.
 staff = owner;
@@ -204,7 +207,6 @@ work = { canCreate: false, cases: [{ ...row, id: "94000000-0000-4000-a000-000000
 const existingProject = html((await render(DetailPage)).html);
 assert.ok(existingProject.includes('href="/sales/94000000-0000-4000-a000-000000000001"') && existingProject.includes("ไปที่โครงการ BKP-69-123"), "The only live Project is the primary action");
 assert.ok(existingProject.includes('aria-controls="open-project-dialog"') && existingProject.includes("เปิดโครงการเพิ่ม"), "Opening another Project moves into the section");
-assert.ok(existingProject.includes("ดูรายละเอียด"));
 // Two live Projects: cards for both, no primary action; a finished one is folded.
 work = { canCreate: true, cases: [{ ...row, id: "94000000-0000-4000-a000-000000000001", status: "contracted", can_open: true }] };
 projects.push({ ...projects[0], id: "93000000-0000-4000-a000-000000000002", code: "BKP-69-124" });
@@ -219,16 +221,17 @@ work = { canCreate: false, cases: [{ ...row, id: "94000000-0000-4000-a000-000000
 const cancelledSale = (await render(DetailPage)).html;
 assert.ok(cancelledSale.includes("ถูกยกเลิกแล้ว") && !cancelledSale.includes("ดำเนินโครงการต่อ"));
 
-// Cancel Project is rendered at the bottom of the BKP project page for an active Project only.
+// Cancel Project is a dialog of the BKP project page, for an active Project only.
 const projectRow = (status: string) => ({ ...projects[0], status });
+type CancelSale = Parameters<typeof cancellableProject>[1];
+const saleOf = (status: string) => ({ project_id: projectId, lead_id: lead.id, id: "case", status }) as CancelSale;
+const cancellable = (status: string, saleStatus = "contracted", error: unknown = null) => cancellableProject(
+  { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: error ? null : projectRow(status), error }) }) }) }) } as unknown as Parameters<typeof cancellableProject>[0], saleOf(saleStatus));
 const cancelSection = async (status: string, saleStatus = "contracted") => {
-  const supabase = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: projectRow(status), error: null }) }) }) }) };
-  const element = await CancelProjectSection({ supabase, sale: { project_id: projectId, lead_id: lead.id, id: "case", status: saleStatus } });
-  if (!element) return "";
-  const stream = await renderToReadableStream(element as ReturnType<typeof createElement>);
-  await stream.allReady;
-  return new Response(stream).text();
+  const project = await cancellable(status, saleStatus);
+  return project ? renderToStaticMarkup(createElement(CancelProjectDialog, { sale: saleOf(saleStatus), project, openerId: "open-cancel-project" })) : "";
 };
+assert.equal(await cancellable("active", "contracted", new Error("offline")), null, "A failed read is told apart from nothing to cancel");
 assert.ok((await cancelSection("active")).includes("ยืนยันยกเลิกโครงการ"));
 assert.equal(await cancelSection("cancelled"), "");
 assert.equal(await cancelSection("active", "completed"), "", "a completed sale must be closed out before its project can be cancelled");
@@ -238,7 +241,7 @@ lead = { ...baseLead, brand: "TARAVILLE" };
 projects = [];
 work = { canCreate: true, cases: [] };
 const tv = html((await render(DetailPage)).html);
-assert.ok(tv.includes("<h2>โครงการ</h2>") && tv.includes("ยังไม่มีโครงการ"));
+assert.ok(/<h2[^>]*>โครงการ<\/h2>/.test(tv) && tv.includes("ยังไม่มีโครงการ"));
 const tvProjectLink = tv.indexOf(`href="/sales/new?lead=${lead.id}"`);
 assert.ok(tvProjectLink >= 0 && tv.includes("เปิดโครงการ"), "Taraville opens the sale form from the primary action");
 assert.ok(!tv.includes("เปิดรายการขายใหม่") && !tv.includes("งานของลูกค้า"));

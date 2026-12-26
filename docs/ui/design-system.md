@@ -205,6 +205,13 @@ Opening something is a link; doing something (record, edit, issue, cancel) is a 
 - `/dashboard` for an Executive starts with งานที่ต้องตาม: one line per kind of work, how many, and the one that has waited longest. The line opens the page where it is done. A line without work is not shown, and a line whose read failed is named in a notice.
 - **Age of a task** shows only where the start date is stored. A step without one shows no age.
 
+**Customer and project pages** (a page about one record).
+- `DetailColumns`: the work on the left, facts on the right (`SideCard`, `SideRows`). Below 1024px the facts go under the work.
+- Rare actions sit in one `HeaderMenu` at the title: จัดการโครงการ, เพิ่มเติม. The action that ends the work is last and red. An action that is blocked stays in the list as a line that says why; one that the person has no right to is not listed.
+- A project has one tab per stage (`StageBar`), then การเงิน and เอกสาร. The band above it names the next step and holds the main button; other buttons on the page are outlined.
+- A card of work is `WorkCard`, with `WorkFacts` for figures, `WorkTable` for rows and `WorkActions` for buttons.
+- When a card moves to another tab, its old address keeps working (`movedCards`).
+
 **Task tiers.**
 - Paper and editor tasks are full pages (invoice, quotation, contract draft, contract lock, Lead edit).
 - Short forms open in a right drawer, or a bottom sheet on mobile.

@@ -27,12 +27,11 @@ const workspaceStyles = app("workspace-styles.ts");
 const components = { "@/components/status": ui("status.tsx"), "@/components/ui/button": ui("ui/button.tsx"), "@/components/check-row": ui("check-row.tsx"),
   "@/components/ui/field": ui("ui/field.tsx", { "@/components/ui/label": ui("ui/label.tsx"), "@/components/ui/separator": ui("ui/separator.tsx") }),
   "@/components/ui/textarea": ui("ui/textarea.tsx"), "@/components/ui/input": ui("ui/input.tsx"), "@/components/ui/native-select": ui("ui/native-select.tsx") };
-const workspaceHeading = app("workspace-heading.tsx", { "next/link": link, "./workspace-styles": workspaceStyles });
 const instalmentCards = app("design-instalment-cards.tsx", { "next/link": link, "@/lib/sales/finance-collection": load("./finance-collection.ts", { "./tasks": tasks, "./money": money, "./date": dates }),
   "@/lib/sales/date": dates, "@/lib/sales/money": money, "@/lib/sales/tasks": tasks, "./workspace-styles": workspaceStyles, ...components });
 // Drawer shells are stubbed to name + trigger: the package form inside has its own checks.
 const imports = { "next/link": link, "@/lib/sales/money": money, "@/lib/sales/design-fees": fees, "@/lib/sales/tasks": tasks,
-  "./workspace-heading": workspaceHeading, "./design-instalment-cards": instalmentCards, "./workspace-styles": workspaceStyles, ...components,
+  "./design-instalment-cards": instalmentCards, "./workspace-styles": workspaceStyles, ...components,
   "./tasks/document-tasks": new Proxy({}, { get: () => () => null }),
   "@/components/drawer": { Drawer: ({ name, trigger }: { name: string; trigger: unknown }) => createElement("span", { "data-drawer": name }, trigger as string) } };
 const { DesignBillingPanel } = load("../../app/(backoffice)/sales/[id]/design-billing-panel.tsx", imports) as typeof import("../../app/(backoffice)/sales/[id]/design-billing-panel");
@@ -65,7 +64,6 @@ assert.match(readonly, /ตรวจบิลและประวัติเ�
 const noPlan = render({ design_plan: null });
 assert.match(noPlan, /ยังไม่ได้เลือกแพ็กเกจ/);
 assert.match(noPlan, /เลือกแพ็กเกจและกรอกพื้นที่ใช้สอยจริง/);
-assert.match(initial, /tab=documents/);
 const freePlan = { tier: "under150", usable_area: "60.000", total_cents: "0", instalments: ["0", "0", "0"], note: "" };
 const free = render({ design_plan: freePlan });
 assert.match(free, /ออกแบบฟรี · ต่ำกว่า 150 ตร\.ม\./);

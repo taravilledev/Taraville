@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type ComponentProps, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { useEffect, useId, type ComponentType, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -8,7 +8,7 @@ import { useFormStatus } from "react-dom";
 import { BriefcaseBusiness, ChartColumn, ChevronDown, Coins, HardHat, House, Inbox, LayoutDashboard, Lock, LogOut, Menu, Package, PackageMinus, ShoppingCart, SlidersHorizontal, Tags, UserPlus, Users, Wallet } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { MenuPopover } from "@/components/menu-popover";
 import { logout } from "@/app/(backoffice)/login/actions";
 import { activeHref, navItems, type Nav, type NavIcon, type NavItem } from "@/lib/nav";
 import type { Staff } from "@/lib/walkin/models";
@@ -60,17 +60,6 @@ function MenuList({ nav, active, badges }: MenuProps) {
     </div>)}
     <div className="mt-auto flex flex-col border-t pt-2">{link(nav.settings)}</div>
   </nav>;
-}
-
-// A small list that opens beside its button and closes when one of its links is pressed.
-function MenuPopover({ label, trigger, children, className, ...place }: { label: string; trigger: ReactElement; children: ReactNode; className: string }
-  & Pick<ComponentProps<typeof PopoverContent>, "side" | "align">) {
-  const [isOpen, setIsOpen] = useState(false);
-  return <Popover open={isOpen} onOpenChange={setIsOpen}>
-    <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-    <PopoverContent aria-label={label} className={`flex flex-col p-1.5 ${className}`} {...place}
-      onClick={event => { if (event.target instanceof Element && event.target.closest("a")) setIsOpen(false); }}>{children}</PopoverContent>
-  </Popover>;
 }
 
 // รับลูกค้า is the main job; the arrow beside it opens the other things people record. The rail has no room for the arrow.

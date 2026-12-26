@@ -1,7 +1,9 @@
 import type { SalesCase } from "./models";
 import type { TaskName } from "./tasks";
 
-export type CaseTab = "overview" | "design" | "quotation" | "contract" | "documents" | "money";
+export type CaseTab = "overview" | "design" | "quotation" | "contract" | "documents" | "money"
+  // Taraville has a tab per stage too (ADR 0095).
+  | "summary" | "booking" | "sale-contract" | "down" | "transfer";
 export type NextStepInput = {
   brand: SalesCase["brand"]; status: SalesCase["status"]; can: Record<string, boolean>;
   // ADR 0087: the summary and reservation contract that match the current plot and price.
@@ -64,8 +66,8 @@ export function nextStep(input: NextStepInput): NextStep | null {
   if (input.status === "completed") return { title: "ปิดโครงการแล้ว", tab: "overview", allowed: true, kind: "done" };
   if (input.status === "contracted" && input.isSettled) {
     if (input.brand === "TARAVILLE" && !input.hasHandover) {
-      if (!input.isHouseFinished) return step("รอบ้านสร้างเสร็จก่อนโอน", "overview", can["catalog.manage"] ?? false, { hint: "ตั้งแปลงนี้เป็นบ้านสร้างเสร็จแล้วในหน้าโครงการและบ้าน/แปลง จึงบันทึกวันโอนได้" });
-      return step("บันทึกวันโอนและส่งมอบ", "overview", can["contract.sign"], { anchor: "handover", task: "record-handover" });
+      if (!input.isHouseFinished) return step("รอบ้านสร้างเสร็จก่อนโอน", "transfer", can["catalog.manage"] ?? false, { hint: "ตั้งแปลงนี้เป็นบ้านสร้างเสร็จแล้วในหน้าโครงการและบ้าน/แปลง จึงบันทึกวันโอนได้" });
+      return step("บันทึกวันโอนและส่งมอบ", "transfer", can["contract.sign"], { task: "record-handover" });
     }
     // kind "done": no button, no list action; the waiting note is only a message for people who cannot close.
     return input.canComplete ? step("ปิดโครงการ", "overview", true, { task: "complete-case", hint: "ปิดหลังส่งมอบและรับชำระครบแล้ว ปิดแล้วเปิดกลับจากระบบไม่ได้" })
@@ -76,26 +78,27 @@ export function nextStep(input: NextStepInput): NextStep | null {
     if (!row) return null;
     // The transfer-day amount changes the balance, so it is set before the balance is billed.
     if (input.brand === "TARAVILLE" && !input.hasSettlement && !row.hasInvoice && row.label === "ยอดคงเหลือ")
-      return step("คิดยอดวันโอน", "money", can["contract.amend"], { task: "transfer-amount", hint: "ใส่ค่าใช้จ่ายวันโอนและส่วนต่างของแถม ก่อนออกใบแจ้งชำระยอดคงเหลือ" });
+      return step("คิดยอดวันโอน", "transfer", can["contract.amend"], { task: "transfer-amount", hint: "ใส่ค่าใช้จ่ายวันโอนและส่วนต่างของแถม ก่อนออกใบแจ้งชำระยอดคงเหลือ" });
     // ADR 0090: down payments are received against the plan, whether or not the next one has a bill.
-    if (input.brand === "TARAVILLE" && row.label.startsWith("เงินดาวน์")) return step("รับเงินดาวน์", "money", can["financial.prepare"], { anchor: "collect-down", task: "receive-down-payment" });
+    if (input.brand === "TARAVILLE" && row.label.startsWith("เงินดาวน์")) return step("รับเงินดาวน์", "down", can["financial.prepare"], { task: "receive-down-payment" });
     // ADR 0091: the balance and the transfer charges are received as one amount.
-    if (input.brand === "TARAVILLE" && input.hasSettlement && row.label !== "วันทำสัญญา") return step("รับเงินวันโอน", "money", can["financial.prepare"], { anchor: "collect-transfer", task: "receive-transfer-day" });
+    if (input.brand === "TARAVILLE" && input.hasSettlement && row.label !== "วันทำสัญญา") return step("รับเงินวันโอน", "transfer", can["financial.prepare"], { task: "receive-transfer-day" });
     if (row.needsAcceptance && !row.accepted) return step(`ตรวจรับงาน ${row.label}`, "money", can["acceptance.record"], { anchor: "schedule", task: "acceptance", row: row.id });
     // ADR 0091: a Taraville invoice is optional, so the step is receiving the money.
     if (!row.hasInvoice && (input.brand !== "TARAVILLE" || row.isCreditCovered)) return step(`${row.isCreditCovered ? "บันทึกงวดที่ชำระครบด้วยเครดิตเดิม" : "ออกใบแจ้งชำระ"} ${row.label}`, "money", can["billing.issue"], { anchor: "schedule", task: "issue-invoice", row: row.id });
-    return row.outstanding ? step(`รับชำระ ${row.label}`, "money", can["financial.prepare"], { anchor: input.brand === "TARAVILLE" && row.label === "วันทำสัญญา" ? "collect-contract" : "schedule", task: "prepare-instalment", row: row.id }) : null;
+    const isContractDay = input.brand === "TARAVILLE" && row.label === "วันทำสัญญา";
+    return row.outstanding ? step(`รับชำระ ${row.label}`, isContractDay ? "sale-contract" : "money", can["financial.prepare"], { anchor: isContractDay ? undefined : "schedule", task: "prepare-instalment", row: row.id }) : null;
   }
   const prepare = can["financial.prepare"];
   if (input.brand === "TARAVILLE") {
     // A draft cannot change its plot, so one that lost it to another project has to start over.
     if (input.status === "draft" && input.isPlotTaken) return step("แปลงนี้ถูกโครงการอื่นจองแล้ว", "overview", can["contract.cancel"], { task: "close", hint: "ปิดงานนี้แล้วเปิดโครงการใหม่ด้วยแปลงอื่น หรือรอให้แปลงนี้ว่าง" });
     if (!input.hasNetPrice) return step("กรอกข้อมูลการขายและราคา", "overview", prepare, { anchor: "edit", task: "edit-case" });
-    if (!input.hasSummary || !input.isBookingDue) return step("บันทึกสรุปการจอง", "documents", prepare, { anchor: "summary", task: "booking-summary", hint: "สรุปราคา ของแถม และยอดจองให้ลูกค้าก่อนทำสัญญาจอง" });
-    if (input.status === "draft") return step("ทำสัญญาจอง", "documents", prepare, { kind: "reserve", task: "reserve", hint: "ร่างยังไม่กันแปลง ทำสัญญาจองแล้วแปลงจะไม่ถูกขายซ้ำ" });
-    if (!input.hasBookingContract) return step("ทำสัญญาจองฉบับใหม่", "documents", prepare, { kind: "reserve", task: "reserve", hint: "แปลง ราคา หรือสรุปการจองเปลี่ยนไปจากสัญญาจองฉบับเดิม" });
-    if (!input.isBookingPaid) return step("รับเงินจอง", "money", prepare, { anchor: "collect-booking", task: "prepare-payment", hint: "ต้องรับเงินจองครบก่อน จึงทำสัญญาจะซื้อจะขายได้" });
-    return step("ให้ลูกค้าเซ็นสัญญาจะซื้อจะขาย", "documents", can["contract.sign"], { anchor: "sale-contract", task: "sign-property-contract",
+    if (!input.hasSummary || !input.isBookingDue) return step("บันทึกสรุปการจอง", "summary", prepare, { task: "booking-summary", hint: "สรุปราคา ของแถม และยอดจองให้ลูกค้าก่อนทำสัญญาจอง" });
+    if (input.status === "draft") return step("ทำสัญญาจอง", "booking", prepare, { kind: "reserve", task: "reserve", hint: "ร่างยังไม่กันแปลง ทำสัญญาจองแล้วแปลงจะไม่ถูกขายซ้ำ" });
+    if (!input.hasBookingContract) return step("ทำสัญญาจองฉบับใหม่", "booking", prepare, { kind: "reserve", task: "reserve", hint: "แปลง ราคา หรือสรุปการจองเปลี่ยนไปจากสัญญาจองฉบับเดิม" });
+    if (!input.isBookingPaid) return step("รับเงินจอง", "booking", prepare, { task: "prepare-payment", hint: "ต้องรับเงินจองครบก่อน จึงทำสัญญาจะซื้อจะขายได้" });
+    return step("ให้ลูกค้าเซ็นสัญญาจะซื้อจะขาย", "sale-contract", can["contract.sign"], { task: "sign-property-contract",
       hint: "พิมพ์สัญญาให้ลูกค้าเซ็น แล้วบันทึกพร้อมรูปสัญญาที่ลงนาม" });
   }
   if (input.contract === "draft") return step("ตรวจร่างและล็อกสัญญาเพื่อเซ็น", "documents", prepare, { anchor: "contract", task: "lock-contract", row: input.contractId });

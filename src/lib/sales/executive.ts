@@ -4,7 +4,7 @@ import type { requireStaff } from "@/lib/supabase/staff";
 import { agreementSchema } from "./agreement-models";
 import { bkpOverviewStage, bkpWorkflow } from "./bkp-workflow";
 import { caseWork } from "./case-work";
-import { collectionRows } from "./finance-collection";
+import { reportRows } from "./finance-collection";
 import { financialSchema } from "./financial-models";
 import { brandSchema, capabilityLabels, caseFactsSchema, caseSummarySchema } from "./models";
 
@@ -50,12 +50,7 @@ export async function executiveSummary(supabase: Client, { from, to }: { from: s
     stage: project.status === "cancelled" ? "cancelled" as const
       : received_total === undefined ? "unknown" as const : bkpOverviewStage(bkpWorkflow(finance, agreement)),
     pending: finance.pending.reduce((total, item) => total + BigInt(item.amount_cents), BigInt(0)).toString(),
-    rows: collectionRows(project.id, finance, agreement, [], project.status === "cancelled").map(row => ({
-      id: row.id, group: row.group, label: row.label, amount: row.amountCents, outstanding: row.outstandingCents,
-      due: row.dueDate, billed: row.group === "design" ? row.links.some(link => link.label === "ดูบิล")
-        : agreement.instalments.some(item => item.id === row.id && item.invoice_id !== null),
-      reference: row.isReference ?? false, status: row.status,
-    })),
+    rows: reportRows(project.id, finance, agreement, project.status === "cancelled"),
   }));
 }
 

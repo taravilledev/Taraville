@@ -17,7 +17,7 @@ assert.equal((await fetch(`${api}/storage/v1/object/sales-evidence/${proof}`, { 
 await onSale("sales_sign_property_contract", { p_summary_id: summary, p_down_count: 0, p_evidence_path: proof });
 sql(`update private.sales_cases set details=details||'{"model":"บ้านเดี่ยวชั้นเดียว"}' where id='${sale}'`);
 const contractRow = sql(`select id from private.sales_instalments where case_id='${sale}' and is_active and label='วันทำสัญญา'`);
-const transferCard = page.locator("#transfer"), oldFigure = page.getByText("มีเงินเข้าหรือแก้ใบเสร็จหลังออกใบนี้");
+const transferCard = page.locator("section", { has: page.getByRole("heading", { name: "สรุปยอดวันโอน" }) }), oldFigure = page.getByText("มีเงินเข้าหรือแก้ใบเสร็จหลังออกใบนี้");
 const ticked = () => page.locator('[aria-label="ประเภททรัพย์สิน"] [data-checked=true]').allInnerTexts();
 
 await walk("Taraville transfer day in the browser", async () => {
@@ -35,7 +35,8 @@ await walk("Taraville transfer day in the browser", async () => {
   await paperShows("settlement", ["ภาษีส่วนต่าง 4.3% (จาก 240,000.00) 10,320.00", "ยอดที่ลูกค้าต้องชำระวันโอน 1,935,320.00"]);
   console.log("ok: the form works out the over-loan tax and the settlement paper adds it");
 
-  await page.goto(`/sales/${sale}?tab=documents`);
+  await page.goto(`/sales/${sale}?tab=documents#transfer`); // a link from before each stage had its own tab
+  await page.waitForURL(/tab=transfer/);
   await transferCard.getByText("ฉบับปัจจุบัน").waitFor();
   assert.equal(await oldFigure.count(), 0, "a new statement is up to date");
   await openTask(`issue-invoice&row=${contractRow}`);
@@ -54,7 +55,7 @@ await walk("Taraville transfer day in the browser", async () => {
   await page.getByRole("heading", { name: "ใบแจ้งชำระ" }).waitFor();
   console.log("ok: a paid invoice opens from the money tab, and papers tick the house type");
 
-  await page.goto(`/sales/${sale}?tab=documents`);
+  await page.goto(`/sales/${sale}?tab=transfer`);
   await transferCard.getByText("ยอดเก่า").waitFor();
   await transferCard.getByText("คิดยอดวันโอนใหม่ก่อนส่งให้ลูกค้า").waitFor();
   await paperShows("settlement", ["1,935,320.00"]);

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { formatMoney } from "../../../lib/sales/money";
 import { bkpOverviewStages } from "../../../lib/sales/bkp-workflow";
 import { csvCell } from "../../../lib/walkin/lead-csv";
+import { collectionTotals, type ReportInstalment } from "../../../lib/sales/collection-totals";
 import type { ExecutiveProject } from "../../../lib/sales/executive";
 import { costAmounts, costColumns } from "./summary-cost";
 
@@ -13,38 +14,6 @@ const THAI_NUMBER = new Intl.NumberFormat("th-TH");
 const calendarDate = z.iso.date().refine(value => !value.startsWith("0000"));
 export const periodSchema = z.object({ from: calendarDate.optional(), to: calendarDate.optional() })
   .refine(({ from, to }) => !from || !to || from <= to);
-
-type ReportInstalment = {
-  outstanding: string | null;
-  reference: boolean;
-  billed: boolean;
-  due: string | null;
-};
-
-export function currentBalance(row: ReportInstalment) {
-  return row.reference || row.outstanding === null ? ZERO : BigInt(row.outstanding);
-}
-
-export function isOverdue(row: ReportInstalment, today: string) {
-  return row.billed && row.due !== null && row.due < today && currentBalance(row) > ZERO;
-}
-
-export function collectionTotals(rows: ReportInstalment[], today: string) {
-  return rows.reduce((totals, row) => {
-    const balance = currentBalance(row);
-    if (row.billed) totals.billed += balance;
-    else totals.unbilled += balance;
-    if (isOverdue(row, today)) totals.overdue += balance;
-    return totals;
-  }, { billed: ZERO, unbilled: ZERO, overdue: ZERO });
-}
-
-/** Percent of the bar for received, billed and unpaid, and not billed yet. A negative net received takes no room. */
-export function collectionShares(received: bigint | null, billed: bigint | null, unbilled: bigint | null) {
-  const parts = [received, billed, unbilled].map(amount => amount !== null && amount > ZERO ? amount : ZERO);
-  const total = parts.reduce((sum, amount) => sum + amount, ZERO);
-  return parts.map(amount => total > ZERO ? Number(amount * BigInt(10000) / total) / 100 : 0);
-}
 
 export const collectionFilters = {
   overdue: "ค้างเกินกำหนด",

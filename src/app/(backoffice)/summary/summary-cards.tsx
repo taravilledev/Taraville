@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { collectionShares, displayAmount, summaryHref, type SummaryReport } from "./summary-model";
+import { MoneyBar, moneyTones } from "@/components/money-bar";
+import { displayAmount, summaryHref, type SummaryReport } from "./summary-model";
 import { cn } from "@/lib/utils";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const pillClass = `inline-flex min-h-8 items-center rounded-full border px-3 text-sm no-underline ${focusRing}`;
-const barTones = ["bg-success-ink", "bg-warn-ink", "bg-line-strong"];
 const ZERO = BigInt(0);
 const count = (value: number) => value.toLocaleString("th-TH");
 
@@ -19,9 +19,9 @@ export function SummaryCards({ report, params, money }: { report: SummaryReport;
   const hasPeriod = report.columns.some(column => column.key === "period");
   const overdue = total("overdue") ?? ZERO;
   const boxes = [
-    { key: "received", label: "รับแล้ว", note: "หักเงินคืนแล้ว", mark: barTones[0], isFilter: false },
-    { key: "billed", label: "ค้างตามบิล", note: overdue > ZERO ? "" : "รวมที่ยังไม่ถึงกำหนด", mark: barTones[1], isFilter: true },
-    { key: "unbilled", label: "ยังไม่ออกบิล", note: "รวมค่าออกแบบ", mark: barTones[2], isFilter: true },
+    { key: "received", label: "รับแล้ว", note: "หักเงินคืนแล้ว", mark: moneyTones[0], isFilter: false },
+    { key: "billed", label: "ค้างตามบิล", note: overdue > ZERO ? "" : "รวมที่ยังไม่ถึงกำหนด", mark: moneyTones[1], isFilter: true },
+    { key: "unbilled", label: "ยังไม่ออกบิล", note: "รวมค่าออกแบบ", mark: moneyTones[2], isFilter: true },
     { key: "pending", label: "เงินรอยืนยัน", note: "ยังไม่นับเป็นเงินรับ", mark: "border-2 border-warn-ink", isFilter: true },
   ];
   return <section aria-label="สรุปยอดตามตัวกรอง" className="grid gap-3.5 rounded-lg border bg-card p-4 sm:p-5">
@@ -40,10 +40,7 @@ export function SummaryCards({ report, params, money }: { report: SummaryReport;
         <p className="m-0 text-xs text-muted-foreground">ต้นทุน {displayAmount(sumCost)}</p>
       </div>}
     </div>
-    <div aria-hidden="true" className="flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-secondary">
-      {collectionShares(total("received"), total("billed"), total("unbilled")).map((share, index) =>
-        share > 0 && <span key={barTones[index]} className={barTones[index]} style={{ flex: `${share} 1 0` }} />)}
-    </div>
+    <MoneyBar className="h-3.5" received={total("received")} due={total("billed")} rest={total("unbilled")} />
     <div className="flex flex-wrap gap-2.5">
       {boxes.map(({ key, label, note, mark, isFilter }) => {
         const isOn = money === key;
