@@ -3,7 +3,9 @@ import { formatMoney } from "@/lib/sales/money";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { cancelInvoice, issueInvoice, issuePointInvoice } from "../../agreement-actions";
 import { correctPayment, correctReceipt, preparePayment, withdrawPayment } from "../../money-actions";
-import { EvidenceUpload } from "../../evidence-upload";
+import { SavedPaper } from "../../documents/[id]/saved-paper";
+import { CancelInvoiceForm } from "./cancel-invoice-form";
+import { FixReceiptForm } from "./fix-receipt-form";
 import { InvoicePaper } from "./invoice-paper";
 import { ReceivePaper } from "./receive-paper";
 import { loadBkpPanels, loadPaperPanels } from "./paper-panels";
@@ -15,9 +17,7 @@ import type { PanelSource } from "../../documents/[id]/paper-word";
 import type { Panel } from "./use-paper-panels";
 import { todayInBangkok } from "@/lib/sales/date";
 import { noticeClass } from "@/components/notice";
-import { Status } from "@/components/status";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 
 /** ADR 0091: for Taraville, someone allowed to confirm money and issue receipts receives it in one step. */
@@ -79,36 +79,15 @@ export function WithdrawPaymentTask({ sale, finance, row }: Pick<TaskData, "sale
   </ActionForm>;
 }
 
-/** One question: what is wrong with this receipt. Each answer is its own form, both visible. */
-export function FixReceiptTask({ sale, finance, row }: TaskData) {
-  const id = useId();
+export function FixReceiptTask({ sale, finance, agreement, row, saved }: TaskData) {
   const doc = finance?.documents.find(candidate => candidate.id === row);
-  if (!doc) return null;
+  if (!doc || !saved) return null;
   const can = sale.permissions;
   const canReplace = can["receipt.cancel"] && (doc.state === "issued" || can["receipt.issue"]);
   const isDesignBillReceipt = finance?.design_bills.some(bill => bill.receipt_document_id === doc.id);
   const canAmount = !isDesignBillReceipt && doc.state === "issued" && ["financial.prepare", "financial.confirm", "receipt.cancel", "receipt.issue"].every(key => can[key]);
-  return <>
-    <p>ใบเสร็จ {doc.number}{doc.state === "cancelled" && <> · <Status tone="inactive">ยกเลิกแล้ว</Status></>}</p>
-    {canReplace && <section><h3>เอกสารผิด: ยกเลิกหรือออกทดแทน</h3>
-      <ActionForm action={correctReceipt.bind(null, idOf(sale, doc.id))} label="บันทึกการแก้ไขใบเสร็จ">
-        <p>ยอดรับเงินจริงและยอดจัดสรรจะคงเดิม</p>
-        <Field><FieldLabel htmlFor={`${id}-reason`}>เหตุผล</FieldLabel><Textarea id={`${id}-reason`} name="reason" maxLength={1000} required /></Field>
-        {can["receipt.issue"] && <Field>
-          <FieldLabel htmlFor={`${id}-description`}>รายละเอียดในใบเสร็จทดแทน</FieldLabel>
-          <Textarea id={`${id}-description`} aria-describedby={doc.state === "issued" ? `${id}-description-hint` : undefined} name="description" maxLength={1000} required={doc.state === "cancelled"} />
-          {doc.state === "issued" && <FieldDescription id={`${id}-description-hint`}>เว้นว่างเพื่อยกเลิกใบเสร็จอย่างเดียว</FieldDescription>}
-        </Field>}
-        <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ยืนยันการแก้ไขเอกสารฉบับนี้</label>
-      </ActionForm></section>}
-    {canAmount && <section><h3>ยอดรับจริงที่บันทึกผิด</h3>
-      <ActionForm action={correctPayment.bind(null, idOf(sale, doc.id))} label="ยืนยันยอดรับจริงที่ถูกต้อง">
-        <Field><FieldLabel htmlFor={`${id}-amount`}>ยอดที่รับจริง (บาท)</FieldLabel><Input id={`${id}-amount`} name="amount" inputMode="decimal" required /></Field>
-        <Field><FieldLabel htmlFor={`${id}-reason`}>เหตุผล</FieldLabel><Textarea id={`${id}-reason`} name="reason" maxLength={1000} required /></Field>
-        <EvidenceUpload caseId={sale.id} category="payment" />
-        <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ตรวจสอบหลักฐานยอดรับจริงแล้ว รายการนี้เป็นการแก้บันทึก</label>
-      </ActionForm></section>}
-  </>;
+  return <FixReceiptForm doc={saved} caseId={sale.id} instalments={agreement?.instalments} canIssue={!!can["receipt.issue"]} fixWords={canReplace ? correctReceipt.bind(null, idOf(sale, doc.id)) : undefined}
+    fixAmount={canAmount ? correctPayment.bind(null, idOf(sale, doc.id)) : undefined} />;
 }
 
 export function IssueInvoiceTask(data: TaskData) {
@@ -133,18 +112,14 @@ export function IssueBookingInvoiceTask(data: TaskData) {
     receivedCents={reservation.booking_received_cents} amountCents={(BigInt(gross) - BigInt(reservation.booking_received_cents)).toString()} />;
 }
 
-export function CancelInvoiceTask({ sale, agreement, reservation, row }: TaskData) {
-  const id = useId();
+export function CancelInvoiceTask({ sale, agreement, reservation, row, saved }: TaskData) {
   const items = agreement?.instalments.filter(item => item.invoice_document_id === row && item.can_cancel_invoice) ?? [];
   const booking = reservation?.booking_invoice?.document_id === row && reservation?.booking_invoice?.can_cancel ? reservation.booking_invoice : null;
-  if (!row || (!items.length && !booking)) return null;
+  if (!row || !saved || (!items.length && !booking)) return null;
   const owed = booking ? booking.outstanding_cents : items.reduce((sum, item) => sum + BigInt(item.balance?.outstanding_cents ?? item.net_cents), BigInt(0)).toString();
-  return <ActionForm action={cancelInvoice.bind(null, idOf(sale, row))} label="ยืนยันยกเลิกใบแจ้งชำระ">
-    <p>{booking ? `เงินจอง ${booking.number}` : items.map(item => item.label).join(", ")} · ค้างชำระ {formatMoney(owed)} บาท</p>
-    <p className="text-sm text-muted-foreground">เลขเดิมเก็บไว้ในประวัติเป็น “ยกเลิก” เงินที่รับไว้แล้วไม่เปลี่ยน และออกใบใหม่ได้</p>
-    <Field><FieldLabel htmlFor={`${id}-reason`}>เหตุผลที่ยกเลิก</FieldLabel><Textarea id={`${id}-reason`} name="reason" maxLength={1000} required /></Field>
-    <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ยืนยันยกเลิกใบแจ้งชำระฉบับนี้</label>
-  </ActionForm>;
+  return <CancelInvoiceForm action={cancelInvoice.bind(null, idOf(sale, row))} paper={<SavedPaper doc={saved} isPreview />}
+    facts={[["เลขที่", saved.number], ["รายการ", booking ? "เงินจอง" : items.map(item => item.label).join(", ")], ["ค้างชำระ", `${formatMoney(owed)} บาท`]]}
+    effect="เลขเดิมเก็บไว้ในประวัติเป็น “ยกเลิก” เงินที่รับไว้แล้วไม่เปลี่ยน และออกใบใหม่ได้" />;
 }
 
 export function AcceptanceTask({ sale, agreement, work, row }: Pick<TaskData, "sale" | "agreement" | "work" | "row">) {

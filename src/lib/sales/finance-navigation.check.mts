@@ -101,7 +101,7 @@ await invoke(agreements.issueInvoice, { due_date: "2026-12-01" });
 
 const moneyTasks = load("../../app/(backoffice)/sales/[id]/tasks/money-tasks.tsx", {
   "@/app/(backoffice)/walkin/action-form": { ActionForm: () => null }, "../../agreement-actions": agreements, "../../money-actions": money,
-  "../../evidence-upload": {}, "./payment-paper": {}, "./receive-paper": {}, "./invoice-paper": {}, "./paper-panels": {}, "@/lib/sales/date": load("./date.ts"), "../acceptance-form": {}, "../../sales.module.css": { default: {} },
+  "../../documents/[id]/saved-paper": {}, "./cancel-invoice-form": {}, "./fix-receipt-form": {}, "./payment-paper": {}, "./receive-paper": {}, "./invoice-paper": {}, "./paper-panels": {}, "@/lib/sales/date": load("./date.ts"), "../acceptance-form": {}, "../../sales.module.css": { default: {} },
   "./task-data": { idOf }, "@/lib/sales/reservation-models": load("./reservation-models.ts"), "@/lib/sales/money": load("./money.ts"),
   react: { ...require("react"), useId: () => "test-id" }, // the task view is called directly, outside a renderer
   // Presentational components are inert here: only the bound server actions are exercised.

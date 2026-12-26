@@ -9,12 +9,12 @@ import { UnsavedChangesGuard } from "@/app/(backoffice)/walkin/unsaved-changes-g
 import { Button } from "@/components/ui/button";
 import { missedCountGap, splitClauses } from "@/lib/sales/contract-clauses";
 import { blankFields, dashedId, isPlotField, keptBlanks, paperFieldKeys, paperFields, paperProblem, type PaperField, type PaperValues } from "@/lib/sales/contract-form";
-import { cn } from "@/lib/utils";
 import { ContractFormPaper, type PaperFacts, type PaperSource } from "../../documents/[id]/contract-form-paper";
 import { ContractRedo, redoTitles, type Needs } from "./contract-redo";
 import { ContractSign } from "./contract-sign";
 import { PaperInput, PaperLink, PaperShut, type Shut } from "./contract-places";
 import { MissingPlaces, PaperFinish, PaperFrame, PaperHint, PaperSide, ValueSources, type ValueSource } from "./paper-frame";
+import { PaperSteps } from "./paper-steps";
 import { usePaperPanels, type Panel } from "./use-paper-panels";
 import { Printer } from "lucide-react";
 
@@ -92,16 +92,12 @@ export function ContractForm({ save, sign, caseId, facts, saved, isSaved, needs,
       : step === 2 ? repeat(key, shown)
       : <PaperInput id={`${formId}-${key}`} field={key} value={values[key]} today={today} isBlank={blanks.includes(key)} onChange={value => type(key, value)} />,
     link: word }} />;
-  const steps = ["กรอกและพิมพ์", "แนบฉบับที่ลงนามแล้ว"].map((label, index) => <li key={label} className="flex items-center gap-2">
-    <button type="button" aria-current={step === index + 1 ? "step" : undefined} onClick={() => setStep(index === 0 ? 1 : 2)}
-      className="flex min-h-(--tap-min) cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-start text-muted-foreground aria-[current=step]:font-bold aria-[current=step]:text-foreground">
-      <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border-2 border-control-border", step === index + 1 && "border-primary bg-primary text-primary-foreground")}>{index === 0 && step === 2 && isReady ? "✓" : index + 1}</span>{label}</button></li>);
 
   return <>
     <div className="grid gap-4 print:hidden">
       <form id={formId} action={submit} onReset={event => event.preventDefault()} hidden>{paperFieldKeys.map(key => <input key={key} type="hidden" name={key} value={values[key]} />)}</form>
       <UnsavedChangesGuard formId={formId} isDirty={isDirty} />
-      <ol className="m-0 flex list-none flex-wrap gap-x-8 gap-y-1 p-0">{steps}</ol>
+      <PaperSteps label="ขั้นตอนสัญญา" steps={["กรอกและพิมพ์", "แนบฉบับที่ลงนามแล้ว"]} current={step} done={other => other === 1 && step === 2 && isReady} onGo={next => setStep(next === 1 ? 1 : 2)} />
       {needs && <ContractRedo needs={needs} caseId={caseId} shut={needs === "money" ? undefined : panels[needs === "summary" ? "summary" : "reserve"].shut} onOpen={open} />}
       {!needs && isOutdated && bookingContractId && <p className="m-0">สัญญาจองฉบับล่าสุด: <a href={`/sales/documents/${bookingContractId}`} target="_blank" rel="noopener">เปิดสัญญาจองเพื่อพิมพ์</a></p>}
       <PaperFrame label={step === 1 ? "ก่อนพิมพ์สัญญา" : "แนบฉบับที่ลงนามแล้ว"} paper={<>

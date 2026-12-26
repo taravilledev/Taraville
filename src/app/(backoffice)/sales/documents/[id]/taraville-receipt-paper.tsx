@@ -88,7 +88,7 @@ export function TaravilleReceiptPaper({ issuer, customer, plot, houseName, numbe
     </div>
     <div className={styles.totals}>
       <div className={styles.words}><strong>( {contractMoneyText(amountCents)} )</strong></div>
-      <div className={styles.total}><span>{invoice ? "ยอดต้องชำระ" : isPreview && !edit ? "ยอดรับที่รอยืนยัน" : "รวมทั้งสิ้น"} (บาท)</span>{edit?.total ?? <strong>{amount}</strong>}</div>
+      <div className={styles.total}><span>{invoice ? "ยอดต้องชำระ" : isPreview && !edit && !number && !replacement ? "ยอดรับที่รอยืนยัน" : "รวมทั้งสิ้น"} (บาท)</span>{edit?.total ?? <strong>{amount}</strong>}</div>
     </div>
     <footer className={styles.footer}>
       <div className={styles.signatures}>

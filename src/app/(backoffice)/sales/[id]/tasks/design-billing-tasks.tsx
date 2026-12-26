@@ -1,14 +1,11 @@
-import { useId } from "react";
-import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { formatMoney } from "@/lib/sales/money";
 import { cancelDesignInvoice, issueDesignInvoice, prepareDesignPayment } from "../../design-billing-actions";
+import { SavedPaper } from "../../documents/[id]/saved-paper";
+import { CancelInvoiceForm } from "./cancel-invoice-form";
 import { InvoiceOnPaper, ReceiveOnPaper } from "./money-tasks";
 import { designFee } from "./paper-panels";
 import { taskHref } from "@/lib/sales/tasks";
-import { checkRowClass } from "@/components/check-row";
 import { idOf, type TaskData } from "./task-data";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
 
 const labels = ["ส่งมอบแบบแปลน", "ส่งมอบ 3D", "ส่งมอบครบ"];
 const delivered = ["ส่งมอบแบบแปลนให้ลูกค้าแล้ว", "ส่งมอบ 3D ให้ลูกค้าแล้ว", "ส่งมอบครบทุกรายการให้ลูกค้าแล้ว"];
@@ -31,14 +28,10 @@ export function PrepareDesignPaymentTask(data: TaskData) {
     deal={{ title: "ยอดตามใบแจ้งชำระ", shut: { why: "รับเต็มยอดตามใบแจ้งชำระที่ออกแล้ว ถ้ายอดผิดให้ยกเลิกใบแจ้งชำระแล้วออกใหม่",
       page: canCancel ? { href: taskHref(sale.id, "cancel-design-invoice", bill.id), label: "ไปยกเลิกใบแจ้งชำระ" } : undefined } }} />;
 }
-export function CancelDesignInvoiceTask({ sale, finance, row }: TaskData) {
-  const id = useId();
+export function CancelDesignInvoiceTask({ sale, finance, row, saved }: TaskData) {
   const bill = finance?.design_bills.find(item => item.id === row && item.state === "issued");
-  if (!bill || bill.pending_id || bill.has_confirmed_payment || BigInt(bill.received_cents) > BigInt(0)) return null;
-  return <ActionForm action={cancelDesignInvoice.bind(null, idOf(sale, bill.id, finance?.version))} label="ยืนยันยกเลิกใบแจ้งชำระ">
-    <p>{bill.label} · {formatMoney(bill.amount_cents)} บาท</p>
-    <p className="text-sm text-muted-foreground">บิลเดิมยังอยู่ในประวัติ การยกเลิกบิลนี้ไม่ลบรายการรับเงินจริง และไม่ได้ปลดล็อกแพ็กเกจที่เคยรับเงินแล้ว</p>
-    <Field><FieldLabel htmlFor={`${id}-reason`}>เหตุผลที่ยกเลิก</FieldLabel><Textarea id={`${id}-reason`} name="reason" maxLength={1000} required /></Field>
-    <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ยืนยันยกเลิกใบแจ้งชำระฉบับนี้</label>
-  </ActionForm>;
+  if (!bill || !saved || bill.pending_id || bill.has_confirmed_payment || BigInt(bill.received_cents) > BigInt(0)) return null;
+  return <CancelInvoiceForm action={cancelDesignInvoice.bind(null, idOf(sale, bill.id, finance?.version))} paper={<SavedPaper doc={saved} isPreview />}
+    facts={[["เลขที่", saved.number], ["รายการ", bill.label], ["ยอด", `${formatMoney(bill.amount_cents)} บาท`]]}
+    effect="บิลเดิมยังอยู่ในประวัติ การยกเลิกบิลนี้ไม่ลบรายการรับเงินจริง และไม่ได้ปลดล็อกแพ็กเกจที่เคยรับเงินแล้ว" />;
 }

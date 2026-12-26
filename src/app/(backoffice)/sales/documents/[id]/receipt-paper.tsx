@@ -94,7 +94,7 @@ export function ReceiptPaper({ issuer, customer, number, date, paidDate, method,
     </div>
     <div className={`${styles.totals} ${edit ? "@max-[38rem]:grid-cols-1!" : ""}`}>
       <div className={styles.words}><span>จำนวนเงิน (ตัวหนังสือ)</span><strong>{contractMoneyText(amountCents)}</strong></div>
-      <div className={styles.total}><span>{invoice ? "ยอดต้องชำระตามเอกสาร" : isPreview && !edit ? "ยอดรับที่รอยืนยัน" : "รวมทั้งสิ้น"}</span><strong>{amount} บาท</strong></div>
+      <div className={styles.total}><span>{invoice ? "ยอดต้องชำระตามเอกสาร" : isPreview && !edit && !number && !replacement ? "ยอดรับที่รอยืนยัน" : "รวมทั้งสิ้น"}</span><strong>{amount} บาท</strong></div>
     </div>
     <footer className={styles.footer}>
       <div className={styles.signatures}>

@@ -9,8 +9,9 @@ import { AssignTask, CompleteCaseTask, EditCaseTask, RecordHandoverTask } from "
 import { AcceptQuotationTask, DesignTask, IssueQuotationTask, PrepareContractTask, SignContractTask, LockContractTask, UnlockContractTask, ContractAddendumTask } from "./document-tasks";
 import { ReservePaperTask, SummaryPaperTask } from "./booking-paper-tasks";
 import { PropertyContractTask } from "./property-contract-task";
-import { AcceptanceTask, CancelInvoiceTask, FixReceiptTask, IssueBookingInvoiceTask, IssueInvoiceTask, PrepareInstalmentTask, PreparePaymentTask, WithdrawPaymentTask } from "./money-tasks";
-import { AmendTask, ChangeUnitTask, CloseTask, DecideRefundTask, PayRefundTask, ReleaseTask, RequestRefundTask } from "./exception-tasks";
+import { AcceptanceTask, CancelInvoiceTask, FixReceiptTask, IssueBookingInvoiceTask, IssueInvoiceTask, PrepareInstalmentTask, PreparePaymentTask } from "./money-tasks";
+import { AmendTask, CloseTask } from "./exception-tasks";
+import { ChangeUnitPage, DecideRefundPage, PayRefundPage, ReleasePage, RequestRefundPage, WithdrawPaymentPage } from "./side-pages";
 
 import { IssueDesignInvoiceTask, PrepareDesignPaymentTask, CancelDesignInvoiceTask } from "./design-billing-tasks";
 import { ConfirmPaymentTask } from "./confirm-payment-task";
@@ -27,12 +28,12 @@ const views: Record<TaskName, ComponentType<TaskData>> = {
   "contract-addendum": ContractAddendumTask,
   "edit-contract": PrepareContractTask, "lock-contract": LockContractTask, "unlock-contract": UnlockContractTask,
   "sign-contract": SignContractTask, "booking-summary": SummaryPaperTask, "sign-property-contract": PropertyContractTask,
-  "prepare-payment": PreparePaymentTask, "prepare-instalment": PrepareInstalmentTask, "withdraw-payment": WithdrawPaymentTask,
+  "prepare-payment": PreparePaymentTask, "prepare-instalment": PrepareInstalmentTask, "withdraw-payment": WithdrawPaymentPage,
   "confirm-payment": ConfirmPaymentTask,
   "fix-receipt": FixReceiptTask, "issue-invoice": IssueInvoiceTask, "cancel-invoice": CancelInvoiceTask, "issue-booking-invoice": IssueBookingInvoiceTask,
   "issue-transfer-invoice": IssueTransferInvoiceTask, "receive-transfer-day": ReceiveTransferDayTask, acceptance: AcceptanceTask,
-  "change-unit": ChangeUnitTask, amend: AmendTask, close: CloseTask, release: ReleaseTask,
-  "request-refund": RequestRefundTask, "decide-refund": DecideRefundTask, "pay-refund": PayRefundTask,
+  "change-unit": ChangeUnitPage, amend: AmendTask, close: CloseTask, release: ReleasePage,
+  "request-refund": RequestRefundPage, "decide-refund": DecideRefundPage, "pay-refund": PayRefundPage,
 };
 
 /**
@@ -49,7 +50,8 @@ export function TaskView({ task, data, context }: { task: Task; data: TaskData; 
   const backLabel = isStageBack ? stage : visibleBackTab === "money" ? "การเงิน" : isBkp ? "ภาพรวมโครงการ" : "หน้ารายการขาย";
   const isFocused = usesFocusedTaskHeader(task.name, isBkp);
   const hasPaperBody = ["issue-quotation", "prepare-contract", "edit-contract", "lock-contract", "contract-addendum", "issue-invoice", "issue-booking-invoice", "issue-transfer-invoice", "receive-transfer-day", "prepare-instalment",
-    "prepare-payment", "issue-design-invoice", "prepare-design-payment", "confirm-payment", "sign-property-contract", "booking-summary", "reserve", "transfer-amount", "receive-down-payment"].includes(task.name);
+    "prepare-payment", "issue-design-invoice", "prepare-design-payment", "confirm-payment", "sign-property-contract", "booking-summary", "reserve", "transfer-amount", "receive-down-payment",
+    "fix-receipt", "cancel-invoice", "cancel-design-invoice", "withdraw-payment", "amend", "close", "change-unit", "release", "request-refund", "decide-refund", "pay-refund"].includes(task.name);
   const versions = task.name === "sign-property-contract" ? "" : `${data.sale.version}:${data.finance?.version ?? 0}`;
   return <section className={isFocused ? "grid min-w-0 gap-4 [&_form_button[type=submit]]:ms-auto" : panelClass}>
     {isFocused && task.name !== "lock-contract" && <TaskHeader sale={data.sale} title={taskLabel(task.name, data.sale.brand)} backTab={visibleBackTab}

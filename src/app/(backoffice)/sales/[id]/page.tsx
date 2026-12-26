@@ -27,6 +27,7 @@ import { TaravilleMoney } from "./taraville-money";
 import { TaravilleStage } from "./taraville-stage";
 import { BkpMoneySection } from "./bkp-money-section";
 import { TaskView } from "./tasks/task-view";
+import { savedDocumentId } from "./tasks/saved-document";
 import { usesFocusedTaskHeader } from "./tasks/task-header";
 import { DetailColumns } from "@/components/detail-columns";
 import { noticeClass } from "@/components/notice";
@@ -90,11 +91,12 @@ async function CaseDetail({ params, searchParams }: Props) {
     if (parsed.success) contractTemplate = parsed.data;
     else if (isContractTask) throw new Error("โหลดแม่แบบสัญญาไม่ได้ กรุณาลองใหม่");
   }
-  // Setting the transfer-day amount again replaces every figure, so the form starts from the one in force; a failed read must not show it blank.
-  const settlementId = task?.name === "transfer-amount" ? finance?.documents.find(doc => doc.kind === "settlement" && doc.state === "issued")?.id : undefined;
-  const settlementRead = settlementId ? await supabase.rpc("sales_document_detail", { p_document_id: settlementId }) : null;
-  if (settlementRead?.error) throw new Error("โหลดยอดวันโอนเดิมไม่ได้ กรุณาลองใหม่");
-  const settlement = settlementRead ? settlementPayloadSchema.parse(savedDocumentSchema.parse(settlementRead.data).payload) : undefined;
+  // Without the document a correction has nothing to show, and the transfer-day amounts would start blank instead of from the ones in force.
+  const savedId = task && savedDocumentId(task, { finance, agreement, reservation });
+  const savedRead = savedId ? await supabase.rpc("sales_document_detail", { p_document_id: savedId }) : null;
+  if (savedRead?.error) throw new Error("โหลดเอกสารเดิมไม่ได้ กรุณาลองใหม่");
+  const saved = savedRead ? savedDocumentSchema.parse(savedRead.data) : undefined;
+  const settlement = saved?.kind === "settlement" ? settlementPayloadSchema.parse(saved.payload) : undefined;
   const missingPrerequisite = hasBkpWorkspace && sale.status === "draft" ? missingContractPrerequisite(contractTemplate) : null;
   const isFocusedTask = !!task && usesFocusedTaskHeader(task.name, isBkp);
   const isShowingNextStep = task && step?.task === task.name && step.row === task.row;
@@ -105,7 +107,7 @@ async function CaseDetail({ params, searchParams }: Props) {
       notes={stageNotes(sale.brand, finance, agreement)} documentCount={documentLibrary(finance, agreement, sale.brand).length} waiting={collectionPoints(data).reduce((count, point) => count + point.invoices.length, 0)} />
   </> : null;
   const taskView = task && <TaskView task={task} context={task.name === "design" ? houseBrief : undefined}
-    data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, settlement, tasks,
+    data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, saved, settlement, tasks,
       canMergeDown: !!findTask(tasks, "merge-down-payments", undefined) }} />;
   if (isFocusedTask) return <AppShell staff={staff} wide isDocument>{taskView}</AppShell>;
   return <AppShell staff={staff} wide><div className="grid gap-5">
