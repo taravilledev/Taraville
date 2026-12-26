@@ -18,16 +18,14 @@ export function OverviewSection({ data, houseBrief }: { data: SummaryData; house
       ...(isTaraville ? [["แปลง/บ้าน", sale.unit_label ?? "—"], ["ราคาขาย", price(sale.list_price_cents)], ["ราคาสุทธิ", price(sale.net_price_cents)]] as [string, ReactNode][] : []),
       ["โทรศัพท์ลูกค้า", sale.customer_snapshot?.phone || "—"], ["ที่อยู่ลูกค้า", sale.customer_snapshot?.address || "—"],
     ] as [string, ReactNode][] : []),
-    // Readers without the stage tabs see the two days here; everyone else has them on โอนและส่งมอบ too.
-    ...(isTaraville && (!sale.can_finance || sale.transfer_date || sale.handover_date)
-      ? [["วันโอนกรรมสิทธิ์", day(sale.transfer_date)], ["วันส่งมอบบ้าน", day(sale.handover_date)]] as [string, ReactNode][] : []),
+    // Readers without the stage tabs see these days here; everyone else has them on the last stage too. BKP has no land-office transfer.
+    ...(!sale.can_finance || sale.transfer_date || sale.handover_date
+      ? [...(isTaraville ? [["วันโอนกรรมสิทธิ์", day(sale.transfer_date)]] : []), ["วันส่งมอบบ้าน", day(sale.handover_date)]] as [string, ReactNode][] : []),
   ];
   return <>
     <WorkCard title={isTaraville ? "ข้อมูลงาน" : "ข้อมูลลูกค้าและโครงการ"}>
       <WorkFacts rows={facts} />
-      <WorkActions><TaskLink data={data} name="edit-case" /><TaskLink data={data} name="edit-contact" />{!isTaraville && <TaskLink data={data} name="complete-case" />}
-        {/* Its tab, โอนและส่งมอบ, needs the right to see money; the right to record these days does not. */}
-        {isTaraville && !sale.can_finance && <TaskLink data={data} name="record-handover" />}</WorkActions>
+      <WorkActions><TaskLink data={data} name="edit-case" /><TaskLink data={data} name="edit-contact" /></WorkActions>
     </WorkCard>
     {houseBrief}
     {!sale.can_finance && <p className={noticeClass}>คุณดูข้อมูลงานได้ แต่ไม่มีสิทธิ์ดูเอกสารและข้อมูลการเงินของรายการนี้ ให้ผู้บริหารตรวจสอบสิทธิ์หากจำเป็นต้องใช้</p>}

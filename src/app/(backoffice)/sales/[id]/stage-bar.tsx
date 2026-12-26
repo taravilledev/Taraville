@@ -12,11 +12,13 @@ type Props = {
   /** A count that says more than the state of a stage, such as the instalments paid. Not shown before the stage is reached. */
   notes?: Partial<Record<CaseTab, string>>;
   documentCount: number; waiting?: number;
+  /** The house can be handed over while money is owed, before its stage is reached (ADR 0076, 0097). */
+  isHandedOver?: boolean;
 };
 const stateNotes = { done: "เสร็จแล้ว", now: "กำลังทำ", todo: "ยังไม่ถึง" };
 
 /** Stage bar: one tab per stage, then the tabs that cover the whole project. `current` is -1 when the project has no live stage (cancelled), the stage count when complete. */
-export function StageBar({ caseId, brand, current, selected, notes = {}, documentCount, waiting = 0 }: Props) {
+export function StageBar({ caseId, brand, current, selected, notes = {}, documentCount, waiting = 0, isHandedOver = false }: Props) {
   const steps = projectSteps(brand);
   const bar = useRef<HTMLElement>(null);
   // On a phone the bar is wider than the screen: bring the open tab to its middle. Only the bar moves, so a link to a card (#pending) keeps its place.
@@ -37,7 +39,7 @@ export function StageBar({ caseId, brand, current, selected, notes = {}, documen
       const state = index < current ? "done" : index === current ? "now" : "todo";
       return <Link key={tab} {...link} data-state={state}>
         <span className={styles.note}><span className={styles.badge} aria-hidden="true">{state === "done" ? "✓" : index + 1}</span>
-          {state === "todo" ? stateNotes.todo : notes[tab] ?? stateNotes[state]}</span>
+          {isHandedOver && state !== "done" && index === steps.length - 1 ? "ส่งมอบแล้ว" : state === "todo" ? stateNotes.todo : notes[tab] ?? stateNotes[state]}</span>
         <span>{steps[index]}</span>
       </Link>;
     })}

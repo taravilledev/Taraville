@@ -98,10 +98,10 @@ Touch keeps body text at 16/26 and 44px controls. Under `pointer: fine`, control
 
 ## 6. Stage names (Work Stage)
 
-| Brand | 1 | 2 | 3 | 4 | 5 |
-|---|---|---|---|---|---|
-| BKP | เปิดโครงการ | ออกแบบ | ใบเสนอราคา | สัญญา | รับชำระ |
-| Taraville | เปิดโครงการ | จองแปลง | สรุปการจอง | สัญญา | รับชำระ |
+| Brand | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| BKP | เปิดโครงการ | ออกแบบ | ใบเสนอราคา | สัญญา | รับชำระ | ส่งมอบบ้าน |
+| Taraville | เปิดโครงการ | สรุปการจอง | สัญญาจอง | สัญญาจะซื้อจะขาย | ผ่อนดาวน์ | โอนและส่งมอบ |
 
 - **Where the labels change:**
   - the task progress card and the overview strip (`src/lib/sales/bkp-workflow.ts`);
@@ -115,7 +115,7 @@ Glossary entry for `CONTEXT.md`. Insert it after **Work Queue**:
 
 ```markdown
 **Work Stage** (staff UI label: ขั้น):
-One of the five named phases of Customer Work, shown in the same words on every screen. Baan Kunapap: เปิดโครงการ · ออกแบบ · ใบเสนอราคา · สัญญา · รับชำระ. Taraville: เปิดโครงการ · จองแปลง · สรุปการจอง · สัญญา · รับชำระ. Collecting the design fee belongs to ออกแบบ and may run alongside ใบเสนอราคา; it is not a stage of its own. Chosen by the owner on 2026-11-19.
+One of the six named phases of Customer Work, shown in the same words on every screen. Baan Kunapap: เปิดโครงการ · ออกแบบ · ใบเสนอราคา · สัญญา · รับชำระ · ส่งมอบบ้าน. Taraville: เปิดโครงการ · สรุปการจอง · สัญญาจอง · สัญญาจะซื้อจะขาย · ผ่อนดาวน์ · โอนและส่งมอบ. Collecting the design fee belongs to ออกแบบ and may run alongside ใบเสนอราคา; it is not a stage of its own. Chosen by the owner on 2026-11-19.
 _Avoid_: รับลูกค้า, รับค่าแบบ, ออกแบบและรับค่าแบบ, กำหนดค่าออกแบบ, สัญญาและงวด, การเงิน (as stage names)
 ```
 

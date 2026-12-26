@@ -1,7 +1,7 @@
 import type { SalesCase } from "./models";
 import type { TaskName } from "./tasks";
 
-export type CaseTab = "overview" | "design" | "quotation" | "contract" | "documents" | "money"
+export type CaseTab = "overview" | "design" | "quotation" | "contract" | "documents" | "money" | "handover"
   // Taraville has a tab per stage too (ADR 0095).
   | "summary" | "booking" | "sale-contract" | "down" | "transfer";
 export type NextStepInput = {
@@ -9,7 +9,7 @@ export type NextStepInput = {
   // ADR 0087: the summary and reservation contract that match the current plot and price.
   hasNetPrice: boolean; hasSummary: boolean; hasBookingContract: boolean; isPlotTaken: boolean; isBookingPaid: boolean; isBookingDue: boolean; hasDesignPlan: boolean;
   pendingPayments: number; refundsToAct: number; plotHeld: boolean; isSettled: boolean;
-  // ADR 0076: Taraville transfer/handover recorded; the viewer may close the project (executives only).
+  // ADR 0076, 0097: the house handover is recorded; the viewer may close the project (executives only).
   hasHandover: boolean; canComplete: boolean;
   // ADR 0087 phase 3: the plot is marked finished; the transfer-day amount is set.
   isHouseFinished: boolean; hasSettlement: boolean;
@@ -23,21 +23,21 @@ export type DesignFacts = {
   instalments: { amount: string; bill: "none" | "open" | "settled"; billId?: string }[];
 };
 export const designDeliveries = ["แบบแปลน", "3D", "ครบทุกรายการ"] as const;
-export type NextStep = { title: string; hint?: string; tab: CaseTab; anchor?: string; allowed: boolean; kind?: "reserve" | "done"; task?: TaskName; row?: string };
+export type NextStep = { title: string; hint?: string; tab: CaseTab; anchor?: string; allowed: boolean; kind?: "reserve" | "wait" | "done"; task?: TaskName; row?: string };
 
 const refundKeys = ["refund.request", "refund.approve", "refund.pay"];
 
 export type ProjectProgress = { steps: string[]; current: number; complete: boolean };
 export const projectSteps = (brand: SalesCase["brand"]) => brand === "BAAN_KUNAPAP"
-  ? ["เปิดโครงการ", "ออกแบบ", "ใบเสนอราคา", "สัญญา", "รับชำระ"]
+  ? ["เปิดโครงการ", "ออกแบบ", "ใบเสนอราคา", "สัญญา", "รับชำระ", "ส่งมอบบ้าน"]
   : ["เปิดโครงการ", "สรุปการจอง", "สัญญาจอง", "สัญญาจะซื้อจะขาย", "ผ่อนดาวน์", "โอนและส่งมอบ"];
 export function projectProgress(input: NextStepInput): ProjectProgress | null {
   if (input.status === "cancelled") return null;
-  // Taraville is only complete once an executive has closed it (ADR 0076); a paid-up case sits on โอนและส่งมอบ. BKP shows ชำระครบ at once.
+  // A project is only complete once an executive has closed it (ADR 0076, 0097); a paid-up one sits on its last stage, the handover.
   const isTaraville = input.brand === "TARAVILLE";
-  const complete = input.status === "completed" || (!isTaraville && input.status === "contracted" && input.isSettled);
+  const complete = input.status === "completed";
   const steps = projectSteps(input.brand);
-  let current = isTaraville && (input.status === "completed" || input.isSettled) ? 5 : 4;
+  let current = complete || input.isSettled ? 5 : 4;
   // ADR 0091: money belongs to its own stage, so a signed sale sits where the next amount is owed.
   if (isTaraville && input.status === "contracted" && !input.isSettled && input.instalment)
     current = input.instalment.label.startsWith("เงินดาวน์") ? 4 : input.instalment.label === "เงินจอง" || input.instalment.label === "วันทำสัญญา" ? 3 : 5;
@@ -47,7 +47,6 @@ export function projectProgress(input: NextStepInput): ProjectProgress | null {
     else if (input.contract !== "none" || input.quotations.accepted > 0) current = 3;
     else current = input.design?.hasQuotation || input.design?.feesPaid || input.quotations.offered > 0 ? 2 : 1;
   }
-  if (complete && !isTaraville) steps[4] = "ชำระครบ";
   return { steps, current, complete };
 }
 
@@ -65,8 +64,11 @@ export function nextStep(input: NextStepInput): NextStep | null {
   }
   if (input.status === "completed") return { title: "ปิดโครงการแล้ว", tab: "overview", allowed: true, kind: "done" };
   if (input.status === "contracted" && input.isSettled) {
-    if (input.brand === "TARAVILLE" && !input.hasHandover) {
-      if (!input.isHouseFinished) return step("รอบ้านสร้างเสร็จก่อนโอน", "transfer", can["catalog.manage"] ?? false, { hint: "ตั้งแปลงนี้เป็นบ้านสร้างเสร็จแล้วในหน้าโครงการและบ้าน/แปลง จึงบันทึกวันโอนได้" });
+    if (input.brand === "BAAN_KUNAPAP" && !input.hasHandover)
+      return step("บันทึกวันส่งมอบบ้าน", "handover", can["contract.sign"], { task: "record-handover", hint: "ตรวจรับงานและรับชำระครบแล้ว บันทึกวันส่งมอบก่อน ผู้บริหารจึงปิดโครงการได้" });
+    if (!input.hasHandover) {
+      // kind "wait": nothing to press here and no right is missing; the plot is marked finished on its own page.
+      if (!input.isHouseFinished) return step("รอบ้านสร้างเสร็จก่อนโอน", "transfer", false, { kind: "wait", hint: "ตั้งแปลงนี้เป็นบ้านสร้างเสร็จแล้วในหน้าโครงการและบ้าน/แปลง จึงบันทึกวันโอนได้" });
       return step("บันทึกวันโอนและส่งมอบ", "transfer", can["contract.sign"], { task: "record-handover" });
     }
     // kind "done": no button, no list action; the waiting note is only a message for people who cannot close.

@@ -24,14 +24,13 @@ const doneLabel = "ปิดโครงการแล้ว";
 const closedLabel = "ปิดงาน / ยกเลิก";
 const preLabel = "ก่อนทำสัญญา";
 // Both brands together: one label per step, because the brands name the same step differently.
-const mergedSteps = ["เปิดโครงการ", preLabel, preLabel, "สัญญา", "รับชำระ", "โอนและส่งมอบ"];
+const mergedSteps = ["เปิดโครงการ", preLabel, preLabel, "สัญญา", "รับชำระ", "ส่งมอบบ้าน"];
 // The stage tab a row belongs to; both brands together merge the pre-contract steps (board SalesList).
 function stageKey(row: ProjectRow, merged: boolean) {
-  // ADR 0076: only an executive close makes a project done; a paid-up BKP case still waits on the last step for that close.
+  // ADR 0076: only an executive close makes a project done; a paid-up one waits on its last step for that close.
   if (row.status === "completed") return doneLabel;
   if (row.status === "cancelled" || row.track?.status === "cancelled") return closedLabel;
   if (!row.track) return null;
-  if (row.track.status === "done") return "รับชำระ";
   return merged ? mergedSteps[row.track.current] : row.track.steps[row.track.current];
 }
 const isOpen = (row: ProjectRow) => row.status !== "completed" && row.status !== "cancelled";

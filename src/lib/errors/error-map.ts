@@ -251,9 +251,10 @@ const groups: Group[] = [
   { codes: ["customer_documents_required"], message: "ต้องได้รับสำเนาบัตรประชาชนและทะเบียนบ้านก่อนทำสัญญาจอง" },
   { codes: ["booking_payment_requires_unsigned_reservation"], message: "รับเงินจองได้เฉพาะก่อนลงนามสัญญาจะซื้อจะขาย" },
   { codes: ["invalid_unit_change", "invalid_signed_plot_change"], message: "ข้อมูลการเปลี่ยนบ้าน/แปลงไม่ถูกต้อง กรุณาตรวจแปลงใหม่ ราคา และเหตุผลแล้วบันทึกใหม่" },
-  { codes: ["handover_unavailable"], message: "บันทึกวันโอนและส่งมอบได้เฉพาะโครงการธาราวิลล์ที่ทำสัญญาแล้วและยังไม่ปิดโครงการ กรุณาเปิดหน้าใหม่" },
-  { codes: ["invalid_handover_date"], message: "กรอกวันโอนหรือวันส่งมอบอย่างน้อยหนึ่งวัน และต้องไม่เป็นวันในอนาคต" },
-  { codes: ["case_not_completable"], message: "ปิดโครงการไม่ได้ ต้องรับชำระครบทุกงวดก่อน และโครงการธาราวิลล์ต้องบันทึกวันส่งมอบแล้ว กรุณาเปิดหน้าใหม่เพื่อดูสถานะล่าสุด" },
+  { codes: ["work_not_accepted"], message: "ยังตรวจรับงานไม่ครบทุกงวด ตรวจรับให้ครบก่อน จึงบันทึกวันส่งมอบบ้านได้" },
+  { codes: ["handover_unavailable"], message: "บันทึกวันส่งมอบได้เฉพาะโครงการที่ทำสัญญาแล้วและยังไม่ปิดโครงการ กรุณาเปิดหน้าใหม่" },
+  { codes: ["invalid_handover_date"], message: "กรอกวันที่อย่างน้อยหนึ่งวัน และต้องไม่เป็นวันในอนาคต" },
+  { codes: ["case_not_completable"], message: "ปิดโครงการไม่ได้ ต้องรับชำระครบทุกงวดและบันทึกวันส่งมอบบ้านแล้ว กรุณาเปิดหน้าใหม่เพื่อดูสถานะล่าสุด" },
   { codes: ["invalid_house_brief"], message: "ตรวจข้อมูลความต้องการบ้านก่อนบันทึก" },
   { codes: ["house_brief_model_invalid"], message: "แบบบ้านที่เลือกใช้ไม่ได้ ต้องเป็นแบบบ้านของบ้านคุณภาพที่เปิดใช้งานอยู่ กรุณาเลือกใหม่" },
   // Website enquiries (#131). The anon-only codes (invalid_model, invalid_message, notice_version_not_accepted, web_enquiry_rate_limited)

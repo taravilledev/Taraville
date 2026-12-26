@@ -25,6 +25,7 @@ import { DesignBillingPanel } from "./design-billing-panel";
 import { OverviewSection } from "./summary-sections";
 import { TaravilleMoney } from "./taraville-money";
 import { TaravilleStage } from "./taraville-stage";
+import { BkpHandoverSection } from "./bkp-handover-section";
 import { BkpMoneySection } from "./bkp-money-section";
 import { TaskView } from "./tasks/task-view";
 import { savedDocumentId } from "./tasks/saved-document";
@@ -104,7 +105,7 @@ async function CaseDetail({ params, searchParams }: Props) {
   const navigation = hasStageBar ? <>
     <StageNextStep caseId={sale.id} brand={sale.brand} step={isShowingNextStep ? null : step} waitingSince={waitingSince} isExecutive={isExecutive} />
     <StageBar caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? stages.length : progress.current : -1} selected={task ? taskTab(task, sale, agreement.instalments) : tab}
-      notes={stageNotes(sale.brand, finance, agreement)} documentCount={documentLibrary(finance, agreement, sale.brand).length} waiting={collectionPoints(data).reduce((count, point) => count + point.invoices.length, 0)} />
+      notes={stageNotes(sale.brand, finance, agreement)} documentCount={documentLibrary(finance, agreement, sale.brand).length} waiting={collectionPoints(data).reduce((count, point) => count + point.invoices.length, 0)} isHandedOver={!!sale.handover_date} />
   </> : null;
   const taskView = task && <TaskView task={task} context={task.name === "design" ? houseBrief : undefined}
     data={{ sale, finance, agreement, staffId: staff.id, isExecutive, reservation, refunds, owners, contractTemplate, work, saved, settlement, tasks,
@@ -123,6 +124,7 @@ async function CaseDetail({ params, searchParams }: Props) {
           : !isBkp ? tab === "money" ? <TaravilleMoney data={data} /> : <TaravilleStage data={data} tab={tab} />
           : tab === "design" ? finance && agreement && <DesignBillingPanel sale={sale} finance={finance} agreement={agreement} tasks={tasks} />
           : tab === "money" ? <BkpMoneySection data={data} staffId={staff.id} />
+          : tab === "handover" ? <BkpHandoverSection data={data} />
           : (tab === "quotation" || tab === "contract") && <BkpAgreementSection data={data} tab={tab} contractTemplate={contractTemplate} isExecutive={isExecutive} />}
       </>}
     </DetailColumns>

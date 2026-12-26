@@ -2,7 +2,7 @@ import type { CaseTab } from "./case-progress";
 import type { SalesCase } from "./models";
 import type { TaskName } from "./tasks";
 
-export const bkpCaseTabs = ["overview", "design", "quotation", "contract", "money"] as const;
+export const bkpCaseTabs = ["overview", "design", "quotation", "contract", "money", "handover"] as const;
 const taravilleStageTabs = ["overview", "summary", "booking", "sale-contract", "down", "transfer"] as const;
 /** The tab each stage opens, in the order of `projectSteps` (ADR 0095). */
 export const stageTabs: Record<SalesCase["brand"], readonly CaseTab[]> = { BAAN_KUNAPAP: bkpCaseTabs, TARAVILLE: taravilleStageTabs };
@@ -35,8 +35,8 @@ export function taskReturnTab(name: TaskName, isBkp: boolean): CaseTab {
     case "reserve": case "issue-booking-invoice": return "booking";
     case "sign-property-contract": return "sale-contract";
     case "add-down-payment": case "receive-down-payment": case "merge-down-payments": case "restore-down-payments": return "down";
-    case "transfer-amount": case "issue-transfer-invoice": case "receive-transfer-day": case "record-handover": return "transfer";
-    case "complete-case": return isBkp ? "overview" : "transfer";
+    case "transfer-amount": case "issue-transfer-invoice": case "receive-transfer-day": return "transfer";
+    case "record-handover": case "complete-case": return isBkp ? "handover" : "transfer";
     case "acceptance": return isBkp ? "money" : "overview";
     case "issue-quotation": case "accept-quotation": return isBkp ? "quotation" : "overview";
     case "prepare-contract": case "edit-contract": case "lock-contract": case "unlock-contract":
