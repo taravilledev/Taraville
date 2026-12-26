@@ -28,9 +28,17 @@ export function assertEmpty(...tables: string[]) {
   for (const table of tables) assert.equal(sql(`select count(*) from ${table}`), "0", `${table} is not empty: capture from a fresh local database`);
 }
 
+const admin = createClient(api, status.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+
+/** A sample person on the staff list who never signs in. */
+export async function addStaff(name: string) {
+  const saved = await admin.auth.admin.createUser({ email: "sample-staff@example.test", user_metadata: { full_name: name } });
+  assert.equal(saved.error, null);
+  sql(`update public.staff set is_active=true where id='${saved.data.user!.id}'`);
+}
+
 /** The demo executive who takes the pictures. Returns a caller for the RPCs the screens use. */
 export async function signInExecutive() {
-  const admin = createClient(api, status.SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const listed = await admin.auth.admin.listUsers({ perPage: 1000 });
   assert.equal(listed.error, null);
   const existing = listed.data.users.find(user => user.email === email);
@@ -107,6 +115,11 @@ export class Camera {
   /** An item of the menu on the left, by the name staff read. */
   menu(name: string) {
     return this.page.locator("[data-slot=app-shell] > aside").getByRole("link", { name, exact: true });
+  }
+
+  /** Picks from a list by part of the text: a site's label also holds a code with the year in it. */
+  async choose(select: Locator, text: string) {
+    await select.selectOption(await select.locator("option", { hasText: text }).first().getAttribute("value"));
   }
 
   /** Opens a page and waits until React runs it: a click or text before that is lost. */

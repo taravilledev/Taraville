@@ -1,6 +1,8 @@
 ---
 title: เบิกสินค้า
 description: เบิกวัสดุจากคลังไปใช้ที่ไซต์ และพิมพ์ใบเบิก
+sidebar:
+  order: 7
 covers:
   - src/app/(backoffice)/stock/issue/
   - src/app/(backoffice)/stock/slips/

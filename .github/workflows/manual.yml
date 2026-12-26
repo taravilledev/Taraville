@@ -36,9 +36,10 @@ jobs:
         env:
           LANGUAGE: th # Chrome writes date fields in the machine's language, not the page's
         run: |
-          node scripts/manual/stock-catalog.mts
-          node scripts/manual/stock-opening.mts
-          node scripts/manual/stock-issue.mts
+          # In this order: each page builds on the sample data of the ones before it.
+          for page in catalog opening issue sites bills costs legacy access corrections; do
+            node "scripts/manual/stock-$page.mts"
+          done
       - name: Check pictures and labels
         run: node scripts/manual/check.mts
       - name: Build the site
