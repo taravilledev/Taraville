@@ -24,7 +24,7 @@ assert.equal(at({ pendingPayments: 2, status: "reserved" })?.anchor, "pending", 
 assert.equal(at({ pendingPayments: 1, can: { ...all, "financial.confirm": false } })?.allowed, false);
 assert.equal(at({ status: "cancelled", plotHeld: true })?.anchor, "release");
 assert.equal(at({ status: "cancelled" }), null);
-// ADR 0076: a paid-up case waits for an executive to close it; Taraville first needs its transfer/handover recorded.
+// ADR 0076, 0097: a paid-up case first needs its handover recorded, then waits for an executive to close it.
 const paid = { status: "contracted" as const, isSettled: true };
 assert.equal(at({ ...paid })?.task, "record-handover");
 assert.equal(at({ ...paid })?.tab, "transfer");
@@ -33,8 +33,11 @@ assert.equal(at({ ...paid, hasHandover: true, canComplete: true })?.task, "compl
 assert.equal(at({ ...paid, hasHandover: true, canComplete: true })?.title, "ปิดโครงการ");
 assert.deepEqual([at({ ...paid, hasHandover: true })?.title, at({ ...paid, hasHandover: true })?.kind], ["รอผู้บริหารปิดโครงการ", "done"]);
 assert.equal(at({ ...paid, canComplete: true })?.task, "record-handover", "an executive still needs the handover date first");
-assert.equal(at({ ...paid, brand: "BAAN_KUNAPAP" as const, canComplete: true })?.task, "complete-case", "BKP needs no dates");
-assert.equal(at({ ...paid, brand: "BAAN_KUNAPAP" as const })?.title, "รอผู้บริหารปิดโครงการ");
+const paidBkp = { ...paid, brand: "BAAN_KUNAPAP" as const, isHouseFinished: false }; // BKP has no plot to mark finished
+assert.deepEqual([at({ ...paidBkp, canComplete: true })?.task, at(paidBkp)?.title, at(paidBkp)?.tab], ["record-handover", "บันทึกวันส่งมอบบ้าน", "handover"]);
+assert.equal(at({ ...paidBkp, can: { ...all, "contract.sign": false } })?.allowed, false);
+assert.equal(at({ ...paidBkp, hasHandover: true, canComplete: true })?.task, "complete-case");
+assert.equal(at({ ...paidBkp, hasHandover: true })?.title, "รอผู้บริหารปิดโครงการ");
 for (const brand of ["TARAVILLE", "BAAN_KUNAPAP"] as const) assert.deepEqual([at({ brand, status: "completed" })?.title, at({ brand, status: "completed" })?.kind], ["ปิดโครงการแล้ว", "done"]);
 const row = { label: "งวดงาน 1", needsAcceptance: true, accepted: false, hasInvoice: false, outstanding: true, isCreditCovered: false };
 assert.match(at({ status: "contracted", instalment: row })?.title ?? "", /^ตรวจรับงาน/);
@@ -63,15 +66,10 @@ for (const [patch, current] of [
   [{}, 1], [{ hasSummary: true }, 2], [{ status: "reserved" }, 1], [{ status: "reserved", hasSummary: true }, 2], [{ status: "reserved", hasSummary: true, hasBookingContract: true }, 2], [{ status: "reserved", hasSummary: true, hasBookingContract: true, isBookingPaid: true }, 3], [{ status: "contracted" }, 4],
 ] satisfies [Partial<NextStepInput>, number][]) {
   const progress = progressAt(patch);
-  assert.equal(progress?.steps.length, patch.brand === "BAAN_KUNAPAP" ? 5 : 6, "BKP has five stable milestones, Taraville six (ADR 0076)");
+  assert.equal(progress?.steps.length, 6, "Both brands have six stable milestones (ADR 0076, 0097)");
   assert.equal(progress?.current, current, JSON.stringify(patch));
   assert.equal(progress?.complete, false, "A current milestone does not mean the Project is complete");
   assert.equal(progressAt({ ...patch, pendingPayments: 2, refundsToAct: 1 })?.current, current, "Transient money/refund tasks must not move lifecycle progress");
-}
-// BKP: paid-up or completed is complete at once on step 4. Taraville: see the end of this file.
-for (const patch of [{ status: "completed" }, { status: "contracted", isSettled: true }] satisfies Partial<NextStepInput>[]) {
-  assert.equal(progressAt({ ...bkp, ...patch })?.current, 4);
-  assert.equal(progressAt({ ...bkp, ...patch })?.complete, true);
 }
 
 const pay = (amount: string, refunded = "0") => ({ amount_cents: amount, totals: { refunded_cents: refunded } });
@@ -98,25 +96,28 @@ assert.equal(designAt(fees("settled", "settled", "settled"))?.task, "issue-quota
 assert.equal(designAt({ ...fees("none", "none", "none")!, canCollect: false })?.task, "issue-quotation", "no collection once a signed contract folds the fee in");
 assert.equal(at({ ...bkp, hasDesignPlan: true, can: { ...all, "billing.issue": false }, design: fees("none", "none", "none") })?.allowed, false, "shown but not allowed without billing.issue");
 assert.equal(at({ ...bkp, hasDesignPlan: true, pendingPayments: 1, design: fees("open", "none", "none") })?.anchor, "pending", "a pending payment still comes first");
-// Taraville has six steps: paid-up sits on โอนและส่งมอบ and is not complete until closed. BKP keeps five and shows ชำระครบ at once.
+// Both brands have six steps: a paid-up case sits on the last one and is not complete until an executive closes it.
 assert.equal(projectSteps("TARAVILLE").length, 6);
 assert.equal(projectSteps("TARAVILLE")[5], "โอนและส่งมอบ");
 // ADR 0091: a signed Taraville sale sits on the stage whose money is owed next.
 for (const [label, stage] of [["วันทำสัญญา", 3], ["เงินดาวน์งวด 2", 4], ["ยอดคงเหลือ", 5], ["ค่าโอนกรรมสิทธิ์", 5]] as const)
   assert.equal(progressAt({ status: "contracted", instalment: { id: "x", label, needsAcceptance: false, accepted: false, hasInvoice: false, outstanding: true, isCreditCovered: false } })?.current, stage, label);
-assert.equal(projectSteps("BAAN_KUNAPAP").length, 5);
+assert.deepEqual([projectSteps("BAAN_KUNAPAP").length, projectSteps("BAAN_KUNAPAP")[5]], [6, "ส่งมอบบ้าน"]);
 assert.deepEqual([progressAt({ status: "contracted" })?.current, progressAt({ status: "contracted" })?.complete], [4, false]);
 assert.deepEqual([progressAt({ ...paid })?.current, progressAt({ ...paid })?.complete], [5, false]);
 assert.deepEqual([progressAt({ ...paid, hasHandover: true })?.current, progressAt({ ...paid, hasHandover: true })?.complete], [5, false]);
 assert.deepEqual([progressAt({ status: "completed" })?.current, progressAt({ status: "completed" })?.complete], [5, true]);
 assert.equal(progressAt({ status: "completed" })?.steps[4], "ผ่อนดาวน์");
-assert.deepEqual([progressAt({ ...paid, ...bkp })?.current, progressAt({ ...paid, ...bkp })?.complete, progressAt({ ...paid, ...bkp })?.steps[4]], [4, true, "ชำระครบ"]);
+assert.deepEqual([progressAt({ ...bkp, status: "contracted" })?.current, progressAt({ ...paid, ...bkp })?.current, progressAt({ ...paid, ...bkp })?.complete], [4, 5, false]);
+assert.deepEqual([progressAt({ ...bkp, status: "completed" })?.current, progressAt({ ...bkp, status: "completed" })?.complete], [5, true]);
 // ADR 0087 phase 3: the transfer-day amount comes before the balance bill; an unfinished house waits before the transfer.
 const balanceRow = { label: "ยอดคงเหลือ", needsAcceptance: false, accepted: false, hasInvoice: false, outstanding: true, isCreditCovered: false };
 assert.equal(at({ status: "contracted", instalment: balanceRow })?.task, "transfer-amount");
 assert.equal(at({ status: "contracted", instalment: balanceRow, hasSettlement: true })?.task, "receive-transfer-day"); // ADR 0091: one amount, no invoice needed first
 for (const hasInvoice of [false, true]) assert.equal(at({ status: "contracted", instalment: { ...balanceRow, label: "เงินดาวน์งวด 3", hasInvoice } })?.task, "receive-down-payment");
-assert.equal(at({ status: "contracted", isSettled: true, isHouseFinished: false })?.title, "รอบ้านสร้างเสร็จก่อนโอน");
+const waiting = at({ status: "contracted", isSettled: true, isHouseFinished: false });
+assert.equal(waiting?.title, "รอบ้านสร้างเสร็จก่อนโอน");
+assert.equal(waiting?.kind, "wait", "waiting for the house is not a missing right");
 assert.equal(at({ status: "contracted", isSettled: true })?.task, "record-handover");
 // ADR 0087: transfer rows stay out of the house received/outstanding figures.
 const houseRow = { is_active: true, net_cents: "1000", charge_kind: "house" as const, balance: { outstanding_cents: "400", allocated_cents: "600" } };

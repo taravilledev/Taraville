@@ -91,7 +91,7 @@ Status: every screen below was decided by the owner in grilling rounds Q1–Q92 
 ### 3.4 BKP project workspace (ProjectDesign, ProjectMoney, ProjectAgreement, ProjectDocs; ADR 0057)
 
 - **Frame.**
-  - A stage bar of tabs: เปิดโครงการ · ออกแบบ · ใบเสนอราคา · สัญญา · รับชำระ · เอกสาร.
+  - A stage bar of tabs: เปิดโครงการ · ออกแบบ · ใบเสนอราคา · สัญญา · รับชำระ · ส่งมอบบ้าน · เอกสาร.
   - Exactly one "งานถัดไป" card.
   - The stage comes from one source: `bkpOverviewStage`. This changes `/summary` stage filtering (§5).
 - **Task tiers.**
@@ -110,6 +110,9 @@ Status: every screen below was decided by the owner in grilling rounds Q1–Q92 
   - Draft → lock is a full page with a readiness checklist and a preview.
   - Sign and unlock are drawers. Amendments live here.
 - **รับชำระ.** Instalments and payments; refunds live here.
+- **ส่งมอบบ้าน.** One card: the handover date, how many instalments are accepted, and what is still owed.
+  - The date can be recorded once all the work is accepted, also while money is owed.
+  - An executive closes the project here after full payment and the handover. A paid-up project stays on this stage until then.
 - **เอกสาร.** A list with a preview modal, which opens the document page (§3.10).
 - **Assign and close.** Assigning is a pencil. Closing or cancelling the project is a red bottom section, because it is irreversible. It moved here from `/leads/[id]/manage` (Q85).
 - **Mobile.** Stage chips scroll sideways, forms use bottom sheets, and paper is view-only.

@@ -32,7 +32,7 @@ const successMessages = {
   sales_change_reserved_unit: "เปลี่ยนแปลงที่จองแล้ว",
   sales_change_signed_plot: "บันทึกการเปลี่ยนแปลงตามสัญญาแล้ว",
   sales_close_case: "ปิดรายการขายแล้ว",
-  sales_record_handover: "บันทึกวันโอนและส่งมอบแล้ว",
+  sales_record_handover: "บันทึกวันที่แล้ว",
   sales_complete_case: "ปิดโครงการแล้ว",
   sales_issue_quotation: "ออกใบเสนอราคาแล้ว",
   sales_accept_quotation: "บันทึกว่าลูกค้ายอมรับใบเสนอราคาแล้ว",

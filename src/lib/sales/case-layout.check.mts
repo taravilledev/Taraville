@@ -34,7 +34,9 @@ const link = { default: ({ children, prefetch: _prefetch, ...props }: Record<str
 const page = loadWith({ "@/components/drawer": drawerStubs["@/components/drawer"], "./tasks/money-tasks": taskStubs, "./tasks/confirm-payment-task": taskStubs, "./tasks/exception-tasks": taskStubs, "./tasks/document-tasks": taskStubs });
 const { CaseHeader } = page("app/(backoffice)/sales/[id]/case-header.tsx") as typeof import("../../app/(backoffice)/sales/[id]/case-header");
 const { manageItems, cancelProjectOpener } = page("app/(backoffice)/sales/[id]/manage-menu.ts") as typeof import("../../app/(backoffice)/sales/[id]/manage-menu");
+const { StageNextStep } = page("app/(backoffice)/sales/[id]/stage-next-step.tsx") as typeof import("../../app/(backoffice)/sales/[id]/stage-next-step");
 const { StageBar } = page("app/(backoffice)/sales/[id]/stage-bar.tsx") as typeof import("../../app/(backoffice)/sales/[id]/stage-bar");
+const { BkpHandoverSection } = page("app/(backoffice)/sales/[id]/bkp-handover-section.tsx") as typeof import("../../app/(backoffice)/sales/[id]/bkp-handover-section");
 const { BkpMoneySection } = page("app/(backoffice)/sales/[id]/bkp-money-section.tsx") as typeof import("../../app/(backoffice)/sales/[id]/bkp-money-section");
 const { OverviewSection } = page("app/(backoffice)/sales/[id]/summary-sections.tsx") as typeof import("../../app/(backoffice)/sales/[id]/summary-sections");
 const { TaravilleStage } = page("app/(backoffice)/sales/[id]/taraville-stage.tsx") as typeof import("../../app/(backoffice)/sales/[id]/taraville-stage");
@@ -83,7 +85,15 @@ const bar = renderToStaticMarkup(createElement(StageBar, { caseId: sale.id, bran
 assert.equal((bar.match(/<a /g) ?? []).length, 8, "Six stages, money and documents");
 assert.match(bar, /aria-current="page"[^>]*data-state="now".*3\/12 งวด.*ผ่อนดาวน์/);
 assert.ok(bar.includes("รอลูกค้าจ่าย 1 ใบ") && bar.includes("5 ฉบับ") && !bar.includes("NOT YET"), "A stage that is not reached shows no count");
-assert.equal((renderToStaticMarkup(createElement(StageBar, { caseId: sale.id, brand: "BAAN_KUNAPAP", current: -1, selected: "overview", documentCount: 0 })).match(/ยังไม่ถึง/g) ?? []).length, 5, "A cancelled project claims no finished stage");
+const blocked = (kind?: "wait") => renderToStaticMarkup(createElement(StageNextStep, { caseId: sale.id, brand: "TARAVILLE", waitingSince: null, isExecutive: true,
+  step: { title: "รอบ้านสร้างเสร็จก่อนโอน", tab: "transfer", allowed: false, kind } }));
+assert.match(blocked(), /ยังไม่มีสิทธิ์/);
+assert.doesNotMatch(blocked("wait"), /สิทธิ์|<a /);
+const handedOver = (current: number) => renderToStaticMarkup(createElement(StageBar, { caseId: sale.id, brand: "BAAN_KUNAPAP", current, selected: "money", documentCount: 0, isHandedOver: true }));
+assert.match(handedOver(4), /ส่งมอบแล้ว/, "handed over with money owed");
+assert.doesNotMatch(handedOver(4), /ยังไม่ถึง/);
+assert.doesNotMatch(handedOver(6), /ส่งมอบแล้ว/, "a closed project reads done");
+assert.equal((renderToStaticMarkup(createElement(StageBar, { caseId: sale.id, brand: "BAAN_KUNAPAP", current: -1, selected: "overview", documentCount: 0 })).match(/ยังไม่ถึง/g) ?? []).length, 6, "A cancelled project claims no finished stage");
 const data = { sale, tasks: [], work: [], closeout: null, refunds: [], agreement: { is_settled: false, documents: [], instalments: [] },
   summary: { net: null, received: "350000", outstanding: null }, finance: { case_id: sale.id, version: 1, issuer_ready: true, can_change_design: false,
     design_plan: null, design_bills: [], design_legacy_received_cents: "0", design_legacy_has_payments: false,
@@ -122,6 +132,17 @@ assert.doesNotMatch(overview, /วันโอนกรรมสิทธิ์|
 const withoutFinance = renderToStaticMarkup(createElement(OverviewSection, { data: { ...data, finance: null, agreement: null, sale: { ...sale, brand: "TARAVILLE" as const, can_finance: false } }, houseBrief: null }));
 assert.match(withoutFinance, /วันโอนกรรมสิทธิ์.*วันส่งมอบบ้าน.*ไม่มีสิทธิ์ดูเอกสารและข้อมูลการเงิน/, "A reader without finance keeps the handover days and learns why the rest is missing");
 assert.doesNotMatch(withoutFinance, /ราคาสุทธิ|โทรศัพท์ลูกค้า/);
+// ADR 0097: the last BKP stage says what is still missing before the house is handed over and the project closed.
+const stageRow = (accepted: boolean) => ({ id: id(9), is_active: true, needs_acceptance: true, accepted_at: accepted ? "2026-12-01T00:00:00Z" : null, net_cents: "100000", balance: { is_active: true, outstanding_cents: accepted ? "0" : "100000" } }) as unknown as import("./agreement-models").AgreementDetail["instalments"][number];
+const handover = (patch: Partial<import("./models").SalesCase>, accepted: boolean) => renderToStaticMarkup(createElement(BkpHandoverSection, { data: { ...data, sale: { ...sale, status: "contracted", ...patch }, agreement: { is_settled: accepted, documents: [], instalments: [stageRow(accepted)] } } }));
+assert.match(handover({}, false), /ตรวจรับงานให้ครบทุกงวดก่อน.*0\/1 งวด.*1,000/);
+assert.match(handover({}, true), /บันทึกวันส่งมอบได้เมื่อ.*1\/1 งวด/);
+assert.match(handover({ handover_date: "2026-12-20" }, true), /รอผู้บริหารปิดโครงการ/);
+assert.doesNotMatch(handover({}, true), /ค่าออกแบบค้าง/);
+assert.match(handover({ handover_date: "2026-12-20", can_complete: true }, true), /ปิดโครงการได้/);
+assert.match(handover({ status: "completed", handover_date: "2026-12-20" }, true), /ปิดโครงการแล้ว/);
+assert.match(handover({ status: "draft" }, false), /เริ่มหลังเซ็นสัญญา/);
+assert.match(handover({ status: "cancelled" }, false), /ยกเลิกแล้ว/);
 // Every Taraville stage draws its own card, also before anything was made there.
 const stage = (tab: import("./case-progress").CaseTab) => renderToStaticMarkup(createElement(TaravilleStage, { tab, data: { ...data, sale: { ...sale, brand: "TARAVILLE" as const }, finance: { ...data.finance, pending: [], documents: [] } } }));
 for (const [tab, title] of [["summary", "สรุปการจอง"], ["booking", "สัญญาจอง"], ["sale-contract", "สัญญาจะซื้อจะขาย"], ["down", "งวดดาวน์"], ["transfer", "วันโอน"]] as const) assert.ok(stage(tab).includes(title), `${tab} names its paper`);

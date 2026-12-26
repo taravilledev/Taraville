@@ -10,7 +10,7 @@ assert.deepEqual(stageTrack(steps, 2, "active"), {
   position: 3,
   segments: ["done", "done", "current", "todo", "todo"],
 });
-assert.deepEqual(stageTrack(steps, 4, "done"), { badge: "✓", label: "ชำระครบ", position: null, segments: ["done", "done", "done", "done", "done"] });
+assert.deepEqual(stageTrack(steps, 4, "done"), { badge: "✓", label: "ปิดโครงการแล้ว", position: null, segments: ["done", "done", "done", "done", "done"] });
 assert.deepEqual(stageTrack(steps, 3, "cancelled"), { badge: "×", label: "ปิดงาน / ยกเลิก", position: null, segments: ["todo", "todo", "todo", "todo", "todo"] });
 assert.equal(stageTrack(steps, 9, "active").label, "รับชำระ");
 

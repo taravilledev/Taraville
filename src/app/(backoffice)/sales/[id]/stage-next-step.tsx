@@ -17,7 +17,7 @@ export function StageNextStep({ caseId, brand, step, waitingSince, isExecutive }
       <p className="m-0 flex flex-wrap gap-x-2 text-xs text-primary"><span id="next-step" className="font-semibold">งานถัดไป</span>{waitingSince && <span>{waitedFor(waitingSince)}</span>}</p>
       <strong className="text-lg">{step.title}</strong>
       {step.hint && <span className="text-sm text-muted-foreground">{step.hint}</span>}
-      {!step.allowed && <StepBlockedNotice isExecutive={isExecutive} />}
+      {!step.allowed && step.kind !== "wait" && <StepBlockedNotice isExecutive={isExecutive} />}
     </div>
     {step.allowed && <Link className={buttonVariants({ size: "auto" })} href={href} prefetch={false}>
       {step.task ? taskLabel(step.task, brand) : step.kind === "reserve" ? "ทำสัญญาจอง" : "ไปทำขั้นนี้"}</Link>}

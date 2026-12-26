@@ -95,7 +95,7 @@ export const caseDetailSchema = caseSummarySchema.extend({
   details: z.record(z.string(), z.unknown()).optional(), list_price_cents: money.optional(),
   promotion_price_cents: money.optional(), discount_cents: money.optional(), net_price_cents: money.optional(),
   unit_label: z.string().nullish(),
-  // ADR 0076: Taraville transfer/handover dates (always null for BKP); can_complete = the viewer is an executive.
+  // ADR 0076, 0097: the land-office transfer (always null for BKP) and the house handover; can_complete = the viewer is an executive.
   transfer_date: z.iso.date().nullable().default(null), handover_date: z.iso.date().nullable().default(null), can_complete: z.boolean().default(false),
   house_brief: z.record(z.string(), z.string()).nullish(),
   // ADR 0082: BKP only, with financial.view; options = active BKP models plus the current link.
