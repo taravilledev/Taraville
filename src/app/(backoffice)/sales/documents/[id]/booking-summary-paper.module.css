@@ -54,5 +54,11 @@
   .sheet:not(:last-child) { break-after: page; }
   .sheet .signGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sheet .signGrid [data-last] { grid-column: 2; }
+  /* The booking contract prints at the sale contract's size, so it and its signatures fit one page. One that is still too long takes
+     the signatures to the next page together with the sentence they sign under. Padding, not margin: a page break drops the margin,
+     and the first line's tone marks then print on the page before. */
+  .booking { font-size: 11.5pt; line-height: 1.5; }
+  .booking .closing { margin-top: 0; padding-top: var(--space-4); break-inside: avoid; }
+  .booking .signGrid { break-before: avoid; }
 }
 @page { size: A4; margin: 14mm; }
