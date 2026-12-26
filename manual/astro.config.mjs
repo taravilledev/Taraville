@@ -8,6 +8,7 @@ export default defineConfig({
   outDir: "../out/manual",
   integrations: [starlight({
     title: "คู่มือ Taraville",
+    favicon: "/favicon.ico",
     locales: { root: { label: "ไทย", lang: "th" } },
     head: [{ tag: "meta", attrs: { name: "robots", content: "noindex" } }],
     sidebar: [{ label: "ฝั่งสต็อก", items: [{ autogenerate: { directory: "stock" } }] }],

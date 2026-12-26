@@ -1,10 +1,13 @@
-name: Manual (trial)
+name: Manual
 
-# Trial only: takes the pictures from an empty local database, builds the site and keeps both as a download.
+# Takes the pictures from an empty local database, builds the site and keeps both as a download.
 # It publishes nothing, uses no secret and never reaches production.
 on:
+  pull_request:
+    paths: [manual/**, scripts/manual/**, .github/workflows/manual.yml]
   push:
-    branches: [manual-trial]
+    branches: [chore/release-v*] # rehearsal: a renamed screen shows up before the release
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -44,7 +47,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: manual-trial
+          name: manual
           retention-days: 3
           path: |
             manual/src/shots
