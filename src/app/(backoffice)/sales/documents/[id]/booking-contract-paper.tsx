@@ -17,7 +17,7 @@ export function BookingContractPaper({ booking, customer, issuer, number, docume
   const model = typeof booking.details.model === "string" ? booking.details.model : "";
   return <>
     {word === asPrinted && <MissingNotice customer={customer} issuer={issuer} property={property} documentDate={documentDate} />}
-    <article className={`${styles.paper} ${styles.contract}`}>
+    <article className={`${styles.paper} ${styles.contract} ${styles.booking}`}>
       <h1 className={styles.title}>สัญญาจอง</h1>
       <p className={styles.meta}>ทำที่ {word("project", "name", booking.development)}<br />วันที่ {formatDate(documentDate)}<br />เลขที่ {number ?? "ยังไม่ออกเลข"}</p>
       <SellerParty issuer={issuer} role="ผู้รับจอง" word={word} />

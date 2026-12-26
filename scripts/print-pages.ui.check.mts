@@ -24,12 +24,14 @@ const account = existing ? await admin.auth.admin.updateUserById(existing.id, { 
 assert.equal(account.error, null);
 sql(`update public.staff set role='executive',full_name='Synthetic BKP UI check',is_active=true where id='${account.data.user!.id}'`);
 
-const newest = (where: string) => sql(`select d.id from private.sales_documents d join private.sales_cases c on c.id=d.case_id
-  where c.brand='BAAN_KUNAPAP' and ${where} order by d.created_at desc limit 1`);
+const newest = (where: string, brand = "BAAN_KUNAPAP") => sql(`select d.id from private.sales_documents d join private.sales_cases c on c.id=d.case_id
+  where c.brand='${brand}' and ${where} order by d.created_at desc limit 1`);
 const papers = {
   quotation: newest("d.kind='quotation' and d.payload ? 'paper'"),
   "short contract": newest("d.kind='contract' and d.payload ? 'contract_paper' and jsonb_array_length(d.payload->'schedule') < 6"),
   "contract with the default six instalments": newest("d.kind='contract' and d.payload ? 'contract_paper' and jsonb_array_length(d.payload->'schedule') = 6"),
+  "cancelled receipt": newest("d.kind='receipt' and d.state='cancelled'"),
+  "booking contract": newest("d.kind='booking' and d.state='issued'", "TARAVILLE"),
 };
 const bars = { "no status bar": null, "one line": "ยกเลิกแล้ว · ถูกแทนที่โดยฉบับที่ 3",
   "two lines": `ข้อมูลทดสอบ · ไม่ใช่เอกสารธุรกรรมจริง · ยกเลิกแล้ว · ${"ลูกค้าขอเปลี่ยนแบบบ้านและราคา ".repeat(3)}` };
@@ -56,8 +58,10 @@ try {
   for (const [paper, id] of Object.entries(papers)) {
     assert.ok(id, `No local ${paper}: create one first`);
     for (const [bar, text] of Object.entries(bars)) {
+      // A booking contract to sign has no bar. A cancelled one may run to a second page.
+      if (paper === "booking contract" && text !== null) continue;
       await page.goto(`/sales/documents/${id}`, { waitUntil: "networkidle" });
-      const statusBar = page.locator("main > [role=status]");
+      const statusBar = page.locator("main > [role=status]").first(); // a booking may have a second one, the list of blanks that never prints
       await statusBar.evaluate((element, value) => { if (value === null) return element.remove(); element.textContent = value; element.removeAttribute("data-screen-only"); }, text);
       // Real instalments carry a line of work description under the label, and the last one runs to two.
       if (paper.includes("six")) await page.locator("article").last().locator("tbody tr td:nth-child(3)")
