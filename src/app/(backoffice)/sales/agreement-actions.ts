@@ -46,14 +46,14 @@ export async function issueQuotation(context: unknown, _state: ActionState, form
   const input = quotationInputSchema.safeParse(agreementFormInput(form.get("quotation_input")));
   if (!parsed.success || !input.success) return invalid;
   return salesMutation(session, "sales_issue_quotation", { p_case_id: parsed.data.id, p_version: parsed.data.version,
-    p_input: input.data, p_request_id: parsed.data.requestId }, `/sales/${parsed.data.id}?tab=quotation`);
+    p_input: input.data, p_request_id: parsed.data.requestId }, form.has("stay") ? "stay" : `/sales/${parsed.data.id}?tab=quotation`);
 }
 async function evidenceMutation(name: "sales_accept_quotation" | "sales_sign_contract", context: unknown, form: FormData) {
   const session = await requireStaff(true); const parsed = identity.extend({ caseId: z.uuid().optional() }).safeParse(context);
   const evidence = z.string().min(1).max(200).safeParse(form.get("proof_path"));
   if (!parsed.success || !evidence.success || form.get("confirmed") !== "on") return { error: "แนบหลักฐานและยืนยันการยอมรับเอกสารฉบับนี้" };
   return salesMutation(session, name, { p_document_id: parsed.data.id, p_version: parsed.data.version,
-    p_evidence_path: evidence.data, p_request_id: parsed.data.requestId }, parsed.data.caseId ? `/sales/${parsed.data.caseId}?tab=${name === "sales_accept_quotation" ? "quotation" : "contract"}` : "case");
+    p_evidence_path: evidence.data, p_request_id: parsed.data.requestId }, form.has("stay") ? "stay" : parsed.data.caseId ? `/sales/${parsed.data.caseId}?tab=${name === "sales_accept_quotation" ? "quotation" : "contract"}` : "case");
 }
 export async function acceptQuotation(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   return evidenceMutation("sales_accept_quotation", context, form);

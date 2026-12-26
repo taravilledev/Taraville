@@ -132,13 +132,22 @@ Done when: a project goes from opening to the transfer day without typing a valu
 | Quotation (`quotation-editor.tsx`) | drop `isReview`; the problems now found by `review()` become the missing list on the right; the button stays บันทึกเป็นฉบับใหม่ |
 | Construction contract (`contract-wizard.tsx`) | drop `isReview`; same missing list; pulled words as below |
 
-- [ ] Contract, pulled from the accepted quotation: house model, floors, rooms, area and price. Pressing one opens a short form that saves a new quotation edition, then the acceptance form (evidence and tick) in the same panel, then returns to the contract. Shut once the contract waits for signature: unlock it first.
-- [ ] Contract, shut: design fee already received (from receipts), with a link to the receipt correction.
-- [ ] New contract drafts start with the employer's ID card number from the customer record when there is one, and with the quotation's exclusions in the conditions annex. Both stay editable. A saved draft is never refilled.
-- [ ] Customer words on an invoice or receipt: open `CaseForm` while unsigned (design fee), shut after signing.
-- [ ] Locking, signing, unlocking and addenda keep their pages and drawers.
-- [ ] Both editors carry their own copy of the leave warning. Use `UnsavedChangesGuard` if it covers the same cases, otherwise leave them.
-- [ ] Update `src/lib/sales/quotation-paper.check.mts`, `contract-paper.check.mts`, `design-billing.check.mts` and `payment-paper.check.mts` where they expect the preview.
+- [x] Contract, pulled from the accepted quotation: house model, floors, rooms, area and price. Pressing one opens a short form that saves a new quotation edition, then the acceptance form (evidence and tick) in the same panel, then returns to the contract. Shut once the contract waits for signature: unlock it first.
+- [x] Contract, shut: design fee already received (from receipts), with a link to the receipt correction.
+- [x] New contract drafts start with the employer's ID card number from the customer record when there is one, and with the quotation's exclusions in the conditions annex. Both stay editable. A saved draft is never refilled.
+- [x] Customer words on an invoice or receipt: open `CaseForm` while unsigned (design fee), shut after signing.
+- [x] Locking, signing, unlocking and addenda keep their pages and drawers.
+- [x] Both editors carry their own copy of the leave warning. `PaperForm` now takes `isDirty` and shows `UnsavedChangesGuard`, which covers the same cases; both copies are gone.
+- [x] Update `src/lib/sales/quotation-paper.check.mts`, `contract-paper.check.mts`, `design-billing.check.mts` and `payment-paper.check.mts` where they expect the preview.
+
+Notes for the later phases:
+
+- The rules of both editors live outside the screen: `src/lib/sales/quotation-draft.ts` and `contract-draft.ts` hold what a new document starts from, what is sent, and what stops it from being saved. `quotation-edit.ts` and `contract-edit.ts` in `documents/[id]/` name the places a paper can be typed in.
+- A panel normally closes when it saves. `continues` on a `Panel` names the one save after which it stays open because its next form takes over: here the new quotation edition, then its acceptance.
+- `issueQuotation` and `acceptQuotation` stay on the page when they are called from a panel (`stay` in the form), and go to the quotation tab as before otherwise.
+- An edition that was issued but not accepted changes nothing on the contract. Pressing the price again opens its acceptance, with a button to change the price once more.
+- When the contract moves to another quotation, a value follows only while it still reads as the old quotation gave it. What was typed stays.
+- The blue places are 16px on touch screens, so an iPhone does not zoom in when one is pressed.
 
 Done when: a project goes from design fee to a paid instalment with no preview screen, and the printed papers are unchanged.
 

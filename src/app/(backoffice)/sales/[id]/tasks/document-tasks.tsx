@@ -12,6 +12,11 @@ import Link from "next/link";
 import { checkRowClass } from "@/components/check-row";
 import { idOf, type TaskData } from "./task-data";
 import { DesignPackages } from "./design-packages";
+import { designFee, loadBkpPanels, preparer } from "./paper-panels";
+import { RequoteForm } from "./requote-form";
+import type { Panel } from "./use-paper-panels";
+import { acceptedQuotations, type Quotation } from "@/lib/sales/contract-draft";
+import { taskHref } from "@/lib/sales/tasks";
 import { isFreeDesign } from "@/lib/sales/design-fees";
 import { formatMoney } from "@/lib/sales/money";
 import * as acceptance from "./quotation-acceptance-styles";
@@ -26,9 +31,10 @@ export function DesignTask({ sale, finance }: Pick<TaskData, "sale" | "finance">
   </ActionForm>;
 }
 
-export function IssueQuotationTask({ sale, agreement, finance }: TaskData) {
+export async function IssueQuotationTask(data: TaskData) {
+  const { sale, agreement, finance } = data;
   return <QuotationEditor sale={sale} agreement={agreement} designArea={finance?.design_plan?.usable_area} isDesignFree={!!finance?.design_plan && isFreeDesign(finance.design_plan.instalments)}
-    action={issueQuotation.bind(null, idOf(sale))} />;
+    issuerName={finance?.issuer?.legal_name ?? "บ้านคุณภาพ"} panels={await loadBkpPanels(data, designFee(data))} action={issueQuotation.bind(null, idOf(sale))} />;
 }
 
 export function AcceptQuotationTask({ sale, agreement, row }: Pick<TaskData, "sale" | "agreement" | "row">) {
@@ -46,13 +52,28 @@ export function AcceptQuotationTask({ sale, agreement, row }: Pick<TaskData, "sa
   </ActionForm>;
 }
 
-export function PrepareContractTask({ sale, agreement, finance, row, contractTemplate }: TaskData) {
+/** The price and the house of a contract come from its quotation: a new edition, then its acceptance. Shut once a contract waits for its signature. */
+function requotePanel({ sale, agreement, tasks = [] }: TaskData): Panel {
+  const title = "แก้ราคาและแบบบ้าน", newest = (rows: Quotation[]) => rows.reduce<Quotation | undefined>((last, row) => !last || row.revision > last.revision ? row : last, undefined);
+  const locked = tasks.find(task => task.name === "unlock-contract");
+  if (locked) return { title, shut: { why: "มีสัญญาที่รอลงนามอยู่ ต้องปลดล็อกสัญญาก่อนจึงแก้ราคาได้", page: { href: taskHref(sale.id, "unlock-contract", locked.row), label: "ไปปลดล็อกสัญญา" } } };
+  const accepted = agreement && newest(acceptedQuotations(agreement));
+  if (!accepted || !tasks.some(task => task.name === "issue-quotation")) return { title, shut: preparer };
+  const offered = newest(agreement.documents.filter(doc => doc.revision > accepted.revision && tasks.some(task => task.name === "accept-quotation" && task.row === doc.id))), from = offered ?? accepted;
+  return { title: offered ? "บันทึกลูกค้ายอมรับใบเสนอราคา" : title, continues: "sales_issue_quotation",
+    note: offered ? "บันทึกแล้วสัญญาจะใช้ราคาและแบบบ้านจากฉบับนี้" : `ออกเป็นใบเสนอราคาฉบับใหม่ ส่วนอื่นเหมือนฉบับที่ ${accepted.revision} แล้วแนบหลักฐานที่ลูกค้ายอมรับต่อในแผงนี้`,
+    form: <RequoteForm key={from.id} sale={sale} from={from} action={issueQuotation.bind(null, idOf(sale))} accept={offered && <AcceptQuotationTask sale={sale} agreement={agreement} row={offered.id} />} /> };
+}
+
+export async function PrepareContractTask(data: TaskData) {
+  const { sale, agreement, finance, row, contractTemplate } = data;
   if (!agreement) return null;
   const draft = agreement.documents.find(doc => doc.id === row && doc.state === "draft");
   const credit = finance?.payments.filter(payment => payment.kind === "design_fee")
     .reduce((sum, payment) => sum + BigInt(payment.totals.free_cents ?? "0"), BigInt(0)).toString() ?? "0";
   return <ContractWizard sale={sale} agreement={agreement} draftId={draft?.id} creditCents={credit} isDesignFree={!!finance?.design_plan && isFreeDesign(finance.design_plan.instalments)}
     contractDefaults={{ contractor_name: contractTemplate?.contractor_name ?? "", contractor_address: contractTemplate?.contractor_address ?? "" }}
+    panels={{ ...await loadBkpPanels(data), sale: requotePanel(data) }}
     action={prepareContract.bind(null, { ...idOf(sale), documentId: draft?.id ?? null, documentVersion: draft?.version ?? null })} />;
 }
 

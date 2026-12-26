@@ -1,22 +1,16 @@
-.editor { display: grid; gap: var(--space-4); min-width: 0; padding: var(--space-4); background: var(--tint); border-radius: var(--radius-md); }
 .toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); }
-.toolbar p, .hint { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); }
+.toolbar p { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); }
 .pages { display: grid; gap: var(--space-5); min-width: 0; }
 .sheet { width: 100%; max-width: 210mm; min-width: 0; min-height: 270mm; margin-inline: auto; padding: var(--space-6); border: 1px solid var(--line-strong); background: var(--paper); box-shadow: var(--shadow-hover); color: var(--ink); overflow-wrap: anywhere; }
 .sheet h3 { margin: 0 0 var(--space-4); font-size: var(--text-lg); font-weight: 700; }
 .sheet h4 { margin: var(--space-4) 0 var(--space-2); font-weight: 700; }
-.pageNumber { color: var(--muted-foreground); font-size: var(--text-sm); margin: 0 0 var(--space-3); }
 .notice { border-left: 3px solid var(--primary); background: var(--tint); padding: var(--space-3); font-size: var(--text-sm); }
 .text { white-space: pre-wrap; line-height: 1.7; }
-.fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-4); }
-.full { grid-column: 1 / -1; }
 .sheet label { display: grid; gap: var(--space-2); font-size: var(--text-sm); }
-.sheet :is(input,textarea,select) { width: 100%; min-height: 44px; padding: var(--space-2); background: var(--paper); color: var(--ink); border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); font: inherit; }
-.sheet textarea { min-height: 5em; field-sizing: content; resize: vertical; }
-.sheet :is(input,textarea,select):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-style: solid; }
-.row { display: grid; gap: var(--space-3); min-width: 0; margin-block: var(--space-4); padding: var(--space-3); border: 1px solid var(--line); }
-.row legend { font-weight: 700; padding-inline: var(--space-2); }
-.row p { margin: 0; font-size: var(--text-sm); }
+/* The fields of the addendum form; a place typed on the printed contract has no label around it. */
+.sheet label :is(input,textarea,select) { width: 100%; min-height: 44px; padding: var(--space-2); background: var(--paper); color: var(--ink); border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); font: inherit; }
+.sheet label textarea { min-height: 5em; field-sizing: content; resize: vertical; }
+.sheet label :is(input,textarea,select):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-style: solid; }
 .table { width: 100%; border-collapse: collapse; margin-block: var(--space-3); table-layout: fixed; }
 .table :is(th,td) { border: 1px solid var(--line-strong); padding: var(--space-2); text-align: left; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
 .table th { background: var(--tint); font-size: var(--text-sm); font-weight: 600; }
@@ -25,9 +19,8 @@
 .footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); position: sticky; bottom: 0; padding: var(--space-3); border: 1px solid var(--line); background: var(--paper); z-index: 1; }
 .footer p { margin: 0; color: var(--muted-foreground); font-size: var(--text-sm); }
 @media (max-width: 640px) {
-  .editor { padding: var(--space-2); }
   .sheet { min-height: 0; padding: var(--space-4); }
-  .fields, .signatures { grid-template-columns: 1fr; }
+  .signatures { grid-template-columns: 1fr; }
   .footer { position: static; }
   .footer button { width: 100%; }
   .table { font-size: var(--text-sm); }

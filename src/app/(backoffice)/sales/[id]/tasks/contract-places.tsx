@@ -9,7 +9,7 @@ import { paperFields, type PaperField } from "@/lib/sales/contract-form";
 import { cn } from "@/lib/utils";
 
 /** The blue places are the only ones to fill; everything else is the printed paper. */
-export const fill = "min-h-11 min-w-0 rounded-t-sm border-0 border-b-2 border-primary bg-primary-tint px-2 py-1 text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
+export const fill = "min-h-11 min-w-0 rounded-t-sm border-0 border-b-2 border-primary bg-primary-tint px-2 py-1 text-ink pointer-coarse:text-base! focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
 
 /** A blue place for an amount in baht. Commas come along when an amount is pasted and are dropped. */
 export function MoneyInput({ className, onChange, ...props }: Omit<ComponentProps<"input">, "onChange"> & { name: string; "aria-label": string; value: string; onChange: (value: string) => void }) {
@@ -20,13 +20,38 @@ const dates: PaperField[] = ["birth_date", "contract_date"];
 /** Thai vowel and tone marks sit on the letter before them and take no width. */
 const widthOf = (text: string) => text.replace(/[ัิ-ฺ็-๎]/g, "").length;
 
-/** A blue place on the paper. A blank one turns amber, because it would print as a line to fill in by hand. */
+const blank = "border-dashed border-warn-ink bg-warn-tint";
+/** A blue place inside a sentence, as wide as what is typed. `isBlank` turns it amber: it still needs a value. */
+function TextPlace({ size = 8, isBlank, className, ...props }: Omit<ComponentProps<"input">, "value"> & { value: string; isBlank?: boolean }) {
+  return <input size={Math.max(size, widthOf(props.value) + 3)} className={cn(fill, "max-w-full align-middle [text-indent:0]", isBlank && blank, className)} {...props} />;
+}
+/** A blue place that grows with its lines. */
+function LongPlace({ isBlank, className, ...props }: ComponentProps<"textarea"> & { isBlank?: boolean }) {
+  return <textarea rows={1} className={cn(fill, "field-sizing-content w-full resize-y align-middle [text-indent:0]", isBlank && blank, className)} {...props} />;
+}
+/** What a place of a paper holds. A long one takes the width of the paper, or of its text when it sits inside a sentence. */
+export type PlaceField = { label: string; max: number; kind?: "long" | "date" | "tel" | "numeric" | "decimal"; hint?: string; size?: number; className?: string };
+/** A blue place of a paper; `at` is its row in a list. */
+export function PaperPlace({ id, field, at, value, isBlank, isWrong, onChange }: { id: string; field: PlaceField; at?: number; value: string; isBlank: boolean; isWrong: boolean; onChange: (value: string) => void }) {
+  const { label, max, kind, hint, size, className } = field, isNumber = kind === "numeric" || kind === "decimal";
+  const shared = { id, "aria-label": at === undefined ? label : `${label} ${at + 1}`, "aria-invalid": isWrong || undefined, isBlank, maxLength: max, placeholder: hint, value };
+  if (kind === "long") return <LongPlace {...shared} className={className} onChange={event => onChange(event.target.value)} />;
+  return <TextPlace {...shared} type={kind === "date" ? "date" : "text"} inputMode={isNumber || kind === "tel" ? kind : undefined} size={size ?? (isNumber ? 1 : 16)}
+    className={cn(isNumber && "text-center", className)} onChange={event => onChange(event.target.value)} />;
+}
+/** Goes to a place on the paper by its id. */
+export function goToPlace(id: string) {
+  const place = document.getElementById(id);
+  place?.scrollIntoView({ block: "center" });
+  place?.focus({ preventScroll: true });
+}
+
+/** A place of the sale contract. */
 export function PaperInput({ id, field, value, today, isBlank, onChange }: { id: string; field: PaperField; value: string; today: string; isBlank: boolean; onChange: (value: string) => void }) {
   const { label, size, isOptional } = paperFields[field];
-  return <input id={id} aria-label={label} type={dates.includes(field) ? "date" : "text"} max={field === "birth_date" ? today : undefined} size={Math.max(size, widthOf(value) + 3)}
+  return <TextPlace id={id} aria-label={label} className="font-bold" type={dates.includes(field) ? "date" : "text"} max={field === "birth_date" ? today : undefined} size={size} isBlank={isBlank}
     inputMode={field === "id_card_no" || field === "missed_count" ? "numeric" : field === "land_area" ? "decimal" : field === "phone" ? "tel" : undefined} maxLength={field === "id_card_no" ? 17 : 200}
-    placeholder={field === "id_card_no" ? "13 หลัก" : isOptional ? "เว้นว่างได้" : undefined} value={value} onChange={event => onChange(event.target.value)}
-    className={cn(fill, "max-w-full align-middle font-bold [text-indent:0]", isBlank && "border-dashed border-warn-ink bg-warn-tint")} />;
+    placeholder={field === "id_card_no" ? "13 หลัก" : isOptional ? "เว้นว่างได้" : undefined} value={value} onChange={event => onChange(event.target.value)} />;
 }
 
 /** A word that can be pressed. A span, not a button element, so a long value wraps with the sentence it is in. */
