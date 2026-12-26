@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 // Checks the manual without a browser or AI. Run from the repo root:
 //   node scripts/manual/check.mts           every picture is used, and every bold label is still on a screen in the page's `covers`
 //   node scripts/manual/check.mts <base>    also warns about pages whose screens changed since <base> while the page did not
-export type ManualPage = { path: string; covers: string[]; notLabels: string[]; shots: string[]; labels: string[] };
+export type ManualPage = { path: string; covers: string[]; notLabels: string[]; shots: string[]; labels: string[]; links: string[] };
 
 const list = (head: string, key: string) => head.match(new RegExp(`^${key}:\\n((?: +- .+\\n?)+)`, "m"))?.[1].split("\n")
   .map(line => line.replace(/^ +- /, "").replace(/^"(.*)"$/, "$1").trim()).filter(Boolean) ?? [];
@@ -17,7 +17,14 @@ export function readPage(path: string, text: string): ManualPage {
   assert.ok(head, `${path}: no front matter`);
   return { path, covers: list(head, "covers"), notLabels: list(head, "notLabels"),
     shots: [...body.matchAll(/!\[[^\]]*\]\([^)]*\/shots\/([^)]+)\.png\)/g)].map(match => match[1]),
-    labels: [...new Set([...body.matchAll(/\*\*([^*\n]+)\*\*/g)].map(match => match[1].trim()))] };
+    labels: [...new Set([...body.matchAll(/\*\*([^*\n]+)\*\*/g)].map(match => match[1].trim()))],
+    links: [...body.matchAll(/\]\((\.[^)]*\/)\)/g)].map(match => match[1]) };
+}
+
+/** Links to a page that does not exist. The site serves bills.md at bills/, so a neighbour is ../costs/ and not ./costs/. */
+export function brokenLinks(page: ManualPage, pages: ManualPage[]) {
+  const address = (path: string) => path.replace(/(\/index)?\.md$/, "/");
+  return page.links.filter(link => !pages.some(other => address(other.path) === join(address(page.path), link).replaceAll("\\", "/")));
 }
 
 /** A page is stale when a file under one of its `covers` folders changed and the page did not. */
@@ -45,6 +52,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const sources = files("src", /\.tsx?$/).map(path => ({ path, text: readFileSync(path, "utf8") }));
   for (const page of pages) {
     for (const folder of page.covers) if (!sources.some(source => source.path.startsWith(folder))) problems.push(`${page.path}: covers ${folder}, which has no file`);
+    for (const link of brokenLinks(page, pages)) problems.push(`${page.path}: ${link} leads to no page`);
     for (const label of missingLabels(page, sources)) problems.push(`${page.path}: "${label}" is no longer on the screens this page covers`);
   }
 
