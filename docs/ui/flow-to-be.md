@@ -199,7 +199,7 @@ The same frame with Taraville's own stages (เปิดโครงการ ·
 - **Document page (DocumentView, Q91).**
   - A bare paper page with no sidebar.
   - The top bar holds "← กลับ{ที่มา}" and "พิมพ์ / PDF" (`window.print`).
-  - A status bar above the paper shows "ยกเลิกเอกสาร · {เหตุผล}", "ร่างสัญญา · รอตรวจและล็อกเพื่อออกเลข" or "รอลงนาม · ยังไม่เป็นสัญญาที่ลงนามแล้ว". It is not red, and it still prints.
+  - A status bar above the paper shows "ยกเลิกเอกสาร · {เหตุผล}", "ร่างสัญญา · รอตรวจและล็อกเพื่อออกเลข" or "รอลงนาม · ยังไม่เป็นสัญญาที่ลงนามแล้ว". It is not red. It still prints, except "รอลงนาม": that printout is the one the customer signs, so those words stay on screen only.
   - The paper content does not change. On mobile the paper scales to fit and is view-only.
 - **Login.**
   - Show/hide password, a visible username rule, distinct login errors (verify that Supabase returns distinct codes), and a spinner.

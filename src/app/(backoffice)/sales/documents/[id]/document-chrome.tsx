@@ -24,13 +24,16 @@ export function DocumentBar({ back }: { back: Back }) {
 
 export type DocumentStatus = { isSynthetic: boolean; state: string; cancelReason?: string | null };
 
-// One bar above the paper; it prints with the paper. Cancelled outranks awaiting signature, then draft, then test data.
+// One bar above the paper; it prints with the paper, except "awaiting signature": that printout is the one the customer signs.
+// Cancelled outranks awaiting signature, then draft, then test data.
 export function DocumentStatusBar({ isSynthetic, state, cancelReason }: DocumentStatus) {
-  const texts = [isSynthetic ? "ข้อมูลทดสอบ · ไม่ใช่เอกสารธุรกรรมจริง" : "",
+  const awaiting = state === "awaiting_signature" ? "รอลงนาม · ยังไม่เป็นสัญญาที่ลงนามแล้ว" : "";
+  const printed = [isSynthetic ? "ข้อมูลทดสอบ · ไม่ใช่เอกสารธุรกรรมจริง" : "",
     state === "draft" ? "ร่างสัญญา · รอตรวจและล็อกเพื่อออกเลข" : "",
-    state === "awaiting_signature" ? "รอลงนาม · ยังไม่เป็นสัญญาที่ลงนามแล้ว" : "",
     state === "cancelled" ? `ยกเลิกแล้ว${cancelReason ? ` · ${cancelReason}` : ""}` : ""].filter(Boolean);
-  if (!texts.length) return null;
-  const tone = state === "cancelled" ? "cancelled" : state === "awaiting_signature" ? "awaiting" : state === "draft" ? "draft" : "test";
-  return <p role="status" className={styles.statusBar} data-tone={tone}>{texts.join(" · ")}</p>;
+  if (!printed.length && !awaiting) return null;
+  const tone = state === "cancelled" ? "cancelled" : awaiting ? "awaiting" : state === "draft" ? "draft" : "test";
+  return <p role="status" className={styles.statusBar} data-tone={tone} data-screen-only={!printed.length || undefined}>
+    {printed.join(" · ")}{awaiting && <span data-screen-only>{printed.length ? " · " : ""}{awaiting}</span>}
+  </p>;
 }
