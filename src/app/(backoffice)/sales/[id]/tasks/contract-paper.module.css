@@ -86,10 +86,14 @@
   .photoSheet .contractTitle { font-size: 12pt; }
   /* The annex holds the default six instalments and four signatures on one page; 9mm rows leave room to write the payment date. */
   .photoSheet .table :is(th,td) { height: 9mm; padding: 1mm 2mm; }
-  /* A sheet too long for one page takes its signatures to the next, never the page number alone. */
-  .photoSheet .signatures { break-inside: avoid; }
+  .paymentTerm, .constructionDates { margin-block: 2mm; }
+  .creditSummary ~ .signatures { margin-top: 4mm; }
+  /* A sheet too long for one page takes its signatures to the next together with the sentence they sign under and the page number. */
+  .photoSheet .signatures { break-inside: avoid; break-before: avoid; }
   .photoPageNumber { padding-top: 2mm; break-before: avoid; }
-  .annexReference { margin-top: 2mm; }
+  /* Padding, not margin: a page break drops the margin, and the first line's tone marks then print on the page before. */
+  .annexReference { margin-top: 0; padding-top: 2mm; }
+  .executionNote { margin-top: 0; padding-top: var(--space-5); }
   .photoSheet .signatures { grid-template-columns: 1fr 1fr; }
   .annexHeader { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .annexFull { grid-column: 1 / -1; }
