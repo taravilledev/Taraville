@@ -31,7 +31,7 @@ const papers = {
   "short contract": newest("d.kind='contract' and d.payload ? 'contract_paper' and jsonb_array_length(d.payload->'schedule') < 6"),
   "contract with the default six instalments": newest("d.kind='contract' and d.payload ? 'contract_paper' and jsonb_array_length(d.payload->'schedule') = 6"),
 };
-const bars = { "no status bar": null, "one line": "รอลงนาม · ยังไม่เป็นสัญญาที่ลงนามแล้ว",
+const bars = { "no status bar": null, "one line": "ยกเลิกแล้ว · ถูกแทนที่โดยฉบับที่ 3",
   "two lines": `ข้อมูลทดสอบ · ไม่ใช่เอกสารธุรกรรมจริง · ยกเลิกแล้ว · ${"ลูกค้าขอเปลี่ยนแบบบ้านและราคา ".repeat(3)}` };
 
 const browser = await chromium.launch({ channel: "chrome" });
@@ -44,15 +44,25 @@ try {
   await page.locator("#password").fill(password);
   await page.getByRole("button", { name: "เข้าสู่ระบบ" }).click();
   await page.waitForURL(url => !url.pathname.startsWith("/login"));
+  // The printout of a contract waiting to be signed is the one the customer signs: those words stay on screen.
+  const waiting = newest("d.kind='contract' and d.state='awaiting_signature'");
+  assert.ok(waiting, "No local contract waiting to be signed: create one first");
+  await page.goto(`/sales/documents/${waiting}`, { waitUntil: "networkidle" });
+  const words = page.locator("main > [role=status]").getByText("รอลงนาม");
+  assert.ok(await words.isVisible(), "the bar says it on screen");
+  await page.emulateMedia({ media: "print" });
+  assert.ok(!await words.isVisible(), "the signed sheet does not say it");
+  await page.emulateMedia({ media: null });
   for (const [paper, id] of Object.entries(papers)) {
     assert.ok(id, `No local ${paper}: create one first`);
     for (const [bar, text] of Object.entries(bars)) {
       await page.goto(`/sales/documents/${id}`, { waitUntil: "networkidle" });
       const statusBar = page.locator("main > [role=status]");
-      await statusBar.evaluate((element, value) => { if (value === null) element.remove(); else element.textContent = value; }, text);
-      // Real instalments carry a line of work description under the label.
+      await statusBar.evaluate((element, value) => { if (value === null) return element.remove(); element.textContent = value; element.removeAttribute("data-screen-only"); }, text);
+      // Real instalments carry a line of work description under the label, and the last one runs to two.
       if (paper.includes("six")) await page.locator("article").last().locator("tbody tr td:nth-child(3)")
-        .evaluateAll(cells => cells.forEach(cell => cell.append(document.createElement("br"), "งานฐานราก เสา คาน และพื้นชั้นล่างแล้วเสร็จ")));
+        .evaluateAll(cells => cells.forEach((cell, index) => cell.append(document.createElement("br"),
+          `งานฐานราก เสา คาน และพื้นชั้นล่างแล้วเสร็จ${index === cells.length - 1 ? " ทดสอบระบบและส่งมอบบ้านให้ผู้ว่าจ้าง" : ""}`)));
       const sheets = await page.locator("article").count();
       const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString("latin1");
       const pages = (pdf.match(/\/Type\s*\/Page\b/g) ?? []).length;

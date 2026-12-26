@@ -19,7 +19,7 @@
 @media print { .controls { display: none; } .page { padding: 0; } .paper { border: 0; padding: 0; max-width: none; min-height: 0; } .header { grid-template-columns: 1.4fr 1fr; } .table tr { break-inside: avoid; } }
 /* The status bar prints above the first sheet, so that sheet gives up the room; otherwise its page number lands on a page of its own.
    shortcut: room for two lines, measure the bar if a longer cancel reason ever needs to print on one page. */
-@media print { .statusBar ~ * { --status-bar-room: 25mm; } }
+@media print { .statusBar[data-screen-only], .statusBar [data-screen-only] { display: none; } .statusBar:not([data-screen-only]) ~ * { --status-bar-room: 25mm; } }
 @page { size: A4; margin: 14mm; }
 .quoteLogo { display: block; object-fit: contain; margin: 0 auto var(--space-3); }
 .quoteHouse { padding: var(--space-4) 0; border-top: 1px solid var(--line-strong); }
