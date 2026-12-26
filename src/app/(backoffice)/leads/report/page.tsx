@@ -9,7 +9,8 @@ import { Info } from "lucide-react";
 import { LeadReportTable } from "./lead-report-table";
 import { ReportControls } from "./report-controls";
 import { ReportPrint } from "./report-print";
-import { ReportBreakdowns, ReportCards } from "./report-summary";
+import { shortDay } from "@/lib/walkin/lead-list";
+import { ReportSummary } from "./report-summary";
 import styles from "./report.module.css";
 
 export const metadata = { title: "รายงาน Lead · Taraville Group", robots: { index: false, follow: false } };
@@ -46,8 +47,8 @@ async function Report({ searchParams }: Props) {
     <div className={`grid gap-4 ${styles.page}`}>
       <ReportPrint key={JSON.stringify([month, brand, owner])} leads={leads.map(lead => ({ ...lead, phone: maskPhone(lead.phone) }))} title={title} scope={scope} preparedBy={preparedBy} brand={brand} filterLines={filterLines}>
         <div className="flex flex-col gap-1">
-          <h1 className="m-0 text-title/[1.5] font-bold">{title}</h1>
-          <p className="m-0 text-sm text-muted-foreground">{scope} · จัดทำเมื่อ {preparedBy}</p>
+          <h1 className="m-0 text-title/[1.5] font-bold">รายงาน Lead</h1>
+          <p className="m-0 text-sm text-muted-foreground">จัดทำเมื่อ {shortDay(new Date().toISOString())} โดย {session.staff.full_name}</p>
         </div>
       </ReportPrint>
       <ReportControls month={month} latestMonth={currentMonth()} brand={brand} owner={owner} owners={report.owners} isSale={isSale} />
@@ -55,8 +56,7 @@ async function Report({ searchParams }: Props) {
         {isSale && <p role="note" className="m-0 flex items-center gap-2.5 rounded-sm border bg-secondary px-3.5 py-2.5 text-sm">
           <Info size={16} aria-hidden="true" />ตัวเลขสรุปและการแยกตามขั้น/แบรนด์ นับ Lead ของทั้งทีม · ตารางรายชื่อด้านล่างแสดงเฉพาะ Lead ที่คุณดูแล
         </p>}
-        <ReportCards summary={summary} isSale={isSale} />
-        <ReportBreakdowns summary={summary} isSale={isSale} brand={brand} />
+        <ReportSummary summary={summary} isSale={isSale} brand={brand} />
       </div>
       <LeadReportTable leads={leads} isSale={isSale} hasFilter={Boolean(brand || (!isSale && owner))} clearHref={`/leads/report?month=${month}`} />
     </div>

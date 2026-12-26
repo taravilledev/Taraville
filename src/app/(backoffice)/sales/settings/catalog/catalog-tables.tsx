@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { SalesBootstrap } from "@/lib/sales/models";
 import { formatMoney } from "@/lib/sales/money";
+import { webStatuses, type DevelopmentWeb } from "@/lib/sales/web-content";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { DataRow, DataTable, RowLink } from "@/components/data-table";
 import { Drawer } from "@/components/drawer";
@@ -19,15 +20,18 @@ type Development = SalesBootstrap["developments"][number];
 type Unit = Development["units"][number];
 const text = (unit: Unit, key: string) => typeof unit.details[key] === "string" ? unit.details[key] as string : "";
 
-export function ProjectTable({ developments, base }: { developments: Development[]; base: string }) {
+/** `web` is null for a person who may not manage the website: then there is no หน้าเว็บ column. */
+export function ProjectTable({ developments, base, web }: { developments: Development[]; base: string; web: DevelopmentWeb[] | null }) {
   return <DataTable label="รายการโครงการหมู่บ้าน">
-    <thead><tr><th scope="col">โครงการหมู่บ้าน</th><th scope="col">บ้าน/แปลง</th><th scope="col">สถานะ</th></tr></thead>
+    <thead><tr><th scope="col">โครงการหมู่บ้าน</th><th scope="col">บ้าน/แปลง</th>{web && <th scope="col">หน้าเว็บ</th>}<th scope="col">สถานะ</th></tr></thead>
     <tbody>{developments.map(item => {
       const free = item.units.filter(unit => unitStatus(item.is_active, unit) === "available").length;
+      const content = web?.find(entry => entry.target_id === item.id);
       return <DataRow key={item.id}>
-        <td><RowLink href={base + "?project=" + item.id} className="font-bold">{item.name}</RowLink>
+        <td className="@max-[768px]/data-table:basis-full"><RowLink href={base + "?project=" + item.id} className="font-bold">{item.name}</RowLink>
           {item.address && <small className="block text-muted-foreground">{item.address}</small>}</td>
-        <td>{item.units.length} แปลง<span className="text-muted-foreground"> · ว่าง {free}</span></td>
+        <td>{item.units.length} แปลง{item.units.length > 0 && <small className="block text-muted-foreground">ว่าง {free}</small>}</td>
+        {web && <td><span className="hidden text-muted-foreground @max-[768px]/data-table:inline">หน้าเว็บ: </span>{content ? webStatuses[content.status] : "ยังไม่มี"}</td>}
         <td><Status tone={item.is_active ? "success" : "inactive"}>{item.is_active ? "เปิดใช้งาน" : "ปิดใช้งาน"}</Status></td>
       </DataRow>;
     })}</tbody>

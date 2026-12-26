@@ -157,7 +157,7 @@ Each page is its own small PR. **What the design does not draw stays**: it was d
 
 | Page | Change | Extra read | Must still be there |
 |---|---|---|---|
-| `/dashboard`, executive | one list งานที่ต้องตาม in three groups (money, sales, construction), oldest first with its age | pending receipts (`executiveSummary`), unpaid costs (`costList`), unclaimed enquiries (`webEnquiries`), draft bills (`stockBills`) | bills due in 7 days, load-error notice, the old `?attention` redirect |
+| `/dashboard`, executive | one list งานที่ต้องตาม in three groups (money, sales, construction), oldest first with its age | pending receipts (`sales_work_queue`: it has the start date and both brands; `executiveSummary` is BKP only and reads every project's money), unpaid costs (`costList`), unclaimed enquiries (`webEnquiries`), draft bills (`stockBills`) | bills due in 7 days, load-error notice, the old `?attention` redirect |
 | `/dashboard`, staff | not drawn: no change | – | everything |
 | `/summary` | card order, one bar for received, billed and not billed, received in its own column | – | period, closeout chip, sorting, paging, CSV of chosen rows, cost breakdown, notes on unknown amounts |
 | `/walkin/enquiries` | list with a detail pane, counts on both tabs | the other tab's list | open the Lead, duplicate status, `tel:` link, delete confirm, row errors |
@@ -171,9 +171,18 @@ Each page is its own small PR. **What the design does not draw stays**: it was d
 | `/stock/catalog` | counts on the tabs | – | `/stock/catalog/legacy`, pager, executive-only tabs, product and supplier pages |
 | Settings | website state on each development; cut-over and VAT on one tab | – | development detail, units, web content, inactive staff, contract text, opening draft and reversal |
 
-- [ ] A figure that needs a grant is not fetched without it, not only hidden.
-- [ ] On `/dashboard` the new reads run side by side, and one that fails hides its own rows only.
-- [ ] **Age of a task** (รอมา N วัน) shows only where a start date already exists: quotation, signature, pending receipt, refund, overdue bill, enquiry, draft bill, aged goods. No date is invented for other steps and no SQL is added for it.
+- [x] A figure that needs a grant is not fetched without it, not only hidden.
+- [x] On `/dashboard` the new reads run side by side, and one that fails hides its own rows only.
+- [x] **Age of a task** (รอมา N วัน) shows only where a start date already exists: quotation, signature, pending receipt, refund, overdue bill, enquiry, unpaid cost (the date it was recorded for), draft bill, aged goods. No date is invented for other steps and no SQL is added for it.
+
+Choices made while building:
+
+- The table of bills due in 7 days stays under the task list on `/dashboard`.
+- `/stock/bills` opens on confirmed bills, because drafts have their own block on top. That block reads the newest 500 bills.
+- `/walkin/enquiries` reads the list once per tab: each read stops at the newest 200, so filtering one read could drop an old open enquiry.
+- `/leads` shows the stage column only on ทั้งหมด. `/sales` shows the done and cancelled tabs only when they hold rows.
+- The month on `/leads/report` stays a list between the two arrows, so any month is still one choice away.
+- `src/components/data-table.tsx`: cards on a narrow screen now really drop the cell padding and border. This reaches every page that uses the table.
 
 ## Phase 6: customer and project pages
 

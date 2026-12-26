@@ -1,13 +1,30 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { ChipLink, chipRowClass } from "@/components/chip-links";
+import { tabLinksClass } from "@/components/tab-links";
 import { cn } from "@/lib/utils";
 import { signedMoney } from "@/lib/stock/bill-labels";
 import { COST_GROUPS, costGroupFill, costGroupLabel, costHref, sharePercent, shownPart, sumCents, type CostFilters, type CostGroup } from "@/lib/stock/cost-view";
 import type { CostList } from "@/lib/stock/costs";
 
-const tabClass =
-  "flex min-w-0 flex-col gap-1 rounded-md border border-t-3 border-line-strong bg-muted px-3 pt-2 pb-3 text-foreground no-underline hover:bg-card md:px-4 " +
-  // From 768px the row sits on the panel below like folder tabs; the open one loses its bottom line.
-  "md:-mb-px md:rounded-b-none aria-[current=page]:border-t-primary aria-[current=page]:bg-card aria-[current=page]:md:border-b-card";
+const cardClass =
+  "flex min-w-0 flex-col gap-1 rounded-lg border bg-card px-3.5 py-2.5 text-foreground no-underline hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary " +
+  "aria-[current=page]:border-primary aria-[current=page]:bg-primary-tint";
+
+/** The title, the buttons of the page and the two pages of ค่าใช้จ่าย. */
+export function CostPageHeader({ title, current, children }: { title: string; current: "/costs" | "/costs/projects"; children: ReactNode }) {
+  return <>
+    {/* Not pageHeaderClass: it greys every <p> inside it, and the record drawer with its red error text sits in here. */}
+    <div className="flex flex-wrap items-start justify-between gap-4 [&_h1]:m-0 [&_h1]:text-title">
+      <div className="grid gap-1"><h1>{title}</h1><p className="m-0 text-sm text-muted-foreground">ยอดรวม VAT หลังหัก ณ ที่จ่าย</p></div>
+      <div className="flex flex-wrap gap-2 max-md:w-full max-md:[&>*]:flex-1 max-md:[&>button]:order-first max-md:[&>button]:basis-full">{children}</div>
+    </div>
+    <nav aria-label="หน้าค่าใช้จ่าย" className={cn(tabLinksClass, "mt-3")}>
+      {([["/costs", "ทุกรายการ"], ["/costs/projects", "สรุปแยกไซต์"]] as const).map(([href, label]) =>
+        <Link key={href} href={href} prefetch={false} aria-current={current === href ? "page" : undefined}>{label}</Link>)}
+    </nav>
+  </>;
+}
 
 /** ทั้งหมด first and open by default (owner, 2026-12-23). The sums follow the Project, company, type and period, and the waiting-only view, not the search. */
 export function CostTabs({ filters, list }: { filters: CostFilters; list: CostList }) {
@@ -17,8 +34,8 @@ export function CostTabs({ filters, list }: { filters: CostFilters; list: CostLi
     { label: "ทั้งหมด", cents: total, count: parts.reduce((sum, part) => sum + part.count, 0), fill: "bg-muted-foreground" },
     ...parts.map(part => ({ ...part, label: costGroupLabel[part.group], fill: costGroupFill[part.group] })),
   ];
-  return <nav aria-label="กลุ่มค่าใช้จ่าย" className="grid grid-cols-2 gap-2 max-md:mb-3 md:grid-cols-4 md:gap-1.5">
-    {tabs.map(tab => <Link key={tab.label} prefetch={false} scroll={false} className={tabClass} aria-current={tab.group === filters.group ? "page" : undefined}
+  return <nav aria-label="กลุ่มค่าใช้จ่าย" className="mt-3 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+    {tabs.map(tab => <Link key={tab.label} prefetch={false} scroll={false} className={cardClass} aria-current={tab.group === filters.group ? "page" : undefined}
       href={costHref(filters, { group: tab.group, category: undefined, payee: undefined, show: 0 })}>
       <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm"><span className="font-semibold">{tab.label}</span>
         <span className="text-xs text-foreground/75">{tab.count.toLocaleString("th-TH")} รายการ</span></span>
@@ -34,18 +51,14 @@ export function GroupMark({ group, className }: { group: CostGroup; className?: 
   return <span aria-hidden="true" className={cn("mt-[0.4em] size-2.5 shrink-0 rounded-[2px]", costGroupFill[group], className)} />;
 }
 
-/** On ทั้งหมด the colour key; inside a group its sub-types, each with its sum, to narrow the list. */
+/** Inside a group, its sub-types, each with its sum, to narrow the list. */
 export function GroupKey({ filters, list }: { filters: CostFilters; list: CostList }) {
-  if (!filters.group) return <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 text-sm" aria-label="สีของแต่ละกลุ่ม">
-    {COST_GROUPS.map(group => <li key={group} className="flex gap-2"><GroupMark group={group} />{costGroupLabel[group]}</li>)}
-  </ul>;
-  const chip = "inline-flex min-h-(--tap-min) items-center gap-2 rounded-full border border-line-strong bg-card px-3 text-sm text-foreground no-underline hover:bg-muted " +
-    "aria-[current=true]:border-primary aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground";
+  if (!filters.group) return null;
   const link = (category: string | undefined) => costHref(filters, { category, payee: undefined, show: 0 });
-  return <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label={`ประเภทย่อยของ${costGroupLabel[filters.group]}`}>
-    <li><Link className={chip} prefetch={false} scroll={false} href={link(undefined)} aria-current={!filters.category || undefined}>ทุกประเภทย่อย</Link></li>
+  return <ul className={cn(chipRowClass, "m-0 mt-3 list-none p-0")} aria-label={`ประเภทย่อยของ${costGroupLabel[filters.group]}`}>
+    <li><ChipLink href={link(undefined)} isCurrent={!filters.category}>ทุกประเภทย่อย</ChipLink></li>
     {list.sub_types.map(item => ({ ...item, ...shownPart(item, filters.status) })).filter(item => item.count > 0).map(item => <li key={item.expense_category_id}>
-      <Link className={chip} prefetch={false} scroll={false} href={link(item.expense_category_id)} aria-current={filters.category === item.expense_category_id || undefined}>
-        {item.label}<span className="text-xs tabular-nums">{signedMoney(item.cents)}</span></Link></li>)}
+      <ChipLink href={link(item.expense_category_id)} isCurrent={filters.category === item.expense_category_id}>
+        {item.label}<span className="text-xs tabular-nums">{signedMoney(item.cents)}</span></ChipLink></li>)}
   </ul>;
 }

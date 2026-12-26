@@ -1,5 +1,4 @@
 // Utility class sets for /summary screens (was summary.module.css); paper output stays in summary-print.module.css.
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 
 export const page = "grid min-w-0 gap-6"
 export const actions = "flex flex-wrap items-center gap-2"
@@ -19,15 +18,12 @@ export const table =
   "[&_thead_th:first-child]:min-w-36 [&_thead_th:first-child]:rounded-ss-lg [&_thead_th:last-child]:rounded-se-lg " +
   "[&_tbody_th]:font-semibold [&_th_small]:block [&_th_small]:font-normal [&_th_small]:text-muted-foreground"
 export const totalsRow = "bg-accent [&_:is(th,td)]:font-bold!"
-export const projectLink =
-  `inline-block text-primary underline underline-offset-[0.18em] ${focusRing}`
 export const stageBadge = "inline-block rounded-sm bg-accent px-2 py-1 text-primary"
 export const money =
   "tabular-nums data-[state=received]:text-success-ink data-[state=billed]:text-primary " +
   "data-[state=pending]:font-bold data-[state=pending]:text-warn-ink data-[state=overdue]:font-bold data-[state=overdue]:text-danger-ink " +
   "data-[state=quiet]:text-muted-foreground"
 export const moneyCell = `${money} text-end`
-export const sortLink = `inline-flex items-center gap-1 hover:text-primary [[aria-sort]_&]:text-primary ${focusRing}`
 export const pager =
   "mt-3 flex flex-wrap items-center justify-between gap-2 text-sm [&_p]:m-0 " +
   "[&_[aria-current=page]]:border-primary [&_[aria-current=page]]:bg-accent [&_[aria-current=page]]:text-primary"

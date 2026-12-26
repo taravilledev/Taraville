@@ -2,11 +2,12 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { BrandTag } from "@/components/brand-tag";
+import { BrandMark } from "@/components/brand-tag";
 import { DataRow, DataTable, RowLink } from "@/components/data-table";
 import { Status } from "@/components/status";
 import { STAGE_GROUP_TONES, stageGroupLabel, stageGroupOf } from "@/lib/walkin/lead-stage";
-import { sortLeads, thaiDate, type MonthlyReport } from "@/lib/walkin/monthly-report";
+import { shortDay } from "@/lib/walkin/lead-list";
+import { REPORT_BRAND_LABELS, sortLeads, type MonthlyReport } from "@/lib/walkin/monthly-report";
 import styles from "./report.module.css";
 
 type SortKey = "date" | "name";
@@ -30,7 +31,7 @@ export function LeadReportTable({ leads, isSale, hasFilter, clearHref }: Props) 
 
   return <section className={`grid gap-2 ${styles.noPrint}`} aria-labelledby="report-list-title">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 id="report-list-title" className="m-0 text-md font-bold">{isSale ? "รายชื่อของฉัน" : "รายชื่อ"} ({rows.length.toLocaleString("th-TH")})</h2>
+      <h2 id="report-list-title" className="m-0 text-md font-bold">{isSale ? "รายชื่อของฉัน" : "รายชื่อ"} {rows.length.toLocaleString("th-TH")} ราย</h2>
       <span className="text-sm text-muted-foreground">เรียงตามวันที่ลงทะเบียนล่าสุดก่อน · กดหัวคอลัมน์เพื่อเรียงใหม่</span>
     </div>
     {rows.length === 0 ? <div className="flex flex-col items-center gap-2 rounded-lg border bg-card px-4 py-8 text-center text-muted-foreground">
@@ -46,10 +47,10 @@ export function LeadReportTable({ leads, isSale, hasFilter, clearHref }: Props) 
           {!isSale && <th scope="col">ผู้ดูแล</th>}
         </tr></thead>
         <tbody>{rows.map(lead => <DataRow key={lead.id}>
-          <td className={`whitespace-nowrap tabular-nums ${full}`}><time dateTime={lead.created_at}>{thaiDate(lead.created_at)}</time></td>
+          <td className={`whitespace-nowrap tabular-nums ${full}`}><time dateTime={lead.created_at}>{shortDay(lead.created_at)}</time></td>
           <td className={full}><RowLink className="font-semibold" href={`/leads/${lead.id}`}>{lead.name}</RowLink></td>
           <td className="whitespace-nowrap tabular-nums">{lead.phone}</td>
-          <td><BrandTag brand={lead.brand} /></td>
+          <td><span className="inline-flex items-center gap-1.5 whitespace-nowrap"><BrandMark brand={lead.brand} />{REPORT_BRAND_LABELS[lead.brand]}</span></td>
           <td><Status tone={STAGE_GROUP_TONES[stageGroupOf(lead.stage)]}>{stageGroupLabel(lead.stage)}</Status></td>
           {!isSale && <td className={`whitespace-nowrap ${full}`}>{lead.owner}</td>}
         </DataRow>)}</tbody>

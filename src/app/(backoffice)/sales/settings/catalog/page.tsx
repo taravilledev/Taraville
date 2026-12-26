@@ -103,7 +103,7 @@ async function Catalog({ searchParams }: SettingsPageProps) {
     {!page.rows.length ? <p className={panelClass}>{q || status ? "ไม่พบรายการตามตัวกรอง" : development ? "โครงการนี้ยังไม่มีบ้าน/แปลง" : "ยังไม่มีโครงการที่คุณดูได้"}</p>
       : development ? <UnitTable development={development} units={unitPage.rows} models={workspace.house_models}
         canEdit={canEdit} filter={{ q, status, page: page.page }} />
-        : <ProjectTable developments={developmentPage.rows} base={base} />}
+        : <ProjectTable developments={developmentPage.rows} base={base} web={web?.developments ?? null} />}
     <footer className={ui.footerClass}>
       <p className="text-sm text-muted-foreground">{development ? units?.length : developments.length} รายการ{page.pages > 1 && ` · หน้า ${page.page} จาก ${page.pages}`}</p>
       {page.pages > 1 && <nav className="flex flex-wrap items-center gap-3" aria-label="หน้ารายการ">

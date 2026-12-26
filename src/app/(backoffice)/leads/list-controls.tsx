@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ListFilterIcon } from "lucide-react";
 import { listHref, type LeadFilters, type surveyFilterOptions } from "@/lib/walkin/lead-list";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,14 +56,13 @@ export function ListControls({ filters, owners, selfId, activeCount, survey, sel
     {filters.stage && <input type="hidden" name="stage" value={filters.stage} />}
     {filters.dir !== "desc" && <input type="hidden" name="dir" value={filters.dir} />}
     <label htmlFor={`${id}-q`} className="sr-only">ค้นหาชื่อ เบอร์โทร LINE ID หรือทำเลที่สนใจ</label>
-    <Input id={`${id}-q`} className="min-w-48 flex-[1_1_200px]" type="search" name="q" placeholder="ค้นหาชื่อ เบอร์โทร หรือ LINE ID" defaultValue={filters.q} maxLength={50} autoComplete="off" />
-    <label htmlFor={`${id}-owner`} className="inline-flex items-center gap-2 text-muted-foreground">ผู้ดูแล
-      <NativeSelect id={`${id}-owner`} name="owner" defaultValue={filters.owner ?? "all"}>
-        <option value="all">ทุกคน</option>{owners.map(owner => <option key={owner.id} value={owner.id}>{owner.id === selfId ? "ฉัน" : owner.full_name}</option>)}
-      </NativeSelect>
-    </label>
+    <Input id={`${id}-q`} className="min-w-48 max-w-80 flex-[1_1_200px] max-[640px]:max-w-none max-[640px]:basis-full" type="search" name="q" placeholder="ค้นหาชื่อ เบอร์โทร หรือ LINE ID" defaultValue={filters.q} maxLength={50} autoComplete="off" />
+    <label htmlFor={`${id}-owner`} className="sr-only">ผู้ดูแล</label>
+    <NativeSelect id={`${id}-owner`} name="owner" wrapperClassName="max-[640px]:flex-1" defaultValue={filters.owner ?? "all"}>
+      <option value="all">ผู้ดูแล: ทุกคน</option>{owners.map(owner => <option key={owner.id} value={owner.id}>ผู้ดูแล: {owner.id === selfId ? "ฉัน" : owner.full_name}</option>)}
+    </NativeSelect>
     <Button type="button" variant="outline" className={cn(activeCount > 0 && "border-primary bg-primary-tint text-primary")} aria-controls="lead-filters" aria-expanded={isOpen} onClick={() => setIsOpen(open => !open)}>
-      ตัวกรอง{activeCount > 0 ? ` (${activeCount})` : ""}</Button>
+      <ListFilterIcon aria-hidden="true" />ตัวกรอง{activeCount > 0 ? ` (${activeCount})` : ""}</Button>
     <div id="lead-filters" className={cn("mt-1 basis-full gap-4 rounded-lg border bg-card p-4", isOpen ? "grid" : "hidden")}>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-x-7 gap-y-4">
         <fieldset className="m-0 grid min-w-0 content-start gap-2 border-0 p-0"><legend className="mb-2 p-0 font-semibold">ลงทะเบียน</legend>

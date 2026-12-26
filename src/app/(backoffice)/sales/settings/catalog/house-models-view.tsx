@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 import Link from "next/link";
 import { brandLabels, type HouseModel, type SalesBootstrap } from "@/lib/sales/models";
 import { BrandTag } from "@/components/brand-tag";
+import { ChipLink, chipRowClass } from "@/components/chip-links";
 import { DataRow, DataTable } from "@/components/data-table";
 import { Drawer } from "@/components/drawer";
 import { panelClass } from "@/components/panel";
@@ -23,12 +24,10 @@ import { PageStep } from "@/components/ui/icon-button";
 
 const base = "/sales/settings/catalog";
 const statuses = { active: "เปิดใช้งาน", inactive: "ปิดใช้งาน" };
-const switchClass = "inline-flex w-fit gap-1 rounded-md border bg-card p-1 [&_a]:inline-flex [&_a]:min-h-(--tap-min) [&_a]:items-center [&_a]:rounded-sm [&_a]:px-4 [&_a]:font-semibold [&_a]:text-muted-foreground [&_a]:no-underline [&_a[aria-current=page]]:bg-primary [&_a[aria-current=page]]:text-primary-foreground";
-
 export function CatalogViewSwitch({ view }: { view: "projects" | "models" }) {
-  return <nav className={switchClass} aria-label="มุมมองข้อมูลกลาง">
-    <Link href={base} prefetch={false} aria-current={view === "projects" ? "page" : undefined}>โครงการหมู่บ้าน</Link>
-    <Link href={base + "?view=models"} prefetch={false} aria-current={view === "models" ? "page" : undefined}>แบบบ้าน</Link>
+  return <nav className={chipRowClass} aria-label="มุมมองข้อมูลกลาง">
+    <ChipLink href={base} isCurrent={view === "projects"}>โครงการหมู่บ้าน</ChipLink>
+    <ChipLink href={base + "?view=models"} isCurrent={view === "models"}>แบบบ้าน</ChipLink>
   </nav>;
 }
 

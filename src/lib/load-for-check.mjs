@@ -24,7 +24,7 @@ export function loadWith(stubs = {}) {
     const exports = {};
     loaded.set(file, exports);
     const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } });
-    runInNewContext(outputText, { exports, crypto, URL, FormData, require: name => {
+    runInNewContext(outputText, { exports, crypto, URL, URLSearchParams, FormData, require: name => {
       if (name in replaced) return replaced[name];
       if (name.endsWith(".css")) return { default: {} };
       if (!name.startsWith("@/") && !name.startsWith(".")) return installed(name);

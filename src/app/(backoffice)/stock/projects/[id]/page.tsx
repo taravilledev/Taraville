@@ -52,7 +52,7 @@ async function Project({ params, searchParams }: { params: Promise<{ id: string 
     {isActive ? <>
       {access.project_maintain ? <>
         <Panel className="mt-6"><h2>ข้อมูลไซต์</h2><EditProjectForm project={project} /></Panel>
-        <Panel className="mt-6"><h2>บริษัทและประเภท</h2><CostInfoForm project={project} /></Panel>
+        <Panel className="mt-6 scroll-mt-4" id="cost-info"><h2>บริษัทและประเภท</h2><CostInfoForm project={project} /></Panel>
         <Panel className="mt-6">
           <h2>แปลง</h2>
           {activePlots.length === 0 ? <p className="mb-4 text-muted-foreground">ยังไม่มีแปลง</p>
