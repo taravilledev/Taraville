@@ -15,7 +15,7 @@ type Props = {
   paperRef?: RefObject<HTMLDivElement | null>; paper: ReactNode; side: ReactNode;
   /** Where the words on the paper come from. Without it nothing is typed on the paper: the fields are in `side`, beside it. */
   sources?: ValueSource[];
-  /** Given by a paper that takes long to fill in: leaving it with something typed asks first. */
+  /** Leaving with something typed always asks first. A form with fields the browser cannot see as changed says so itself. */
   isDirty?: boolean;
 };
 
@@ -34,7 +34,7 @@ export function PaperForm({ action, label, title, note, stop, paperRef, paper, s
   }
   useEffect(() => { if (state.field && !isPending) goTo(state.field); }, [state, isPending]);
   return <form ref={form} id={id} action={submit} onSubmit={() => setSent(label)} noValidate onReset={event => event.preventDefault()} className="print:hidden">
-    {isDirty !== undefined && <UnsavedChangesGuard formId={id} isDirty={isDirty} />}
+    <UnsavedChangesGuard formId={id} isDirty={isDirty} />
     <fieldset disabled={isPending} className="m-0 min-w-0 border-0 p-0">
       <PaperFrame label={sources ? "ตรวจก่อนบันทึก" : label} isForm={!sources} paper={<>{sources && <PaperHint sources={sources} />}
         <div ref={paperRef} onKeyDown={event => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); /* Enter in one place must not issue the document */ }}>{paper}</div></>}>

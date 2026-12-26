@@ -66,7 +66,7 @@ export function ReceiptPaper({ issuer, customer, number, date, paidDate, method,
         <div><dt>ชื่อลูกค้า</dt><dd>{word("customer", "full_name", customer.full_name)}</dd></div>
         <div><dt>ที่อยู่</dt><dd>{word("customer", "address", customer.address || "—")}</dd></div>
         <div><dt>โทรศัพท์</dt><dd>{word("customer", "phone", customer.phone || "—")}</dd></div>
-        <div><dt>เลขประจำตัวผู้เสียภาษี</dt><dd>{customer.tax_id ? word("customer", "tax_id", customer.tax_id) : "—"}</dd></div>
+        <div><dt>เลขประจำตัวผู้เสียภาษี</dt><dd>{word("customer", "tax_id", customer.tax_id || "—")}</dd></div>
       </dl>
       <div className={styles.property} aria-label="ประเภทงาน">
         {buildingTypes.map(type => <CheckMark key={type} label={type} checked={isDetachedHouse && type === detachedHouse} />)}
@@ -75,7 +75,7 @@ export function ReceiptPaper({ issuer, customer, number, date, paidDate, method,
         <div><dt>เลขที่เอกสาร</dt><dd>{number ?? (isPreview ? "ยังไม่ออกเลข" : "—")}</dd></div>
         <div><dt>วันที่</dt><dd>{documentDate(date ?? paidDate)}</dd></div>
         {invoice && <div><dt>วันครบกำหนด</dt><dd>{edit?.dueDate ?? <strong>{documentDate(invoice.dueDate)}</strong>}</dd></div>}
-        <div><dt>แปลงที่</dt><dd>—</dd></div>
+        <div><dt>แปลงที่</dt><dd>{word("plot", "plot", "—")}</dd></div>
         <div><dt>ฝ่ายขาย</dt><dd>{word("customer", "salesperson", customer.salesperson || "—")}</dd></div>
       </dl>
     </div>

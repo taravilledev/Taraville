@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { MoneyBar, moneyTones } from "@/components/money-bar";
 import { displayAmount, summaryHref, type SummaryReport } from "./summary-model";
 import { cn } from "@/lib/utils";
@@ -57,7 +58,7 @@ export function SummaryCards({ report, params, money }: { report: SummaryReport;
             : <div className={bodyClass}>{body}</div>}
           {key === "billed" && overdue > ZERO && <Link prefetch={false} href={toggle("overdue")} aria-current={money === "overdue" ? "true" : undefined}
             className={cn("inline-flex min-h-8 items-center text-xs font-semibold text-danger-ink", money === "overdue" ? "underline" : "no-underline", focusRing)}>
-            เกินกำหนด {displayAmount(overdue)} ›</Link>}
+            เกินกำหนด {displayAmount(overdue)}<ChevronRight size={14} aria-hidden="true" /></Link>}
         </div>;
       })}
     </div>

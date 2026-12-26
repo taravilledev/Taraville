@@ -132,6 +132,8 @@ ok(await run("sales_set_capability", { p_staff_id: staff.id, p_action: "financia
 refused(await contact(moved, signed.version, "Synthetic move", staff), 403, "sales_permission_denied", "without the right to prepare papers");
 const changed = ok(await contact(moved, signed.version));
 assert.deepEqual([record().full_name, record().phone, record().address], ["Synthetic Signer", moved.phone, moved.address]);
+const { before, after } = JSON.parse(sql(`select detail from private.sales_events where case_id='${sale.id}' and action='customer.contact' order by id desc limit 1`));
+assert.deepEqual([before.phone, after.phone, "address_parts" in before, "address_parts" in after], ["0844444444", moved.phone, true, true], "The history keeps every part of the address, before and after");
 const contractNow = await detail(locked.document_id);
 assert.equal(contractNow.customer_snapshot.phone === moved.phone, false, "The signed contract keeps what was signed");
 console.log("ok: a signed customer changes address and phone only, with a reason and the right to prepare papers");
@@ -170,14 +172,28 @@ const kept = () => rpc("sales_addendum_draft", executive, { p_contract_id: locke
 const keep = (version: number | null, input: unknown, user = executive) => rpc("sales_keep_addendum_draft", user, { p_contract_id: locked.document_id, p_version: version, p_input: input });
 assert.equal(ok(await kept()), null);
 refused(await keep(null, text, staff), 403, "sales_permission_denied", "without the right to prepare papers");
-assert.equal(ok(await keep(null, text)).version, 1);
+const printed = ok(await keep(null, text)).version as number;
 refused(await keep(null, text), 409, "stale_document", "someone else kept a text first");
-assert.equal(ok(await keep(1, { ...text, notes: "Synthetic note" })).version, 2);
+const reworded = ok(await keep(printed, { ...text, notes: "Synthetic note" })).version as number;
+refused(await keep(printed, text), 409, "stale_document", "the text was changed since");
 assert.deepEqual(ok(await kept()).input, { ...text, notes: "Synthetic note" });
-ok(await keep(2, null));
+ok(await keep(reworded, null));
 assert.equal(ok(await kept()), null, "Thrown away on request");
 ok(await keep(null, text));
-ok(await run("sales_add_contract_addendum", { p_document_id: locked.document_id, p_version: amendment.version, p_input: text, p_evidence_path: signedPath }));
+for (const version of [printed, reworded]) refused(await keep(version, { ...text, notes: "Old page" }), 409, "stale_document", "a page from before the text was thrown away");
+const attached = ok(await run("sales_add_contract_addendum", { p_document_id: locked.document_id, p_version: amendment.version, p_input: text, p_evidence_path: signedPath }));
 assert.equal(ok(await kept()), null, "The signed copy replaces the kept text");
 console.log("ok: addendum text is kept, replaced, thrown away and gone once its signed copy is attached");
+
+// ---- A bill that an amendment brought to nothing is settled: cancelling it would only ask for a new one of 0 baht.
+const bangkokDay = (ahead: number) => new Date(Date.now() + 7 * 3600_000 + ahead * 86_400_000).toISOString().slice(0, 10);
+const inspected = ok(await run("sales_record_acceptance_dated", { p_acceptance_date: bangkokDay(0), p_instalment_id: instalments[1].id, p_version: attached.version, p_inspected: true, p_customer_accepted: true, p_evidence_path: await proof(sale.id, "acceptance"), p_note: "Synthetic acceptance" }));
+const open = ok(await run("sales_issue_invoice", { p_instalment_id: instalments[1].id, p_version: inspected.version, p_due_date: bangkokDay(30) }));
+const canCancel = async () => (ok(await rpc("sales_agreement_detail", executive, { p_case_id: sale.id })).instalments as { id: string; can_cancel_invoice: boolean }[]).find(row => row.id === instalments[1].id)!.can_cancel_invoice;
+assert.equal(await canCancel(), true, "Nothing was paid on it yet");
+const emptied = ok(await run("sales_amend_contract", { p_case_id: sale.id, p_version: open.version, p_reason: "Synthetic change", p_agreement_text: "Synthetic instalment dropped",
+  p_rows: instalments.map((row, index) => ({ id: row.id, gross_cents: index === 1 ? "0" : row.gross_cents, credit_cents: index === 1 ? "0" : row.credit_cents })), p_work_changed: false, p_evidence_path: signedPath }));
+assert.equal(await canCancel(), false);
+refused(await cancel(open.document_id, emptied.version), 400, "invoice_has_payment", "nothing is left on the bill");
+console.log("ok: a bill amended to nothing stays");
 console.log("PASS: paper decisions over HTTP");

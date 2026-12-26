@@ -220,7 +220,7 @@ begin
     raise exception using errcode='22023',message='contact_unchanged'; end if;
   update private.sales_cases set customer_snapshot = customer_snapshot || p_input where id = p_case_id;
   v_result := private.sales_touch_case(p_case_id,'customer.contact',jsonb_build_object('reason',btrim(p_reason),
-    'before',jsonb_build_object('phone',v_case.customer_snapshot->'phone','address',v_case.customer_snapshot->'address'),'after',p_input - 'address_parts'));
+    'before',jsonb_build_object('phone',v_case.customer_snapshot->'phone','address',v_case.customer_snapshot->'address','address_parts',v_case.customer_snapshot->'address_parts'),'after',p_input));
   return private.sales_remember('customer.contact',p_request_id,v_payload,v_result);
 end $$;
 create function public.sales_change_customer_contact(p_case_id uuid, p_version bigint, p_input jsonb, p_reason text, p_request_id uuid)
@@ -269,7 +269,7 @@ begin
 end $function$;
 
 -- 4. A Baan Kunapap instalment invoice can be cancelled while no money is on it, as a Taraville one can (ADR 0091 decision 7).
--- One that earlier credit covers in full is settled, so it stays.
+-- One that earlier credit covers in full, or that an amendment brought to nothing, is settled, so it stays.
 create or replace function private.sales_can_cancel_invoice(p_document_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -279,7 +279,7 @@ AS $function$
   select exists(select 1 from private.sales_documents d join private.sales_cases c on c.id=d.case_id
     where d.id=p_document_id and d.kind='invoice' and d.state='issued'
       -- A Baan Kunapap design fee invoice has a cancellation of its own.
-      and (c.brand='TARAVILLE' or exists(select 1 from private.sales_invoices i where i.document_id=d.id and i.net_cents>0))
+      and (c.brand='TARAVILLE' or exists(select 1 from private.sales_invoices i where i.document_id=d.id and (private.sales_invoice_totals(i.id)->>'net_cents')::bigint>0))
       and case when d.payload->>'point'='booking' then c.status='reserved'
           and not exists(select 1 from private.sales_payment_requests r where r.case_id=c.id and r.kind='booking' and r.state='pending')
           and private.sales_booking_received(c.id)<=(d.payload->>'received_cents')::bigint
@@ -294,7 +294,8 @@ $function$;
 create table private.sales_addendum_drafts (
   contract_id uuid primary key references private.sales_documents(id),
   input jsonb not null,
-  version integer not null default 1,
+  -- Never the same number twice, also after the text was thrown away or attached: a page left open cannot replace what someone else wrote since.
+  version integer generated always as identity,
   updated_by uuid not null default auth.uid(),
   updated_at timestamptz not null default now()
 );
@@ -331,7 +332,7 @@ begin
     or exists(select 1 from jsonb_object_keys(p_input) k where k not in ('date','extra_clauses','conditions','notes')) then
     raise exception using errcode='22023',message='invalid_contract_paper'; end if;
   insert into private.sales_addendum_drafts(contract_id,input) values(p_contract_id,p_input)
-    on conflict (contract_id) do update set input = excluded.input, version = private.sales_addendum_drafts.version + 1, updated_by = auth.uid(), updated_at = now()
+    on conflict (contract_id) do update set input = excluded.input, version = default, updated_by = auth.uid(), updated_at = now()
     returning version into v_version;
   return jsonb_build_object('version',v_version);
 end $$;

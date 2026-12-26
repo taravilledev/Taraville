@@ -11,6 +11,7 @@ import { bangkokToday } from "@/lib/stock/payment-input";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
 import { ForbiddenNotice } from "@/components/forbidden-notice";
+import { noticeClass } from "@/components/notice";
 import { Panel } from "@/components/panel";
 import { primaryActionClass, secondaryActionClass } from "@/components/action-link-styles";
 import { buttonVariants } from "@/components/ui/button";
@@ -26,7 +27,7 @@ import { projectName } from "./project-name";
 import { Download, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "ค่าใช้จ่ายก่อสร้าง · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "ค่าใช้จ่าย · Taraville Group", robots: { index: false, follow: false } };
 type Search = Promise<Record<string, string | string[] | undefined>>;
 export default function CostsPage({ searchParams }: { searchParams: Search }) {
   return <Suspense fallback={<PageSkeleton />}><Costs searchParams={searchParams} /></Suspense>;
@@ -47,7 +48,7 @@ function ScopeFilters({ filters, projects, project }: { filters: CostFilters; pr
   const companies = [...new Set(projects.map(item => item.cost_company))].filter((code): code is CompanyCode => code !== null);
   const years = spendingYears(project ? [project] : projects, filters.year);
   // The search and the open group stay; a sub-type or payee of the old scope may not exist in the new one.
-  return <CostFilterForm key={`${filters.project}|${filters.company}|${filters.kind}|${filters.year}|${filters.month}`} path="/costs" label="เลือกโครงการและช่วงเวลา" className="flex flex-wrap gap-2 max-md:grid max-md:w-full max-md:grid-cols-2"
+  return <CostFilterForm key={`${filters.project}|${filters.company}|${filters.kind}|${filters.year}|${filters.month}`} path="/costs" label="เลือกไซต์และช่วงเวลา" className="flex flex-wrap gap-2 max-md:grid max-md:w-full max-md:grid-cols-2"
     keep={{ group: filters.group, status: filters.status, view: filters.view, q: filters.q }}>
     <NativeSelect name="project" aria-label="ไซต์" defaultValue={filters.project ?? ""} wrapperClassName="w-40 max-md:col-span-2 max-md:w-full">
       <option value="">ทุกไซต์</option>
@@ -112,13 +113,14 @@ async function Costs({ searchParams }: { searchParams: Search }) {
     }))} />;
 
   return <AppShell staff={staff} wide>
-    <CostPageHeader current="/costs" title={`ค่าใช้จ่ายก่อสร้าง${project ? ` ${project.site_name ?? project.code}` : ""}`}>
+    <CostPageHeader current="/costs" title={`ค่าใช้จ่าย${project ? ` ${project.site_name ?? project.code}` : ""}`}>
       {hasSpending && <><Link className={secondaryActionClass} prefetch={false} href={costHref(output, {}, "/costs/print")}><Printer aria-hidden="true" />พิมพ์ / PDF</Link>
         <a className={secondaryActionClass} href={costHref(output, {}, "/costs/export")} download><Download aria-hidden="true" />ส่งออก CSV</a></>}
       {drawer}
     </CostPageHeader>
+    {projects.length > 0 && canRecord && !drawer && <p role="status" className={`${noticeClass} mt-4`}>ยังบันทึกค่าใช้จ่ายไม่ได้ เพราะไม่มีไซต์ที่ใช้งานอยู่{access.project_maintain && <> <Link href="/stock/projects" prefetch={false}>ไปหน้าไซต์ก่อสร้าง</Link></>}</p>}
     {projects.length === 0 ? <Panel className="mt-6">
-      <h2>ยังไม่มีโครงการ</h2><p>ลงทะเบียนโครงการก่อน แล้วกลับมาบันทึกค่าใช้จ่ายที่หน้านี้</p>
+      <h2>ยังไม่มีไซต์</h2><p>ลงทะเบียนไซต์ก่อน แล้วกลับมาบันทึกค่าใช้จ่ายที่หน้านี้</p>
       {access.project_maintain && <Link className={`${primaryActionClass} mt-4`} href="/stock/projects" prefetch={false}>ไปหน้าไซต์ก่อสร้าง</Link>}
     </Panel> : <>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
@@ -153,12 +155,12 @@ async function Costs({ searchParams }: { searchParams: Search }) {
         <h2>ไม่มีค่าใช้จ่ายใน{filters.month ? "เดือน" : ""}{periodText(filters)}</h2>
         <p className="m-0"><Link href={costHref(filters, { year: undefined, month: undefined, status: undefined, show: 0 })} prefetch={false}>ดูทุกปี</Link></p>
       </Panel> : !hasSpending && (filters.company || filters.kind) ? <Panel>
-        <h2>ไม่พบรายการตามตัวกรองนี้</h2><p className="m-0">ไม่มีโครงการที่ตรงกับบริษัทและประเภทที่เลือก หรือโครงการเหล่านั้นยังไม่มีค่าใช้จ่าย</p>
-        <p className="m-0 mt-3"><Link href="/costs" prefetch={false}>ดูทุกโครงการ</Link></p>
+        <h2>ไม่พบรายการตามตัวกรองนี้</h2><p className="m-0">ไม่มีไซต์ที่ตรงกับบริษัทและประเภทที่เลือก หรือไซต์เหล่านั้นยังไม่มีค่าใช้จ่าย</p>
+        <p className="m-0 mt-3"><Link href="/costs" prefetch={false}>ดูทุกไซต์</Link></p>
       </Panel> : !hasSpending ? <Panel>
         <h2>ยังไม่มีค่าใช้จ่าย</h2>
-        <p className="m-0">{drawer ? "กด “บันทึกค่าใช้จ่าย” ด้านบนเพื่อเพิ่มรายการแรก บิลซื้อและใบเบิกของโครงการจะขึ้นที่หน้านี้เอง" : "รายการจะขึ้นที่นี่เมื่อมีการบันทึกค่าใช้จ่าย บิลซื้อ หรือใบเบิกของโครงการ"}</p>
-        {filters.project && <p className="m-0 mt-3"><Link href="/costs" prefetch={false}>ดูทุกโครงการ</Link></p>}
+        <p className="m-0">{drawer ? "กด “บันทึกค่าใช้จ่าย” ด้านบนเพื่อเพิ่มรายการแรก บิลซื้อและใบเบิกของไซต์จะขึ้นที่หน้านี้เอง" : "รายการจะขึ้นที่นี่เมื่อมีการบันทึกค่าใช้จ่าย บิลซื้อ หรือใบเบิกของไซต์"}</p>
+        {filters.project && <p className="m-0 mt-3"><Link href="/costs" prefetch={false}>ดูทุกไซต์</Link></p>}
       </Panel> : <div className="overflow-hidden rounded-lg border bg-card">
         {list.row_count === 0 ? <p className="m-0 px-5 py-8 text-center">ไม่พบรายการ{filters.q ? ` “${filters.q}”` : ""} <a href={costHref(filters, { q: undefined, category: undefined, group: undefined, status: undefined })}>ดูทุกรายการ</a></p>
           : isPayeeView ? <PayeeList filters={filters} list={list} opened={opened} open={open} />

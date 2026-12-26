@@ -39,7 +39,7 @@ async function Issue({ searchParams }: { searchParams: Promise<{ product?: strin
   </AppShell>;
   return <AppShell staff={staff}>
     <BackLink href="/stock/on-hand">ของในคลัง</BackLink>
-    <div className={`${pageHeaderClass} mt-2`}><div><h1>เบิกสินค้า</h1><p>เบิกของจากคลังไปโครงการ · ระบบตัดจากล็อตที่เก่าที่สุดก่อน</p></div></div>
+    <div className={`${pageHeaderClass} mt-2`}><div><h1>เบิกสินค้า</h1><p>เบิกของจากคลังไปไซต์ · ระบบตัดจากล็อตที่เก่าที่สุดก่อน</p></div></div>
     <Panel className="mt-6">
       <IssueEditor
         projects={(projects ?? []).filter(item => item.status === "active").map(item => ({ id: item.id, label: projectLabel(item),

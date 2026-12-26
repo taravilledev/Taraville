@@ -7,7 +7,7 @@ import { Status } from "@/components/status";
 import { typedCents } from "@/lib/sales/adjustment-draft";
 import type { AgreementDetail } from "@/lib/sales/agreement-models";
 import { todayInBangkok } from "@/lib/sales/date";
-import type { SavedDocument } from "@/lib/sales/financial-models";
+import type { IssuerIdentity, SavedDocument } from "@/lib/sales/financial-models";
 import { formatMoney } from "@/lib/sales/money";
 import { respreadTransfer } from "@/lib/sales/transfer-day";
 import type { PaperWord } from "../../documents/[id]/paper-word";
@@ -20,9 +20,9 @@ type Action = (state: ActionState, data: FormData) => Promise<ActionState>;
 const faults = [["words", "ข้อความผิด"], ["amount", "ยอดรับจริงผิด"]] as const;
 
 /** One question: what is wrong with this receipt. An action is only given to someone who may use it. The receipt that replaces it is drawn as it is typed. */
-export function FixReceiptForm({ doc, customer, caseId, instalments = [], fixWords, fixAmount, canIssue }: { doc: SavedDocument;
+export function FixReceiptForm({ doc, customer, issuer, caseId, instalments = [], fixWords, fixAmount, canIssue }: { doc: SavedDocument;
   /** As they are today: the new receipt does not repeat an address that has changed since. */
-  customer: SavedDocument["customer_snapshot"]; caseId: string; instalments?: AgreementDetail["instalments"]; fixWords?: Action; fixAmount?: Action; canIssue: boolean }) {
+  customer: SavedDocument["customer_snapshot"]; issuer?: IssuerIdentity | null; caseId: string; instalments?: AgreementDetail["instalments"]; fixWords?: Action; fixAmount?: Action; canIssue: boolean }) {
   const receipt = readReceipt(doc), isCancelled = doc.state === "cancelled";
   const [fault, setFault] = useState<"words" | "amount">(fixWords ? "words" : "amount");
   const [reason, setReason] = useState(""), [description, setDescription] = useState(""), [amount, setAmount] = useState("");
@@ -46,7 +46,7 @@ export function FixReceiptForm({ doc, customer, caseId, instalments = [], fixWor
     note={isWords ? "ยอดรับเงินจริงและยอดจัดสรรจะคงเดิม" : "ยอดที่รับแล้วของโครงการนี้จะเปลี่ยนตามยอดใหม่"}
     paper={<>
       <p role="status" className="m-0 text-muted-foreground">{isReplaced ? `ใบเสร็จที่จะออกแทน ${doc.number}` : `ใบเสร็จ ${doc.number} ที่กำลังแก้`}</p>
-      {isReplaced ? <SavedReceipt isPreview notice="ตัวอย่าง ยังไม่ออกเลข" word={typed} doc={{ ...doc, number: null, document_date: todayInBangkok(), lines, customer_snapshot: customer, payload: { ...doc.payload, building_type: "detached_house" } }}
+      {isReplaced ? <SavedReceipt isPreview notice="ตัวอย่าง ยังไม่ออกเลข" word={typed} doc={{ ...doc, number: null, document_date: todayInBangkok(), lines, customer_snapshot: customer, issuer_snapshot: { ...doc.issuer_snapshot, ...issuer }, payload: { ...doc.payload, building_type: "detached_house" } }}
         payload={{ ...receipt, ...change, ...(isWords ? { description: description.trim() } : { amount_cents: cents!, confirmed_by_name: "" }) }} />
         : <SavedReceipt isPreview doc={doc} />}
     </>}

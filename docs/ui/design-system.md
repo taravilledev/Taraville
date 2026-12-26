@@ -255,5 +255,5 @@ Opening something is a link; doing something (record, edit, issue, cancel) is a 
 **Test data.** The UI has no synthetic-data or test-mode controls (ADR 0062).
 
 **Menu labels** (replace §5). Two items are renamed:
-- "การเงิน" → **"การเงินบ้านคุณภาพ"**; the page title is "สรุปการเงินบ้านคุณภาพ".
+- "การเงิน" → **"การเงินบ้านคุณภาพ"**; the page title is the same; the printed report is "สรุปการเงินบ้านคุณภาพ".
 - "รายงาน" → **"รายงาน Lead"**; the page title is "รายงาน Lead ประจำเดือน {เดือน}".

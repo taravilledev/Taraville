@@ -11,7 +11,7 @@ import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { PaymentDetail, readPayment, recordedText } from "./payment-detail";
 
-export const metadata = { title: "รายการจ่าย · ค่าใช้จ่ายก่อสร้าง · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "รายการจ่าย · ค่าใช้จ่าย · Taraville Group", robots: { index: false, follow: false } };
 export default function PaymentPage({ params }: { params: Promise<{ id: string }> }) {
   return <Suspense fallback={<PageSkeleton />}><Payment params={params} /></Suspense>;
 }

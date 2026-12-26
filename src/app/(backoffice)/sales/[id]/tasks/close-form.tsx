@@ -28,6 +28,7 @@ export function CloseForm({ action, caseId, head, isTaraville, received, plot, w
   const retained = isTaraville ? retainedFor(choice, received ?? "0", kept) : typedCents(kept);
   const amounts = received === null ? {} : closingAmounts(received, retained);
   const stop: Stop | null = retained === null ? { why: isTaraville ? "ใส่ยอดที่บริษัทเก็บไว้เป็นบาท" : "ใส่ยอดที่บริษัทมีสิทธิ์ได้รับเป็นบาท", field: "retained" }
+    : isTaraville && received !== null && BigInt(retained) > BigInt(received) ? { why: `เก็บไว้ได้ไม่เกินยอดที่รับแล้ว ${formatMoney(received)} บาท`, field: "retained" }
     : !reason.trim() ? { why: isTaraville ? "ใส่เหตุผลที่ยกเลิกก่อน" : "ใส่เหตุผลก่อน", field: "reason" }
     : !isTaraville && !agreement.trim() ? { why: "ใส่รายละเอียดข้อตกลงที่ลงนามก่อน", field: "agreement" }
     : proof.stop ?? sure.stop;

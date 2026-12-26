@@ -238,8 +238,8 @@ Answered on 2026-12-25, all as recommended (ADR 0096 decisions 9 to 12). One mig
 | Cancel a BKP instalment invoice without money; one that earlier credit covers in full is settled and stays | `sales_can_cancel_invoice`; link in `finance-collection.ts` |
 | Old and new instalments on the amendment paper | `payload.prints_schedule`; `scheduleChange` in `adjustment-draft.ts` |
 | Addendum text kept from printing to attaching | `sales_addendum_draft`, `sales_keep_addendum_draft` |
-| Leave question on refund, release, withdraw and change forms, and on every drawer of a BKP project | `Beside` in `side-pages.tsx`; `DrawerForm` in `drawer-form.tsx` |
-| Every task page calls the way back "ภาพรวมโครงการ" | `task-view.tsx` |
+| Leave question on every paper form, on refund, release, withdraw and change forms, and on every drawer of a BKP project; the Back button asks too where the browser lets a page hold it | `PaperForm`; `Beside` in `side-pages.tsx`; `DrawerForm` in `drawer-form.tsx`; `holdBack` in `unsaved-changes-guard.tsx` |
+| A task page opened from a step names that step as its way back; one opened from the overview says "ภาพรวมโครงการ", and one from the money tab "การเงิน" | `task-view.tsx` |
 
 New facts are written on the document when it is made and never worked out from its date, so papers already issued print as they did. The rules are checked over HTTP by `scripts/sales-paper-decisions.check.mts`.
 

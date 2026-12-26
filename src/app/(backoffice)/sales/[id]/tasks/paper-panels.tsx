@@ -63,10 +63,12 @@ async function sharedPanels(data: TaskData, supabase: Awaited<ReturnType<typeof 
     paid: { title: "เงินที่รับแล้ว", shut: { why: "รวมจากใบเสร็จที่ออกแล้ว ถ้าใบเสร็จผิดให้แก้ที่ใบเสร็จ", page: receiptPage(data) } },
   } satisfies Partial<Record<PanelSource, Panel>> };
 }
-/** The same for a Baan Kunapap receipt or invoice: it has no plot, and its amounts come from the signed contract unless `deal` says otherwise. */
+/** The same for a Baan Kunapap receipt or invoice: it has no plot, its tax number and amounts come from the signed contract, unless `deal` says otherwise. */
 export async function loadBkpPanels(data: TaskData, deal: Panel = { title: "ยอดและงวดตามที่ตกลงไว้", shut: signedDeal(data) }) {
   const { supabase } = await salesBootstrap();
-  return { ...(await sharedPanels(data, supabase)).panels, deal };
+  const { panels: { customer, ...panels } } = await sharedPanels(data, supabase);
+  return { ...panels, deal, plot: { title: "แปลงที่", shut: { why: "งานของบ้านคุณภาพไม่มีเลขแปลง ช่องนี้จึงพิมพ์เป็นขีด" } } satisfies Panel,
+    customer: customer.shut || customer.only ? customer : { ...customer, only: { fields: customerFields, otherwise: { why: "เลขนี้มาจากสัญญาก่อสร้างที่ลงนามแล้ว โครงการนี้ยังไม่ได้ลงนาม ช่องนี้จึงว่าง" } } } };
 }
 
 /**

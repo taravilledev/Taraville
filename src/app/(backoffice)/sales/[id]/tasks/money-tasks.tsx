@@ -87,7 +87,7 @@ export function FixReceiptTask({ sale, finance, agreement, row, saved }: TaskDat
   const canReplace = can["receipt.cancel"] && (doc.state === "issued" || can["receipt.issue"]);
   const isDesignBillReceipt = finance?.design_bills.some(bill => bill.receipt_document_id === doc.id);
   const canAmount = !isDesignBillReceipt && doc.state === "issued" && ["financial.prepare", "financial.confirm", "receipt.cancel", "receipt.issue"].every(key => can[key]);
-  return <FixReceiptForm doc={saved} customer={{ ...saved.customer_snapshot, ...sale.customer_snapshot, full_name: sale.customer_name, tax_id: paperCustomer(sale, agreement).tax_id }} caseId={sale.id} instalments={agreement?.instalments} canIssue={!!can["receipt.issue"]} fixWords={canReplace ? correctReceipt.bind(null, idOf(sale, doc.id)) : undefined}
+  return <FixReceiptForm doc={saved} customer={{ ...saved.customer_snapshot, ...sale.customer_snapshot, full_name: sale.customer_name, tax_id: paperCustomer(sale, agreement).tax_id }} issuer={finance?.issuer} caseId={sale.id} instalments={agreement?.instalments} canIssue={!!can["receipt.issue"]} fixWords={canReplace ? correctReceipt.bind(null, idOf(sale, doc.id)) : undefined}
     fixAmount={canAmount ? correctPayment.bind(null, idOf(sale, doc.id)) : undefined} />;
 }
 

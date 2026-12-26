@@ -66,7 +66,7 @@ async function SlipContent({ params, searchParams }: Props) {
     </div>
     {slip.reversed_at && <p className={`${noticeClass} mt-4`}>{slip.source === "bill"
       ? `ยกเลิกพร้อมบิล ${slip.bill_number ?? "-"} เมื่อ ${stamp(slip.reversed_at)} โดย ${slip.reversed_by_name ?? "-"} เหตุผล: ${slip.reversal_reason ?? "-"}`
-      : `ยกเลิกเมื่อ ${stamp(slip.reversed_at)} โดย ${slip.reversed_by_name ?? "-"} เหตุผล: ${slip.reversal_reason ?? "-"} ของกลับเข้าคลัง และยอดไม่นับในค่าใช้จ่ายโครงการแล้ว`}</p>}
+      : `ยกเลิกเมื่อ ${stamp(slip.reversed_at)} โดย ${slip.reversed_by_name ?? "-"} เหตุผล: ${slip.reversal_reason ?? "-"} ของกลับเข้าคลัง และยอดไม่นับในค่าใช้จ่ายไซต์แล้ว`}</p>}
     {slip.source === "bill" && !slip.reversed_at && <p className="no-print mt-4 text-sm text-muted-foreground">ใบเบิกอัตโนมัติยกเลิกเดี่ยวๆ ไม่ได้ ต้องยกเลิกที่บิล {slip.bill_id
       ? <Link className={textActionClass} prefetch={false} href={`/stock/bills/${slip.bill_id}`}>{slip.bill_number}</Link> : "-"}</p>}
     {bill && slip.reversed_at && <div className="no-print mt-4 grid justify-items-start gap-3 rounded-sm bg-success-tint p-4 text-success-ink">
@@ -91,6 +91,6 @@ async function SlipContent({ params, searchParams }: Props) {
     {slip.can_reverse && <Panel className="no-print mt-4 grid gap-3"><h2 className="m-0">บันทึกผิด</h2>
       <p className="m-0 text-sm">ใบเบิกแก้ไม่ได้ ถ้าคีย์ผิดให้ยกเลิกรายการนี้ แล้วเบิกใหม่ให้ถูก</p>
       <div><ReverseForm id={slip.id} subject={`ใบเบิก ${slip.number}`} action={reverseIssue} effects={[
-        ...items.map(item => `${item} จะกลับเข้าคลัง`), `${total ? `ยอด ${total}` : "ต้นทุน"} จะไม่นับในค่าใช้จ่ายโครงการ`, "ใบเบิกยังเปิดดูย้อนหลังได้"]} /></div></Panel>}
+        ...items.map(item => `${item} จะกลับเข้าคลัง`), `${total ? `ยอด ${total}` : "ต้นทุน"} จะไม่นับในค่าใช้จ่ายไซต์`, "ใบเบิกยังเปิดดูย้อนหลังได้"]} /></div></Panel>}
   </AppShell>;
 }

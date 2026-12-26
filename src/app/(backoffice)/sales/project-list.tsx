@@ -17,7 +17,7 @@ type ProjectFilters = { q?: string; brand?: string; status?: string };
 
 // The work a project can be waiting on. A chosen one replaces each row's next task with that work.
 const priorities = [
-  { key: "overdue", label: "บิลเกินกำหนด", anchor: "collection-title" },
+  { key: "overdue", label: "บิลเกินกำหนด", anchor: "schedule" },
   { key: "pending", label: "เงินรอยืนยัน", anchor: "pending" },
   { key: "quotation", label: "รอลูกค้ายืนยันใบเสนอราคา", anchor: "quotation" },
   { key: "signature", label: "สัญญารอลงนาม", anchor: "contract" },
@@ -33,10 +33,10 @@ export function workQueue(projects: ListedProject[], attention: string) {
   const chips = priorities.map(({ key, label }) => ({ key, label, count: projects.filter(row => (row.work?.[key] ?? 0) > 0).length }))
     .filter(chip => chip.count > 0 || chip.key === active?.key);
   const rows = (active ? projects.filter(row => (row.work?.[active.key] ?? 0) > 0) : projects).map(({ work, ...row }): ProjectRow => ({
-    ...row, href: `/sales/${row.id}?tab=overview`, waiting_since: work?.waiting_since, track: work?.track ?? null,
+    ...row, href: `/sales/${row.id}`, waiting_since: work?.waiting_since, track: work?.track ?? null,
     action: !active || !work ? work?.action ?? null : { allowed: true, title: active.label,
-      href: active.key === "quotation" || active.key === "signature" ? work.followUp[active.key] ?? `/sales/${row.id}?tab=overview`
-        : `/sales/${row.id}?tab=money#${active.key === "overdue" && row.brand === "TARAVILLE" ? "schedule" : active.anchor}` },
+      href: active.key === "quotation" || active.key === "signature" ? work.followUp[active.key] ?? `/sales/${row.id}`
+        : `/sales/${row.id}?tab=money#${active.key === "overdue" && row.brand === "BAAN_KUNAPAP" && row.status !== "contracted" ? "design-fees" : active.anchor}` }, // before signing only the design fee is billed
   }));
   return { active: active?.key ?? "", chips, rows };
 }

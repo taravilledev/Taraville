@@ -5,7 +5,7 @@ import type { CostList, CostRow } from "@/lib/stock/costs";
 import { rowEvidence } from "./cost-table";
 
 /** Print and CSV keep the customer's sheet: these 12 headers in this order (ADR 0094). */
-export const SHEET_HEADERS = ["บริษัท", "ประเภท", "โครงการ", "แปลงที่", "วันที่เบิก", "รหัส", "ค่าใช้จ่าย", "วันที่จ่าย", "จ่าย", "มีบิลภาษี", "รายละเอียด", "รวมทั้งหมด"] as const;
+export const SHEET_HEADERS = ["บริษัท", "ประเภท", "ไซต์", "แปลงที่", "วันที่เบิก", "รหัส", "ค่าใช้จ่าย", "วันที่จ่าย", "จ่าย", "มีบิลภาษี", "รายละเอียด", "รวมทั้งหมด"] as const;
 // shortcut: 5 reads of 1,000 rows, one after another. A longer list is exported year by year.
 export const OUTPUT_LIMIT = 5000;
 

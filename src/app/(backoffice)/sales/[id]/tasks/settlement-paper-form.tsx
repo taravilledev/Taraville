@@ -1,13 +1,14 @@
 "use client";
 
 import { useRef, useState, type ComponentProps } from "react";
+import { NativeSelect } from "@/components/ui/native-select";
 import { formatMoney, overLoanTax } from "@/lib/sales/money";
 import { readSettlement, type HouseBase, type SettlementTyped } from "@/lib/sales/settlement-draft";
 import { cn } from "@/lib/utils";
 import type { CustomerSnapshot } from "../../documents/[id]/contract-parts";
 import type { PanelSource } from "../../documents/[id]/paper-word";
 import { SettlementPaper, type Settlement } from "../../documents/[id]/settlement-paper";
-import { fill, MoneyInput } from "./contract-places";
+import { fill, MoneyInput, paperSelect } from "./contract-places";
 import { OverLoanTaxNote } from "./over-loan-tax-fields";
 import { PaperForm } from "./paper-form";
 import { usePaperPanels, type Panel } from "./use-paper-panels";
@@ -38,8 +39,8 @@ export function SettlementPaperForm({ action, last, base, suggestedOverLoan, fac
       paper={<SettlementPaper customer={customer} number={null} documentDate={date} word={word}
         settlement={{ ...facts, house_price_cents: price, house_outstanding_cents: outstanding, freebies_difference_cents: difference, total_due_cents: total, transfer_fee_cents: cents.transfer_fee, meter_cents: cents.meter, note: "" }}
         edit={{ transfer_fee: money("transfer_fee"), meter: money("meter"), mortgage_fee: money("mortgage_fee"), appraisal: money("appraisal"), difference: money("difference"),
-          difference_sign: <select name="difference_sign" aria-label="ส่วนต่างของแถม" className={cn(fill, "max-w-full")} value={typed.difference_sign} onChange={event => type({ difference_sign: event.target.value === "deduct" ? "deduct" : "add" })}>
-            <option value="add">ลูกค้าจ่ายเพิ่ม</option><option value="deduct">หักให้ลูกค้า</option></select>,
+          difference_sign: <NativeSelect name="difference_sign" aria-label="ส่วนต่างของแถม" wrapperClassName={paperSelect} className={`${fill} pr-9`} value={typed.difference_sign} onChange={event => type({ difference_sign: event.target.value === "deduct" ? "deduct" : "add" })}>
+            <option value="add">ลูกค้าจ่ายเพิ่ม</option><option value="deduct">หักให้ลูกค้า</option></NativeSelect>,
           over_loan: <>ภาษีส่วนต่าง 4.3% จากยอดที่กู้เกินราคาซื้อจริง {money("over_loan")} บาท</>,
           over_loan_tax: <MoneyInput name="over_loan_tax" aria-label="ภาษีส่วนต่าง 4.3% (บาท)" value={typed.over_loan_tax ?? baht(calculated)} onChange={value => type({ over_loan_tax: value })}
             onBlur={() => { if (!typed.over_loan_tax?.trim()) type({ over_loan_tax: null }); }} />,

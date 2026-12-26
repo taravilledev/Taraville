@@ -71,7 +71,7 @@ function Review({ setup, rows, header, duplicates, confirm, back }: {
     <h2 className="mt-4">ตรวจก่อนยืนยัน</h2>
     <ul>
       {lots.length > 0 && <li>เข้าคลัง {lots.length} ล็อต · {lots.map(name).join(", ")}</li>}
-      {projectIds.map(id => <li key={id}>ออกใบเบิกอัตโนมัติให้ {projectById.get(id)?.label} · ลงต้นทุนโครงการนี้</li>)}
+      {projectIds.map(id => <li key={id}>ออกใบเบิกอัตโนมัติให้ {projectById.get(id)?.label} · ลงต้นทุนไซต์นี้</li>)}
       {rows.some(row => !row.projectId && row.kind === "expense") && <li>ค่าใช้จ่ายของคลังลงเป็นค่าใช้จ่ายคลัง</li>}
     </ul>
     {duplicates && <label className={checkRowClass}><input type="checkbox" name="acknowledge_duplicate" required />ตรวจแล้ว ไม่ใช่บิลเดียวกัน</label>}
@@ -82,7 +82,7 @@ function Review({ setup, rows, header, duplicates, confirm, back }: {
         <Field><FieldLabel htmlFor={`reason-${row.lineId}`}>เหตุผล *</FieldLabel><Input id={`reason-${row.lineId}`} name={`reason:${row.lineId}`} maxLength={500} /></Field>
       </div>)}
     </div>}
-    {cancelled.length > 0 && setup.isExecutive && <Field className="mt-3"><FieldLabel htmlFor="bill-late-reason">เหตุผลที่ลงบิลย้อนหลังให้โครงการที่ยกเลิกแล้ว *</FieldLabel>
+    {cancelled.length > 0 && setup.isExecutive && <Field className="mt-3"><FieldLabel htmlFor="bill-late-reason">เหตุผลที่ลงบิลย้อนหลังให้ไซต์ที่ยกเลิกแล้ว *</FieldLabel>
       <Input id="bill-late-reason" name="late_reason" maxLength={500} required /></Field>}
     <p className={formHintClass}>ยืนยันแล้วแก้ไม่ได้ · ถ้าผิดต้องให้ผู้บริหารยกเลิกบิลแล้วคีย์ใหม่</p>
     <label className={checkRowClass}><input type="checkbox" name="confirm_operation" required />ยืนยันว่าบิลนี้ถูกต้อง</label>

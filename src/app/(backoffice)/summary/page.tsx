@@ -19,8 +19,8 @@ import paper from "./summary-print.module.css";
 import { buttonVariants } from "@/components/ui/button";
 import { PageStep } from "@/components/ui/icon-button";
 
-const title = "สรุปการเงินบ้านคุณภาพ";
-export const metadata = { title: `${title} · บ้านคุณภาพ`, robots: { index: false, follow: false } };
+const title = "การเงินบ้านคุณภาพ";
+export const metadata = { title: `${title} · Taraville Group`, robots: { index: false, follow: false } };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -68,7 +68,7 @@ async function Summary({ searchParams }: Props) {
         <div className="grid gap-1"><h1 className="m-0 text-title">{title}</h1><ReportScope report={report} query={query} /></div>
         <div className={styles.actions}>
           {report && <ReportGuide report={report} query={query} />}
-          {report && <ReportOutputDialog key={query.params.toString()} report={report} title={title} today={today}
+          {report && <ReportOutputDialog key={query.params.toString()} report={report} title={`สรุป${title}`} today={today}
             csvHref={`/summary/export?${query.params}`} printHref={`/summary?${new URLSearchParams([...query.params, ["print", "1"]])}`} />}
         </div>
       </header>

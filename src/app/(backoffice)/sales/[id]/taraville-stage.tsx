@@ -84,7 +84,9 @@ export function TaravilleStage({ data, tab }: { data: SummaryData; tab: CaseTab 
   }
   if (tab === "down") {
     const point = points.find(item => item.key === "down");
-    if (!point || !sale.net_price_cents) return <WorkCard title="ยังไม่มีงวดดาวน์" note={isLive ? "งวดดาวน์จะขึ้นหลังเซ็นสัญญาจะซื้อจะขาย" : "รายการนี้ไม่มีงวดดาวน์"}>
+    if (!point || !sale.net_price_cents) return status === "cancelled" && agreement.instalments.some(row => row.label.startsWith("เงินดาวน์"))
+      ? <WorkCard title="ไม่เก็บงวดดาวน์แล้ว" note="โครงการนี้ยกเลิกแล้ว ใบแจ้งชำระและใบเสร็จของงวดดาวน์เดิมอยู่ในเอกสาร" />
+      : <WorkCard title="ยังไม่มีงวดดาวน์" note={isLive ? "งวดดาวน์จะขึ้นหลังเซ็นสัญญาจะซื้อจะขาย" : "รายการนี้ไม่มีงวดดาวน์"}>
       <WorkActions><TaskLink data={data} name="add-down-payment" /></WorkActions></WorkCard>;
     return <DownPlanPanel price={sale.net_price_cents} instalments={agreement.instalments}
       rowAction={id => <TaskLink data={data} name="issue-invoice" row={id} />} invoiceAction={id => <TaskLink data={data} name="cancel-invoice" row={id} />}
