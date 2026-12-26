@@ -36,23 +36,25 @@ export function AssignTask({ sale, owners }: TaskData) {
   </ActionForm>;
 }
 
-// ADR 0076: what happened at the land office and at the house handover; editable until an executive closes the project.
+// ADR 0076, 0097: what happened at the land office (Taraville only) and at the house handover; editable until an executive closes the project.
 export function RecordHandoverTask({ sale, reservation }: TaskData) {
   const id = useId();
+  const isBkp = sale.brand === "BAAN_KUNAPAP";
   if (reservation && !reservation.is_finished) return <p>บ้านยังไม่เสร็จ ตั้งแปลงนี้เป็นบ้านสร้างเสร็จแล้วในหน้าโครงการและบ้าน/แปลงก่อน จึงบันทึกวันโอนและส่งมอบได้</p>;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  return <ActionForm action={recordHandover.bind(null, idOf(sale))} label="บันทึกวันโอนและส่งมอบ">
-    <p className="text-sm text-muted-foreground">บันทึกเฉพาะที่เกิดขึ้นแล้ว (ไม่เกินวันนี้) กรอกวันใดวันหนึ่งหรือทั้งสองวันก็ได้ และแก้ไขได้จนกว่าผู้บริหารจะปิดโครงการ</p>
+  return <ActionForm action={recordHandover.bind(null, idOf(sale))} label={isBkp ? "บันทึกวันส่งมอบบ้าน" : "บันทึกวันโอนและส่งมอบ"}>
+    <p className="text-sm text-muted-foreground">{isBkp ? "บันทึกเมื่อส่งมอบบ้านแล้ว (ไม่เกินวันนี้) แก้ไขได้จนกว่าผู้บริหารจะปิดโครงการ"
+      : "บันทึกเฉพาะที่เกิดขึ้นแล้ว (ไม่เกินวันนี้) กรอกวันใดวันหนึ่งหรือทั้งสองวันก็ได้ และแก้ไขได้จนกว่าผู้บริหารจะปิดโครงการ"}</p>
     <div className="grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
-      <Field><FieldLabel htmlFor={`${id}-transfer_date`}>วันโอนกรรมสิทธิ์ที่สำนักงานที่ดิน</FieldLabel><Input id={`${id}-transfer_date`} type="date" name="transfer_date" defaultValue={sale.transfer_date ?? ""} max={today} /></Field>
-      <Field><FieldLabel htmlFor={`${id}-handover_date`}>วันส่งมอบบ้านให้ลูกค้า</FieldLabel><Input id={`${id}-handover_date`} type="date" name="handover_date" defaultValue={sale.handover_date ?? ""} max={today} /></Field>
+      {!isBkp && <Field><FieldLabel htmlFor={`${id}-transfer_date`}>วันโอนกรรมสิทธิ์ที่สำนักงานที่ดิน</FieldLabel><Input id={`${id}-transfer_date`} type="date" name="transfer_date" defaultValue={sale.transfer_date ?? ""} max={today} /></Field>}
+      <Field><FieldLabel htmlFor={`${id}-handover_date`}>วันส่งมอบบ้านให้ลูกค้า</FieldLabel><Input id={`${id}-handover_date`} type="date" name="handover_date" defaultValue={sale.handover_date ?? ""} max={today} required={isBkp} /></Field>
     </div>
   </ActionForm>;
 }
 
 export function CompleteCaseTask({ sale }: TaskData) {
   return <ActionForm action={completeCase.bind(null, idOf(sale))} label="ยืนยันปิดโครงการ" destructive>
-    <p className="text-sm text-muted-foreground">ปิดหลังส่งมอบและรับชำระครบทุกงวดแล้ว โครงการจะออกจากรายการงานที่กำลังดำเนินการ ข้อมูลยังเปิดดูได้ แต่เปิดกลับจากระบบไม่ได้ และจะแก้วันโอนและส่งมอบไม่ได้อีก</p>
+    <p className="text-sm text-muted-foreground">ปิดหลังส่งมอบและรับชำระครบทุกงวดแล้ว โครงการจะออกจากรายการงานที่กำลังดำเนินการ ข้อมูลยังเปิดดูได้ แต่เปิดกลับจากระบบไม่ได้ และจะแก้วันส่งมอบไม่ได้อีก</p>
     <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ยืนยันปิดโครงการ {sale.code}</label>
   </ActionForm>;
 }

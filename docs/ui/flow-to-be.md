@@ -91,7 +91,7 @@ Status: every screen below was decided by the owner in grilling rounds Q1–Q92 
 ### 3.4 BKP project workspace (ProjectDesign, ProjectMoney, ProjectAgreement, ProjectDocs; ADR 0057)
 
 - **Frame.**
-  - A stage bar of tabs: เปิดโครงการ · ออกแบบ · ใบเสนอราคา · สัญญา · รับชำระ · เอกสาร.
+  - A stage bar of tabs: เปิดโครงการ · ออกแบบ · ใบเสนอราคา · สัญญา · รับชำระ · ส่งมอบบ้าน · เอกสาร.
   - Exactly one "งานถัดไป" card.
   - The stage comes from one source: `bkpOverviewStage`. This changes `/summary` stage filtering (§5).
 - **Task tiers.**
@@ -110,6 +110,9 @@ Status: every screen below was decided by the owner in grilling rounds Q1–Q92 
   - Draft → lock is a full page with a readiness checklist and a preview.
   - Sign and unlock are drawers. Amendments live here.
 - **รับชำระ.** Instalments and payments; refunds live here.
+- **ส่งมอบบ้าน.** One card: the handover date, how many instalments are accepted, and what is still owed.
+  - The date can be recorded once all the work is accepted, also while money is owed.
+  - An executive closes the project here after full payment and the handover. A paid-up project stays on this stage until then.
 - **เอกสาร.** A list with a preview modal, which opens the document page (§3.10).
 - **Assign and close.** Assigning is a pencil. Closing or cancelling the project is a red bottom section, because it is irreversible. It moved here from `/leads/[id]/manage` (Q85).
 - **Mobile.** Stage chips scroll sideways, forms use bottom sheets, and paper is view-only.
@@ -137,9 +140,9 @@ The same frame with Taraville's own stages (เปิดโครงการ ·
   - Stage tabs show counts. When both brands are shown, the pre-contract stages merge into "ก่อนทำสัญญา".
   - The executive priority chips stay. The header "ตั้งค่า" button goes, because the sidebar has it.
 
-### 3.7 `/summary` — สรุปการเงินบ้านคุณภาพ (FinanceSummary)
+### 3.7 `/summary` — การเงินบ้านคุณภาพ (FinanceSummary)
 
-- **Names.** The sidebar says "การเงินบ้านคุณภาพ"; the page title is "สรุปการเงินบ้านคุณภาพ". The page is BKP only.
+- **Names.** The tab says "การเงินบ้านคุณภาพ" and the page title is "รายงาน" (ADR 0098); the printed report is "สรุปการเงินบ้านคุณภาพ". The page is BKP only.
 - **KPI cards.**
   - Five cards, plus "รับสุทธิในช่วง" when a period is set. Clicking a card filters the table.
   - The icon tile is tinted by meaning; the card background stays white.
@@ -157,7 +160,7 @@ The same frame with Taraville's own stages (เปิดโครงการ ·
 
 ### 3.8 `/leads/report` — รายงาน Lead (LeadsReport)
 
-- **Names.** The sidebar says "รายงาน Lead"; h1 "รายงาน Lead ประจำเดือน {เดือน}". The paper heading keeps "Taraville Group".
+- **Names.** Staff: the sidebar and the h1 say "รายงาน Lead". An Executive opens it as the tab Lead of รายงาน (ADR 0098). On paper the title is "รายงาน Lead ประจำเดือน {เดือน}". The paper heading keeps "Taraville Group".
 - **Filters.** Month (month only), brand, and owner. The owner filter is hidden for sales. All auto-apply.
 - **Cards.** Three cards: Lead ใหม่ · เปิดโครงการแล้ว · ปิดแล้ว. "ติดต่อแล้ว" is gone (ADR 0059), and the counting is unchanged.
 - **Breakdowns.** By stage, using the `/leads` tab groups, and by brand, stacked on the left. By owner on the right, at full height: the five largest are shown, and "ดูทั้งหมด n คน" expands in place, scrolling inside the box past about 10.
@@ -213,6 +216,14 @@ The same frame with Taraville's own stages (เปิดโครงการ ·
 - **Access (Q74).**
   - Role-locked pages (`/summary`, permissions, issuers) stay invisible: there is no menu entry, and a direct URL shows "ไม่พบหน้านี้".
   - Capability- or ownership-locked work that can be granted shows "ยังไม่มีสิทธิ์ทำงานนี้". It names what is missing and who grants it.
+
+### 3.11 `/reports` and `/reports/bills` — รายงาน (ADR 0098, Executive only)
+
+- **Tabs.** สรุปทั้งบริษัท, ใบแจ้งชำระและใบเสร็จ, การเงินบ้านคุณภาพ (`/summary`), Lead (`/leads/report`). One title, one row of tabs; on a phone the row scrolls sideways and starts at the open tab.
+- **สรุปทั้งบริษัท.** One period for the whole page: a month, a quarter, a year or two chosen days, beside the period before it. Money received, refunds and construction costs with a chart of the year (a month in the chart opens that month); unpaid bills and receipts; sales by brand and by person; costs by group and by site. "เงินรับหักต้นทุนก่อสร้าง" is never called profit, because salaries and office costs are not recorded here.
+- **ใบแจ้งชำระและใบเสร็จ.** Two large cards choose the list. Unpaid is always as of today, in three groups (late, due within 7 days, later), with the part received and the part waiting for confirmation. Receipts follow a period. Brand and search apply to both.
+- **Output.** ส่งออก CSV gives the list on the screen; พิมพ์ / PDF gives the summary on A4 portrait and both lists on A4 landscape.
+- Where each number comes from: `docs/ui/plan-company-report.md`.
 
 ## 4. Business decisions still open
 

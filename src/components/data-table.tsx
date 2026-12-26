@@ -16,12 +16,14 @@ const tableClass =
   "@max-[768px]/data-table:[&_tbody]:grid @max-[768px]/data-table:[&_tbody]:grid-cols-[minmax(0,1fr)] @max-[768px]/data-table:[&_tbody]:gap-3 " +
   "@max-[768px]/data-table:[&_tr]:min-w-0 @max-[768px]/data-table:[&_tr]:flex @max-[768px]/data-table:[&_tr]:flex-wrap @max-[768px]/data-table:[&_tr]:items-center @max-[768px]/data-table:[&_tr]:gap-x-2 @max-[768px]/data-table:[&_tr]:gap-y-2 " +
   "@max-[768px]/data-table:[&_tr]:rounded-lg @max-[768px]/data-table:[&_tr]:border @max-[768px]/data-table:[&_tr]:bg-card @max-[768px]/data-table:[&_tr]:p-3 " +
-  "@max-[768px]/data-table:[&_td]:min-w-0 @max-[768px]/data-table:[&_td]:border-0 @max-[768px]/data-table:[&_td]:p-0"
+  "@max-[768px]/data-table:[&_tbody_td]:min-w-0 @max-[768px]/data-table:[&_tbody_td]:border-0 @max-[768px]/data-table:[&_tbody_td]:p-0"
 
-export function DataTable({ label, children }: { label: string; children: ReactNode }) {
+/** `tabs` is a <nav className={tabLinksClass}> that sits on top of the table, in the same card. */
+export function DataTable({ label, tabs, children }: { label: string; tabs?: ReactNode; children: ReactNode }) {
   return <div className="@container/data-table">
     <div className="rounded-lg border bg-card @max-[768px]/data-table:border-0 @max-[768px]/data-table:bg-transparent">
-      <table className={tableClass} aria-label={label}>{children}</table>
+      {tabs && <div className="border-b @max-[768px]/data-table:mb-3 [&>nav]:border-b-0">{tabs}</div>}
+      <table className={cn(tableClass, tabs && "[&_thead_th:first-child]:rounded-ss-none [&_thead_th:last-child]:rounded-se-none")} aria-label={label}>{children}</table>
     </div>
   </div>;
 }

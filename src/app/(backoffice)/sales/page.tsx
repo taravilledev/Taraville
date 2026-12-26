@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { salesBootstrap, salesCaseList } from "@/lib/sales/queries";
 import { brandLabels } from "@/lib/sales/models";
 import { executiveWork } from "@/lib/sales/executive";
@@ -8,9 +7,8 @@ import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { projectOwnershipLabels, type ProjectOwnership } from "@/app/(backoffice)/dashboard/project-ownership";
 import { noticeClass } from "@/components/notice";
 import { pageHeaderClass } from "@/components/page-header";
-import { tabLinksClass } from "@/components/tab-links";
 import { ExecutiveDashboard } from "./executive-dashboard";
-import { ProjectFilterForm, projectStatusOptions, SaleProjectList } from "./project-list";
+import { projectStatusOptions, SaleProjectList } from "./project-list";
 
 export const metadata = { title: "โครงการ · Taraville Group", robots: { index: false, follow: false } };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -25,34 +23,26 @@ async function Workspace({ searchParams }: Props) {
   const query = one(raw.q).trim().slice(0, 100);
   const { staff, supabase } = await salesBootstrap();
   const executive = staff.role === "executive";
-  const attention = one(raw.attention);
-  const stage = one(raw.stage);
   const rawOwnership = one(raw.ownership);
   const ownership: ProjectOwnership = !executive && Object.hasOwn(projectOwnershipLabels, rawOwnership)
     ? rawOwnership as ProjectOwnership : "all";
-  const filters = { status, brand, q: query };
-  const header = <div className={pageHeaderClass}><div><h1>โครงการ</h1><p>บ้านคุณภาพ · ธาราวิลล์</p></div></div>;
+  const rawPage = Number(one(raw.page));
+  const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+  const list = { status, brand, q: query, attention: one(raw.attention), stage: one(raw.stage), ownership, page };
+  const header = <div className={pageHeaderClass}><div><h1>โครงการ</h1><p>งานขายของบ้านคุณภาพและธาราวิลล์</p></div></div>;
 
   if (executive) {
     const rows = await executiveWork(supabase, { status, brand, query });
-    const rawPage = Number(one(raw.page));
-    const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
-    const brands = [{ value: "", label: "ทั้งสองแบรนด์" }, ...Object.entries(brandLabels).map(([value, label]) => ({ value, label }))];
-    return <AppShell staff={staff} wide><div className="grid gap-6">
+    return <AppShell staff={staff} wide><div className="grid gap-4">
       {header}
-      <nav className={tabLinksClass} aria-label="เลือกแบรนด์สำหรับโครงการ">
-        {brands.map(({ value, label }) => <Link key={value} href={value ? `${basePath}?brand=${value}` : basePath}
-          aria-current={value === brand ? "page" : undefined} prefetch={false}>{label}</Link>)}
-      </nav>
-      {rows ? <ExecutiveDashboard compact rows={rows} basePath={basePath} filters={{ status, brand, query, page, attention, stage }}
-        filterForm={<ProjectFilterForm filters={filters} attention={attention} ownership="all" basePath={basePath} executive />} />
+      {rows ? <ExecutiveDashboard rows={rows} query={list} basePath={basePath} />
         : <p className={noticeClass} role="status">โหลดรายการโครงการของผู้บริหารไม่ได้ ลองรีเฟรชหน้านี้</p>}
     </div></AppShell>;
   }
 
   const cases = await salesCaseList({ status, brand, query });
-  return <AppShell staff={staff} wide><div className="grid gap-6">
+  return <AppShell staff={staff} wide><div className="grid gap-4">
     {header}
-    <SaleProjectList cases={cases} staffId={staff.id} filters={filters} ownership={ownership} stage={stage} basePath={basePath} />
+    <SaleProjectList cases={cases} staffId={staff.id} query={list} basePath={basePath} />
   </div></AppShell>;
 }

@@ -22,12 +22,18 @@ export function contractEndDate(start: string, days: string) {
 }
 export const pendingClause = "ข้อสัญญาเพิ่มเติมที่รอตรวจต้นฉบับ";
 export const missingClause = "ข้อสัญญาอย่างน้อย 1 ข้อ";
-export function contractPaperMissing(paper: ContractPaper, allowPendingText = false) {
+/** What a contract still needs before it can be locked, in the order it is printed. */
+export function missingPaperFields(paper: ContractPaper, allowPendingText = false): { field: keyof ContractPaper; label: string }[] {
   const required = { signing_place: "สถานที่ทำสัญญา", signing_date: "วันทำสัญญา", employer_address: "ที่อยู่ผู้ว่าจ้าง",
     contractor_name: "ชื่อผู้รับจ้าง", contractor_address: "ที่อยู่ผู้รับจ้าง", contractor_representative: "ผู้แทนบริษัท", duration_days: "จำนวนวันก่อสร้าง" };
-  return [...Object.entries(required).filter(([key]) => !paper[key as keyof ContractPaper]).map(([, label]) => label),
-    ...(!allowPendingText && paper.extra_clauses.some(clause => clause.includes("รอตรวจต้นฉบับ")) ? [pendingClause] : []),
-    ...(paper.extra_clauses.some(clause => clause.trim()) ? [] : [missingClause])];
+  const clause = (label: string) => ({ field: "extra_clauses" as const, label });
+  return [...Object.entries(required).map(([field, label]) => ({ field: field as keyof ContractPaper, label })).filter(({ field }) => !paper[field]),
+    ...(!allowPendingText && paper.extra_clauses.some(text => text.includes("รอตรวจต้นฉบับ")) ? [clause(pendingClause)] : []),
+    ...(paper.extra_clauses.some(text => text.trim()) ? [] : [clause(missingClause)])];
 }
+export const contractPaperMissing = (paper: ContractPaper, allowPendingText = false) => missingPaperFields(paper, allowPendingText).map(({ label }) => label);
 export const contractAddendumSchema = z.object({ date: z.iso.date(), extra_clauses: text(3000).min(1).array().max(50), conditions: text(10000), notes: text(10000) }).strict()
   .refine(value => value.extra_clauses.length > 0 || !!value.conditions || !!value.notes, "กรอกข้อตกลงเพิ่มเติมอย่างน้อยหนึ่งส่วน");
+/** Text that was printed and waits for its signed copy. */
+export const keptAddendumSchema = z.object({ input: contractAddendumSchema, version: z.number().int().positive(), updated_at: z.string() }).nullable();
+export type KeptAddendum = z.infer<typeof keptAddendumSchema>;

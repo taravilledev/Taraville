@@ -129,8 +129,8 @@ export function ReportOutputDialog({ report, title, today, csvHref, printHref }:
       </div>
       <div className={styles.selectionActions}>
         {count ? <>
-          <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} onClick={() => exportSelection("csv")}>ดาวน์โหลด CSV</button>
-          <button type="button" className={buttonVariants({ size: "auto" })} onClick={() => exportSelection("print")}>พิมพ์ / PDF</button>
+          <button type="button" className={buttonVariants({ variant: "outline", size: "auto" })} onClick={() => exportSelection("csv")}><Download aria-hidden="true" />ดาวน์โหลด CSV</button>
+          <button type="button" className={buttonVariants({ size: "auto" })} onClick={() => exportSelection("print")}><Printer aria-hidden="true" />พิมพ์ / PDF</button>
         </> : <p className={styles.selectionEmpty}>เลือกอย่างน้อย 1 โครงการ จึงจะส่งออกได้</p>}
       </div>
     </dialog>

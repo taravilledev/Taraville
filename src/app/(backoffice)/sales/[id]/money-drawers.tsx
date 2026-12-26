@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import { taskLabels, type TaskName } from "@/lib/sales/tasks";
 import type { TaskData } from "./tasks/task-data";
+import { DrawerForm } from "./drawer-form";
 import { AcceptanceTask, WithdrawPaymentTask } from "./tasks/money-tasks";
 import { ConfirmPaymentTask } from "./tasks/confirm-payment-task";
 import { DecideRefundTask, PayRefundTask, RequestRefundTask } from "./tasks/exception-tasks";
@@ -21,6 +22,6 @@ export function MoneyDrawer({ task, row, data, label, variant = "outline" }: {
   const View = views[task];
   return <Drawer name={row ? `${task}-${row}` : task} title={taskLabels[task]}
     trigger={<button type="button" className={buttonVariants({ variant, size: "auto" })}>{label}</button>}>
-    <View {...data} staffId={data.staffId ?? ""} row={row} isDrawer key={`${data.sale.version}:${data.finance?.version ?? 0}:${row ?? ""}`} />
+    <DrawerForm key={`${data.sale.version}:${data.finance?.version ?? 0}:${row ?? ""}`}><View {...data} staffId={data.staffId ?? ""} row={row} isDrawer /></DrawerForm>
   </Drawer>;
 }

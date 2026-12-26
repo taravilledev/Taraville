@@ -100,6 +100,28 @@ export async function openTask(task: string) {
   await page.waitForFunction(() => [...document.querySelectorAll("main form")].every(form => Object.keys(form).some(key => key.startsWith("__reactProps"))));
 }
 
+/** No dead place on a paper being filled in: every word is typed, opens the form that keeps it, or says why it cannot change (ADR 0096). */
+export async function everyWordAnswers() {
+  const words = page.locator("article [data-go]"), count = await words.count();
+  assert.ok(count, "the paper has words to press");
+  const closed = await page.locator("dialog, [data-slot=popover-content]").count();
+  for (let index = 0; index < count; index++) {
+    await words.nth(index).press("Enter");
+    await page.waitForFunction(() => document.querySelector("dialog[open], [data-slot=popover-content]") || document.activeElement?.matches("article input"));
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(rest => document.querySelectorAll("dialog, [data-slot=popover-content]").length === rest && document.activeElement?.closest("article"), closed); // gone, and back on the paper
+  }
+}
+export const panel = page.getByRole("dialog");
+/** Presses a word on the paper, changes one field in the form that opens over it, saves, and waits until the paper shows it. */
+export async function changeWord(word: string, field: string, value: string, save: string) {
+  await page.locator(`[data-go="${word}"]`).first().click();
+  await panel.getByLabel(field, { exact: true }).fill(value);
+  await panel.getByRole("button", { name: save }).click();
+  await panel.waitFor({ state: "detached" });
+  await page.locator("[data-hit]").first().waitFor();
+}
+
 /** Signs in, runs the walk, and fails on any page or console error; a failure leaves a screenshot. */
 export async function walk(name: string, steps: () => Promise<void>) {
   try {

@@ -12,14 +12,16 @@ import { SummaryControls } from "./summary-controls";
 import { ProjectList } from "./project-list";
 import { ProjectTable } from "./project-table";
 import { ReportOutputDialog } from "./report-output-dialog";
-import { ReportError, ReportScope } from "./summary-scope";
+import { ReportError, ReportGuide, ReportScope } from "./summary-scope";
 import { periodPresets, periodPresetValue, summaryFacets, summaryHref, summaryPageRange, summaryQuery, summaryReport } from "./summary-model";
 import * as styles from "./summary-styles";
 import paper from "./summary-print.module.css";
 import { buttonVariants } from "@/components/ui/button";
+import { PageStep } from "@/components/ui/icon-button";
+import { ReportHeader } from "../reports/report-header";
 
-const title = "สรุปการเงินบ้านคุณภาพ";
-export const metadata = { title: `${title} · บ้านคุณภาพ`, robots: { index: false, follow: false } };
+const title = "การเงินบ้านคุณภาพ";
+export const metadata = { title: `${title} · Taraville Group`, robots: { index: false, follow: false } };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -63,13 +65,13 @@ async function Summary({ searchParams }: Props) {
 
   return <AppShell staff={staff} wide>
     <div className={styles.page}>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="grid gap-1"><h1 className="m-0 text-title">{title}</h1><ReportScope report={report} query={query} /></div>
-        <div className={styles.actions}>
-          {report && <ReportOutputDialog key={query.params.toString()} report={report} title={title} today={today}
+      <ReportHeader current="/summary" note={<ReportScope report={report} query={query} />}>
+          {report && <ReportGuide report={report} query={query} />}
+          {report && <ReportOutputDialog key={query.params.toString()} report={report} title={`สรุป${title}`} today={today}
             csvHref={`/summary/export?${query.params}`} printHref={`/summary?${new URLSearchParams([...query.params, ["print", "1"]])}`} />}
-        </div>
-      </header>
+      </ReportHeader>
+      {report && <SummaryCards report={report} params={query.params} money={filters.money} />}
+      {facets && <CloseoutChip amount={facets.closeout} params={query.params} money={filters.money} />}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <SummaryControls key={preset} q={filters.query} owner={filters.owner} owners={facets?.owners ?? []} stage={filters.stage} money={filters.money}
           sort={query.params.get("sort") ?? ""} sortOptions={sortOptions} presets={presets} preset={preset} from={query.from ?? ""} to={query.to ?? ""}
@@ -77,8 +79,6 @@ async function Summary({ searchParams }: Props) {
         {isFiltered && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href="/summary" prefetch={false}>ล้างตัวกรอง</Link>}
       </div>
       {report && facets ? <>
-        <SummaryCards report={report} params={query.params} money={filters.money} />
-        <CloseoutChip amount={facets.closeout} params={query.params} money={filters.money} />
         <section id="projects" aria-label="รายการโครงการ">
           <ProjectList report={report} rows={report.rows.slice(range.start, range.end)} query={query} stage={filters.stage}
             stageCounts={facets.stageCounts} total={facets.total} />
@@ -95,11 +95,11 @@ function SummaryPager({ range, params, count }: { range: ReturnType<typeof summa
   return <div className={styles.pager}>
     <p>แสดง {range.start + 1}–{range.end} จาก {count.toLocaleString("th-TH")} โครงการ · ยอดในการ์ดรวมทุกหน้าตามตัวกรอง</p>
     {range.totalPages > 1 && <nav className={styles.actions} aria-label="เปลี่ยนหน้าโครงการ">
-      {range.page > 1 && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={href(range.page - 1)} prefetch={false}>ก่อนหน้า</Link>}
+      {range.page > 1 && <PageStep to="prev" href={href(range.page - 1)} />}
       {pageWindow(range.page, range.totalPages).map((number, index) => number === null ? <span key={`gap-${index}`} aria-hidden>…</span>
         : <Link key={number} className={buttonVariants({ variant: "outline", size: "auto" })} href={href(number)} prefetch={false}
           aria-label={`หน้า ${number}`} aria-current={number === range.page ? "page" : undefined}>{number}</Link>)}
-      {range.page < range.totalPages && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={href(range.page + 1)} prefetch={false}>ถัดไป</Link>}
+      {range.page < range.totalPages && <PageStep to="next" href={href(range.page + 1)} />}
     </nav>}
   </div>;
 }

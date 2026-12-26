@@ -11,6 +11,8 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { formatMoney } from "@/lib/sales/money";
 import { formatThaiDate, parseQuantity } from "@/lib/stock/opening-input";
 import { estimateCents, fromMilli, previewIssue, toMilli, type PreviewLot } from "@/lib/stock/issue-preview";
+import { Plus } from "lucide-react";
+import { RemoveButton } from "@/components/ui/icon-button";
 
 type Action = (state: ActionState, data: FormData) => Promise<ActionState>;
 export type IssueProject = { id: string; label: string; plots: { id: string; name: string }[] };
@@ -59,12 +61,12 @@ export function IssueEditor({ projects, products, lots, showCost, initialProduct
   return <>
     <h2>เบิกไปที่</h2>
     <div className="grid gap-3 min-[641px]:grid-cols-3">
-      <Field><FieldLabel htmlFor="issue-project">โครงการ *</FieldLabel>
+      <Field><FieldLabel htmlFor="issue-project">ไซต์ *</FieldLabel>
         <NativeSelect id="issue-project" value={projectId} onChange={event => { setProjectId(event.target.value); setPlotId(""); }}>
-          <option value="">เลือกโครงการ</option>
+          <option value="">เลือกไซต์</option>
           {projects.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </NativeSelect>
-        <p className={formHintClass}>แสดงเฉพาะโครงการที่ใช้งานอยู่</p></Field>
+        <p className={formHintClass}>แสดงเฉพาะไซต์ที่ใช้งานอยู่</p></Field>
       <Field><FieldLabel htmlFor="issue-plot">แปลง</FieldLabel>
         <NativeSelect id="issue-plot" value={plotId} disabled={plots.length === 0} onChange={event => setPlotId(event.target.value)}>
           <option value="">ไม่ระบุแปลง</option>
@@ -75,7 +77,7 @@ export function IssueEditor({ projects, products, lots, showCost, initialProduct
     </div>
 
     <h2 className="mt-6">ของที่เบิก</h2>
-    {rows.length > 0 && <div className="mb-3 overflow-x-auto"><table className="w-full min-w-[44rem] text-sm">
+    {rows.length > 0 && <div className="relative mb-3 overflow-x-auto"><table className="w-full min-w-[44rem] text-sm">
       <thead><tr className="text-left"><th>สินค้า</th><th>คงเหลือ</th><th>จำนวนที่เบิก</th><th>ตัดจากล็อต</th>{costColumn && <th>ต้นทุน (ก่อน VAT)</th>}<th><span className="sr-only">ลบ</span></th></tr></thead>
       <tbody>{checked.map(({ row, product, quantity, preview, short }) => {
         const available = preview?.available ?? (row.lotId ? 0 : onHand(row.productId));
@@ -101,7 +103,7 @@ export function IssueEditor({ projects, products, lots, showCost, initialProduct
               </DialogContent>
             </Dialog></div></td>
           {costColumn && <td className="py-2 pr-2">{cents === null ? "-" : `~ ${formatMoney(String(cents))}`}</td>}
-          <td className="py-2"><button type="button" className={secondaryActionClass} onClick={() => setRows(list => list.filter(item => item.key !== row.key))}>ลบ</button></td>
+          <td className="py-2"><RemoveButton label={`ลบ ${product.name}`} onClick={() => setRows(list => list.filter(item => item.key !== row.key))} /></td>
         </tr>;
       })}</tbody>
     </table></div>}
@@ -113,17 +115,17 @@ export function IssueEditor({ projects, products, lots, showCost, initialProduct
           {choices.length === 0 && <option value="">ไม่พบสินค้า</option>}
           {choices.map(item => <option key={item.id} value={item.id}>{item.name} · คงเหลือ {fromMilli(onHand(item.id), item.decimals)} {item.unit}</option>)}
         </NativeSelect></Field>
-      <button type="button" className={secondaryActionClass} disabled={choices.length === 0} onClick={add}>+ เพิ่มสินค้า</button>
+      <button type="button" className={secondaryActionClass} disabled={choices.length === 0} onClick={add}><Plus aria-hidden="true" />เพิ่มสินค้า</button>
     </div>
     {costColumn && rows.length > 0 && <p className={formHintClass}>ต้นทุนในตารางเป็นค่าประมาณ · ต้นทุนจริงคิดตามส่วนของล็อตตอนยืนยัน</p>}
     {shortCount > 0 && <p className="text-destructive" role="alert">ของในคลังไม่พอ {shortCount} รายการ · ลดจำนวน หรือบันทึกบิลซื้อเข้าคลังก่อน ระบบไม่ให้ยอดติดลบ</p>}
 
-    {ready ? <ActionForm action={action} label="ยืนยันเบิก" pendingLabel="กำลังเบิก…" secondaryAction={{ label: "ยกเลิก", href: "/stock" }}>
+    {ready ? <ActionForm action={action} label="ยืนยันเบิก" pendingLabel="กำลังเบิก…" secondaryAction={{ label: "ยกเลิก", href: "/stock/on-hand" }}>
       <input type="hidden" name="payload" value={payload} />
     </ActionForm> : <div className="mt-4 flex items-center justify-between gap-6 pt-2 pb-3 max-[640px]:flex-col max-[640px]:items-stretch">
-      <a className={secondaryActionClass} href="/stock">ยกเลิก</a>
+      <a className={secondaryActionClass} href="/stock/on-hand">ยกเลิก</a>
       <button type="button" className={primaryActionClass} disabled>ยืนยันเบิก</button>
     </div>}
-    {!ready && shortCount === 0 && <p className={formHintClass}>{!projectId ? "เลือกโครงการ" : rows.length === 0 ? "เพิ่มสินค้าที่จะเบิกอย่างน้อย 1 รายการ" : "ตรวจจำนวนที่เบิกให้ถูกต้องก่อน"}แล้วจึงยืนยันเบิกได้</p>}
+    {!ready && shortCount === 0 && <p className={formHintClass}>{!projectId ? "เลือกไซต์" : rows.length === 0 ? "เพิ่มสินค้าที่จะเบิกอย่างน้อย 1 รายการ" : "ตรวจจำนวนที่เบิกให้ถูกต้องก่อน"}แล้วจึงยืนยันเบิกได้</p>}
   </>;
 }

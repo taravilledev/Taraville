@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { requireStockStaff } from "@/lib/supabase/staff";
 import { stockAccess } from "@/lib/stock/access";
@@ -10,13 +9,13 @@ import { ForbiddenNotice } from "@/components/forbidden-notice";
 import { pageHeaderClass } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { noticeClass } from "@/components/notice";
-import { textActionClass } from "@/components/action-link-styles";
 import { saveBillDraft } from "../actions";
 import { BillEditor } from "../bill-editor";
 import { canUseBills, editorSetup } from "../setup";
 import { currentMonth } from "@/lib/walkin/monthly-report";
+import { BackLink } from "@/components/back-link";
 
-export const metadata = { title: "บันทึกบิลซื้อ · สต็อก · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "บันทึกบิลซื้อ · Taraville Group", robots: { index: false, follow: false } };
 export default function NewBillPage() {
   return <Suspense fallback={<PageSkeleton />}><NewBill /></Suspense>;
 }
@@ -26,14 +25,14 @@ async function NewBill() {
   const { supabase, staff } = session;
   const access = await stockAccess(supabase);
   if (!access || !canUseBills(access)) return <AppShell staff={staff}>
-    <ForbiddenNotice need="ดูบิลซื้อได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ต้องมีสิทธิ์ “ทำและยืนยันบิลซื้อ” และ “ดูต้นทุนและยอดเงินในบิลซื้อ” · ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/stock" backLabel="กลับหน้าสต็อก" />
+    <ForbiddenNotice need="ดูบิลซื้อได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ต้องมีสิทธิ์ “ทำและยืนยันบิลซื้อ” และ “ดูต้นทุนและยอดเงินในบิลซื้อ” · ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" />
   </AppShell>;
   const [setup, list] = await Promise.all([editorSetup(session, access), stockBills(supabase, { month: `${currentMonth()}-01` })]);
-  const back = <Link className={textActionClass} href="/stock/bills" prefetch={false}>← บิลซื้อ</Link>;
+  const back = <BackLink href="/stock/bills">บิลซื้อ</BackLink>;
   return <AppShell staff={staff}>
     {back}
     <div className={`${pageHeaderClass} mt-2`}><div><h1>บันทึกบิลซื้อ</h1><p>บันทึกเป็นร่างก่อน แล้วตรวจและยืนยันเมื่อพร้อม</p></div></div>
-    {list && !list.opening_confirmed && <p className={`${noticeClass} mt-4`}>ยังไม่ได้ยืนยันยอดยกมา ตอนนี้ยืนยันได้เฉพาะบิลที่ทุกรายการลงโครงการ บิลที่มีของเข้าคลังต้องรอผู้บริหารยืนยันยอดยกมาก่อน</p>}
+    {list && !list.opening_confirmed && <p className={`${noticeClass} mt-4`}>ยังไม่ได้ยืนยันยอดยกมา ตอนนี้ยืนยันได้เฉพาะบิลที่ทุกรายการลงไซต์ บิลที่มีของเข้าคลังต้องรอผู้บริหารยืนยันยอดยกมาก่อน</p>}
     <Panel className="mt-6">
       <BillEditor setup={setup} remove={null} confirm={null}
         bill={{ id: null, header: { supplierId: "", billNo: "", billDate: "", vatMode: "", invoiceVat: "" }, lines: [] }}

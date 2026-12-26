@@ -1,6 +1,7 @@
 import type { AgreementDetail } from "@/lib/sales/agreement-models";
 import type { SalesCase } from "@/lib/sales/models";
 import { contractPaperMissing, missingClause, pendingClause } from "@/lib/sales/contract-paper";
+import { newerCustomer } from "@/lib/sales/paper-customer";
 import { missingContractPrerequisite } from "@/lib/sales/contract-template";
 import { guidance, type Fix } from "@/lib/errors/error-map";
 import type { TaskData } from "./tasks/task-data";
@@ -11,7 +12,7 @@ export type ReadinessItem = { id: string; title: string; detail: string; isOk: b
 /** Pre-lock checklist for a contract draft; each blocker comes from a rule the lock action already enforces. Company-level
  * items need the contract template, so without it only the document-level items are returned. */
 export function contractReadiness({ sale, agreement, draft, template, isExecutive }: {
-  sale: Pick<SalesCase, "id" | "brand">; agreement: AgreementDetail; draft: Document; template: TaskData["contractTemplate"]; isExecutive: boolean;
+  sale: Pick<SalesCase, "id" | "brand" | "customer_snapshot">; agreement: AgreementDetail; draft: Document; template: TaskData["contractTemplate"]; isExecutive: boolean;
 }): ReadinessItem[] {
   const editFix: Fix = { label: "แก้ในร่างสัญญา ›", href: `/sales/${sale.id}?task=edit-contract&row=${draft.id}` };
   const context = { brand: sale.brand, isExecutive };
@@ -30,6 +31,8 @@ export function contractReadiness({ sale, agreement, draft, template, isExecutiv
   const isPaperMissing = fields.length > 0 || (!paper && !isSynthetic);
   items.push({ id: "paper", title: "ข้อมูลคู่สัญญาและวันที่ครบ", isOk: !isPaperMissing,
     detail: isPaperMissing ? `ยังไม่กรอก: ${fields.length ? fields.join(" · ") : "ข้อมูลสัญญา"}` : "ข้อมูลที่จำเป็นครบ", fix: isPaperMissing ? editFix : undefined });
+  // Known only here: the database locks what was saved.
+  if (Object.keys(newerCustomer(sale, draft)).length) items.push({ id: "customer", title: "ข้อมูลลูกค้าตรงกับที่แก้ล่าสุด", isOk: false, detail: "ข้อมูลลูกค้าถูกแก้หลังบันทึกร่าง เปิดร่างแล้วบันทึกใหม่ก่อน", fix: editFix });
   const hasPending = missing.includes(pendingClause);
   const hasNone = missing.includes(missingClause);
   items.push({ id: "clauses", title: "ข้อสัญญา", isOk: !hasPending && !hasNone,

@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { requireStockStaff } from "@/lib/supabase/staff";
 import { openingState } from "@/lib/stock/opening";
@@ -7,15 +6,15 @@ import { bpToPercent, formatThaiDate } from "@/lib/stock/opening-input";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
-import { pageHeaderClass } from "@/components/page-header";
+import { SettingsShell } from "@/app/(backoffice)/sales/settings/settings-shell";
+import { ForbiddenNotice } from "@/components/forbidden-notice";
 import { Panel } from "@/components/panel";
-import { textActionClass } from "@/components/action-link-styles";
 import { formHintClass } from "@/components/form-card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { saveCutover, saveVatRate } from "./actions";
 
-export const metadata = { title: "ตั้งค่าสต็อก · สต็อก · Taraville Group", robots: { index: false, follow: false } };
+export const metadata = { title: "ตั้งค่าสต็อก · Taraville Group", robots: { index: false, follow: false } };
 export default function StockSettingsPage() {
   return <Suspense fallback={<PageSkeleton />}><StockSettings /></Suspense>;
 }
@@ -23,14 +22,13 @@ export default function StockSettingsPage() {
 async function StockSettings() {
   const { supabase, staff } = await requireStockStaff();
   const state = staff.role === "executive" ? await openingState(supabase) : null;
-  const back = <Link className={textActionClass} href="/stock" prefetch={false}>← สต็อก</Link>;
-  if (!state) return <AppShell staff={staff}>{back}<Panel className="mt-4"><h1>ตั้งค่าสต็อก</h1><p>ตั้งค่าสต็อกได้เฉพาะผู้บริหาร</p></Panel></AppShell>;
+  if (!state) return <AppShell staff={staff}>
+    <ForbiddenNotice need="ตั้งค่าสต็อกได้เฉพาะผู้บริหาร" ask="ขอให้ผู้บริหารทำให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" />
+  </AppShell>;
   const { settings } = state;
   const ctx = (requestId: string) => ({ version: settings.version, requestId });
-  return <AppShell staff={staff}>
-    {back}
-    <div className={`${pageHeaderClass} mt-2`}><div><h1>ตั้งค่าสต็อก</h1><p>ค่าที่ใช้กับบิลซื้อและยอดยกมาทุกใบ</p></div></div>
-    <Panel className="mt-6">
+  return <SettingsShell staff={staff} section="stock" title="ตั้งค่าสต็อก" description="ค่าที่ใช้กับบิลซื้อและยอดยกมาทุกใบ">
+    <Panel>
       <h2>วันสลับระบบ</h2>
       <p className={formHintClass}>วันที่นับของในคลังเพื่อทำยอดยกมา · บิลที่ลงวันที่ก่อนวันนี้ บรรทัดที่เข้าคลังจะไม่ถูกนับซ้ำ</p>
       {settings.cutover_locked_at
@@ -47,7 +45,7 @@ async function StockSettings() {
           <p className={`${formHintClass} mt-2`}>ตั้งวันก่อนนับยอดยกมา · เมื่อยืนยันยอดยกมาหรือบิลใบแรกแล้วจะเปลี่ยนไม่ได้อีก</p>
         </ActionForm>}
     </Panel>
-    <Panel className="mt-6">
+    <Panel>
       <h2>อัตรา VAT</h2>
       <ActionForm action={saveVatRate.bind(null, ctx(randomUUID()))} label="บันทึก">
         <Field><FieldLabel htmlFor="vat-rate">อัตรา VAT (%) *</FieldLabel>
@@ -55,5 +53,5 @@ async function StockSettings() {
         <p className={`${formHintClass} mt-2`}>เปลี่ยนแล้วใช้กับบิลที่ยืนยันหลังจากนี้ · บิลเดิมไม่เปลี่ยน</p>
       </ActionForm>
     </Panel>
-  </AppShell>;
+  </SettingsShell>;
 }

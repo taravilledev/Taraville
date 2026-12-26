@@ -26,16 +26,20 @@ export function Drawer({ name, title, trigger, footer, children, isCentred, isWi
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("drawer") === name) opener.current?.click()
   }, [name])
-  // A saved form redirects back to this page with other params; the drawer closes with it.
+  // The page stays and its params change: a link that asks for this drawer opens it, and a saved form's redirect closes it.
   useEffect(() => {
     if (lastQuery.current === query) return
     lastQuery.current = query
     const dialog = document.getElementById(opener.current?.getAttribute("aria-controls") ?? "")
-    if (dialog instanceof HTMLDialogElement) dialog.close()
-  }, [query])
+    if (!(dialog instanceof HTMLDialogElement)) return
+    if (new URLSearchParams(query).get("drawer") !== name) dialog.close()
+    else if (!dialog.open) opener.current?.click()
+  }, [query, name])
   const dropParam = (event: SyntheticEvent) => {
     // React passes on the close of a dialog inside this one, for example a confirm; that must not close the drawer.
     if (event.target !== event.currentTarget) return
+    // The event comes after the closing: by then the drawer can be open again.
+    if (event.currentTarget instanceof HTMLDialogElement && event.currentTarget.open) return
     const url = new URL(window.location.href)
     if (url.searchParams.get("drawer") !== name) return
     url.searchParams.delete("drawer")

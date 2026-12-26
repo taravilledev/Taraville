@@ -4,7 +4,7 @@ import { z } from "zod";
 import { contractAddendumSchema } from "@/lib/sales/contract-paper";
 import { requireStaff } from "@/lib/supabase/staff";
 import { staleCase } from "@/lib/errors/error-map";
-import { salesMutation } from "@/lib/sales/mutations";
+import { salesFailure, salesMutation } from "@/lib/sales/mutations";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
 import { paperFieldKeys, paperFields, paperInputSchema, type PaperField } from "@/lib/sales/contract-form";
 import { agreementFormInput, contractInputSchema, quotationInputSchema } from "@/lib/sales/agreement-inputs";
@@ -44,16 +44,16 @@ export async function signPropertyContract(context: unknown, _state: ActionState
 export async function issueQuotation(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   const session = await requireStaff(true); const parsed = identity.safeParse(context);
   const input = quotationInputSchema.safeParse(agreementFormInput(form.get("quotation_input")));
-  if (!parsed.success || !input.success) return invalid;
+  if (!parsed.success || !input.success || form.get("confirmed") !== "on") return invalid;
   return salesMutation(session, "sales_issue_quotation", { p_case_id: parsed.data.id, p_version: parsed.data.version,
-    p_input: input.data, p_request_id: parsed.data.requestId }, `/sales/${parsed.data.id}?tab=quotation`);
+    p_input: { ...input.data, follows_customer: true }, p_request_id: parsed.data.requestId }, form.has("stay") ? "stay" : `/sales/${parsed.data.id}?tab=quotation`);
 }
 async function evidenceMutation(name: "sales_accept_quotation" | "sales_sign_contract", context: unknown, form: FormData) {
   const session = await requireStaff(true); const parsed = identity.extend({ caseId: z.uuid().optional() }).safeParse(context);
   const evidence = z.string().min(1).max(200).safeParse(form.get("proof_path"));
   if (!parsed.success || !evidence.success || form.get("confirmed") !== "on") return { error: "แนบหลักฐานและยืนยันการยอมรับเอกสารฉบับนี้" };
   return salesMutation(session, name, { p_document_id: parsed.data.id, p_version: parsed.data.version,
-    p_evidence_path: evidence.data, p_request_id: parsed.data.requestId }, parsed.data.caseId ? `/sales/${parsed.data.caseId}?tab=${name === "sales_accept_quotation" ? "quotation" : "contract"}` : "case");
+    p_evidence_path: evidence.data, p_request_id: parsed.data.requestId }, form.has("stay") ? "stay" : parsed.data.caseId ? `/sales/${parsed.data.caseId}?tab=${name === "sales_accept_quotation" ? "quotation" : "contract"}` : "case");
 }
 export async function acceptQuotation(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {
   return evidenceMutation("sales_accept_quotation", context, form);
@@ -70,7 +70,7 @@ export async function prepareContract(context: unknown, _state: ActionState, for
   return salesMutation(session, "sales_save_contract_draft", {
     p_case_id: parsed.data.id, p_version: parsed.data.version, p_quotation_id: quotation.data,
     p_document_id: parsed.data.documentId, p_document_version: parsed.data.documentVersion,
-    p_input: input.data, p_request_id: parsed.data.requestId,
+    p_input: { ...input.data, follows_customer: true }, p_request_id: parsed.data.requestId,
   }, `/sales/${parsed.data.id}?tab=contract`);
 }
 
@@ -121,6 +121,18 @@ export async function cancelInvoice(context: unknown, _state: ActionState, form:
   if (!parsed.success || !reason.success || form.get("confirmed") !== "on") return invalid;
   return salesMutation(session, "sales_cancel_invoice", { p_document_id: parsed.data.id, p_version: parsed.data.version,
     p_reason: reason.data, p_request_id: parsed.data.requestId }, "finance");
+}
+
+/** Keeps the text of an addendum from printing until its signed copy comes back; null throws it away. `version` is the kept text it replaces. */
+export async function keepAddendumText(contractId: string, version: number | null, input: unknown): Promise<{ error: string } | { version: number | null }> {
+  const session = await requireStaff(true);
+  const target = z.object({ id: z.uuid(), version: z.number().int().positive().nullable() }).safeParse({ id: contractId, version });
+  const text = contractAddendumSchema.nullable().safeParse(input);
+  if (!target.success || !text.success) return invalid;
+  const call = { p_contract_id: target.data.id, p_version: target.data.version, p_input: text.data };
+  const { data, error } = await session.supabase.rpc("sales_keep_addendum_draft", call);
+  if (error) return { error: salesFailure(error, call, session.staff).error };
+  return z.object({ version: z.number().int() }).nullable().parse(data) ?? { version: null };
 }
 
 export async function addContractAddendum(context: unknown, _state: ActionState, form: FormData): Promise<ActionState> {

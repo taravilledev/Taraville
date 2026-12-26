@@ -22,8 +22,8 @@ for (const name of ["issue-design-invoice", "prepare-design-payment", "cancel-de
   assert.equal(nav.taskReturnTab(name, true), "design", "ADR 0058: design-fee billing returns to the ออกแบบ stage");
   assert.equal(nav.taskReturnTab(name, false), "design");
 }
-assert.equal(nav.taskReturnTab("confirm-payment", true, true), "money");
-assert.equal(nav.taskReturnTab("withdraw-payment", true, true), "money");
+assert.equal(nav.taskReturnTab("confirm-payment", true), "money");
+assert.equal(nav.taskReturnTab("withdraw-payment", true), "money");
 assert.equal(nav.taskReturnTab("acceptance", false), "overview");
 
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
@@ -101,7 +101,7 @@ await invoke(agreements.issueInvoice, { due_date: "2026-12-01" });
 
 const moneyTasks = load("../../app/(backoffice)/sales/[id]/tasks/money-tasks.tsx", {
   "@/app/(backoffice)/walkin/action-form": { ActionForm: () => null }, "../../agreement-actions": agreements, "../../money-actions": money,
-  "../../evidence-upload": {}, "./payment-paper": {}, "./receive-paper": {}, "./invoice-paper": {}, "../acceptance-form": {}, "../../sales.module.css": { default: {} },
+  "../../documents/[id]/saved-paper": {}, "./cancel-invoice-form": {}, "./fix-receipt-form": {}, "./payment-paper": {}, "./receive-paper": {}, "./invoice-paper": {}, "./paper-panels": {}, "@/lib/sales/date": load("./date.ts"), "@/lib/sales/paper-customer": {}, "../acceptance-form": {}, "../../sales.module.css": { default: {} },
   "./task-data": { idOf }, "@/lib/sales/reservation-models": load("./reservation-models.ts"), "@/lib/sales/money": load("./money.ts"),
   react: { ...require("react"), useId: () => "test-id" }, // the task view is called directly, outside a renderer
   // Presentational components are inert here: only the bound server actions are exercised.

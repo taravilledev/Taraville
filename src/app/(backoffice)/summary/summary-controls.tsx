@@ -70,20 +70,16 @@ export function SummaryControls({ q, owner, owners, stage, money, sort, sortOpti
     <label htmlFor={`${id}-q`} className="sr-only">ค้นหาโครงการ</label>
     <Input id={`${id}-q`} className="min-w-48 max-w-80 flex-[1_1_220px]" type="search" name="q" placeholder="รหัสโครงการหรือชื่อลูกค้า"
       defaultValue={q} maxLength={150} autoComplete="off" />
-    <label htmlFor={`${id}-owner`} className={controlClass}>ผู้ดูแล
-      <NativeSelect id={`${id}-owner`} name="owner" defaultValue={owner}>
-        <option value="">ทุกคน</option>
-        {owner && !owners.includes(owner) && <option value={owner}>{owner}</option>}
-        {owners.map(name => <option key={name} value={name}>{name}</option>)}
-      </NativeSelect>
-    </label>
-    <label htmlFor={`${id}-period`} className={controlClass}>ช่วงรับ/คืนเงิน
-      <NativeSelect id={`${id}-period`} name="period" value={preset} onChange={() => undefined}>
-        <option value="none">ไม่เลือกช่วง</option>
-        {presets.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-        <option value="custom">กำหนดเอง…</option>
-      </NativeSelect>
-    </label>
+    <NativeSelect aria-label="ผู้ดูแล" name="owner" defaultValue={owner}>
+      <option value="">ผู้ดูแล: ทุกคน</option>
+      {owner && !owners.includes(owner) && <option value={owner}>ผู้ดูแล: {owner}</option>}
+      {owners.map(name => <option key={name} value={name}>ผู้ดูแล: {name}</option>)}
+    </NativeSelect>
+    <NativeSelect aria-label="ช่วงรับ/คืนเงิน" name="period" value={preset} onChange={() => undefined}>
+      <option value="none">ช่วงรับ/คืนเงิน: ทั้งหมด</option>
+      {presets.map(item => <option key={item.value} value={item.value}>ช่วงรับ/คืนเงิน: {item.label}</option>)}
+      <option value="custom">ช่วงรับ/คืนเงิน: กำหนดเอง…</option>
+    </NativeSelect>
     {preset === "custom" && <>
       <label htmlFor={`${id}-from`} className={controlClass}>ตั้งแต่<Input id={`${id}-from`} type="date" name="from" defaultValue={from} /></label>
       <label htmlFor={`${id}-to`} className={controlClass}>ถึง<Input id={`${id}-to`} type="date" name="to" defaultValue={to} /></label>
@@ -91,14 +87,12 @@ export function SummaryControls({ q, owner, owners, stage, money, sort, sortOpti
     {hasCost ? <label htmlFor={`${id}-vat`} className="inline-flex min-h-(--tap-min) cursor-pointer items-center gap-2 text-sm font-semibold text-primary">
       <input id={`${id}-vat`} type="checkbox" role="switch" name="vat" value="ex" defaultChecked={isExVat} className={switchClass} />ถอด VAT 7% จากเงินรับ
     </label> : isExVat && <input type="hidden" name="vat" value="ex" />}
-    {sortOptions && <label htmlFor={`${id}-sort`} className={`${controlClass} min-[1024px]:hidden`}>เรียงตาม
-      <NativeSelect id={`${id}-sort`} name="sort" defaultValue={sort}>
-        <option value="">บิลเกินกำหนดก่อน</option>
-        {sortOptions.map(option => <optgroup key={option.key} label={option.label}>
-          <option value={`${option.key}.asc`}>{option.label} ↑</option>
-          <option value={`${option.key}.desc`}>{option.label} ↓</option>
-        </optgroup>)}
-      </NativeSelect>
-    </label>}
+    {sortOptions && <NativeSelect key={sort} aria-label="เรียงตาม" name="sort" defaultValue={sort}>
+      <option value="">เรียง: บิลเกินกำหนดก่อน</option>
+      {sortOptions.map(option => <optgroup key={option.key} label={option.label}>
+        <option value={`${option.key}.asc`}>เรียง: {option.label} ↑</option>
+        <option value={`${option.key}.desc`}>เรียง: {option.label} ↓</option>
+      </optgroup>)}
+    </NativeSelect>}
   </form>;
 }

@@ -113,6 +113,23 @@ for (const missing of ["p_has_id_card", "p_has_house_registration"]) for (const 
   refused(await reserve(first, summary, { [missing]: value }), "customer_documents_required");
 assert.deepEqual([contracts(first), held(first)], ["", "0"]);
 console.log("ok: no reservation without the current summary, a booking amount and both papers");
+// ADR 0096: both papers can be read before they are issued. They show what they would print now, say what to redo first, and issue nothing.
+type BookingPaper = { facts: Record<string, unknown>; needs: string | null; summary_id: string | null; summary: Record<string, unknown> & { details: Record<string, string> }; property: Record<string, unknown> };
+const bookingPaper = async (id: unknown) => ok(await rpc("sales_booking_contract_preview", staff, { p_case_id: id })) as BookingPaper;
+const untouched = await bookingPaper(second);
+assert.deepEqual([untouched.needs, untouched.summary, untouched.facts.plot, untouched.facts.total_cents], ["summary", null, "R1", "1000000"], "the facts of a summary are there before the first one");
+const drafted = await bookingPaper(first);
+assert.deepEqual([drafted.needs, drafted.summary_id, drafted.property.deed_no], [null, summary, "D-1"]);
+assert.deepEqual(drafted.facts, Object.fromEntries(Object.keys(drafted.facts).map(key => [key, drafted.summary[key]])), "a saved summary keeps exactly these facts");
+for (const [change, undo, shown] of [["details=details||'{\"model\":\"Synthetic model\"}'", "details=details-'model'", (now: BookingPaper) => now.summary.details.model === "Synthetic model"],
+  ["list_price_cents=1100000", "list_price_cents=1000000", (now: BookingPaper) => now.summary.total_cents === "1100000"]] as const) {
+  sql(`update private.sales_cases set ${change} where id='${first}'`);
+  const now = await bookingPaper(first);
+  assert.deepEqual([now.needs, now.summary_id, shown(now)], ["summary", null, true]);
+  sql(`update private.sales_cases set ${undo} where id='${first}'`);
+}
+assert.deepEqual([(await bookingPaper(first)).needs, contracts(first), held(first)], [null, "", "0"]);
+console.log("ok: the reservation contract is read before it is issued, and says when the summary is out of date");
 
 // Two staff, one plot: exactly one wins, and the loser gets no contract number.
 const rival = ok(await summarise(second)).document_id;
@@ -131,6 +148,11 @@ assert.deepEqual([issued("payload#>>'{property,deed_no}'"), issued("payload#>>'{
   issued("payload#>>'{property,land_price_per_wah_cents}'"), issued("issuer_snapshot->>'signer_name'"), issued("customer_snapshot->>'id_card_no'"),
   issued("customer_snapshot#>>'{address_parts,house_no}'")], ["D-1", "88/1", "Project Rd", "1500000", "Synthetic Signer", "1234567890123", "9/1"]);
 console.log("ok: the reservation contract keeps the plot, project, signer and customer facts");
+const { has_id_card, has_house_registration, summary_number, property, ...printed } = JSON.parse(issued("payload"));
+const same = await bookingPaper(winner);
+assert.deepEqual([same.summary, same.property], [printed, property]);
+assert.ok(has_id_card && has_house_registration && summary_number);
+console.log("ok: the contract is issued with exactly what the preview showed");
 
 // A new summary makes the contract out of date; the sale contract is refused until a new one replaces it.
 const proof = `${winner}/agreement/${randomUUID()}.png`;
@@ -239,6 +261,7 @@ assert.deepEqual([signed("document_date"), signed("payload#>>'{form,witness_1}'"
   [day(-1), "Synthetic Witness", "99/9", "Synthetic Buyer"]);
 refused(await fillPaper({}), "property_contract_unavailable");
 refused(await rpc("sales_property_contract_preview", executive, { p_case_id: winner }), "property_contract_unavailable");
+refused(await rpc("sales_booking_contract_preview", executive, { p_case_id: winner }), "reservation_unavailable");
 console.log("ok: the sale contract waits for a current reservation contract and the full booking money");
 console.log("ok: the sale contract prints from a preview and keeps the plot facts it was signed with");
 console.log("PASS: Taraville reservation over HTTP");

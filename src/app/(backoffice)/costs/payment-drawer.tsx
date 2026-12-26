@@ -94,7 +94,7 @@ export function PaymentDrawer({ projectId, projects, choices, billSetup, today }
     let result = await recordPayment({ fields, requestId: requestId.current, isDuplicateOk: false });
     if ("error" in result && result.isDuplicate) {
       const isSure = await confirm({
-        title: "มีรายการนี้อยู่แล้ว", description: `โครงการนี้มีรายจ่ายให้ ${fields.payee.trim()} วันที่เบิกและยอดเดียวกันอยู่แล้ว ถ้าเป็นคนละรายการกันจริงให้บันทึกต่อ`,
+        title: "มีรายการนี้อยู่แล้ว", description: `ไซต์นี้มีรายจ่ายให้ ${fields.payee.trim()} วันที่เบิกและยอดเดียวกันอยู่แล้ว ถ้าเป็นคนละรายการกันจริงให้บันทึกต่อ`,
         confirmLabel: "บันทึกเป็นอีกรายการ", cancelLabel: "กลับไปตรวจ", isDestructive: false,
       });
       if (!isSure) return;
@@ -145,15 +145,15 @@ export function PaymentDrawer({ projectId, projects, choices, billSetup, today }
         {unattached && <p id={`${id}-unattached`} tabIndex={-1} role="alert" className={`${formErrorClass} m-0`}>บันทึกรายการแล้ว แต่แนบรูปไม่สำเร็จ <Link href={`/costs/payments/${unattached}`} prefetch={false}>เปิดรายการเพื่อแนบรูปอีกครั้ง</Link></p>}
         <div className="grid min-w-0 gap-5 md:gap-x-10 md:max-[1099px]:grid-cols-2 min-[1100px]:grid-cols-3">
         <div className={`${column} max-md:[&>section:last-child]:border-b ${isItems ? "md:max-[1099px]:col-span-2 md:max-[1099px]:[&>section:last-child]:border-b" : "md:max-[1099px]:row-span-2"}`}>
-        <Section title="โครงการ">
+        <Section title="ไซต์">
           <div className={`${pair} min-[1100px]:grid-cols-1`}>
-            <label className={label}>โครงการ<NativeSelect {...field("projectId")} wrapperClassName="w-full" value={fields.projectId} onChange={event => set({ projectId: event.target.value, plotId: "" })}>
-              <option value="">เลือกโครงการ</option>{projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</NativeSelect></label>
+            <label className={label}>ไซต์<NativeSelect {...field("projectId")} wrapperClassName="w-full" value={fields.projectId} onChange={event => set({ projectId: event.target.value, plotId: "" })}>
+              <option value="">เลือกไซต์</option>{projects.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</NativeSelect></label>
             <label className={label}>แปลงที่<NativeSelect {...field("plotId")} wrapperClassName="w-full" value={fields.plotId} disabled={!project?.plots.length} onChange={event => set({ plotId: event.target.value })}>
-              <option value="">{project && !project.plots.length ? "โครงการนี้ไม่มีแปลง" : "ไม่ระบุแปลง"}</option>{project?.plots.map(plot => <option key={plot.id} value={plot.id}>{plot.name}</option>)}</NativeSelect></label>
+              <option value="">{project && !project.plots.length ? "ไซต์นี้ไม่มีแปลง" : "ไม่ระบุแปลง"}</option>{project?.plots.map(plot => <option key={plot.id} value={plot.id}>{plot.name}</option>)}</NativeSelect></label>
           </div>
           {project && <p className="m-0">{project.kind ? <>บริษัท <strong className="font-semibold">{project.company}</strong> ประเภท <strong className="font-semibold">{project.kind}</strong></>
-            : <>ยังไม่ได้ระบุบริษัทและประเภท <Link href={`/stock/projects/${project.id}`} prefetch={false}>ไปตั้งที่หน้าโครงการ</Link></>}</p>}
+            : <>ยังไม่ได้ระบุบริษัทและประเภท <Link href={`/stock/projects/${project.id}`} prefetch={false}>ไปตั้งที่หน้าไซต์ก่อสร้าง</Link></>}</p>}
         </Section>
         <Section title="จ่ายค่าอะไร">
           <GroupPicker group={group} onChange={next => { setGroup(next); set({ categoryId: "" }); }} />

@@ -56,6 +56,7 @@ export function collectionRows(caseId: string, finance: FinancialDetail, agreeme
     const isPaid = !!row.invoice_id && row.balance?.is_active === true && row.balance.outstanding_cents === "0";
     const needsAcceptance = row.needs_acceptance && !row.accepted_at;
     const isCreditOnly = row.net_cents === "0";
+    const cancel = row.invoice_document_id && action("cancel-invoice", row.invoice_document_id, "ยกเลิกใบแจ้งชำระ");
     const next = findTask(tasks, "acceptance", row.id) ?? findTask(tasks, "issue-invoice", row.id) ?? findTask(tasks, "prepare-instalment", row.id);
     const primaryAction = next && !(isCreditOnly && next.name === "prepare-instalment") ? { label: next.name === "acceptance" ? "บันทึกตรวจรับ" : next.name === "issue-invoice"
       ? isCreditOnly ? "บันทึกสรุปเครดิตงวดนี้" : "ออกใบแจ้งชำระ" : "บันทึกเงินเข้างวดนี้", href: taskHref(caseId, next.name, next.row) } : undefined;
@@ -63,8 +64,9 @@ export function collectionRows(caseId: string, finance: FinancialDetail, agreeme
       outstandingCents: row.balance?.is_active ? row.balance.outstanding_cents : row.net_cents,
       status: isPaid ? "ครบยอดแล้ว" : needsAcceptance ? "รอตรวจรับงาน" : row.invoice_id ? "รอรับชำระ" : isCreditOnly ? "รอบันทึกสรุปเครดิต" : "ยังไม่ออกบิล",
       filter: isPaid ? "complete" : needsAcceptance ? "acceptance" : row.invoice_id ? "payment" : "ready", primaryAction,
-      links: row.invoice_document_id ? [{ label: "ดูบิล / เครดิต", href: `/sales/documents/${row.invoice_document_id}` }] : [], history: [],
-      acceptanceDate: row.acceptance_date ?? null, dueDate: row.due_date ?? null,
+      links: row.invoice_document_id ? [{ label: "ดูบิล / เครดิต", href: `/sales/documents/${row.invoice_document_id}` }, ...(cancel ? [cancel] : [])] : [], history: [],
+      // The bill's own date first, as the project list counts it; a deposit has no other.
+      acceptanceDate: row.acceptance_date ?? null, dueDate: row.invoice_due_date ?? row.due_date ?? null,
       note: `ยอดงวด ${formatMoney(row.gross_cents)} · เครดิต ${formatMoney(row.credit_cents)} บาท${row.needs_acceptance ? "" : " · มัดจำไม่ต้องตรวจรับ"}`,
     };
   });
@@ -74,14 +76,22 @@ export function collectionRows(caseId: string, finance: FinancialDetail, agreeme
     note: `ข้อมูลอ้างอิงก่อนปิดงาน · ${row.note}` });
 }
 
-export function collectionSummary(finance: FinancialDetail, agreement: AgreementDetail, received: string | undefined,
-  closeoutRemaining?: string, isClosed = false) {
+/** The rows of one project as the money totals read them: what is still owed, whether it was billed, and when it is due. */
+export function reportRows(caseId: string, finance: FinancialDetail, agreement: AgreementDetail, isClosed: boolean) {
+  return collectionRows(caseId, finance, agreement, [], isClosed).map(row => ({
+    id: row.id, group: row.group, label: row.label, amount: row.amountCents, outstanding: row.outstandingCents,
+    due: row.dueDate, billed: row.group === "design" ? row.links.some(link => link.label === "ดูบิล")
+      : agreement.instalments.some(item => item.id === row.id && item.invoice_id !== null),
+    reference: row.isReference ?? false, status: row.status,
+  }));
+}
+
+export function collectionSummary(finance: FinancialDetail, agreement: AgreementDetail, closeoutRemaining?: string, isClosed = false) {
   const designReceived = finance.payments.filter(payment => payment.kind === "design_fee")
     .reduce((sum, payment) => sum + BigInt(payment.amount_cents) - BigInt(payment.totals.refunded_cents ?? "0"), BigInt(0));
   const active = agreement.instalments.filter(row => row.is_active);
   const isDesignIncluded = !isClosed && hasDesignIncludedInSignedContract(agreement);
-  return { received: received ?? null,
-    pending: finance.pending.reduce((sum, payment) => sum + BigInt(payment.amount_cents), BigInt(0)).toString(),
+  return {
     isDesignIncluded,
     designRemaining: !isClosed && !isDesignIncluded && finance.design_plan ? positive(BigInt(finance.design_plan.total_cents) - designReceived).toString() : null,
     contractRemaining: isClosed ? closeoutRemaining ?? null : closeoutRemaining ?? (active.length ? active.reduce((sum, row) =>

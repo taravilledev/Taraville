@@ -3,71 +3,77 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { caseStatusLabels, caseStatusTones } from "@/lib/sales/models";
 import { formatMoney } from "@/lib/sales/money";
-import type { LeadWork } from "@/lib/sales/lead-work";
+import type { LeadCaseDetail } from "@/lib/sales/lead-work";
+import { waitedFor } from "@/lib/walkin/lead-list";
 import type { WorkRow } from "@/lib/walkin/lead-page";
 import { StageTrack } from "@/components/stage-track";
 import { formatDate } from "@/app/(backoffice)/walkin/privacy-controls";
 import { secondaryActionClass } from "@/components/action-link-styles";
-import { formCardClass, formHintClass, sectionHeadingClass } from "@/components/form-card";
 import { noticeClass } from "@/components/notice";
 import { Status, type StatusTone } from "@/components/status";
 import { cn } from "@/lib/utils";
+import { detailCardClass, SectionTitle } from "./section-title";
 
 // emptyAction: the way to open a first project, shown inside the empty card.
 type Props = { rows: WorkRow[] | null; names: Map<string, string>; isClosed: boolean; action?: ReactNode; emptyAction?: ReactNode };
 
-const workCardClass = "grid gap-2 rounded-md border bg-card p-4 text-foreground no-underline [overflow-wrap:anywhere] [&_p]:m-0";
-const hintClass = "m-0 text-sm text-muted-foreground";
+const under = "text-sm text-muted-foreground";
 
-function WorkCard({ code, status, tone, item, href, children }: {
-  code: string; status: string; tone: StatusTone; item?: LeadWork["cases"][number]; href?: string; children?: ReactNode;
+// Late money is named before money that is only due, and nothing is said when none is.
+function Owed({ due, overdue }: Pick<LeadCaseDetail, "due" | "overdue">) {
+  if (overdue !== "0") return <span className="text-sm font-semibold text-danger-ink">ค้างชำระ {formatMoney(overdue)} บาท เกินกำหนด</span>;
+  return due === "0" ? null : <span className="text-sm">ค้างชำระ {formatMoney(due)} บาท</span>;
+}
+
+function WorkCard({ code, status, tone, saleCode, detail, href, children }: {
+  code: string; status: string; tone: StatusTone; saleCode?: string; detail?: LeadCaseDetail | null; href?: string; children?: ReactNode;
 }) {
-  const detail = item?.detail;
   const content = <>
-    <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-md">{code}</strong><Status tone={tone}>{status}</Status></div>
-    {item && item.code !== code && <p className={formHintClass}>{item.code}</p>}
-    {detail?.plot && <p className={formHintClass}>{detail.plot}</p>}
-    {detail?.outstanding != null && detail.outstanding !== "0" && <p className="text-sm font-semibold">ค้างชำระ {formatMoney(detail.outstanding)} บาท</p>}
-    {detail?.progress ? <StageTrack className="my-1" steps={detail.progress.steps} current={detail.progress.current} status={detail.progress.complete ? "done" : "active"} />
-      : detail?.nextStep && <p className={formHintClass}>{detail.nextStep}</p>}
+    <div className="flex flex-wrap gap-x-6 gap-y-3 [&>span]:grid [&>span]:min-w-0 [&>span]:flex-[1_1_10rem] [&>span]:content-start [&>span]:justify-items-start [&>span]:gap-1">
+      <span><strong className={cn("text-md font-semibold", href && "text-primary")}>{code}</strong>
+        {saleCode && <span className={under}>{saleCode}</span>}
+        {detail?.home && <span className="text-sm">{detail.home}</span>}
+        <Status tone={tone}>{status}</Status></span>
+      {detail?.progress && <span><StageTrack steps={detail.progress.steps} current={detail.progress.current} status={detail.progress.complete ? "done" : "active"} /></span>}
+      {detail && (detail.nextStep || detail.due !== "0") && <span>
+        {detail.nextStep && <><span className="text-xs text-muted-foreground">งานถัดไป</span><strong className="text-sm font-semibold">{detail.nextStep}</strong></>}
+        {detail.waitingSince && <span className="text-xs text-muted-foreground">{waitedFor(detail.waitingSince)}</span>}
+        <Owed {...detail} /></span>}
+    </div>
     {children}
-    {href && <span className="flex items-center justify-between text-sm font-bold text-primary">ดูรายละเอียด <span aria-hidden="true">→</span></span>}
   </>;
-  return href ? <Link href={href} prefetch={false} className={cn(workCardClass, "border-line-strong hover:border-primary hover:bg-accent active:border-primary active:bg-accent")} aria-label={`เปิดโครงการ ${code}`}>{content}</Link>
-    : <div className={workCardClass}>{content}</div>;
+  const cardClass = cn(detailCardClass, "grid gap-3 p-4 text-foreground no-underline wrap-anywhere [&_p]:m-0");
+  return href ? <Link href={href} prefetch={false} className={cn(cardClass, "hover:border-primary hover:bg-accent active:border-primary active:bg-accent")} aria-label={`เปิดโครงการ ${code}`}>{content}</Link>
+    : <div className={cardClass}>{content}</div>;
 }
 
 /** Customer Work of a Lead: live Projects (BKP) or sales (Taraville) as cards, finished ones folded below. */
 export function CustomerWork({ rows, names, isClosed, action, emptyAction }: Props) {
-  if (!rows) return <section className={formCardClass}><h2>โครงการ</h2><p className={formErrorClass} role="alert">โหลดโครงการไม่ได้ ลองรีเฟรชหน้านี้</p></section>;
+  if (!rows) return <section><SectionTitle title="โครงการ" /><p className={formErrorClass} role="alert">โหลดโครงการไม่ได้ ลองรีเฟรชหน้านี้</p></section>;
   const card = ({ item, project, href, isFinished, isHalfOpen, code }: WorkRow) => {
     const isCancelled = project?.status === "cancelled";
     return <li key={project?.id ?? code} className="min-w-0 data-[dim=true]:opacity-65" data-dim={isFinished}>
       <WorkCard code={code} status={isCancelled ? "ยกเลิก" : item ? caseStatusLabels[item.status] : "รอกรอกข้อมูล"}
-        tone={isCancelled ? "inactive" : item ? caseStatusTones[item.status] : "waiting"} item={item} href={isHalfOpen ? undefined : href}>
-        {project && !isCancelled && item?.status === "cancelled" && <p className={formHintClass}>โครงการนี้ถูกยกเลิกแล้ว เริ่มดำเนินการซ้ำไม่ได้ หากต้องทำงานต่อให้เปิดโครงการใหม่</p>}
-        {project && isCancelled && <p className={formHintClass}>{project.cancel_reason} · โดย {(project.cancelled_by && names.get(project.cancelled_by)) || "ผู้บริหาร"}
+        tone={isCancelled ? "inactive" : item ? caseStatusTones[item.status] : "waiting"} saleCode={item && item.code !== code ? item.code : undefined} detail={item?.detail} href={isHalfOpen ? undefined : href}>
+        {project && !isCancelled && item?.status === "cancelled" && <p className={under}>โครงการนี้ถูกยกเลิกแล้ว เริ่มดำเนินการซ้ำไม่ได้ หากต้องทำงานต่อให้เปิดโครงการใหม่</p>}
+        {project && isCancelled && <p className={under}>{project.cancel_reason} · โดย {(project.cancelled_by && names.get(project.cancelled_by)) || "ผู้บริหาร"}
           {project.cancelled_at ? ` · ${formatDate(project.cancelled_at)}` : ""}</p>}
         {isHalfOpen && <p className={cn(noticeClass, "p-3 text-sm")}>เปิดโครงการแล้ว แต่ยังไม่ได้บันทึกข้อมูลโครงการ{href ? " ลองเปิดอีกครั้งเพื่อทำต่อ" : " เจ้าของรายการหรือผู้บริหารเปิดต่อได้"}</p>}
         {isHalfOpen && href && <Link href={href} prefetch={false} className={cn(secondaryActionClass, "justify-self-start")}>ลองเปิดโครงการอีกครั้ง</Link>}
       </WorkCard>
     </li>;
   };
-  const finished = rows.filter(row => row.isFinished);
+  const live = rows.filter(row => !row.isFinished), finished = rows.filter(row => row.isFinished);
   const listClass = "m-0 grid list-none gap-3 p-0";
-  return <section className={formCardClass}>
-    <div className={cn(sectionHeadingClass, "flex-wrap items-center")}>
-      <div><h2>โครงการ</h2><span className={hintClass}>{rows.length} โครงการ</span></div>
-      {action}
-    </div>
-    {!rows.length && (isClosed || !emptyAction
-      ? <p className={formHintClass}>{isClosed ? "Lead นี้ปิดอยู่ เปิด Lead อีกครั้งก่อนจึงจะเปิดโครงการได้" : "ยังไม่มีโครงการ"}</p>
-      : <div className="grid justify-items-start gap-3 rounded-md border border-dashed p-4">
-        <p className="m-0 text-sm text-muted-foreground">ยังไม่มีโครงการ · เปิดโครงการเพื่อเริ่มงานขายของลูกค้ารายนี้</p>
-        {emptyAction}
-      </div>)}
-    <ul className={listClass}>{rows.filter(row => !row.isFinished).map(card)}</ul>
-    {finished.length > 0 && <details className="mt-4"><summary>โครงการที่จบแล้ว ({finished.length})</summary>
-      <ul className={cn(listClass, "mt-3")}>{finished.map(card)}</ul></details>}
+  return <section>
+    <SectionTitle title="โครงการ">{action}</SectionTitle>
+    {!rows.length && <div className={cn(detailCardClass, "flex flex-wrap items-center justify-between gap-3 px-4 py-5")}>
+      <p className="m-0"><strong className="block font-semibold">ยังไม่มีโครงการ</strong>
+        {(isClosed || emptyAction) && <span className={under}>{isClosed ? "Lead นี้ปิดอยู่ เปิด Lead อีกครั้งก่อนจึงจะเปิดโครงการได้" : "เปิดโครงการเพื่อเริ่มงานขายของลูกค้ารายนี้"}</span>}</p>
+      {!isClosed && emptyAction}
+    </div>}
+    {live.length > 0 && <ul className={listClass}>{live.map(card)}</ul>}
+    {finished.length > 0 && <details className="mt-3 [&>summary]:min-h-(--tap-min) [&>summary]:cursor-pointer [&>summary]:py-2 [&>summary]:text-sm [&>summary]:font-semibold"><summary>โครงการที่จบแล้ว ({finished.length})</summary>
+      <ul className={cn(listClass, "mt-2")}>{finished.map(card)}</ul></details>}
   </section>;
 }

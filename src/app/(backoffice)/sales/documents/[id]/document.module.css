@@ -2,7 +2,7 @@
 .controls { min-height: var(--tap-min); flex-wrap: wrap; display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); max-width: 210mm; margin: 0 auto var(--space-5); }
 .paper { font-family: var(--font-paper); width: 100%; max-width: 210mm; min-height: 250mm; margin: auto; padding: var(--space-6); background: var(--paper); border: 1px solid var(--line); overflow-wrap: anywhere; }
 .header { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--space-5); border-bottom: 2px solid var(--line-strong); padding-bottom: var(--space-4); }
-.header h1, .header h2 { font-size: var(--text-lg); margin: 0 0 var(--space-3); }
+.header :is(h1, h2, h3, h4) { font-size: var(--text-lg); margin: 0 0 var(--space-3); }
 .header p, .customer p { margin: var(--space-1) 0; white-space: pre-line; }
 .customer { margin: var(--space-5) 0; }
 .table { border-collapse: collapse; width: 100%; margin-bottom: var(--space-5); }
@@ -66,7 +66,6 @@
 .quoteSheet .quoteConditions h3 { font-size: var(--text-md); margin: var(--space-2) 0; }
 .quoteSheet .signatures { margin-top: var(--space-6); }
 .quotePageNumber { margin-top: auto; padding-top: var(--space-5); text-align: right; font-size: var(--text-sm); color: var(--muted-foreground); }
-.quoteNotice { border: 1px solid var(--warn-line); background: var(--warn-tint); color: var(--warn-ink); padding: var(--space-2); margin: 0 0 var(--space-3); font-size: var(--text-sm); }
 .quoteTextSection { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--line-strong); }
 .quotation .quoteTextSection h3 { font-size: var(--text-md); font-weight: 700; margin: 0 0 var(--space-3); break-after: avoid; }
 .quoteTextSection :is(p,ol) { margin: 0; }

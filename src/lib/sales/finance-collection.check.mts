@@ -21,7 +21,7 @@ const { financialSchema } = load("./financial-models.ts", { "./models": models }
 const paper = load("./contract-paper.ts");
 const agreementInputs = load("./agreement-inputs.ts", { "./contract-paper": paper });
 const { agreementSchema } = load("./agreement-models.ts", { "./contract-paper": paper, "./models": models, "./agreement-inputs": agreementInputs }) as typeof import("./agreement-models");
-const { collectionRows, collectionSummary } = load("./finance-collection.ts", { "./tasks": tasks, "./money": money, "./date": load("./date.ts") }) as typeof import("./finance-collection");
+const { collectionRows, collectionSummary, reportRows } = load("./finance-collection.ts", { "./tasks": tasks, "./money": money, "./date": load("./date.ts") }) as typeof import("./finance-collection");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const finance = financialSchema.parse({ case_id: id(1), version: 1, issuer_ready: true, can_change_design: true,
   design_plan: { tier: "under150", usable_area: "53", total_cents: "1200000", instalments: ["350000", "350000", "500000"], note: "" },
@@ -34,18 +34,17 @@ const row = { id: id(6), contract_id: id(7), position: 1, is_active: true, label
 const agreement = agreementSchema.parse({ is_settled: false, documents: [], instalments: [row] });
 const task = (name: Task["name"], row?: string): Task => ({ name, row, group: "main", label: name });
 const available = [task("issue-design-invoice", "1"), task("issue-design-invoice", "2"), task("issue-design-invoice", "3"), task("acceptance", row.id)];
-const totals = collectionSummary(finance, agreement, "500000");
-assert.deepEqual({ ...totals }, { received: "500000", pending: "450000", isDesignIncluded: false, designRemaining: "900000", contractRemaining: "900000" }, "Global receipts used once, refunds reduce design subset only");
-assert.equal(collectionSummary({ ...finance, design_legacy_received_cents: "123000" }, agreement, "500000").designRemaining, "900000", "Legacy subset is not added/subtracted again");
-assert.equal(collectionSummary(finance, agreement, undefined).received, null);
-assert.equal(collectionSummary({ ...finance, design_plan: null }, { ...agreement, instalments: [] }, "0").contractRemaining, null);
-assert.equal(collectionSummary({ ...finance, design_plan: null }, agreement, "0").designRemaining, null);
-assert.equal(collectionSummary(finance, agreement, "500000", "12300").contractRemaining, "12300", "Closeout remaining overrides scheduled balances");
+const totals = collectionSummary(finance, agreement);
+assert.deepEqual({ ...totals }, { isDesignIncluded: false, designRemaining: "900000", contractRemaining: "900000" }, "Refunds reduce the design subset only");
+assert.equal(collectionSummary({ ...finance, design_legacy_received_cents: "123000" }, agreement).designRemaining, "900000", "Legacy subset is not added/subtracted again");
+assert.equal(collectionSummary({ ...finance, design_plan: null }, { ...agreement, instalments: [] }).contractRemaining, null);
+assert.equal(collectionSummary({ ...finance, design_plan: null }, agreement).designRemaining, null);
+assert.equal(collectionSummary(finance, agreement, "12300").contractRemaining, "12300", "Closeout remaining overrides scheduled balances");
 const closedFinance = { ...finance, payments: [], pending: [] };
-const closedSummary = collectionSummary(closedFinance, agreement, "0", "0", true);
+const closedSummary = collectionSummary(closedFinance, agreement, "0", true);
 assert.equal(closedSummary.designRemaining, null, "Old design price is not a current receivable after closeout");
 assert.equal(closedSummary.contractRemaining, "0", "Closed current receivable comes only from closeout");
-assert.equal(collectionSummary(closedFinance, agreement, "0", undefined, true).contractRemaining, null, "Missing closeout never falls back to old rows");
+assert.equal(collectionSummary(closedFinance, agreement, undefined, true).contractRemaining, null, "Missing closeout never falls back to old rows");
 let rows = collectionRows(id(1), finance, agreement, available);
 assert.equal(rows.length, 4);
 assert.equal(rows[0].primaryAction?.label, "ออกใบแจ้งชำระ");
@@ -57,7 +56,7 @@ assert.ok(collectionRows(id(1), finance, agreement, []).every(row => !row.primar
 const bill = { id: id(8), position: 1, label: "Synthetic bill", amount_cents: "350000", due_date: "2026-12-14", document_id: id(9), state: "issued" as const,
   pending_id: id(4), receipt_document_id: null, received_cents: "0", pending_cents: "350000", has_confirmed_payment: false };
 const signed = { ...agreement, documents: [{ id: row.contract_id, kind: "contract", state: "signed", number: "TEST-C1", revision: 1, version: 1, evidence_path: null, payload: {} }] };
-assert.deepEqual({ ...collectionSummary(finance, signed, "500000") }, { ...totals, isDesignIncluded: true, designRemaining: null });
+assert.deepEqual({ ...collectionSummary(finance, signed) }, { ...totals, isDesignIncluded: true, designRemaining: null });
 const includedRows = collectionRows(id(1), { ...finance, design_bills: [bill] }, signed, available);
 assert.equal(includedRows[0].primaryAction?.href, "#pending", "Existing money remains visible for review");
 assert.match(includedRows[0].links[0].href, /sales\/documents/);
@@ -69,15 +68,15 @@ const includedUnpaid = collectionRows(id(1), { ...finance, design_bills: [{ ...b
 assert.equal(includedUnpaid.status, "รวมในราคาสัญญาแล้ว");
 assert.equal(includedUnpaid.primaryAction, undefined);
 assert.deepEqual(Array.from(includedUnpaid.links, link => link.label), ["ดูบิล"]);
-assert.equal(collectionSummary(finance, signed, "500000", "100", true).contractRemaining, "100");
+assert.equal(collectionSummary(finance, signed, "100", true).contractRemaining, "100");
 const awaitingSignature = { ...signed, documents: signed.documents.map(doc => ({ ...doc, state: "awaiting_signature" })) };
-assert.equal(collectionSummary(finance, awaitingSignature, "500000").designRemaining, "900000");
+assert.equal(collectionSummary(finance, awaitingSignature).designRemaining, "900000");
 const separateContract = { ...signed, documents: signed.documents.map(doc => ({ ...doc, payload: { design_fee_separate: true } })) };
 const separateRows = collectionRows(id(1), finance, separateContract, available);
 assert.equal(separateRows[0].filter, "ready");
 assert.ok(separateRows[0].primaryAction?.href.includes("task=issue-design-invoice"));
-assert.equal(collectionSummary(finance, separateContract, "500000").designRemaining, "900000");
-assert.equal(collectionSummary(finance, separateContract, "500000").contractRemaining, "900000");
+assert.equal(collectionSummary(finance, separateContract).designRemaining, "900000");
+assert.equal(collectionSummary(finance, separateContract).contractRemaining, "900000");
 const closedTasks = [task("prepare-design-payment", bill.id), task("acceptance", row.id)];
 const closedRows = collectionRows(id(1), { ...closedFinance, design_bills: [{ ...bill, pending_id: null }] }, agreement, closedTasks, true);
 assert.ok(closedRows.every(row => row.isReference && row.outstandingCents === null && row.status === "อ้างอิงก่อนปิดงาน" && row.filter === null));
@@ -117,8 +116,16 @@ assert.equal(credited.filter, "complete"); assert.equal(credited.primaryAction, 
 const closedCredit = collectionRows(id(1), finance, { ...agreement, instalments: [{ ...credit, invoice_id: id(10) }] }, [], true).at(-1)!;
 assert.equal(closedCredit.status, "ครบยอดแล้ว"); assert.equal(closedCredit.filter, "complete");
 const invoiced = { ...accepted, invoice_id: id(10), invoice_document_id: id(11), balance: { outstanding_cents: "700000", allocated_cents: "200000", net_cents: "900000", is_active: true } };
-assert.equal(collectionSummary(finance, { ...agreement, instalments: [invoiced] }, "500000").contractRemaining, "700000");
-assert.equal(collectionSummary(finance, { ...agreement, instalments: [{ ...invoiced, balance: { ...invoiced.balance, is_active: false, outstanding_cents: "0" } }] }, "500000").contractRemaining, "900000");
+const cancellable = collectionRows(id(1), finance, { ...agreement, instalments: [invoiced] }, [task("cancel-invoice", id(11))]).at(-1)!;
+assert.equal(cancellable.links.map(link => link.label).join("|"), "ดูบิล / เครดิต|ยกเลิกใบแจ้งชำระ", "An instalment invoice without money can be cancelled from its row");
+assert.match(cancellable.links[1].href, /task=cancel-invoice/);
+assert.equal(collectionRows(id(1), finance, { ...agreement, instalments: [invoiced] }, []).at(-1)!.links.length, 1);
+// A deposit needs no acceptance, so its bill holds the only date; late money on the page is counted from it.
+const deposit = { ...invoiced, acceptance_date: null, due_date: null, invoice_due_date: "2026-11-30" };
+assert.equal(reportRows(id(1), finance, { ...agreement, instalments: [deposit] }, false).at(-1)!.due, "2026-11-30");
+assert.equal(collectionRows(id(1), finance, { ...agreement, instalments: [{ ...invoiced, invoice_due_date: "2026-12-20" }] }, []).at(-1)!.dueDate, "2026-12-20", "The bill's date wins over the instalment's");
+assert.equal(collectionSummary(finance, { ...agreement, instalments: [invoiced] }).contractRemaining, "700000");
+assert.equal(collectionSummary(finance, { ...agreement, instalments: [{ ...invoiced, balance: { ...invoiced.balance, is_active: false, outstanding_cents: "0" } }] }).contractRemaining, "900000");
 rows = collectionRows(id(1), finance, { ...agreement, instalments: [invoiced] }, [task("prepare-instalment", row.id)]);
 assert.equal(rows.at(-1)?.filter, "payment"); assert.equal(rows.at(-1)?.outstandingCents, "700000");
 assert.equal(rows.at(-1)?.primaryAction?.label, "บันทึกเงินเข้างวดนี้");
@@ -131,17 +138,17 @@ const { FinanceCollection } = load("../../app/(backoffice)/sales/[id]/finance-co
   react: { ...require("react"), useState: () => [selected, () => {}] },
   "next/link": { default: ({ children, prefetch: _prefetch, ...props }: Record<string, unknown>) => { void _prefetch; return createElement("a", props, children as string); } },
   "@/lib/sales/money": money, "@/lib/sales/date": load("./date.ts"), "./finance-collection-styles": load("../../app/(backoffice)/sales/[id]/finance-collection-styles.ts"),
-  "@/components/status": ui("status.tsx"), "@/components/ui/button": ui("ui/button.tsx"),
+  "@/components/status": ui("status.tsx"), "@/components/ui/button": ui("ui/button.tsx"), "@/components/work-card": ui("work-card.tsx"),
 }) as typeof import("../../app/(backoffice)/sales/[id]/finance-collection");
-const render = () => renderToStaticMarkup(createElement(FinanceCollection, { rows, caseId: id(1) }));
-const closedEmpty = renderToStaticMarkup(createElement(FinanceCollection, { rows: [], caseId: id(1), isClosed: true }));
+const render = () => renderToStaticMarkup(createElement(FinanceCollection, { rows, caseId: id(1), notes: {} }));
+const closedEmpty = renderToStaticMarkup(createElement(FinanceCollection, { rows: [], caseId: id(1), notes: {}, isClosed: true }));
 assert.match(closedEmpty, /ไม่มีรายการอ้างอิงในหมวดนี้/);
 assert.doesNotMatch(closedEmpty, /ตารางงวดจะแสดงหลังลงนามสัญญา|ยังไม่มีแพ็กเกจค่าออกแบบ/);
 const all = render();
 const noActionRows = collectionRows(id(1), finance, agreement, []);
-assert.match(renderToStaticMarkup(createElement(FinanceCollection, { rows: noActionRows, caseId: id(1) })), /ยังดำเนินการไม่ได้ตามสถานะหรือสิทธิ์/);
+assert.match(renderToStaticMarkup(createElement(FinanceCollection, { rows: noActionRows, caseId: id(1), notes: {} })), /ยังดำเนินการไม่ได้ตามสถานะหรือสิทธิ์/);
 assert.equal((all.match(/<table/g) ?? []).length, 2, "Desktop grouped semantic tables");
-assert.equal((all.match(/<caption/g) ?? []).length, 2);
+assert.equal((all.match(/<table[^>]*aria-label=/g) ?? []).length, 2);
 assert.equal((all.match(/id="design-fees"/g) ?? []).length, 1); assert.equal((all.match(/id="schedule"/g) ?? []).length, 1);
 assert.match(all, /กรองสถานะรายการชำระ/); assert.match(all, /aria-pressed="true"/);
 selected = "acceptance";
@@ -154,9 +161,9 @@ assert.match(render(), /Synthetic contract row/);
 assert.doesNotMatch(render(), /ส่งมอบแบบแปลน/);
 assert.doesNotThrow(() => JSON.stringify(rows), "Client row model has no BigInt or function values");
 const openRows = rows; rows = closedRows; selected = "all";
-const closedMarkup = renderToStaticMarkup(createElement(FinanceCollection, { rows, caseId: id(1), isClosed: true }));
+const closedMarkup = renderToStaticMarkup(createElement(FinanceCollection, { rows, caseId: id(1), notes: {}, isClosed: true }));
 assert.match(closedMarkup, /ยอดเดิมก่อนปิดงาน/);
 assert.match(closedMarkup, /ข้อมูลอ้างอิง ไม่ใช่ยอดเรียกเก็บปัจจุบัน/);
-assert.doesNotMatch(closedMarkup, /คงเหลือ 3,500\.00 บาท/);
+assert.doesNotMatch(closedMarkup, /คงเหลือ 3,500\.00/);
 rows = openRows;
 console.log("PASS: unified collection totals without double counting, legacy/zero/adjustment guards, exact row states, filters and stable anchors");

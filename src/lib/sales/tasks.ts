@@ -2,7 +2,7 @@
 // Pure on purpose: the next step, the task lists and the page guard all read this one function.
 import type { DesignFacts } from "./case-progress";
 export const taskLabels = {
-  "edit-case": "แก้ข้อมูลการขาย", reserve: "ทำสัญญาจอง", design: "กำหนดค่าออกแบบ",
+  "edit-case": "แก้ข้อมูลการขาย", "edit-contact": "แก้ที่อยู่และเบอร์โทรลูกค้า", reserve: "ทำสัญญาจอง", design: "กำหนดค่าออกแบบ",
   "issue-quotation": "ออกใบเสนอราคา", "accept-quotation": "บันทึกลูกค้ายอมรับใบเสนอราคา", "prepare-contract": "เตรียมสัญญาสำหรับลงนาม",
   "sign-contract": "บันทึกลงนามสัญญา", "booking-summary": "บันทึกสรุปการจอง", "sign-property-contract": "ทำสัญญาจะซื้อจะขาย",
   "contract-addendum": "เพิ่มข้อตกลงแนบท้ายสัญญา",
@@ -19,7 +19,8 @@ export const taskLabels = {
 } as const;
 export type TaskName = keyof typeof taskLabels;
 // ADR 0087: for Taraville the close task is the one-step cancel.
-export const taskLabel = (name: TaskName, brand: "BAAN_KUNAPAP" | "TARAVILLE") => name === "close" && brand === "TARAVILLE" ? "ยกเลิกการจอง/สัญญา" : taskLabels[name];
+export const taskLabel = (name: TaskName, brand: "BAAN_KUNAPAP" | "TARAVILLE") => name === "close" && brand === "TARAVILLE" ? "ยกเลิกการจอง/สัญญา"
+  : name === "record-handover" && brand === "BAAN_KUNAPAP" ? "บันทึกวันส่งมอบบ้าน" : taskLabels[name];
 export const taskNames = Object.keys(taskLabels) as TaskName[];
 export type Task = { name: TaskName; row?: string; label: string; group: "main" | "exception" };
 
@@ -27,6 +28,7 @@ export type TaskContext = {
   brand: "BAAN_KUNAPAP" | "TARAVILLE"; status: "draft" | "reserved" | "contracted" | "completed" | "cancelled";
   can: Record<string, boolean>; canAssign: boolean; hasNetPrice: boolean;
   isSettled: boolean; hasHandover: boolean; canComplete: boolean; // ADR 0076
+  isWorkAccepted: boolean; // ADR 0097: no BKP stage is still waiting to be accepted
   design: { canChange: boolean; amounts?: string[]; legacyReceived?: string; legacyLocked?: boolean; bills?: {
     id: string; position: number; state: string; pendingId: string | null; received: string; hasConfirmed?: boolean;
   }[] };
@@ -75,6 +77,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
   const add = (name: TaskName, row?: string, group: Task["group"] = "main") => out.push({ name, row, label: taskLabel(name, brand), group });
   const prepare = can["financial.prepare"]; const preContract = status === "draft" || status === "reserved";
   if (prepare && preContract) add("edit-case");
+  if (prepare && (status === "contracted" || status === "completed")) add("edit-contact");
   if (brand === "BAAN_KUNAPAP") {
     if ((status === "contracted" || status === "completed") && can["financial.view"] && can["contract.amend"])
       for (const doc of ctx.contracts.filter(item => item.state === "signed")) add("contract-addendum", doc.id);
@@ -104,8 +107,9 @@ export function availableTasks(ctx: TaskContext): Task[] {
     if (prepare && preContract && ctx.canReserve && !ctx.hasBookingContract) add("reserve");
     if (isContractOpen(ctx) && ctx.hasBookingContract && ctx.isBookingPaid) add("sign-property-contract");
   }
-  // ADR 0076: dates stay editable until an executive closes the project; closing needs full payment and, for Taraville, a handover date.
-  if (brand === "TARAVILLE" && status === "contracted" && can["contract.sign"]) add("record-handover");
+  // ADR 0076, 0097: dates stay editable until an executive closes the project; closing needs full payment and a handover date.
+  // The database also asks for the right to see money.
+  if (status === "contracted" && can["contract.sign"] && can["financial.view"] && (brand === "TARAVILLE" || ctx.isWorkAccepted)) add("record-handover");
   if (brand === "TARAVILLE" && status === "contracted" && can["contract.amend"] && ctx.isBalanceOpen) {
     add("transfer-amount");
     if (!ctx.hasSettlement && !ctx.isDownPlanClosed) add("add-down-payment");
@@ -113,7 +117,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
     if (ctx.hasUnpaidDown) add("merge-down-payments");
     if (ctx.isDownPlanClosed) add("restore-down-payments");
   }
-  if (status === "contracted" && ctx.canComplete && ctx.isSettled && (brand === "BAAN_KUNAPAP" || ctx.hasHandover)) add("complete-case");
+  if (status === "contracted" && ctx.canComplete && ctx.isSettled && ctx.hasHandover) add("complete-case");
   // The database refuses money on a cancelled case. A closed case is fully paid, but correcting a receipt can reopen an instalment.
   if (prepare && status !== "cancelled" && status !== "completed") add("prepare-payment");
   if (prepare && status !== "cancelled") for (const row of ctx.instalments.filter(item => item.canReceive)) add("prepare-instalment", row.id);

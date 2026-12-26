@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { formatMoney, parseMoney } from "@/lib/sales/money";
 import { unitCostBaht } from "@/lib/stock/opening-input";
+import { Plus } from "lucide-react";
+import { RemoveButton } from "@/components/ui/icon-button";
 
 type Action = (state: ActionState, data: FormData) => Promise<ActionState>;
 export type EditorProduct = { id: string; name: string; unit: string; decimals: number };
@@ -58,7 +60,7 @@ export function OpeningEditor({ products, initial, save, confirm, canConfirm, re
             <td className="py-2 pr-2"><Input aria-label={`VAT ${product?.name ?? ""}`} inputMode="decimal" value={row.vat}
               onChange={event => change(row.key, { vat: event.target.value })} /></td>
             <td className="py-2 pr-2">{cents !== null && qty > 0 ? unitCostBaht(cents, row.quantity) : "-"}</td>
-            <td className="py-2"><button type="button" className={secondaryActionClass} onClick={() => setRows(list => list.filter(item => item.key !== row.key))}>ลบ</button></td>
+            <td className="py-2"><RemoveButton label={`ลบ${product ? ` ${product.name}` : "แถวนี้"}`} onClick={() => setRows(list => list.filter(item => item.key !== row.key))} /></td>
           </tr>;
         })}</tbody>
       </table></div>}
@@ -68,7 +70,7 @@ export function OpeningEditor({ products, initial, save, confirm, canConfirm, re
             <option value="">เลือกสินค้า</option>
             {unused.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}
           </NativeSelect></Field>
-        <button type="button" className={secondaryActionClass} onClick={add} disabled={!picked}>+ เพิ่มรายการ</button>
+        <button type="button" className={secondaryActionClass} onClick={add} disabled={!picked}><Plus aria-hidden="true" />เพิ่มรายการ</button>
       </div>
       <p className={formHintClass}>{rows.length} รายการ · ก่อน VAT {formatMoney(total.toString())}
         {missing > 0 && ` · ยังยืนยันไม่ได้ · ${missing} รายการไม่มีมูลค่า`}</p>

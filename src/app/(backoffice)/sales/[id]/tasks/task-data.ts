@@ -1,5 +1,5 @@
 import type { SalesCase } from "@/lib/sales/models";
-import type { FinancialDetail } from "@/lib/sales/financial-models";
+import type { FinancialDetail, SavedDocument } from "@/lib/sales/financial-models";
 import type { AgreementDetail } from "@/lib/sales/agreement-models";
 import type { Reservation } from "@/lib/sales/reservation-models";
 import type { Refund } from "@/lib/sales/refund-models";
@@ -12,6 +12,7 @@ export type TaskData = {
   reservation: Reservation | null; refunds: Refund[];
   contractTemplate?: { contract_text: string; contract_text_approved?: boolean; contractor_name?: string; contractor_address?: string; is_synthetic?: boolean };
   canMergeDown?: boolean; // unpaid down payments can still move into the transfer day
+  saved?: SavedDocument; // the document this task corrects, replaces or stands on
   settlement?: Settlement; // the transfer-day summary in force, when the task replaces it
   tasks?: Task[]; // what this person may do now, for a task that opens others over itself
   owners: { id: string; full_name: string }[]; row?: string;

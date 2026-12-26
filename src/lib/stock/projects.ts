@@ -20,7 +20,7 @@ export async function stockProjects(supabase: Awaited<ReturnType<typeof requireS
   });
   if (error?.code === "42501") return null;
   const parsed = error ? null : optionSchema.array().safeParse(data);
-  if (!parsed?.success) throw new Error("โหลดรายการโครงการไม่ได้ กรุณาลองใหม่");
+  if (!parsed?.success) throw new Error("โหลดรายการไซต์ไม่ได้ กรุณาลองใหม่");
   return parsed.data;
 }
 

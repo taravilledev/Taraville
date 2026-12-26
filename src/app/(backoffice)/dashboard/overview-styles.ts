@@ -1,29 +1,17 @@
-// Utility class sets for DashboardOverview (was overview.module.css).
-const card = "min-w-0 rounded-lg border bg-card p-5 max-[480px]:p-3"
-const header = "flex items-start justify-between gap-3 max-[480px]:flex-wrap"
-const linkFocus = "focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-primary"
-const row = `flex min-h-(--tap-min) items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm ${linkFocus}`
-
-export const metrics = "grid grid-cols-4 gap-3 max-[820px]:grid-cols-2"
-export const metric =
-  `group/metric flex flex-col ${card} [&_h2]:m-0 [&_h2]:text-sm [&_h2]:font-semibold [&_h2]:text-foreground ` +
-  "[&>:last-child]:mt-auto [&>:last-child]:pt-2"
-export const panel = `${card} [&_h2]:m-0 [&_h2]:text-lg`
-export const metricHeader = "flex items-center justify-between gap-3"
-export const sectionHeader = `${header} mb-3`
-export const icon =
-  "grid flex-none place-items-center rounded-md bg-success-tint p-1.5 text-success-ink " +
-  "group-data-[tone=blue]/metric:bg-primary-tint group-data-[tone=blue]/metric:text-primary " +
-  "group-data-[tone=warning]/metric:bg-warn-tint group-data-[tone=warning]/metric:text-warn-ink"
-export const metricAmount =
-  "m-0 mt-2 text-2xl font-bold tabular-nums [overflow-wrap:anywhere] [&_small]:text-xs [&_small]:font-normal [&_small]:text-muted-foreground"
+// Class sets of DashboardOverview.
+export const columns = "grid grid-cols-[minmax(0,1fr)_17rem] items-start gap-5 max-[1100px]:grid-cols-[minmax(0,1fr)]"
+export const column = "grid min-w-0 gap-3"
+export const heading = "flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 [&_h2]:m-0 [&_h2]:text-base [&_h2]:font-semibold"
+export const card = "min-w-0 overflow-hidden rounded-lg border bg-card"
+export const groupTitle = "m-0 bg-secondary px-4 py-2 text-xs font-semibold text-muted-foreground"
+export const taskRow =
+  "grid min-h-(--tap-min) grid-cols-[minmax(0,5fr)_minmax(0,5fr)_8.5rem_1rem] items-center gap-x-3 gap-y-1 border-t px-4 py-2.5 text-sm text-foreground no-underline hover:bg-accent " +
+  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary max-[640px]:grid-cols-[minmax(0,1fr)_auto_1rem]"
+export const totals =
+  "m-0 px-4 [&>div]:py-3 [&>div+div]:border-t [&_dt]:text-sm [&_dt]:text-muted-foreground [&_dd]:m-0 " +
+  "min-[641px]:max-[1100px]:grid min-[641px]:max-[1100px]:grid-cols-3 min-[641px]:max-[1100px]:gap-4 min-[641px]:max-[1100px]:[&>div+div]:border-t-0"
+export const leadRow = "flex items-center justify-between gap-3 px-4 py-2.5 not-first:border-t"
 export const action =
-  `inline-flex min-h-(--tap-min) items-center text-sm font-semibold text-primary no-underline underline-offset-4 hover:underline ${linkFocus}`
-export const columns = "grid grid-cols-[minmax(0,1fr)_380px] items-stretch gap-4 max-[1100px]:grid-cols-[minmax(0,1fr)]"
-export const list = "m-0 mt-3 grid list-none gap-2 p-0"
-export const followRow = `${row} text-foreground no-underline hover:bg-accent`
-export const emptyRow = `${row} border-dashed text-muted-foreground`
-export const pill = "whitespace-nowrap rounded-full bg-primary-tint px-2 py-px text-xs font-semibold text-primary"
-export const leadRow = "flex items-center justify-between gap-3 border-t py-2 first:border-t-0"
+  "inline-flex min-h-(--tap-min) items-center text-sm font-semibold text-primary no-underline underline-offset-4 hover:underline " +
+  "focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-primary"
 export const meta = "m-0 text-sm text-muted-foreground"
-export const empty = "m-0 mt-3 text-muted-foreground"

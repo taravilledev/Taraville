@@ -1,5 +1,6 @@
 import { AuthShell } from "../auth-shell";
 import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 
 export const metadata = { title: "ลืมรหัสผ่าน · Taraville Group", robots: { index: false, follow: false } };
 export default function PasswordHelpPage() {
@@ -19,7 +20,7 @@ export default function PasswordHelpPage() {
     </ol>
     <p role="note" className="rounded-sm bg-muted p-3 text-sm">อย่าส่งรหัสผ่านในแชตกลุ่มหรือที่สาธารณะ</p>
     <Button asChild size="auto" className="min-h-(--control-h) px-6 text-sm font-bold no-underline">
-      <a href="/login">กลับหน้าเข้าสู่ระบบ</a>
+      <a href="/login"><ArrowLeft aria-hidden="true" />กลับหน้าเข้าสู่ระบบ</a>
     </Button>
   </AuthShell>;
 }

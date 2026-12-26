@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 // @ts-expect-error Node runs this check directly.
-import { amount, api, headers, onSale, openTask, page, paperShows, png, receive, sale, sql, submit, walk } from "./taraville-ui.mts";
+import { amount, api, everyWordAnswers, headers, onSale, openTask, page, paperShows, png, receive, sale, sql, submit, walk } from "./taraville-ui.mts";
 
 // The transfer day through the real screens: over-loan tax, settlement paper, a short payment, the rest, and its receipt.
 // Rules and refusals belong in taraville-transfer-day.check.mts and taraville-collection-points.check.mts, which need no browser.
 
 // ---- Fixture: signed over the API with 10,000 booked, so 1,890,000 is left: 100,000 for the contract day and the rest for the transfer day.
-const summary = (await onSale("sales_save_booking_summary", { p_input: { payment_method: "cash", booking_cents: "1000000", contract_cents: "10000000", down_cents: "0" } })).document_id;
+const summary = (await onSale("sales_save_booking_summary", { p_input: { payment_method: "loan", mortgage_cents: "214000000", booking_cents: "1000000", contract_cents: "10000000", down_cents: "0" } })).document_id;
 await onSale("sales_confirm_reservation", { p_summary_id: summary, p_has_id_card: true, p_has_house_registration: true });
 await onSale("sales_receive_payment", { p_funds_confirmed: true, p_input: { kind: "booking", amount_cents: "1000000", method: "cash", paid_date: "2026-11-11",
   payer_name: "Synthetic payer", description: "Synthetic booking" } });
@@ -17,20 +17,32 @@ assert.equal((await fetch(`${api}/storage/v1/object/sales-evidence/${proof}`, { 
 await onSale("sales_sign_property_contract", { p_summary_id: summary, p_down_count: 0, p_evidence_path: proof });
 sql(`update private.sales_cases set details=details||'{"model":"บ้านเดี่ยวชั้นเดียว"}' where id='${sale}'`);
 const contractRow = sql(`select id from private.sales_instalments where case_id='${sale}' and is_active and label='วันทำสัญญา'`);
-const transferCard = page.locator("#transfer"), oldFigure = page.getByText("มีเงินเข้าหรือแก้ใบเสร็จหลังออกใบนี้");
+const transferCard = page.locator("section", { has: page.getByRole("heading", { name: "สรุปยอดวันโอน" }) }), oldFigure = page.getByText("มีเงินเข้าหรือแก้ใบเสร็จหลังออกใบนี้");
 const ticked = () => page.locator('[aria-label="ประเภททรัพย์สิน"] [data-checked=true]').allInnerTexts();
 
 await walk("Taraville transfer day in the browser", async () => {
   await openTask("transfer-amount");
-  await page.getByLabel("ยอดที่กู้เกินราคาซื้อจริง (บาท)").fill("240000");
+  assert.equal(await page.getByLabel("ยอดที่กู้เกินราคาซื้อจริง (บาท)").inputValue(), "240000.00", "the loan on the booking summary, less the price");
   assert.equal(await page.getByLabel("ภาษีส่วนต่าง 4.3% (บาท)").inputValue(), "10320.00");
   await page.getByLabel("ค่าโอนกรรมสิทธิ์ (บาท)").fill("20000");
   await page.getByLabel("ค่ามิเตอร์น้ำและไฟฟ้า (บาท)").fill("15000");
+  await everyWordAnswers();
+  await page.locator('[data-go="customer.full_name"]').click();
+  await page.getByText("ลงนามสัญญาแล้ว เปลี่ยนได้เฉพาะที่อยู่และเบอร์โทร").first().waitFor(); // signed: the name says why it is shut
+  await page.keyboard.press("Escape");
+  await page.locator('[data-go="customer.phone"]').click(); // the phone opens its form, with a reason
+  await page.getByLabel("เบอร์โทรศัพท์").fill("0899999999");
+  await page.getByLabel("เหตุผลที่แก้").fill("ลูกค้าเปลี่ยนเบอร์");
+  await page.getByRole("button", { name: "บันทึกที่อยู่และเบอร์โทร" }).click();
+  await page.locator('[data-go="customer.phone"]', { hasText: "0899999999" }).waitFor();
+  assert.equal(await page.getByLabel("ค่าโอนกรรมสิทธิ์ (บาท)").inputValue(), "20000", "what was typed on the paper is still there");
+  await page.getByText("ลูกค้าจ่ายวันโอน 1,935,320.00 บาท").waitFor(); // the total before it is saved
   await submit("บันทึกยอดวันโอน");
   await paperShows("settlement", ["ภาษีส่วนต่าง 4.3% (จาก 240,000.00) 10,320.00", "ยอดที่ลูกค้าต้องชำระวันโอน 1,935,320.00"]);
   console.log("ok: the form works out the over-loan tax and the settlement paper adds it");
 
-  await page.goto(`/sales/${sale}?tab=documents`);
+  await page.goto(`/sales/${sale}?tab=documents#transfer`); // a link from before each stage had its own tab
+  await page.waitForURL(/tab=transfer/);
   await transferCard.getByText("ฉบับปัจจุบัน").waitFor();
   assert.equal(await oldFigure.count(), 0, "a new statement is up to date");
   await openTask(`issue-invoice&row=${contractRow}`);
@@ -49,7 +61,7 @@ await walk("Taraville transfer day in the browser", async () => {
   await page.getByRole("heading", { name: "ใบแจ้งชำระ" }).waitFor();
   console.log("ok: a paid invoice opens from the money tab, and papers tick the house type");
 
-  await page.goto(`/sales/${sale}?tab=documents`);
+  await page.goto(`/sales/${sale}?tab=transfer`);
   await transferCard.getByText("ยอดเก่า").waitFor();
   await transferCard.getByText("คิดยอดวันโอนใหม่ก่อนส่งให้ลูกค้า").waitFor();
   await paperShows("settlement", ["1,935,320.00"]);

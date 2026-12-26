@@ -20,7 +20,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const actionClass = cn(buttonVariants({ variant: "outline" }), "no-underline");
-const emptyClass = "rounded-lg border bg-card px-4 py-10 text-center text-muted-foreground";
+const emptyClass = "px-4 py-10 text-center text-muted-foreground";
 const withoutSurvey = { budget: undefined, channel: undefined, page: undefined };
 export const metadata = { title: "ลูกค้า (Lead) · Taraville Group", robots: { index: false, follow: false } };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -57,7 +57,7 @@ async function List({ searchParams }: Props) {
       <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div>
           <h1 className="m-0 text-title/[1.5] font-bold">ลูกค้า (Lead)</h1>
-          <p className="m-0 mt-1 text-sm text-muted-foreground">{subtitle} · เรียงตามวันลงทะเบียน</p>
+          <p className="m-0 mt-1 text-sm text-muted-foreground">{subtitle} เรียงตามวันลงทะเบียน</p>
         </div>
         <div className="flex flex-wrap items-start gap-2">
           {isExecutive && <LeadExportDialog options={[
@@ -74,17 +74,16 @@ async function List({ searchParams }: Props) {
         <ListChips filters={filters} survey={survey} selected={selected} />
       </section>
       <section aria-label="ผลการค้นหา Lead">
-        <StageTabs filters={filters} counts={stages} />
-        <p className="m-0 my-3 text-sm text-muted-foreground" role="status">พบ {total.toLocaleString("th-TH")} รายการ</p>
-        {leads.length ? <LeadTable leads={leads} workTags={workTags} ownerName={ownerName} filters={filters} />
-          : <div className={emptyClass}>
+        <p className="sr-only" role="status">พบ {total.toLocaleString("th-TH")} รายการ</p>
+        <LeadTable leads={leads} workTags={workTags} ownerName={ownerName} filters={filters} tabs={<StageTabs filters={filters} counts={stages} />}
+          empty={<div className={emptyClass}>
             {activeCount || filters.q || filters.brand
               ? <><p className="m-0 mb-3">ไม่มี Lead ที่ตรงกับตัวกรอง</p>
                 {filters.q
                   ? <a className={actionClass} href={listHref(filters, { q: undefined, page: undefined })}>ล้างคำค้น</a>
                   : <a className={actionClass} href={listHref(filters, { brand: undefined, from: undefined, to: undefined, range: undefined, ...withoutSurvey })}>ล้างตัวกรอง</a>}</>
               : <p className="m-0">ยังไม่มี Lead ในขั้นนี้ · <Link href="/walkin" prefetch={false}>เริ่มรับลูกค้า Walk-in</Link></p>}
-          </div>}
+          </div>} />
         <ListPager filters={filters} total={total} />
       </section>
     </div>
