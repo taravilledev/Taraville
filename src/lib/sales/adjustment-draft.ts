@@ -7,6 +7,10 @@ export const adjustmentSchema = z.object({
   contract_number: z.string().optional(), development: z.string().optional(), plot: z.string().optional(),
   retained_cents: z.string().optional(), received_cents: z.string().optional(),
   remaining_cents: z.string().optional(), refund_due_cents: z.string().optional(),
+  // Amendments kept both schedules from the start; only those made since ADR 0096 print them.
+  prints_schedule: z.boolean().optional(),
+  previous_schedule: z.object({ id: z.string(), label: z.string(), gross_cents: z.string(), credit_cents: z.string() }).array().optional(),
+  revised_amounts: z.object({ id: z.string(), gross_cents: z.string(), credit_cents: z.string() }).array().optional(),
 });
 export type Adjustment = z.infer<typeof adjustmentSchema>;
 
@@ -36,6 +40,15 @@ export function closingAmounts(received: string, retained: string | null): Pick<
 }
 /** What the company keeps when a Taraville sale is cancelled. */
 export const retainedFor = (choice: RefundChoice, received: string, typed: string) => choice === "none" ? received : choice === "all" ? "0" : typedCents(typed);
+
+/** The rows of the old and new instalment table. A row without a new amount is still being typed. */
+export function scheduleChange({ previous_schedule: before = [], revised_amounts: after = [] }: Pick<Adjustment, "previous_schedule" | "revised_amounts">) {
+  const rows = before.map(old => {
+    const next = after.find(row => row.id === old.id);
+    return { ...old, next, change: next && (BigInt(next.gross_cents) - BigInt(old.gross_cents)).toString() };
+  });
+  return { rows, before: sum(before.map(row => row.gross_cents)).toString(), after: rows.every(row => row.next) ? sum(rows.map(row => row.next!.gross_cents)).toString() : undefined };
+}
 
 export type AmendRow = { id: string; label: string; oldGross: string; gross: string; credit: string };
 /** The first row that cannot be saved and its field, and the new total once every row can. */

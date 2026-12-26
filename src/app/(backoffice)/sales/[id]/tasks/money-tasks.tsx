@@ -11,6 +11,7 @@ import { ReceivePaper } from "./receive-paper";
 import { loadBkpPanels, loadPaperPanels } from "./paper-panels";
 import { AcceptanceForm } from "../acceptance-form";
 import { checkRowClass } from "@/components/check-row";
+import { paperCustomer } from "@/lib/sales/paper-customer";
 import { isBookingDue, isBookingPaid } from "@/lib/sales/reservation-models";
 import { idOf, type TaskData } from "./task-data";
 import type { PanelSource } from "../../documents/[id]/paper-word";
@@ -25,8 +26,8 @@ export const receivesNow = ({ sale, finance }: Pick<TaskData, "sale" | "finance"
   && ["financial.prepare", "financial.confirm", "receipt.issue"].every(key => sale.permissions[key]);
 
 /** What every receipt and invoice prints besides the money itself. */
-const paperProps = ({ sale, finance }: Pick<TaskData, "sale" | "finance">) => ({ brand: sale.brand, issuer: finance?.issuer, plot: finance?.plot, houseName: finance?.house_name,
-  customer: { full_name: sale.customer_name, address: sale.customer_snapshot?.address, phone: sale.customer_snapshot?.phone, salesperson: sale.customer_snapshot?.salesperson } });
+const paperProps = ({ sale, finance, agreement }: Pick<TaskData, "sale" | "finance" | "agreement">) => ({ brand: sale.brand, issuer: finance?.issuer, plot: finance?.plot, houseName: finance?.house_name,
+  customer: paperCustomer(sale, agreement) });
 type Forms = { data: TaskData; /** Where this paper's own rows come from, when that is not the contract. */ deal?: Panel };
 async function panelsOf({ data, deal }: Forms): Promise<Partial<Record<PanelSource, Panel>>> {
   if (data.sale.brand === "BAAN_KUNAPAP") return loadBkpPanels(data, deal);
@@ -71,9 +72,9 @@ export function PrepareInstalmentTask(data: TaskData) {
   return <ReceiveOnPaper data={data} items={[{ kind: "instalment", description: item.label, owed }]} hiddenFields={target} />;
 }
 
-export function WithdrawPaymentTask({ sale, finance, row }: Pick<TaskData, "sale" | "finance" | "row">) {
+export function WithdrawPaymentTask({ sale, finance, row, formId }: Pick<TaskData, "sale" | "finance" | "row"> & { formId?: string }) {
   const id = useId();
-  return <ActionForm action={withdrawPayment.bind(null, idOf(sale, row ?? "", finance?.version ?? 0))} label="ถอนรายการรับเงิน">
+  return <ActionForm id={formId} action={withdrawPayment.bind(null, idOf(sale, row ?? "", finance?.version ?? 0))} label="ถอนรายการรับเงิน">
     <Field><FieldLabel htmlFor={`${id}-reason`}>เหตุผล</FieldLabel><Textarea id={`${id}-reason`} name="reason" maxLength={1000} required /></Field>
     <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ยืนยันถอนรายการนี้จากคิวรอตรวจ</label>
   </ActionForm>;
@@ -86,7 +87,7 @@ export function FixReceiptTask({ sale, finance, agreement, row, saved }: TaskDat
   const canReplace = can["receipt.cancel"] && (doc.state === "issued" || can["receipt.issue"]);
   const isDesignBillReceipt = finance?.design_bills.some(bill => bill.receipt_document_id === doc.id);
   const canAmount = !isDesignBillReceipt && doc.state === "issued" && ["financial.prepare", "financial.confirm", "receipt.cancel", "receipt.issue"].every(key => can[key]);
-  return <FixReceiptForm doc={saved} caseId={sale.id} instalments={agreement?.instalments} canIssue={!!can["receipt.issue"]} fixWords={canReplace ? correctReceipt.bind(null, idOf(sale, doc.id)) : undefined}
+  return <FixReceiptForm doc={saved} customer={{ ...saved.customer_snapshot, ...sale.customer_snapshot, full_name: sale.customer_name, tax_id: paperCustomer(sale, agreement).tax_id }} issuer={finance?.issuer} caseId={sale.id} instalments={agreement?.instalments} canIssue={!!can["receipt.issue"]} fixWords={canReplace ? correctReceipt.bind(null, idOf(sale, doc.id)) : undefined}
     fixAmount={canAmount ? correctPayment.bind(null, idOf(sale, doc.id)) : undefined} />;
 }
 

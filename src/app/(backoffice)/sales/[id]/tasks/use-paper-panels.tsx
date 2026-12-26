@@ -7,8 +7,12 @@ import { EditPanel, type PanelTarget } from "./edit-panel";
 import type { ValueSource } from "./paper-frame";
 import { KeepTyped } from "./task-body";
 
-/** The form that keeps a value, or why this person cannot open it. `continues` is the save that brings its next form instead of closing it. */
-export type Panel = { title: string } & ({ note: string; form: ReactNode; shut?: undefined; continues?: string } | { shut: Shut });
+/**
+ * The form that keeps a value, or why this person cannot open it. `continues` is the save that brings its next form instead of closing it;
+ * with `only`, the form changes those fields and the other words of the source stay shut.
+ */
+export type Panel = { title: string } & ({ note: string; form: ReactNode; shut?: undefined; continues?: string; only?: { fields: readonly string[]; otherwise: Shut } } | { shut: Shut });
+const shutFor = (panel: Panel | undefined, field: string) => !panel || panel.shut ? panel?.shut : panel.only && !panel.only.fields.includes(field) ? panel.only.otherwise : undefined;
 type Opened = { before: Map<string, string[]>; link: HTMLElement; top: number; panels: object; saved?: string; continues?: string };
 type Options<Name extends string> = {
   paper: RefObject<HTMLElement | null>;
@@ -82,12 +86,12 @@ export function usePaperPanels<Name extends string>({ paper, panels, next, redon
   const word = (name: Name, field: string, shown: ReactNode, item?: number) => {
     const kept: Panel | undefined = panels[name], id = `${name}.${field}`;
     if (!kept) return shown;
-    const { title, shut } = kept;
+    const { title } = kept, shut = shutFor(kept, field);
     return shut ? <PaperShut id={id} label={title} shut={shut}>{shown}</PaperShut> : <PaperLink id={id} label={title} onGo={link => open(name, { name: field, item }, link)}>{shown}</PaperLink>;
   };
   /** The same place in the list of where values come from. */
   const source = (label: string, name: Name, field: string): ValueSource => {
-    const shut = (panels[name] as Panel | undefined)?.shut;
+    const shut = shutFor(panels[name], field);
     return shut ? { name: label, why: shut.why } : { name: label, onEdit: button => open(name, { name: field }, button) };
   };
   const form: Panel | null | undefined = panel && panels[panel.name];

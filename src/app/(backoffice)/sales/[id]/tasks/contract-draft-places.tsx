@@ -46,8 +46,8 @@ export function contractPlaces(draft: ContractDraft, onChange: (draft: ContractD
   /** A row that was added or removed is on the paper before the focus moves. */
   function reshape(next: ContractDraft, goTo: string) { flushSync(() => onChange(next)); goToPlace(goTo); }
   const setClauses = (extra_clauses: string[], goTo: string) => reshape({ ...draft, paper: { ...paper, extra_clauses } }, goTo);
-  const addButton = (list: "rows" | "clauses", label: string, isFull: boolean, onClick: () => void): ReactNode =>
-    <Button id={`contract-add-${list}`} type="button" variant="outline" size="auto" className="my-2" disabled={isFull} onClick={onClick}><Plus aria-hidden="true" />{label}</Button>;
+  const addButton = (list: "rows" | "clauses", label: string, full: string | false, onClick: () => void): ReactNode => <>
+    <Button id={`contract-add-${list}`} type="button" variant="outline" size="auto" className="my-2" disabled={!!full} onClick={onClick}><Plus aria-hidden="true" />{label}</Button>{full && <span className="ml-2 text-sm text-muted-foreground">{full}</span>}</>;
   return {
     place(name, at) {
       const id = idOf(name, at), isWrong = wrong.has(id);
@@ -56,8 +56,8 @@ export function contractPlaces(draft: ContractDraft, onChange: (draft: ContractD
     },
     again: (name, shown, at) => <PaperLink id={`contract.${idOf(name, at)}`} label={`แก้${places[name].label}`} isOptional onGo={() => goToPlace(idOf(name, at))}>{shown}</PaperLink>,
     add: list => list === "rows"
-      ? addButton(list, "เพิ่มงวดงาน", rows.length >= 100, () => reshape({ ...draft, rows: [...rows, { id: crypto.randomUUID(), label: `งวดงาน ${rows.length}`, percent: "", progress: rows.at(-1)?.progress ?? "", work_description: "" }] }, idOf("label", rows.length)))
-      : addButton(list, "เพิ่มข้อสัญญา", paper.extra_clauses.length >= 50, () => setClauses([...paper.extra_clauses, ""], idOf("clause", paper.extra_clauses.length))),
+      ? addButton(list, "เพิ่มงวดงาน", rows.length >= 100 && "ครบ 100 งวดแล้ว", () => reshape({ ...draft, rows: [...rows, { id: crypto.randomUUID(), label: `งวดงาน ${rows.length}`, percent: "", progress: rows.at(-1)?.progress ?? "", work_description: "" }] }, idOf("label", rows.length)))
+      : addButton(list, "เพิ่มข้อสัญญา", paper.extra_clauses.length >= 50 && "ครบ 50 ข้อแล้ว", () => setClauses([...paper.extra_clauses, ""], idOf("clause", paper.extra_clauses.length))),
     removeRow: at => rows.length > 1 && <RemoveButton className="align-middle [text-indent:0]" label={`ลบงวดที่ ${at}`} onClick={() => reshape({ ...draft, rows: without(rows, at) }, "contract-add-rows")} />,
   };
 }

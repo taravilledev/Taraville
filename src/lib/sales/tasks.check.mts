@@ -64,6 +64,10 @@ assert.equal(findTask(availableTasks({ ...ctxBase, status: "reserved", canReserv
 
 // Row tasks need their row; a different row is not that task.
 const received = availableTasks({ ...ctxBase, brand: "BAAN_KUNAPAP", status: "contracted", instalments: [{ ...row, accepted: true, hasInvoice: true, canReceive: true }] });
+// Before signing the whole customer can be edited, after it only the address and phone, and nothing once the project is cancelled.
+for (const [status, name] of [["draft", "edit-case"], ["contracted", "edit-contact"], ["completed", "edit-contact"], ["cancelled", undefined]] as const)
+  assert.equal(availableTasks({ ...ctxBase, brand: "BAAN_KUNAPAP", status }).find(task => task.name === "edit-case" || task.name === "edit-contact")?.name, name, status);
+assert.ok(!availableTasks({ ...ctxBase, brand: "BAAN_KUNAPAP", status: "contracted", can: { ...ctxBase.can, "financial.prepare": false } }).some(task => task.name === "edit-contact"), "Without the right to prepare papers the contact page is not offered");
 assert.equal(findTask(received, "prepare-instalment", ID(8)), undefined);
 assert.equal(findTask(received, "prepare-instalment", undefined), undefined);
 assert.ok(findTask(received, "prepare-instalment", ID(9)));

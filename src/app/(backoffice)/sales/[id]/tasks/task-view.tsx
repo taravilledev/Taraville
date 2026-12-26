@@ -11,7 +11,7 @@ import { ReservePaperTask, SummaryPaperTask } from "./booking-paper-tasks";
 import { PropertyContractTask } from "./property-contract-task";
 import { AcceptanceTask, CancelInvoiceTask, FixReceiptTask, IssueBookingInvoiceTask, IssueInvoiceTask, PrepareInstalmentTask, PreparePaymentTask } from "./money-tasks";
 import { AmendTask, CloseTask } from "./exception-tasks";
-import { ChangeUnitPage, DecideRefundPage, PayRefundPage, ReleasePage, RequestRefundPage, WithdrawPaymentPage } from "./side-pages";
+import { ChangeUnitPage, DecideRefundPage, EditContactPage, PayRefundPage, ReleasePage, RequestRefundPage, WithdrawPaymentPage } from "./side-pages";
 
 import { IssueDesignInvoiceTask, PrepareDesignPaymentTask, CancelDesignInvoiceTask } from "./design-billing-tasks";
 import { ConfirmPaymentTask } from "./confirm-payment-task";
@@ -22,7 +22,7 @@ import { BackLink } from "@/components/back-link";
 
 const views: Record<TaskName, ComponentType<TaskData>> = {
   "issue-design-invoice": IssueDesignInvoiceTask, "prepare-design-payment": PrepareDesignPaymentTask, "cancel-design-invoice": CancelDesignInvoiceTask,
-  "edit-case": EditCaseTask, reserve: ReservePaperTask, assign: AssignTask, "record-handover": RecordHandoverTask, "add-down-payment": AddDownPaymentTask, "transfer-amount": TransferAmountTask,
+  "edit-case": EditCaseTask, "edit-contact": EditContactPage, reserve: ReservePaperTask, assign: AssignTask, "record-handover": RecordHandoverTask, "add-down-payment": AddDownPaymentTask, "transfer-amount": TransferAmountTask,
   "receive-down-payment": ReceiveDownPaymentTask, "merge-down-payments": MergeDownPaymentsTask, "restore-down-payments": RestoreDownPaymentsTask, "complete-case": CompleteCaseTask,
   design: DesignTask, "issue-quotation": IssueQuotationTask, "accept-quotation": AcceptQuotationTask, "prepare-contract": PrepareContractTask,
   "contract-addendum": ContractAddendumTask,
@@ -47,11 +47,11 @@ export function TaskView({ task, data, context }: { task: Task; data: TaskData; 
   // Task pages name the stage they return to, with the project beside it.
   const stage = projectSteps(data.sale.brand)[stageTabs[data.sale.brand].indexOf(visibleBackTab)];
   const isStageBack = !!stage && visibleBackTab !== "overview";
-  const backLabel = isStageBack ? stage : visibleBackTab === "money" ? "การเงิน" : isBkp ? "ภาพรวมโครงการ" : "หน้ารายการขาย";
+  const backLabel = isStageBack ? stage : visibleBackTab === "money" ? "การเงิน" : "ภาพรวมโครงการ";
   const isFocused = usesFocusedTaskHeader(task.name, isBkp);
   const hasPaperBody = ["issue-quotation", "prepare-contract", "edit-contract", "lock-contract", "contract-addendum", "issue-invoice", "issue-booking-invoice", "issue-transfer-invoice", "receive-transfer-day", "prepare-instalment",
     "prepare-payment", "issue-design-invoice", "prepare-design-payment", "confirm-payment", "sign-property-contract", "booking-summary", "reserve", "transfer-amount", "receive-down-payment",
-    "fix-receipt", "cancel-invoice", "cancel-design-invoice", "withdraw-payment", "amend", "close", "change-unit", "release", "request-refund", "decide-refund", "pay-refund"].includes(task.name);
+    "fix-receipt", "cancel-invoice", "cancel-design-invoice", "withdraw-payment", "edit-contact", "amend", "close", "change-unit", "release", "request-refund", "decide-refund", "pay-refund"].includes(task.name);
   const versions = task.name === "sign-property-contract" ? "" : `${data.sale.version}:${data.finance?.version ?? 0}`;
   return <section className={isFocused ? "grid min-w-0 gap-4 [&_form_button[type=submit]]:ms-auto" : panelClass}>
     {isFocused && task.name !== "lock-contract" && <TaskHeader sale={data.sale} title={taskLabel(task.name, data.sale.brand)} backTab={visibleBackTab}

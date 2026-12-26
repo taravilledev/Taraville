@@ -9,6 +9,7 @@ import { spreadDown } from "@/lib/sales/down-plan";
 import { paymentKinds, type IssuerIdentity, type paymentMethods } from "@/lib/sales/financial-models";
 import { formatMoney, parseMoney } from "@/lib/sales/money";
 import { clearsFirstLabels, spreadTransfer, type ClearsFirst, type TransferRow } from "@/lib/sales/transfer-day";
+import type { PaperCustomer } from "@/lib/sales/paper-customer";
 import type { PanelSource } from "../../documents/[id]/paper-word";
 import { MoneyPaper, type PaperBrand } from "./money-paper";
 import { SlipUpload } from "../../slip-upload";
@@ -23,7 +24,7 @@ type Kind = keyof typeof paymentKinds;
 type Item = { kind: Kind; description: string; owed: string; /** The amount of a bill that is only paid whole. */ isFixed?: boolean };
 type Props = {
   action: (state: ActionState, data: FormData) => Promise<ActionState>; caseId: string;
-  brand: PaperBrand; customer: { full_name: string; address?: string; phone?: string; salesperson?: string }; issuer?: IssuerIdentity | null; plot?: string | null; houseName?: string | null;
+  brand: PaperBrand; customer: PaperCustomer; issuer?: IssuerIdentity | null; plot?: string | null; houseName?: string | null;
   /** This person may confirm money, so sending the form also issues the receipt (ADR 0091). */
   isReceiveNow: boolean;
   /** More than one item asks which one the money is for. */
@@ -114,7 +115,7 @@ export function ReceivePaper({ action, brand, caseId, customer, issuer, plot, ho
         {/* The transfer-day paper lists its own rows, so its description is not typed. */}
         {transferRows && <input type="hidden" name="description" value={description} />}
       </>}
-      paper={<MoneyPaper brand={brand} isPreview word={word} issuer={issuer} customer={customer} plot={plot} houseName={houseName} date={todayInBangkok()} label={paymentKinds[kind]} description={description} amountCents={cents}
+      paper={<MoneyPaper brand={brand} isPreview isDetachedHouse word={word} issuer={issuer} customer={customer} plot={plot} houseName={houseName} date={todayInBangkok()} label={paymentKinds[kind]} description={description} amountCents={cents}
         isInstalment={kind === "instalment" || kind === "design_fee"} lines={transfer?.lines} edit={{
           payment: <>
             <fieldset className="flex gap-1.5"><legend className="sr-only">วิธีรับเงิน</legend>

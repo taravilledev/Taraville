@@ -4,6 +4,7 @@ import type { AgreementDetail } from "./agreement-models";
 import { emptyContractPaper, missingPaperFields, type ContractPaper } from "./contract-paper";
 import { todayInBangkok } from "./date";
 import type { SalesCase } from "./models";
+import { latestOf, type newerCustomer } from "./paper-customer";
 import { installmentAmounts } from "./money";
 import type { Problem } from "./quotation-draft";
 
@@ -26,9 +27,9 @@ const progressText = (value?: number | null) => value == null ? "" : String(valu
 
 /** What a new contract takes from its quotation. */
 function quoted(sale: SalesCase, quotation?: Quotation) {
-  const paper = quotation?.payload.paper, customer = sale.customer_snapshot;
-  return { full_name: paper?.customer_name ?? customer?.full_name ?? sale.customer_name, phone: paper?.customer_phone ?? customer?.phone ?? "",
-    site_address: paper?.site_address ?? String(sale.details?.site_address ?? ""), employer_address: paper?.customer_address || customer?.address || "",
+  const paper = quotation?.payload.paper, customer = sale.customer_snapshot, then = quotation?.customer_snapshot;
+  return { full_name: latestOf(paper?.customer_name, customer?.full_name, then?.full_name) ?? customer?.full_name ?? sale.customer_name, phone: latestOf(paper?.customer_phone, customer?.phone, then?.phone) ?? customer?.phone ?? "",
+    site_address: paper?.site_address ?? String(sale.details?.site_address ?? ""), employer_address: latestOf(paper?.customer_address, customer?.address, then?.address) || customer?.address || "",
     conditions: (quotation?.payload.exclusions ?? []).map((text, index) => `${index + 1}. ${text}`).join("\n") };
 }
 
@@ -55,6 +56,11 @@ export function startContract(sale: SalesCase, quotation?: Quotation, saved?: Qu
     paper: saved.payload.contract_paper ?? { ...emptyContractPaper, ...company, employer_address: saved.customer_snapshot?.address || from.employer_address, conditions: saved.payload.additional_terms ?? "" } };
   return { startDate: todayInBangkok(), rows: startRows(), customer,
     paper: { ...emptyContractPaper, ...company, employer_address: from.employer_address, employer_national_id: idCard.length === 13 ? idCard : "", conditions: from.conditions, payment_due_days: 30 } };
+}
+
+/** A saved draft with what was corrected on the customer's record since. */
+export function followCustomer(draft: ContractDraft, { full_name, phone, address }: ReturnType<typeof newerCustomer>): ContractDraft {
+  return { ...draft, customer: { ...draft.customer, ...(full_name && { full_name }), ...(phone && { phone }) }, paper: { ...draft.paper, ...(address && { employer_address: address }) } };
 }
 
 /** Moves a contract to another quotation: what still reads as the old one follows, what was typed stays. A saved draft's conditions are never refilled. */

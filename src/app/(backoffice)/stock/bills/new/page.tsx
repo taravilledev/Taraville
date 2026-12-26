@@ -32,7 +32,7 @@ async function NewBill() {
   return <AppShell staff={staff}>
     {back}
     <div className={`${pageHeaderClass} mt-2`}><div><h1>บันทึกบิลซื้อ</h1><p>บันทึกเป็นร่างก่อน แล้วตรวจและยืนยันเมื่อพร้อม</p></div></div>
-    {list && !list.opening_confirmed && <p className={`${noticeClass} mt-4`}>ยังไม่ได้ยืนยันยอดยกมา ตอนนี้ยืนยันได้เฉพาะบิลที่ทุกรายการลงโครงการ บิลที่มีของเข้าคลังต้องรอผู้บริหารยืนยันยอดยกมาก่อน</p>}
+    {list && !list.opening_confirmed && <p className={`${noticeClass} mt-4`}>ยังไม่ได้ยืนยันยอดยกมา ตอนนี้ยืนยันได้เฉพาะบิลที่ทุกรายการลงไซต์ บิลที่มีของเข้าคลังต้องรอผู้บริหารยืนยันยอดยกมาก่อน</p>}
     <Panel className="mt-6">
       <BillEditor setup={setup} remove={null} confirm={null}
         bill={{ id: null, header: { supplierId: "", billNo: "", billDate: "", vatMode: "", invoiceVat: "" }, lines: [] }}

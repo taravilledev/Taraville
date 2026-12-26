@@ -87,6 +87,9 @@ const inclusive = { house, total_cents: "100000", design_fee_separate: false };
 assert.equal(startQuotation(sale, inclusive).price, "", "A price that included the design fee is not carried over");
 assert.equal(startQuotation(sale, { ...inclusive, design_fee_separate: true }).price, "1000.00");
 assert.equal(startQuotation(sale, { ...inclusive, price_set: false }).isUnpriced, true);
+const named = { ...inclusive, description: "Synthetic house", house: { ...start.house, model: "Synthetic house" } } as Parameters<typeof startQuotation>[1];
+assert.equal(startQuotation(sale, named).description, "", "A saved description that is only the model's name was filled in for the person, so it is not carried over");
+assert.equal(startQuotation(sale, { ...named!, description: "Extra room" }).description, "Extra room");
 console.log("PASS: quotation rules, prices and what a new edition starts from");
 
 const sample = JSON.parse(readFileSync(new URL("../../../scripts/fixtures/quotation-photo-sample.json", import.meta.url), "utf8"));

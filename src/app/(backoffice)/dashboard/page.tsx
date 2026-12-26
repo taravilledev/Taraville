@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { salesCaseList, salesWorkQueue } from "@/lib/sales/queries";
 import { brandLabels } from "@/lib/sales/models";
+import { homeLabel } from "@/lib/nav";
 import { requireStaff } from "@/lib/supabase/staff";
 import { openLeadCount } from "@/lib/walkin/queries";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
@@ -22,7 +23,10 @@ import { ChipLink, chipRowClass } from "@/components/chip-links";
 import { pageHeaderClass } from "@/components/page-header";
 import { noticeClass } from "@/components/notice";
 
-export const metadata = { title: "แดชบอร์ด · Taraville Group", robots: { index: false, follow: false } };
+export async function generateMetadata() {
+  const { staff } = await requireStaff();
+  return { title: `${homeLabel[staff.role]} · Taraville Group`, robots: { index: false, follow: false } };
+}
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const one = (value: string | string[] | undefined) => typeof value === "string" ? value : "";
 const LIST_PARAMS = ["attention", "status", "q", "ownership", "page"];

@@ -6,9 +6,10 @@ import type { CustomerSnapshot } from "../../documents/[id]/contract-parts";
 import type { SummaryFacts } from "../../documents/[id]/booking-draft";
 import { BookingSummaryPaper, type SummaryPayload } from "../../documents/[id]/booking-summary-paper";
 import type { PanelSource } from "../../documents/[id]/paper-word";
+import { NativeSelect } from "@/components/ui/native-select";
 import { formatMoney } from "@/lib/sales/money";
 import { cn } from "@/lib/utils";
-import { fill, MoneyInput } from "./contract-places";
+import { fill, MoneyInput, paperSelect } from "./contract-places";
 import { ItemBoxes } from "./item-boxes";
 import { PaperForm, type Stop } from "./paper-form";
 import { usePaperPanels, type Panel } from "./use-paper-panels";
@@ -40,8 +41,8 @@ export function SummaryPaperForm({ action, facts, last, customer, date, isReserv
         summary={{ ...facts, booking_cents: cents.booking, contract_cents: cents.contract, down_cents: cents.down, down_count: count, balance_cents: balanceCents, conditions: "", freebies: "" }}
         edit={{ booking: money("booking"), contract: money("contract"), down: money("down"), booking_date: day("booking_date"), contract_date: day("contract_date"), down_date: day("down_date"),
           mortgage: terms.payment_method === "loan" ? money("mortgage") : "-",
-          payment_method: <select name="payment_method" aria-label="วิธีชำระ" className={cn(fill, "max-w-full")} value={terms.payment_method} onChange={event => type("payment_method")(event.target.value)}>
-            <option value="" disabled>เลือกวิธีชำระ</option><option value="cash">เงินสด</option><option value="loan">กู้ธนาคาร</option></select>,
+          payment_method: <NativeSelect name="payment_method" aria-label="วิธีชำระ" wrapperClassName={paperSelect} className={`${fill} pr-9`} value={terms.payment_method} onChange={event => type("payment_method")(event.target.value)}>
+            <option value="" disabled>เลือกวิธีชำระ</option><option value="cash">เงินสด</option><option value="loan">กู้ธนาคาร</option></NativeSelect>,
           down_count: <input name="down_count" aria-label="ผ่อนดาวน์กี่งวด" inputMode="numeric" maxLength={2} className={cn(fill, "w-14 text-center")} value={terms.down_count} onChange={event => type("down_count")(event.target.value)} />,
           conditions: <ItemBoxes isOnPaper name="conditions" label="เงื่อนไข" defaultValue={last?.conditions} />, freebies: <ItemBoxes isOnPaper name="freebies" label="ของแถม" defaultValue={last?.freebies} /> }} />} />
     {dialog}

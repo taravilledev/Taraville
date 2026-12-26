@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 
 /** The blue places are the only ones to fill; everything else is the printed paper. */
 export const fill = "min-h-11 min-w-0 rounded-t-sm border-0 border-b-2 border-primary bg-primary-tint px-2 py-1 text-ink pointer-coarse:text-base! focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
+/** Around a `NativeSelect` that is such a place: it stands in a line of words. */
+export const paperSelect = "inline-block max-w-full align-middle";
 
 /** A blue place for an amount in baht. Commas come along when an amount is pasted and are dropped. */
 export function MoneyInput({ className, onChange, ...props }: Omit<ComponentProps<"input">, "onChange"> & { name: string; "aria-label": string; value: string; onChange: (value: string) => void }) {

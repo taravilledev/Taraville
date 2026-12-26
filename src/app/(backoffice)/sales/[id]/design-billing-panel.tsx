@@ -7,6 +7,7 @@ import { formatMoney } from "@/lib/sales/money";
 import { findTask, type Task } from "@/lib/sales/tasks";
 import { DesignTask } from "./tasks/document-tasks";
 import { DesignInstalmentCards } from "./design-instalment-cards";
+import { DrawerForm } from "./drawer-form";
 import * as ws from "./workspace-styles";
 import { Drawer } from "@/components/drawer";
 import { Status } from "@/components/status";
@@ -33,7 +34,7 @@ export function DesignBillingPanel({ sale, finance, agreement, tasks }: { sale: 
       </dl> : <p>เลือกแพ็กเกจและกรอกพื้นที่ใช้สอยจริงก่อนเริ่มเรียกเก็บค่าออกแบบ</p>}
       {canEdit && <div className={ws.actions}>
         <Drawer name="design" title={drawerTitle} trigger={<button type="button" className={buttonVariants({ variant: plan ? "outline" : "default", size: "auto" })}>{drawerTitle}</button>}>
-          <DesignTask sale={sale} finance={finance} key={`${sale.version}:${finance.version}`} />
+          <DrawerForm key={`${sale.version}:${finance.version}`}><DesignTask sale={sale} finance={finance} /></DrawerForm>
         </Drawer>
       </div>}
       {!canEdit && <p className={ws.note}>{plan ? "แก้แพ็กเกจไม่ได้ตามสถานะปัจจุบัน ตรวจบิลและประวัติเงินที่หน้าการเงิน" : "รอผู้มีสิทธิ์กำหนดค่าออกแบบ"}</p>}

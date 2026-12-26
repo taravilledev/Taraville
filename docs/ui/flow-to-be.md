@@ -137,9 +137,9 @@ The same frame with Taraville's own stages (เปิดโครงการ ·
   - Stage tabs show counts. When both brands are shown, the pre-contract stages merge into "ก่อนทำสัญญา".
   - The executive priority chips stay. The header "ตั้งค่า" button goes, because the sidebar has it.
 
-### 3.7 `/summary` — สรุปการเงินบ้านคุณภาพ (FinanceSummary)
+### 3.7 `/summary` — การเงินบ้านคุณภาพ (FinanceSummary)
 
-- **Names.** The sidebar says "การเงินบ้านคุณภาพ"; the page title is "สรุปการเงินบ้านคุณภาพ". The page is BKP only.
+- **Names.** The sidebar and the page title say "การเงินบ้านคุณภาพ"; the printed report is "สรุปการเงินบ้านคุณภาพ". The page is BKP only.
 - **KPI cards.**
   - Five cards, plus "รับสุทธิในช่วง" when a period is set. Clicking a card filters the table.
   - The icon tile is tinted by meaning; the card background stays white.

@@ -2,13 +2,16 @@ import type { ReactNode } from "react";
 import { formatMoney } from "@/lib/sales/money";
 import { formatDate } from "@/lib/sales/date";
 import type { IssuerIdentity } from "@/lib/sales/financial-models";
+import type { PaperCustomer } from "@/lib/sales/paper-customer";
 import { contractMoneyText } from "./contract-money-text";
 import { asPrinted, type PaperWord } from "./paper-word";
 import styles from "./receipt-paper.module.css";
 
 type Props = {
   issuer?: IssuerIdentity | null;
-  customer: { full_name: string; address?: string; phone?: string; salesperson?: string };
+  customer: PaperCustomer;
+  /** Quality House builds detached houses. Papers issued before ADR 0096 decision 11 have no tick and keep none. */
+  isDetachedHouse?: boolean;
   number?: string | null;
   date?: string;
   paidDate?: string;
@@ -30,7 +33,8 @@ type Props = {
 };
 
 export const methods = [["cash", "เงินสด"], ["transfer", "โอน"], ["cheque", "เช็ค"]] as const;
-const buildingTypes = ["บ้านเดี่ยว", "ทาวน์โฮม", "อาคารพาณิชย์", "อื่น ๆ", "ขาย", "ต่อเติม"];
+const detachedHouse = "บ้านเดี่ยว";
+const buildingTypes = [detachedHouse, "ทาวน์โฮม", "อาคารพาณิชย์", "อื่น ๆ", "ขาย", "ต่อเติม"];
 const dateFormat = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" });
 
 export function documentDate(value?: string) {
@@ -46,7 +50,7 @@ export function CheckMark({ label, checked = false }: { label: string; checked?:
 }
 
 export function ReceiptPaper({ issuer, customer, number, date, paidDate, method, payerName, receiverName, label, description,
-  amountCents, isInstalment, isPreview, notice, replacement, invoice, children, edit, word = asPrinted }: Props) {
+  amountCents, isInstalment, isDetachedHouse, isPreview, notice, replacement, invoice, children, edit, word = asPrinted }: Props) {
   const amount = formatMoney(amountCents);
   const Heading = isPreview ? "h3" : "h1";
   const title = invoice?.isCreditSettled ? "สรุปชำระด้วยเครดิตเดิม" : invoice ? "ใบแจ้งชำระ" : "ใบเสร็จรับเงิน";
@@ -62,16 +66,16 @@ export function ReceiptPaper({ issuer, customer, number, date, paidDate, method,
         <div><dt>ชื่อลูกค้า</dt><dd>{word("customer", "full_name", customer.full_name)}</dd></div>
         <div><dt>ที่อยู่</dt><dd>{word("customer", "address", customer.address || "—")}</dd></div>
         <div><dt>โทรศัพท์</dt><dd>{word("customer", "phone", customer.phone || "—")}</dd></div>
-        <div><dt>เลขประจำตัวผู้เสียภาษี</dt><dd>—</dd></div>
+        <div><dt>เลขประจำตัวผู้เสียภาษี</dt><dd>{word("customer", "tax_id", customer.tax_id || "—")}</dd></div>
       </dl>
       <div className={styles.property} aria-label="ประเภทงาน">
-        {buildingTypes.map(type => <CheckMark key={type} label={type} />)}
+        {buildingTypes.map(type => <CheckMark key={type} label={type} checked={isDetachedHouse && type === detachedHouse} />)}
       </div>
       <dl>
         <div><dt>เลขที่เอกสาร</dt><dd>{number ?? (isPreview ? "ยังไม่ออกเลข" : "—")}</dd></div>
         <div><dt>วันที่</dt><dd>{documentDate(date ?? paidDate)}</dd></div>
         {invoice && <div><dt>วันครบกำหนด</dt><dd>{edit?.dueDate ?? <strong>{documentDate(invoice.dueDate)}</strong>}</dd></div>}
-        <div><dt>แปลงที่</dt><dd>—</dd></div>
+        <div><dt>แปลงที่</dt><dd>{word("plot", "plot", "—")}</dd></div>
         <div><dt>ฝ่ายขาย</dt><dd>{word("customer", "salesperson", customer.salesperson || "—")}</dd></div>
       </dl>
     </div>

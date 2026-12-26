@@ -268,6 +268,8 @@ const workAccepted = ok(await rpc("sales_record_acceptance", owner, acceptanceIn
 await grant("financial.view", true);
 const zeroBill = ok(await rpc("sales_issue_invoice", executive, { ...zeroBillInput, p_version: workAccepted.version }));
 assert.equal(zeroBill.credit_settled, true);
+const zeroCancel = await rpc("sales_cancel_invoice", executive, { p_document_id: zeroBill.document_id, p_version: zeroBill.version, p_reason: "Synthetic", p_request_id: randomUUID() });
+assert.deepEqual([zeroCancel.status, zeroCancel.body.message], [400, "invoice_has_payment"], "A bill that credit covers in full is settled, so it stays");
 assert.equal(sql(`select count(*) from private.sales_payments where case_id='${sale.id}'`), "1", "Credit settlement creates no money");
 assert.equal(sql(`select count(*) from private.sales_receipts where case_id='${sale.id}'`), "1", "Credit settlement creates no receipt");
 const depositBill = ok(await rpc("sales_issue_invoice", executive, { p_instalment_id: instalments[0].id, p_version: zeroBill.version,

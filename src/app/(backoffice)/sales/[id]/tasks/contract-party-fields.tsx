@@ -8,5 +8,6 @@ export function ContractClauses({ clauses, onChange, label = "ข้อสัญ
       onChange={event => onChange(clauses.map((value, position) => index === position ? event.target.value : value))} /></label>
       <RemoveButton label={`นำ${label} ${index + start} ออก`} onClick={() => onChange(clauses.filter((_, position) => index !== position))} /></div>)}
     <button type="button" className={styles.textButton} disabled={clauses.length >= 50} onClick={() => onChange([...clauses, ""])}><Plus aria-hidden="true" />เพิ่มข้อสัญญา</button>
+    {clauses.length >= 50 && <span className="text-sm text-muted-foreground">ครบ 50 ข้อแล้ว</span>}
   </div>;
 }

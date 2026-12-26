@@ -13,7 +13,8 @@ export const readInvoice = (doc: SavedDocument) => invoiceSchema.parse(doc.paylo
 
 /** What the receipt and the invoice of a saved document share. */
 const headOf = (doc: SavedDocument) => ({ brand: doc.issuer_snapshot.brand, issuer: doc.issuer_snapshot, customer: doc.customer_snapshot,
-  plot: doc.plot, houseName: doc.house_name, number: doc.number, date: doc.document_date });
+  plot: doc.plot, houseName: doc.house_name, number: doc.number, date: doc.document_date,
+  isDetachedHouse: doc.payload.building_type === "detached_house" });
 
 /** `payload` is given by the page that corrects the receipt, to show the one that replaces it. */
 export function SavedReceipt({ doc, payload = readReceipt(doc), ...preview }: { doc: SavedDocument; payload?: ReturnType<typeof readReceipt>; isPreview?: boolean; notice?: string; word?: PaperWord }) {

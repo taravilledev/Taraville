@@ -29,8 +29,8 @@ export function PaymentDetail({ payment, isDialog }: { payment: Payment; isDialo
   return <>
     <div className="grid min-w-0 gap-5 md:gap-x-10 md:max-[1099px]:grid-cols-2 min-[1100px]:grid-cols-3">
       <div className="grid min-w-0 content-start gap-5 max-[1099px]:[&>section:last-child]:border-b">
-        <Section title="โครงการ"><Facts facts={[
-          ["โครงการ", projectName({ code: payment.project_code, site_name: payment.site_name })], ["แปลงที่", payment.plot_name],
+        <Section title="ไซต์"><Facts facts={[
+          ["ไซต์", projectName({ code: payment.project_code, site_name: payment.site_name })], ["แปลงที่", payment.plot_name],
           ["บริษัท", companyText(payment.cost_company, payment.cost_kind)], ["ประเภท", kindText(payment.cost_kind)]]} /></Section>
         <Section title="จ่ายค่าอะไร"><Facts facts={[
           ["ค่าใช้จ่าย", [...new Set([costGroupLabel[payment.cost_group], payment.category_label])].join(", ")], ["รหัส", payment.account_code]]} /></Section>
@@ -38,7 +38,7 @@ export function PaymentDetail({ payment, isDialog }: { payment: Payment; isDialo
           : <Section title="บันทึกผิด"><div className="grid gap-3">{payment.can_reverse ? <>
           <p className="m-0 text-sm">รายการที่บันทึกแล้วแก้ไม่ได้ ถ้าคีย์ผิดให้ยกเลิกรายการนี้ แล้วบันทึกใหม่ให้ถูก</p>
           <div><ReverseForm id={payment.id} subject={`จ่าย ${payment.payee} ${signedMoney(payment.net_cents)}`} action={reversePayment}
-            effects={["ยอดนี้จะไม่นับในค่าใช้จ่ายโครงการ", "รายการยังเปิดดูย้อนหลังได้"]} /></div></> : <p className="m-0 text-sm text-muted-foreground">รายการที่บันทึกแล้วแก้ไม่ได้ ถ้าคีย์ผิดให้ผู้บริหารยกเลิกรายการ แล้วบันทึกใหม่</p>}</div></Section>}
+            effects={["ยอดนี้จะไม่นับในค่าใช้จ่ายไซต์", "รายการยังเปิดดูย้อนหลังได้"]} /></div></> : <p className="m-0 text-sm text-muted-foreground">รายการที่บันทึกแล้วแก้ไม่ได้ ถ้าคีย์ผิดให้ผู้บริหารยกเลิกรายการ แล้วบันทึกใหม่</p>}</div></Section>}
       </div>
       <div className="grid min-w-0 content-start gap-5 max-md:[&>section:last-child]:border-b min-[1100px]:-ml-5 min-[1100px]:border-l min-[1100px]:pl-5">
         <Section title={<span className="flex flex-wrap items-center gap-2">จ่ายให้ใคร เมื่อไหร่{isUnpaid && <Status tone="waiting">รอจ่าย</Status>}</span>}>

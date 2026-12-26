@@ -21,7 +21,7 @@
 | 5 | Landing pages | none | 1 |
 | 6 | Customer and project pages | none | 1 |
 | 7 | Corrections, refunds, closing | none | 2 |
-| 8 | The four pending decisions | migrations | owner's answers, 4 |
+| 8 | The four decisions, and five things found in phase 7 | one migration, before the code | 4 |
 
 Phases 1 and 2 touch different files and can run side by side. So can 3 and 4 after 2, and 5 and 6 after 1.
 
@@ -129,7 +129,7 @@ Done when: a project goes from opening to the transfer day without typing a valu
 | Document | Change |
 |---|---|
 | Invoice and receipt, design fee included (`payment-paper.tsx`) | give `ReceiptPaper` an `edit` slot and type on it; drop `isReview`; the confirming tick clears when anything on the paper changes; `PaymentPaperPreview` stays for `ConfirmPaymentTask` |
-| Quotation (`quotation-editor.tsx`) | drop `isReview`; the problems now found by `review()` become the missing list on the right; the button stays บันทึกเป็นฉบับใหม่ |
+| Quotation (`quotation-editor.tsx`) | drop `isReview`; the problems now found by `review()` become the missing list on the right; the button stays บันทึกเป็นฉบับใหม่, and a tick confirms it |
 | Construction contract (`contract-wizard.tsx`) | drop `isReview`; same missing list; pulled words as below |
 
 - [x] Contract, pulled from the accepted quotation: house model, floors, rooms, area and price. Pressing one opens a short form that saves a new quotation edition, then the acceptance form (evidence and tick) in the same panel, then returns to the contract. Shut once the contract waits for signature: unlock it first.
@@ -225,22 +225,28 @@ Choices made while building:
 - Refunds, withdrawing a payment, changing and releasing a plot use the forms that also open in drawers and panels, beside a card or the paper they are about. BKP refunds stay in their drawers.
 - The word for money already received opens the receipt when only one can be corrected, and the money tab when there are several.
 
-## Phase 8: pending decisions
+## Phase 8: the four decisions, and what phase 7 found
 
-Nothing here starts before the owner answers. Until then the paper says why the word is shut.
+Answered on 2026-12-25, all as recommended (ADR 0096 decisions 9 to 12). One migration, `20270110100000_sales_paper_decisions.sql`; it goes to production before the code.
 
-| Question | Recommended | Work |
-|---|---|---|
-| Can a customer's address and phone change after signing? | Yes, with a reason, for later papers only. The name stays shut. | new RPC with an event record; a short form for the panel |
-| Do BKP edits on a quotation or contract go back to the customer's record while unsigned? | Yes, as Taraville does | `sales_issue_quotation` and `sales_prepare_contract` also update `customer_snapshot` |
-| Tick บ้านเดี่ยว on BKP invoices and receipts? | Yes | `receipt-paper.tsx`, new papers only |
-| Print the ID card number as the customer's tax number on BKP papers? | Yes, "—" when there is none | read it from the signed contract; `receipt-paper.tsx` |
+| What | Where |
+|---|---|
+| Address and phone change after signing, with a reason, for later papers | RPC `sales_change_customer_contact`; task `edit-contact`, also as the panel behind the two words on a paper (`Panel.only` keeps the other words of the customer shut) |
+| Name, phone and address on a BKP quotation or contract go back to the project while unsigned | `sales_issue_quotation`, `sales_save_contract_draft` (marks the draft `customer_recorded`); prefill rule `latestOf`, draft rule `newerCustomer` in `paper-customer.ts` |
+| Tick บ้านเดี่ยว, print the ID card number as the tax number | written on new documents by `sales_new_document`; `receipt-paper.tsx` |
+| Warning when a project is closed while money waits | `close-form.tsx` |
+| Cancel a BKP instalment invoice without money; one that earlier credit covers in full is settled and stays | `sales_can_cancel_invoice`; link in `finance-collection.ts` |
+| Old and new instalments on the amendment paper | `payload.prints_schedule`; `scheduleChange` in `adjustment-draft.ts` |
+| Addendum text kept from printing to attaching | `sales_addendum_draft`, `sales_keep_addendum_draft` |
+| Leave question on every paper form, on refund, release, withdraw and change forms, and on every drawer of a BKP project; the Back button asks too where the browser lets a page hold it | `PaperForm`; `Beside` in `side-pages.tsx`; `DrawerForm` in `drawer-form.tsx`; `holdBack` in `unsaved-changes-guard.tsx` |
+| A task page opened from a step names that step as its way back; one opened from the overview says "ภาพรวมโครงการ", and one from the money tab "การเงิน" | `task-view.tsx` |
 
-Take the newest definition of each function from the dev database before changing it, not from the oldest migration file. Papers already issued must print as they did.
+New facts are written on the document when it is made and never worked out from its date, so papers already issued print as they did. The rules are checked over HTTP by `scripts/sales-paper-decisions.check.mts`.
 
 ## Risks
 
 - **User manual:** its pictures and the names of three pages go out of date with phase 1. Retake them after the release.
 - **People's habits:** three names change at once. Put the old and new names in the release note.
-- **No preview:** a BKP invoice cannot be cancelled once issued. The tick that clears on any change is the only guard, so test it on its own.
+- **Customer write-back:** a quotation or draft records only what differs from the paper it replaces, unless its page began with the corrected record (`follows_customer`).
+- **No preview:** the tick that clears on any change is the guard before a number is given. A BKP invoice without money can be cancelled since phase 8; one with money, or settled by earlier credit, cannot.
 - **Phone keyboard:** the bottom bar and a paper with many inputs compete for a small screen. Test on a real phone before the release of phases 1 and 3.

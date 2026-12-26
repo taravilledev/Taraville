@@ -11,7 +11,7 @@ const moneyText = load("app/(backoffice)/sales/documents/[id]/contract-money-tex
 const photoContent = load("app/(backoffice)/sales/documents/[id]/photo-contract-content.tsx") as typeof import("../../app/(backoffice)/sales/documents/[id]/photo-contract-content");
 const agreementContent = load("app/(backoffice)/sales/documents/[id]/agreement-content.tsx") as typeof import("../../app/(backoffice)/sales/documents/[id]/agreement-content");
 const { ContractWizard } = load("app/(backoffice)/sales/[id]/tasks/contract-wizard.tsx") as typeof import("../../app/(backoffice)/sales/[id]/tasks/contract-wizard");
-const { startContract, changeQuotation, contractInput, contractProblems, contractSchedule, blanksBeforeLock } = load("lib/sales/contract-draft.ts") as typeof import("./contract-draft");
+const { startContract, changeQuotation, followCustomer, contractInput, contractProblems, contractSchedule, blanksBeforeLock } = load("lib/sales/contract-draft.ts") as typeof import("./contract-draft");
 const { financialSchema } = load("lib/sales/financial-models.ts") as typeof import("./financial-models");
 const { bkpWorkflow } = load("lib/sales/bkp-workflow.ts") as typeof import("./bkp-workflow");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
@@ -120,6 +120,20 @@ assert.equal(fresh.paper.employer_national_id, "1101700230708", "A new contract 
 assert.equal(startContract({ ...owner, customer_snapshot: { ...owner.customer_snapshot, id_card_no: "12345" } }, terms).paper.employer_national_id, "", "An unfinished number is left for the person to type");
 assert.equal(fresh.paper.conditions, "1. No fence\n2. No landscaping");
 const reopened = startContract(owner, terms, { ...draft, payload: { ...draft.payload, contract_paper: newPaper } }, company);
+// A correction to the customer's record after the quotation wins over what the quotation printed (ADR 0096 decision 10).
+const record = { ...owner.customer_snapshot, full_name: "Name", phone: "081", address: "Old address" };
+const printed = { ...terms, customer_snapshot: record, payload: { ...terms.payload, paper: { ...paper, customer_name: "Printed name", customer_phone: "082", customer_address: "Printed address" } } };
+const asPrinted = startContract({ ...owner, customer_snapshot: record }, printed);
+assert.deepEqual([asPrinted.customer.full_name, asPrinted.customer.phone, asPrinted.paper.employer_address], ["Printed name", "082", "Printed address"]);
+const corrected = startContract({ ...owner, customer_snapshot: { ...record, address: "New address" } }, printed);
+assert.deepEqual([corrected.customer.full_name, corrected.customer.phone, corrected.paper.employer_address], ["Printed name", "082", "New address"]);
+const { newerCustomer } = load("lib/sales/paper-customer.ts") as typeof import("./paper-customer");
+const kept = { ...draft, customer_snapshot: record, payload: { ...draft.payload, customer_recorded: true } };
+const change = newerCustomer({ customer_snapshot: { ...record, phone: "099", address: " " } }, kept);
+assert.deepEqual(JSON.parse(JSON.stringify(change)), { phone: "099" }, "Only what was corrected, and an emptied value is not a correction");
+assert.equal(followCustomer(asPrinted, change).customer.phone, "099"); assert.equal(followCustomer(asPrinted, change).customer.full_name, "Printed name");
+assert.equal(Object.keys(newerCustomer({ customer_snapshot: record }, { ...kept, customer_snapshot: { ...record, address: "" } })).length, 0, "An address left out of the draft is not a correction");
+assert.equal(Object.keys(newerCustomer({ customer_snapshot: { ...record, phone: "099" } }, { ...kept, payload: draft.payload })).length, 0, "A draft from before that rule never wrote to the record");
 assert.ok(reopened.paper.employer_national_id === "" && reopened.paper.conditions === "" && reopened.paper.contractor_name === "", "A saved draft is never refilled");
 const newer = { ...terms, id: id(7), revision: 2, payload: { ...terms.payload, exclusions: ["No pool"], paper: { ...paper, customer_name: "Second signer", site_address: "Second site" } } };
 const moved = changeQuotation({ ...fresh, customer: { ...fresh.customer, site_address: "Typed site" } }, owner, terms, newer, false);

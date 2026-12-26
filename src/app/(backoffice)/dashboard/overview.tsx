@@ -53,7 +53,7 @@ export function DashboardOverview({ data, groups, brand }: { data: DashboardOver
 
       <section className={styles.column} aria-labelledby="dashboard-due">
         <div className={styles.heading}><div><h2 id="dashboard-due">บิลที่ต้องตามเก็บ</h2><p className={styles.meta}>เกินกำหนดและครบกำหนดภายใน 7 วัน</p></div>
-          <Link className={styles.action} href="/summary" prefetch={false}>สรุปการเงินบ้านคุณภาพ</Link></div>
+          <Link className={styles.action} href="/summary" prefetch={false}>การเงินบ้านคุณภาพ</Link></div>
         {data.due.length > 0 ? <DataTable label="บิลที่ต้องตามเก็บ">
           <thead><tr><th scope="col">โครงการ</th><th scope="col">งวด</th><th scope="col">ครบกำหนด</th><th scope="col" className="text-end!">ค้าง (บาท)</th></tr></thead>
           <tbody>{[...data.due].sort((a, b) => a.due_date.localeCompare(b.due_date)).map(item => <DataRow key={`${item.group}:${item.id}`}>

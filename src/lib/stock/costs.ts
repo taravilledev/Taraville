@@ -69,7 +69,7 @@ export type CostProject = z.infer<typeof projectSchema>[number];
 export async function costProjects(supabase: Supabase): Promise<CostProject[]> {
   const { data, error } = await supabase.rpc("stock_cost_projects");
   const parsed = error ? null : projectSchema.safeParse(data);
-  if (!parsed?.success) throw new Error("โหลดรายการโครงการไม่ได้ กรุณาลองใหม่");
+  if (!parsed?.success) throw new Error("โหลดรายการไซต์ไม่ได้ กรุณาลองใหม่");
   return parsed.data;
 }
 

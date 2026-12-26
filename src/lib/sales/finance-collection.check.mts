@@ -21,7 +21,7 @@ const { financialSchema } = load("./financial-models.ts", { "./models": models }
 const paper = load("./contract-paper.ts");
 const agreementInputs = load("./agreement-inputs.ts", { "./contract-paper": paper });
 const { agreementSchema } = load("./agreement-models.ts", { "./contract-paper": paper, "./models": models, "./agreement-inputs": agreementInputs }) as typeof import("./agreement-models");
-const { collectionRows, collectionSummary } = load("./finance-collection.ts", { "./tasks": tasks, "./money": money, "./date": load("./date.ts") }) as typeof import("./finance-collection");
+const { collectionRows, collectionSummary, reportRows } = load("./finance-collection.ts", { "./tasks": tasks, "./money": money, "./date": load("./date.ts") }) as typeof import("./finance-collection");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const finance = financialSchema.parse({ case_id: id(1), version: 1, issuer_ready: true, can_change_design: true,
   design_plan: { tier: "under150", usable_area: "53", total_cents: "1200000", instalments: ["350000", "350000", "500000"], note: "" },
@@ -116,6 +116,14 @@ assert.equal(credited.filter, "complete"); assert.equal(credited.primaryAction, 
 const closedCredit = collectionRows(id(1), finance, { ...agreement, instalments: [{ ...credit, invoice_id: id(10) }] }, [], true).at(-1)!;
 assert.equal(closedCredit.status, "ครบยอดแล้ว"); assert.equal(closedCredit.filter, "complete");
 const invoiced = { ...accepted, invoice_id: id(10), invoice_document_id: id(11), balance: { outstanding_cents: "700000", allocated_cents: "200000", net_cents: "900000", is_active: true } };
+const cancellable = collectionRows(id(1), finance, { ...agreement, instalments: [invoiced] }, [task("cancel-invoice", id(11))]).at(-1)!;
+assert.equal(cancellable.links.map(link => link.label).join("|"), "ดูบิล / เครดิต|ยกเลิกใบแจ้งชำระ", "An instalment invoice without money can be cancelled from its row");
+assert.match(cancellable.links[1].href, /task=cancel-invoice/);
+assert.equal(collectionRows(id(1), finance, { ...agreement, instalments: [invoiced] }, []).at(-1)!.links.length, 1);
+// A deposit needs no acceptance, so its bill holds the only date; late money on the page is counted from it.
+const deposit = { ...invoiced, acceptance_date: null, due_date: null, invoice_due_date: "2026-11-30" };
+assert.equal(reportRows(id(1), finance, { ...agreement, instalments: [deposit] }, false).at(-1)!.due, "2026-11-30");
+assert.equal(collectionRows(id(1), finance, { ...agreement, instalments: [{ ...invoiced, invoice_due_date: "2026-12-20" }] }, []).at(-1)!.dueDate, "2026-12-20", "The bill's date wins over the instalment's");
 assert.equal(collectionSummary(finance, { ...agreement, instalments: [invoiced] }).contractRemaining, "700000");
 assert.equal(collectionSummary(finance, { ...agreement, instalments: [{ ...invoiced, balance: { ...invoiced.balance, is_active: false, outstanding_cents: "0" } }] }).contractRemaining, "900000");
 rows = collectionRows(id(1), finance, { ...agreement, instalments: [invoiced] }, [task("prepare-instalment", row.id)]);

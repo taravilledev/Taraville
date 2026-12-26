@@ -68,7 +68,7 @@ async function Bills({ searchParams }: { searchParams: Promise<Search> }) {
       <div><h1>บิลซื้อ</h1><p>บิลของที่รับแล้ว ยืนยันแล้วของเข้าคลังหรือลงต้นทุนไซต์ทันที</p></div>
       <Link className={primaryActionClass} href="/stock/bills/new" prefetch={false}><Plus aria-hidden="true" />บันทึกบิลซื้อ</Link>
     </div>
-    {!data.opening_confirmed && <p className={`${noticeClass} mt-4`}>ยังไม่ได้ยืนยันยอดยกมา ตอนนี้ยืนยันได้เฉพาะบิลที่ทุกรายการลงโครงการ บิลที่มีของเข้าคลังต้องรอผู้บริหารยืนยันยอดยกมาก่อน</p>}
+    {!data.opening_confirmed && <p className={`${noticeClass} mt-4`}>ยังไม่ได้ยืนยันยอดยกมา ตอนนี้ยืนยันได้เฉพาะบิลที่ทุกรายการลงไซต์ บิลที่มีของเข้าคลังต้องรอผู้บริหารยืนยันยอดยกมาก่อน</p>}
     {drafts.length > 0 && <DraftCards drafts={drafts} names={names} />}
     <CostFilterForm path="/stock/bills" label="ค้นหาบิลซื้อ" keep={{ status: tab === "confirmed" ? undefined : tab }} className="mt-5 flex flex-wrap items-center gap-2">
       <SearchBox defaultValue={query.q ?? ""} placeholder="เลขที่ ผู้ขาย หรือเลขบิลผู้ขาย" />

@@ -29,7 +29,10 @@ export const addressPartsSchema = z.object({ house_no: part, moo: part, soi: par
 // Writers require a name, but the DB only checks the snapshot is an object; a blank name must not crash the page.
 export const customerSnapshotSchema = z.object({ full_name: z.string().default(""), phone: z.string().default(""), address: z.string().default(""), nickname: z.string().default(""), salesperson: z.string().default(""),
   // ADR 0088: printed on the reservation and sale contracts.
-  id_card_no: z.string().optional(), birth_date: z.string().optional(), address_parts: addressPartsSchema.optional() });
+  id_card_no: z.string().optional(), birth_date: z.string().optional(), address_parts: addressPartsSchema.optional(),
+  // Only on a Baan Kunapap invoice or receipt issued since ADR 0096 decision 12: the ID card number of the signed contract.
+  tax_id: z.string().optional() });
+export type CustomerSnapshot = z.infer<typeof customerSnapshotSchema>;
 export const caseSummarySchema = z.object({
   id: z.uuid(), code: z.string(), brand: brandSchema, lead_id: z.uuid(), responsible_id: z.uuid(),
   status: z.enum(["draft", "reserved", "contracted", "completed", "cancelled"]),

@@ -2,13 +2,14 @@ import { randomUUID } from "node:crypto";
 import type { ReactNode } from "react";
 import { addressPartKeys } from "@/lib/sales/models";
 import { salesBootstrap } from "@/lib/sales/queries";
-import { taskHref, type TaskName } from "@/lib/sales/tasks";
+import { taskHref, taskLabels, type TaskName } from "@/lib/sales/tasks";
 import type { PanelSource } from "../../documents/[id]/paper-word";
 import { DevelopmentForm } from "../../settings/catalog/development-form";
 import { UnitForm } from "../../settings/catalog/unit-form";
 import { CompanyForm } from "../../settings/issuers/company-form";
 import { loadIssuer } from "../../settings/issuers/issuer-data";
 import { CaseForm } from "../case-form";
+import { ContactForm } from "../contact-form";
 import { BookingSummaryTask } from "./booking-summary-task";
 import type { Shut } from "./contract-places";
 import { ChangeUnitTask } from "./exception-tasks";
@@ -16,6 +17,7 @@ import type { TaskData } from "./task-data";
 import type { Panel } from "./use-paper-panels";
 
 const customerFields = ["full_name", "nickname", "phone", "salesperson", "id_card_no", "birth_date", "address", ...addressPartKeys.map(key => `address_${key}`)];
+const contactFields = ["phone", "address"];
 export const priceFields = ["list_price", "promotion_price", "discount", "model", "usable_area"];
 const redoAll = "เปลี่ยนแล้วต้องทำสรุปการจองและสัญญาจองใหม่";
 const later = "ใช้กับเอกสารที่ออกหลังจากนี้ ฉบับที่ออกแล้วไม่เปลี่ยน";
@@ -28,6 +30,15 @@ export const panel = (title: string, note: string, shut: Shut, form: ReactNode):
 const hasSigned = ({ sale }: TaskData) => sale.status !== "draft" && sale.status !== "reserved";
 const amendPage = ({ sale, tasks = [] }: TaskData) => tasks.some(task => task.name === "amend") ? { href: taskHref(sale.id, "amend"), label: "ไปทำข้อตกลงแก้ไขสัญญา" } : undefined;
 export const signedDeal = (data: TaskData): Shut => ({ why: "มาจากสัญญาที่ลงนามแล้ว ถ้าตกลงเปลี่ยนกันให้ทำข้อตกลงแก้ไขสัญญา", page: amendPage(data) });
+
+/** Signing leaves two things about a customer open, and only for papers made later (ADR 0096 decision 9). */
+function signedCustomer({ sale, tasks = [] }: TaskData): Panel {
+  const title = taskLabels["edit-contact"];
+  if (sale.status === "cancelled") return { title, shut: { why: "โครงการนี้จบแล้ว ข้อมูลลูกค้าจึงแก้ไม่ได้" } };
+  if (!tasks.some(task => task.name === "edit-contact")) return { title, shut: preparer };
+  return { title, note: later, form: <ContactForm sale={sale} requestId={randomUUID()} />,
+    only: { fields: contactFields, otherwise: { why: "ลงนามสัญญาแล้ว เปลี่ยนได้เฉพาะที่อยู่และเบอร์โทร ค่านี้เป็นไปตามสัญญา" } } };
+}
 
 /** Straight to the receipt when only one can be corrected; otherwise to the list to pick from. */
 export function receiptPage({ sale, finance, tasks = [] }: TaskData) {
@@ -46,16 +57,18 @@ async function sharedPanels(data: TaskData, supabase: Awaited<ReturnType<typeof 
   const { sale, isExecutive, tasks = [] } = data;
   const issuer = isExecutive ? await loadIssuer(supabase, sale.brand) : undefined;
   return { issuer, panels: {
-    customer: panel("แก้ข้อมูลลูกค้า", later, hasSigned(data) ? { why: "ลงนามสัญญาแล้ว และตอนนี้ยังไม่มีขั้นตอนแก้ชื่อ ที่อยู่ เบอร์โทร หลังลงนาม" } : preparer,
-      !hasSigned(data) && tasks.some(task => task.name === "edit-case") ? <CaseForm sale={sale} requestId={randomUUID()} only={customerFields} /> : null),
+    customer: hasSigned(data) ? signedCustomer(data)
+      : panel("แก้ข้อมูลลูกค้า", later, preparer, tasks.some(task => task.name === "edit-case") ? <CaseForm sale={sale} requestId={randomUUID()} only={customerFields} /> : null),
     company: panel("บริษัทผู้ออกเอกสาร", "มีผลกับเอกสารทุกฉบับที่พิมพ์หลังจากนี้ ฉบับที่ลงนามแล้วไม่เปลี่ยน", executive, issuer ? <CompanyForm brand={sale.brand} issuer={issuer} requestId={randomUUID()} /> : null),
     paid: { title: "เงินที่รับแล้ว", shut: { why: "รวมจากใบเสร็จที่ออกแล้ว ถ้าใบเสร็จผิดให้แก้ที่ใบเสร็จ", page: receiptPage(data) } },
   } satisfies Partial<Record<PanelSource, Panel>> };
 }
-/** The same for a Baan Kunapap receipt or invoice: it has no plot, and its amounts come from the signed contract unless `deal` says otherwise. */
+/** The same for a Baan Kunapap receipt or invoice: it has no plot, its tax number and amounts come from the signed contract, unless `deal` says otherwise. */
 export async function loadBkpPanels(data: TaskData, deal: Panel = { title: "ยอดและงวดตามที่ตกลงไว้", shut: signedDeal(data) }) {
   const { supabase } = await salesBootstrap();
-  return { ...(await sharedPanels(data, supabase)).panels, deal };
+  const { panels: { customer, ...panels } } = await sharedPanels(data, supabase);
+  return { ...panels, deal, plot: { title: "แปลงที่", shut: { why: "งานของบ้านคุณภาพไม่มีเลขแปลง ช่องนี้จึงพิมพ์เป็นขีด" } } satisfies Panel,
+    customer: customer.shut || customer.only ? customer : { ...customer, only: { fields: customerFields, otherwise: { why: "เลขนี้มาจากสัญญาก่อสร้างที่ลงนามแล้ว โครงการนี้ยังไม่ได้ลงนาม ช่องนี้จึงว่าง" } } } };
 }
 
 /**

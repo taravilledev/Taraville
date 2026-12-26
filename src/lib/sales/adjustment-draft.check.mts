@@ -4,7 +4,7 @@ import { loadWith } from "../load-for-check.mjs";
 
 const load = loadWith({});
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
-const { amendProblem, amendTotals, cancelText, closingAmounts, moneyInHand, retainedFor, typedCents } = load("lib/sales/adjustment-draft.ts") as typeof import("./adjustment-draft");
+const { amendProblem, amendTotals, cancelText, closingAmounts, moneyInHand, retainedFor, scheduleChange, typedCents } = load("lib/sales/adjustment-draft.ts") as typeof import("./adjustment-draft");
 
 assert.equal(typedCents("1,250.5"), "125050");
 for (const wrong of ["", "abc", "-1", "1.234"]) assert.equal(typedCents(wrong), null, `"${wrong}" is not an amount`);
@@ -22,6 +22,13 @@ assert.equal(retainedFor("all", "8000", ""), "0");
 assert.equal(retainedFor("amount", "8000", "30"), "3000");
 assert.equal(retainedFor("amount", "8000", ""), null);
 assert.equal(cancelText("all", " ย้ายงาน "), "ยกเลิกการจอง/สัญญา · คืนเงินทั้งหมด · เหตุผล: ย้ายงาน", "the text the database keeps does not change");
+
+// The old and new instalment table: a row still being typed has no new amount, and then there is no new total either.
+const before = [{ id: "a", label: "งวด 1", gross_cents: "100000", credit_cents: "0" }, { id: "b", label: "งวด 2", gross_cents: "200000", credit_cents: "0" }];
+const typed = scheduleChange({ previous_schedule: before, revised_amounts: [{ id: "a", gross_cents: "150000", credit_cents: "0" }, { id: "b", gross_cents: "180000", credit_cents: "0" }] });
+assert.deepEqual([typed.before, typed.after, ...typed.rows.map(row => row.change)], ["300000", "330000", "50000", "-20000"]);
+const half = scheduleChange({ previous_schedule: before, revised_amounts: [{ id: "a", gross_cents: "150000", credit_cents: "0" }] });
+assert.deepEqual([half.before, half.after, half.rows[1].change], ["300000", undefined, undefined]);
 
 const rows = [{ id: "a", label: "งวด 1", oldGross: "100000", gross: "1000", credit: "0" }, { id: "b", label: "งวด 2", oldGross: "200000", gross: "2,400", credit: "100" }];
 assert.equal(amendProblem(rows), null);

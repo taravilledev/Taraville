@@ -61,12 +61,12 @@ export function IssueEditor({ projects, products, lots, showCost, initialProduct
   return <>
     <h2>เบิกไปที่</h2>
     <div className="grid gap-3 min-[641px]:grid-cols-3">
-      <Field><FieldLabel htmlFor="issue-project">โครงการ *</FieldLabel>
+      <Field><FieldLabel htmlFor="issue-project">ไซต์ *</FieldLabel>
         <NativeSelect id="issue-project" value={projectId} onChange={event => { setProjectId(event.target.value); setPlotId(""); }}>
-          <option value="">เลือกโครงการ</option>
+          <option value="">เลือกไซต์</option>
           {projects.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </NativeSelect>
-        <p className={formHintClass}>แสดงเฉพาะโครงการที่ใช้งานอยู่</p></Field>
+        <p className={formHintClass}>แสดงเฉพาะไซต์ที่ใช้งานอยู่</p></Field>
       <Field><FieldLabel htmlFor="issue-plot">แปลง</FieldLabel>
         <NativeSelect id="issue-plot" value={plotId} disabled={plots.length === 0} onChange={event => setPlotId(event.target.value)}>
           <option value="">ไม่ระบุแปลง</option>
@@ -126,6 +126,6 @@ export function IssueEditor({ projects, products, lots, showCost, initialProduct
       <a className={secondaryActionClass} href="/stock/on-hand">ยกเลิก</a>
       <button type="button" className={primaryActionClass} disabled>ยืนยันเบิก</button>
     </div>}
-    {!ready && shortCount === 0 && <p className={formHintClass}>{!projectId ? "เลือกโครงการ" : rows.length === 0 ? "เพิ่มสินค้าที่จะเบิกอย่างน้อย 1 รายการ" : "ตรวจจำนวนที่เบิกให้ถูกต้องก่อน"}แล้วจึงยืนยันเบิกได้</p>}
+    {!ready && shortCount === 0 && <p className={formHintClass}>{!projectId ? "เลือกไซต์" : rows.length === 0 ? "เพิ่มสินค้าที่จะเบิกอย่างน้อย 1 รายการ" : "ตรวจจำนวนที่เบิกให้ถูกต้องก่อน"}แล้วจึงยืนยันเบิกได้</p>}
   </>;
 }

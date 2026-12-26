@@ -2,7 +2,7 @@
 // Pure on purpose: the next step, the task lists and the page guard all read this one function.
 import type { DesignFacts } from "./case-progress";
 export const taskLabels = {
-  "edit-case": "แก้ข้อมูลการขาย", reserve: "ทำสัญญาจอง", design: "กำหนดค่าออกแบบ",
+  "edit-case": "แก้ข้อมูลการขาย", "edit-contact": "แก้ที่อยู่และเบอร์โทรลูกค้า", reserve: "ทำสัญญาจอง", design: "กำหนดค่าออกแบบ",
   "issue-quotation": "ออกใบเสนอราคา", "accept-quotation": "บันทึกลูกค้ายอมรับใบเสนอราคา", "prepare-contract": "เตรียมสัญญาสำหรับลงนาม",
   "sign-contract": "บันทึกลงนามสัญญา", "booking-summary": "บันทึกสรุปการจอง", "sign-property-contract": "ทำสัญญาจะซื้อจะขาย",
   "contract-addendum": "เพิ่มข้อตกลงแนบท้ายสัญญา",
@@ -75,6 +75,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
   const add = (name: TaskName, row?: string, group: Task["group"] = "main") => out.push({ name, row, label: taskLabel(name, brand), group });
   const prepare = can["financial.prepare"]; const preContract = status === "draft" || status === "reserved";
   if (prepare && preContract) add("edit-case");
+  if (prepare && (status === "contracted" || status === "completed")) add("edit-contact");
   if (brand === "BAAN_KUNAPAP") {
     if ((status === "contracted" || status === "completed") && can["financial.view"] && can["contract.amend"])
       for (const doc of ctx.contracts.filter(item => item.state === "signed")) add("contract-addendum", doc.id);

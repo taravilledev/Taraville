@@ -25,7 +25,9 @@ export function OverviewSection({ data, houseBrief }: { data: SummaryData; house
   return <>
     <WorkCard title={isTaraville ? "ข้อมูลงาน" : "ข้อมูลลูกค้าและโครงการ"}>
       <WorkFacts rows={facts} />
-      <WorkActions><TaskLink data={data} name="edit-case" />{!isTaraville && <TaskLink data={data} name="complete-case" />}</WorkActions>
+      <WorkActions><TaskLink data={data} name="edit-case" /><TaskLink data={data} name="edit-contact" />{!isTaraville && <TaskLink data={data} name="complete-case" />}
+        {/* Its tab, โอนและส่งมอบ, needs the right to see money; the right to record these days does not. */}
+        {isTaraville && !sale.can_finance && <TaskLink data={data} name="record-handover" />}</WorkActions>
     </WorkCard>
     {houseBrief}
     {!sale.can_finance && <p className={noticeClass}>คุณดูข้อมูลงานได้ แต่ไม่มีสิทธิ์ดูเอกสารและข้อมูลการเงินของรายการนี้ ให้ผู้บริหารตรวจสอบสิทธิ์หากจำเป็นต้องใช้</p>}

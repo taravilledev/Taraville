@@ -4,6 +4,7 @@ import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { confirmPayment } from "../../money-actions";
 import { PaymentPaperPreview } from "./payment-paper";
 import { paymentKinds, type FinancialDetail } from "@/lib/sales/financial-models";
+import { paperCustomer } from "@/lib/sales/paper-customer";
 import type { TaskData } from "./task-data";
 import { idOf } from "./task-data";
 import { checkRowClass } from "@/components/check-row";
@@ -14,8 +15,9 @@ import { buttonVariants } from "@/components/ui/button";
 export function PendingReceipt({ sale, finance, agreement, payment }: Pick<TaskData, "sale" | "finance"> & { agreement?: TaskData["agreement"]; payment: FinancialDetail["pending"][number] }) {
   const lines = payment.is_transfer && agreement
     ? spreadTransfer(transferDay(agreement.instalments).rows, payment.amount_cents, payment.clears_first ?? "house").lines : undefined;
-  return <PaymentPaperPreview brand={sale.brand} issuer={finance?.issuer} plot={finance?.plot} houseName={finance?.house_name} customerName={sale.customer_name} customerAddress={sale.customer_snapshot?.address}
-      customerPhone={sale.customer_snapshot?.phone} salesperson={sale.customer_snapshot?.salesperson} receiptKind={payment.kind}
+  const customer = paperCustomer(sale, agreement);
+  return <PaymentPaperPreview brand={sale.brand} issuer={finance?.issuer} plot={finance?.plot} houseName={finance?.house_name} customerName={customer.full_name} customerAddress={customer.address}
+      customerPhone={customer.phone} customerTaxId={customer.tax_id} salesperson={customer.salesperson} receiptKind={payment.kind}
       label={paymentKinds[payment.kind]} amountCents={payment.amount_cents} date={payment.paid_date} method={payment.method}
       payerName={payment.payer_name} description={payment.description} lines={lines} />;
 }
