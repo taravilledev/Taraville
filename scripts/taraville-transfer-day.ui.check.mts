@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 // @ts-expect-error Node runs this check directly.
-import { amount, api, headers, onSale, openTask, page, paperShows, png, receive, sale, sql, submit, walk } from "./taraville-ui.mts";
+import { amount, api, everyWordAnswers, headers, onSale, openTask, page, paperShows, png, receive, sale, sql, submit, walk } from "./taraville-ui.mts";
 
 // The transfer day through the real screens: over-loan tax, settlement paper, a short payment, the rest, and its receipt.
 // Rules and refusals belong in taraville-transfer-day.check.mts and taraville-collection-points.check.mts, which need no browser.
 
 // ---- Fixture: signed over the API with 10,000 booked, so 1,890,000 is left: 100,000 for the contract day and the rest for the transfer day.
-const summary = (await onSale("sales_save_booking_summary", { p_input: { payment_method: "cash", booking_cents: "1000000", contract_cents: "10000000", down_cents: "0" } })).document_id;
+const summary = (await onSale("sales_save_booking_summary", { p_input: { payment_method: "loan", mortgage_cents: "214000000", booking_cents: "1000000", contract_cents: "10000000", down_cents: "0" } })).document_id;
 await onSale("sales_confirm_reservation", { p_summary_id: summary, p_has_id_card: true, p_has_house_registration: true });
 await onSale("sales_receive_payment", { p_funds_confirmed: true, p_input: { kind: "booking", amount_cents: "1000000", method: "cash", paid_date: "2026-11-11",
   payer_name: "Synthetic payer", description: "Synthetic booking" } });
@@ -22,10 +22,15 @@ const ticked = () => page.locator('[aria-label="ประเภททรัพ�
 
 await walk("Taraville transfer day in the browser", async () => {
   await openTask("transfer-amount");
-  await page.getByLabel("ยอดที่กู้เกินราคาซื้อจริง (บาท)").fill("240000");
+  assert.equal(await page.getByLabel("ยอดที่กู้เกินราคาซื้อจริง (บาท)").inputValue(), "240000.00", "the loan on the booking summary, less the price");
   assert.equal(await page.getByLabel("ภาษีส่วนต่าง 4.3% (บาท)").inputValue(), "10320.00");
   await page.getByLabel("ค่าโอนกรรมสิทธิ์ (บาท)").fill("20000");
   await page.getByLabel("ค่ามิเตอร์น้ำและไฟฟ้า (บาท)").fill("15000");
+  await everyWordAnswers();
+  await page.locator('[data-go="customer.full_name"]').click();
+  await page.getByText("ยังไม่มีขั้นตอนแก้ชื่อ ที่อยู่ เบอร์โทร หลังลงนาม").first().waitFor(); // signed: the word says why it is shut
+  await page.keyboard.press("Escape");
+  await page.getByText("ลูกค้าจ่ายวันโอน 1,935,320.00 บาท").waitFor(); // the total before it is saved
   await submit("บันทึกยอดวันโอน");
   await paperShows("settlement", ["ภาษีส่วนต่าง 4.3% (จาก 240,000.00) 10,320.00", "ยอดที่ลูกค้าต้องชำระวันโอน 1,935,320.00"]);
   console.log("ok: the form works out the over-loan tax and the settlement paper adds it");

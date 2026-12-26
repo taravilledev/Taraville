@@ -28,6 +28,7 @@ const receiptPaper = load("../../documents/[id]/receipt-paper.tsx", {
   "./receipt-paper.module.css": { default: {} },
 }) as typeof import("../../documents/[id]/receipt-paper");
 const taravilleReceipt = load("../../documents/[id]/taraville-receipt-paper.tsx", {
+  "./paper-word": load("../../documents/[id]/paper-word.ts"),
   "@/lib/sales/house-type": load("../../../../../lib/sales/house-type.ts"),
   "@/lib/sales/transfer-day": load("../../../../../lib/sales/transfer-day.ts"),
   "@/lib/sales/money": load("../../../../../lib/sales/money.ts"),

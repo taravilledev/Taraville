@@ -1,0 +1,60 @@
+import { randomUUID } from "node:crypto";
+import type { ReactNode } from "react";
+import { addressPartKeys } from "@/lib/sales/models";
+import { salesBootstrap } from "@/lib/sales/queries";
+import { taskHref, type TaskName } from "@/lib/sales/tasks";
+import type { PanelSource } from "../../documents/[id]/paper-word";
+import { DevelopmentForm } from "../../settings/catalog/development-form";
+import { UnitForm } from "../../settings/catalog/unit-form";
+import { CompanyForm } from "../../settings/issuers/company-form";
+import { loadIssuer } from "../../settings/issuers/issuer-data";
+import { CaseForm } from "../case-form";
+import { BookingSummaryTask } from "./booking-summary-task";
+import type { Shut } from "./contract-places";
+import { ChangeUnitTask } from "./exception-tasks";
+import type { TaskData } from "./task-data";
+import type { Panel } from "./use-paper-panels";
+
+const customerFields = ["full_name", "nickname", "phone", "salesperson", "id_card_no", "birth_date", "address", ...addressPartKeys.map(key => `address_${key}`)];
+export const priceFields = ["list_price", "promotion_price", "discount", "model", "usable_area"];
+const redoAll = "เปลี่ยนแล้วต้องทำสรุปการจองและสัญญาจองใหม่";
+const later = "ใช้กับเอกสารที่ออกหลังจากนี้ ฉบับที่ออกแล้วไม่เปลี่ยน";
+
+export const forbidden = (who: string): Shut => ({ why: `บัญชีของคุณแก้ส่วนนี้ไม่ได้ แจ้ง${who}ให้แก้ แล้วเปิดหน้านี้ใหม่` });
+export const preparer = forbidden("ผู้ที่มีสิทธิ์ทำเอกสารการเงิน"), catalogManager = forbidden("ผู้ที่มีสิทธิ์จัดการโครงการและแปลง"), executive = forbidden("ผู้บริหาร");
+/** A form that is there opens; without one the word says why. */
+export const panel = (title: string, note: string, shut: Shut, form: ReactNode): Panel => form ? { title, note, form } : { title, shut };
+
+/**
+ * The form behind every pulled word of a Taraville paper, or why it is shut (ADR 0096). Signing shuts the customer, the price, the plot and
+ * the summary: from then on they change by an amendment. `notes` say what a change means for the paper that is open.
+ */
+export async function loadPaperPanels(data: TaskData, { saleFields = priceFields, notes = {} }: { saleFields?: string[]; notes?: Partial<Record<"sale" | "unit" | "summary", string>> } = {}) {
+  const { sale, reservation, finance, isExecutive, tasks = [] } = data;
+  const { supabase, workspace } = await salesBootstrap();
+  const issuer = isExecutive ? await loadIssuer(supabase, "TARAVILLE") : undefined;
+  const development = workspace.developments.find(item => item.units.some(unit => unit.id === sale.unit_id)), unit = development?.units.find(item => item.id === sale.unit_id);
+  const can = (name: TaskName) => tasks.some(task => task.name === name);
+  const isSigned = sale.status !== "draft" && sale.status !== "reserved";
+  const pageOf = (name: TaskName, label: string) => can(name) ? { href: taskHref(sale.id, name), label } : undefined;
+
+  const deal: Shut = isSigned ? { why: "มาจากสัญญาที่ลงนามแล้ว ถ้าตกลงเปลี่ยนกันให้ทำข้อตกลงแก้ไขสัญญา", page: pageOf("amend", "ไปทำข้อตกลงแก้ไขสัญญา") }
+    : { why: "มาจากสัญญาจองที่ทำไว้ ถ้าตกลงยอดใหม่ ให้ทำสรุปการจองและสัญญาจองใหม่", page: pageOf("booking-summary", "ไปทำสรุปการจองใหม่") };
+  const signedUnit: Shut = { ...deal, page: pageOf("change-unit", "ไปเปลี่ยนแปลงที่จอง") ?? deal.page };
+  const noUnit: Shut = !can("edit-case") ? preparer : sale.status === "draft" ? { why: "เลือกแปลงไว้ตอนเปิดงานขาย เปลี่ยนได้หลังทำสัญญาจองแล้ว" } : { why: "ตอนนี้ไม่มีแปลงว่างอื่นให้เปลี่ยน" };
+  const beforeSigning = (name: TaskName, form: ReactNode) => !isSigned && can(name) ? form : null;
+  const panels = {
+    customer: panel("แก้ข้อมูลลูกค้า", later, isSigned ? { why: "ลงนามสัญญาแล้ว และตอนนี้ยังไม่มีขั้นตอนแก้ชื่อ ที่อยู่ เบอร์โทร หลังลงนาม" } : preparer,
+      beforeSigning("edit-case", <CaseForm sale={sale} requestId={randomUUID()} only={customerFields} />)),
+    sale: panel("แก้ข้อมูลการขาย", notes.sale ?? redoAll, isSigned ? deal : preparer, beforeSigning("edit-case", <CaseForm sale={sale} requestId={randomUUID()} only={saleFields} />)),
+    unit: panel("เปลี่ยนแปลงที่จอง", notes.unit ?? redoAll, isSigned ? signedUnit : noUnit, beforeSigning("change-unit", <ChangeUnitTask {...data} />)),
+    summary: panel("บันทึกสรุปการจอง", notes.summary ?? "บันทึกใหม่แล้วต้องทำสัญญาจองใหม่", isSigned ? deal : preparer, beforeSigning("booking-summary", <BookingSummaryTask sale={sale} reservation={reservation} />)),
+    plot: panel("แก้ข้อมูลแปลง", `ข้อมูลแปลงนี้${later}`, catalogManager, workspace.can_catalog && development && unit
+      ? <UnitForm developmentId={development.id} unit={unit} models={workspace.house_models} requestId={randomUUID()} /> : null),
+    project: panel("แก้ไขโครงการหมู่บ้าน", "มีผลกับทุกแปลงในโครงการนี้ ถ้าเปลี่ยนชื่อโครงการ ต้องทำสรุปการจองและสัญญาจองใหม่", catalogManager, workspace.can_catalog && development ? <DevelopmentForm development={development} /> : null),
+    company: panel("บริษัทผู้ออกเอกสาร", "มีผลกับเอกสารทุกฉบับที่พิมพ์หลังจากนี้ ฉบับที่ลงนามแล้วไม่เปลี่ยน", executive, issuer ? <CompanyForm brand="TARAVILLE" issuer={issuer} requestId={randomUUID()} /> : null),
+    deal: { title: "ยอดและงวดตามที่ตกลงไว้", shut: deal },
+    paid: { title: "เงินที่รับแล้ว", shut: { why: "รวมจากใบเสร็จที่ออกแล้ว ถ้าใบเสร็จผิดให้แก้ที่ใบเสร็จ", page: finance ? { href: `/sales/${sale.id}?tab=money`, label: "ไปดูใบเสร็จในการเงิน" } : undefined } },
+  } satisfies Record<PanelSource, Panel>;
+  return { panels, workspace, issuer };
+}

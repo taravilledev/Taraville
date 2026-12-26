@@ -59,9 +59,10 @@ async function CaseDetail({ params, searchParams }: Props) {
   const context = taskContext({ sale, finance, agreement, refunds, staffId: staff.id, reservation, work });
   const tasks = availableTasks(context);
   const name = one(query.task);
-  // A change made from the sale contract can put it back behind a new summary or reservation; it stays open to redo them there (ADR 0093).
-  const isRedoing = name === "sign-property-contract" && isContractOpen(context) && !!reservation?.last_summary;
-  const task = name ? findTask(tasks, name, one(query.row)) ?? (isRedoing ? { name, label: taskLabels[name], group: "main" as const } : undefined) : undefined;
+  // A change made from a contract can put it back behind a new summary or reservation; it stays open to redo them there (ADR 0093, 0096).
+  const redoing = !reservation?.last_summary ? undefined : name === "sign-property-contract" && isContractOpen(context) ? name
+    : name === "reserve" && !context.hasBookingContract && !reservation.is_taken && tasks.some(item => item.name === "edit-case") ? name : undefined;
+  const task = name ? findTask(tasks, name, one(query.row)) ?? (redoing ? { name: redoing, label: taskLabels[redoing], group: "main" as const } : undefined) : undefined;
   // A stale or no-longer-allowed task link returns to the summary with the reason.
   if (name && !task) redirect(`/sales/${sale.id}?notice=task`);
   // On BKP these short forms live in a drawer on their stage tab; the next-step card and old links land there.

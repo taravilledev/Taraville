@@ -2,8 +2,10 @@
 
 import { useId, type ReactNode } from "react";
 import { Pencil } from "lucide-react";
+import { secondaryActionClass } from "@/components/action-link-styles";
 import { formErrorClass } from "@/components/form-feedback";
 import { Button } from "@/components/ui/button";
+import type { Fix } from "@/lib/errors/error-map";
 import { cn } from "@/lib/utils";
 
 /** A document filled in on its own paper, with what it still needs beside it; under 1024px that goes below the paper. None of it prints (ADR 0096). */
@@ -39,13 +41,23 @@ export function ValueSources({ sources }: { sources: ValueSource[] }) {
   </section>;
 }
 
+/** What each kind of place on this paper does when it is pressed. */
+export function PaperHint({ sources }: { sources: ValueSource[] }) {
+  const isTyped = sources.some(source => !source.onEdit && !source.why), isLinked = sources.some(source => source.onEdit), isShut = sources.some(source => source.why);
+  return <p className="m-0 text-muted-foreground">
+    {isTyped ? <>กรอกช่อง<span className="mx-1.5 border-b-2 border-primary bg-primary-tint px-2 text-foreground">สีฟ้า</span>ได้เลย</> : "ไม่ต้องกรอกอะไร"}
+    {isLinked && <> ถ้าจะแก้<span className="mx-1.5 border-b border-primary text-primary">ค่าที่ขีดเส้นใต้</span>ให้กดค่านั้น แล้วแก้ในแผงที่เปิดขึ้น</>}
+    {isShut && <> ส่วน<span className="mx-1.5 border-b border-dotted border-foreground text-foreground">ค่าที่ขีดเส้นประ</span>แก้ที่นี่ไม่ได้ กดดูเหตุผลได้</>}</p>;
+}
+
 const tones = { stop: "text-warn-ink", wait: "text-muted-foreground", ready: "text-success-ink" };
 /** The end of the side: why it cannot go on, and the one main button. It stays in sight while the rest of the side scrolls. */
-export function PaperFinish({ title, note, tone, error, children }: { title?: string; note: string; tone: keyof typeof tones; error: string; children: ReactNode }) {
+export function PaperFinish({ title, note, tone, error, fix, children }: { title?: string; note: string; tone: keyof typeof tones; error: string; fix?: Fix; children: ReactNode }) {
   const id = useId();
   return <section className="grid shrink-0 gap-3 border-t p-4">
     <div>{title && <strong className="text-md">{title}</strong>}<p id={id} role="status" className={cn("m-0", tones[tone])}>{note}</p></div>
     {error && <p className={formErrorClass} role="alert">{error}</p>}
+    {error && fix && <a className={secondaryActionClass} href={fix.href}>{fix.label}</a>}
     <div role="group" aria-describedby={id} className="grid gap-2">{children}</div>
   </section>;
 }

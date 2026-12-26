@@ -1,0 +1,39 @@
+"use client";
+
+import { useActionState, useEffect, useRef, type ReactNode, type RefObject } from "react";
+import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
+import { Button } from "@/components/ui/button";
+import { PaperFinish, PaperFrame, PaperHint, PaperSide, ValueSources, type ValueSource } from "./paper-frame";
+
+/** Why the page cannot be sent yet, and the field or the word that settles it. A tick still to come is not a problem, so it is not amber. */
+export type Stop = { why: string; field?: string; onGo?: () => void; isTick?: boolean };
+type Props = {
+  action: (state: ActionState, data: FormData) => Promise<ActionState>; label: string;
+  /** What sending it will do, and what follows from it. */
+  title: string; note: string; stop: Stop | null;
+  paperRef: RefObject<HTMLDivElement | null>; paper: ReactNode; side: ReactNode; sources: ValueSource[];
+};
+
+/** A page that is one paper with one button: typed on the paper, checked beside it, sent once (ADR 0096). Put the panels of `usePaperPanels` after it, not inside. */
+export function PaperForm({ action, label, title, note, stop, paperRef, paper, side, sources }: Props) {
+  const form = useRef<HTMLFormElement>(null);
+  const [state, submit, isPending] = useActionState(action, { error: "" });
+  function goTo(name: string) {
+    const found = form.current?.elements.namedItem(name), field = found instanceof RadioNodeList ? found[0] : found;
+    if (!(field instanceof HTMLElement)) return;
+    field.scrollIntoView({ block: "center" });
+    field.focus({ preventScroll: true });
+  }
+  useEffect(() => { if (state.field && !isPending) goTo(state.field); }, [state, isPending]);
+  return <form ref={form} action={submit} noValidate onReset={event => event.preventDefault()} className="print:hidden">
+    <fieldset disabled={isPending} className="m-0 min-w-0 border-0 p-0">
+      <PaperFrame label="ตรวจก่อนบันทึก" paper={<><PaperHint sources={sources} /><div ref={paperRef}>{paper}</div></>}>
+        <PaperSide>{side}<ValueSources sources={sources} /></PaperSide>
+        <PaperFinish title={title} note={stop?.why ?? note} tone={!stop ? "ready" : stop.isTick ? "wait" : "stop"} error={state.error} fix={state.fix}>
+          <Button type="submit" size="auto" aria-disabled={!!stop || undefined} className="aria-disabled:opacity-60"
+            onClick={event => { if (!stop) return; event.preventDefault(); if (stop.field) goTo(stop.field); else stop.onGo?.(); }}>{isPending ? "กำลังบันทึก…" : label}</Button>
+        </PaperFinish>
+      </PaperFrame>
+    </fieldset>
+  </form>;
+}

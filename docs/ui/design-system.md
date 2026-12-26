@@ -204,7 +204,7 @@ Opening something is a link; doing something (record, edit, issue, cancel) is a 
 - The record it creates opens in the same frame and the same titled sections (`wideDialogClass`, `Section`). A dialog rendered outside the app shell, such as an intercepted route, must carry `dense` itself, or it falls back to the full-size type and controls.
 - Read-only lists that belong to a record also open in a drawer (evidence history).
 
-**Documents on the paper** (ADR 0096). A document is filled in on the paper that prints; there is no form beside it and no preview after it. The Taraville sale contract is the first page built this way. The parts are in `sales/[id]/tasks/`.
+**Documents on the paper** (ADR 0096). A document is filled in on the paper that prints; there is no form beside it and no preview after it. Every Taraville document that is filled in works this way: booking summary, reservation contract, invoice, receipt, sale contract and transfer-day amount. Accepting money that is already recorded still shows the receipt to check, not to fill in. The parts are in `sales/[id]/tasks/`.
 - **Frame** (`PaperFrame`): the paper on the left; on the right the blank places (`MissingPlaces`) and where the values came from (`ValueSources`), which scroll inside `PaperSide`, then, always in view on a computer, the reason it cannot go on and one main button (`PaperFinish`). Below 1024px the right side goes under the paper. None of it prints.
 - **Every word is one of three kinds:**
 
@@ -217,6 +217,11 @@ Opening something is a link; doing something (record, edit, issue, cancel) is a 
 - **A blank follows the same rule** and is amber with a dashed line, unless it may stay blank. A blank that is shut keeps its dotted line. No blank is dead.
 - After a save in a panel the words that changed turn green, the page stays where it was, and what was typed on the paper is kept.
 - The reason a word is shut is the real one: a missing right names who has it; a thing that is not possible now says so.
+- **One paper, one button** (`PaperForm`): a page that is typed, checked beside and sent once. The headline says the result in figures, the sentence under it says what sending does or what is still missing. The button stays pressable while something is missing and leads there; a tick still to come is grey, a real problem is amber.
+- **Slots and words**: a paper takes `edit` (what is typed, by place) and `word` (what is kept elsewhere, by source). Without them it prints. Both are optional, so the saved document and the page share one component.
+- **Panels**: `loadPaperPanels` gives the form behind each source, or the reason it is shut, for the person signed in. A page adds only what is special to it.
+- A value that is only a dash is at least 44px wide, so that it can be pressed.
+- A tick that says "checked" is taken away when what was checked changes. A tick that records something in hand, such as a copy of an ID card, stays.
 - The paper component draws the same words on screen and in print. Screen-only marks are Tailwind classes on the words, never the paper's stylesheet.
 
 **Access** (refines §5).

@@ -117,9 +117,10 @@ Which panel a pulled word opens:
 | instalment and amount on an invoice | nothing | always; the way is an amendment |
 | money received | nothing | always; the way is a receipt correction |
 
-- [ ] New read-only RPC `sales_booking_contract_preview(p_case_id)`: what the reservation contract would say now, for `draft` and `reserved` cases with a current summary. Same shape and grants as `sales_property_contract_preview`, using `private.sales_property_facts`. Migration file, rollback note and a check in `scripts/taraville-reservation.check.mts`. The owner approves before it is applied to production.
-- [ ] A price or model change from the reservation contract makes the summary stale: block the main button and redo the summary in the same panel.
-- [ ] Extend `scripts/taraville-booking.ui.check.mts` and `scripts/taraville-transfer-day.ui.check.mts` to the new pages.
+- [x] New read-only RPC `sales_booking_contract_preview(p_case_id)`: what the reservation contract would say now, for `draft` and `reserved` cases. It also answers before the first summary and when the summary is out of date (`facts`, `needs`), because the booking summary page reads its untyped half from the same call. Same shape and grants as `sales_property_contract_preview`, using `private.sales_property_facts`. Migration file, rollback note and a check in `scripts/taraville-reservation.check.mts`. The owner approves before it is applied to production.
+- [x] A price or model change from the reservation contract makes the summary stale: block the main button and redo the summary in the same panel.
+- [x] Extend `scripts/taraville-booking.ui.check.mts` and `scripts/taraville-transfer-day.ui.check.mts` to the new pages.
+- [x] The customer's one-line address, printed on summaries and receipts, follows the split address printed on the contracts until it is typed by hand (`address-fields.tsx`). Still open: an address typed on the sale contract itself fills only the split one, because `sales_save_property_contract_form` keeps only that; it needs a migration.
 
 Done when: a project goes from opening to the transfer day without typing a value twice, and every printed paper equals the one printed before this phase for the same data.
 
