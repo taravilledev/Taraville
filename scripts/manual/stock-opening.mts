@@ -10,12 +10,13 @@ await signInExecutive();
 await (await Camera.open()).run(async camera => {
   const { page } = camera;
   const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+  const tab = (name: string) => page.getByRole("navigation", { name: "หมวดตั้งค่า" }).getByRole("link", { name, exact: true });
   const field = (id: string) => [page.locator(`label[for=${id}]`), page.locator(`#${id}`)];
 
   await camera.go("/stock/settings");
   await page.locator("#cutover-date").fill("2026-12-01");
   const saveDate = page.locator("form", { has: page.locator("#cutover-date") }).getByRole("button", { name: "บันทึก" });
-  await camera.shot("stock-09-a", [field("cutover-date"), saveDate]);
+  await camera.shot("stock-09-a", [camera.menu("ตั้งค่า"), tab("สต็อก"), field("cutover-date"), saveDate]);
   await Promise.all([page.waitForResponse(response => response.request().method() === "POST"), saveDate.click()]);
 
   // For the page "เบิกสินค้า": the warehouse is only empty until the count below is confirmed.
@@ -23,7 +24,7 @@ await (await Camera.open()).run(async camera => {
   await camera.shot("stock-22-a", [[page.getByRole("heading", { name: "เบิกสินค้า" }), page.getByText("ยังเบิกสินค้าไม่ได้")]]);
 
   await camera.go("/stock/opening");
-  await camera.shot("stock-10-a", [button("เริ่มนับยอดยกมา")]);
+  await camera.shot("stock-10-a", [camera.menu("ตั้งค่า"), tab("ยอดยกมา"), button("เริ่มนับยอดยกมา")]);
   await button("เริ่มนับยอดยกมา").click();
   const add = button(/เพิ่มรายการ$/), saveDraft = button("บันทึกร่าง");
   for (const [product, quantity, cost] of count) {

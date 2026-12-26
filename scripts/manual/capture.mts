@@ -70,8 +70,8 @@ function drawCircles(boxes: Box[]) {
     if (boxes.length > 1) {
       const badge = document.createElement("div");
       badge.textContent = String(index + 1);
-      // Outside the corner, or it hides the first letter of a field's label.
-      badge.style.cssText = "position:absolute;left:-26px;top:-18px;width:24px;height:24px;border-radius:50%;background:#e53935;color:#fff;font:700 14px/24px sans-serif;text-align:center;box-shadow:0 0 0 2px #fff";
+      // Outside the corner, or it hides the first letter of a field's label. A menu item touches the picture's left edge: its number goes right.
+      badge.style.cssText = `position:absolute;${box.x < 32 ? "right" : "left"}:-26px;top:-18px;width:24px;height:24px;border-radius:50%;background:#e53935;color:#fff;font:700 14px/24px sans-serif;text-align:center;box-shadow:0 0 0 2px #fff`;
       circle.append(badge);
     }
     layer.append(circle);
@@ -102,6 +102,11 @@ export class Camera {
     await camera.page.getByRole("button", { name: "เข้าสู่ระบบ" }).click();
     await camera.page.waitForURL(url => !url.pathname.startsWith("/login"));
     return camera;
+  }
+
+  /** An item of the menu on the left, by the name staff read. */
+  menu(name: string) {
+    return this.page.locator("[data-slot=app-shell] > aside").getByRole("link", { name, exact: true });
   }
 
   /** Opens a page and waits until React runs it: a click or text before that is lost. */

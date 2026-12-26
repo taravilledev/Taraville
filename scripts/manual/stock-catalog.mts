@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 // @ts-expect-error Node runs this script directly.
 import { assertEmpty, Camera, signInExecutive } from "./capture.mts";
 
-// Stock manual, "ข้อมูลหลัก": the tabs, adding a product and a supplier, editing and deactivating. Page: manual/src/content/docs/stock/catalog.md
+// Stock manual, "สินค้าและผู้ขาย": the menu, the tabs, adding a product and a supplier, editing and deactivating. Page: manual/src/content/docs/stock/catalog.md
 const product = "ปูนซีเมนต์ ตัวอย่าง 50 กก.";
 const supplier = { "ชื่อผู้ขาย": "ร้านวัสดุ ตัวอย่าง จำกัด", "เลขผู้เสียภาษี": "0000000000000", "ผู้ติดต่อ": "คุณตัวอย่าง หนึ่ง", "โทร": "080-000-0011", "ที่อยู่": "ที่อยู่ตัวอย่าง 1 ถนนตัวอย่าง" };
 
@@ -18,13 +18,13 @@ await rpc("stock_save_supplier", { p_id: null, p_name: "หจก. ค้าว�
 
 await (await Camera.open()).run(async camera => {
   const { page } = camera;
-  const tab = (name: string) => page.getByRole("navigation", { name: "ข้อมูลหลัก" }).getByRole("link", { name, exact: true });
+  const tab = (name: string) => page.getByRole("navigation", { name: "หมวดรายการ" }).getByRole("link", { name: new RegExp(`^${name} ?\\d*$`) }); // the tab ends with its count
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const dialog = page.getByRole("dialog");
   const field = (name: string) => [dialog.locator("label", { hasText: name }), dialog.getByLabel(name, { exact: true })];
 
   await camera.go("/stock/catalog");
-  await camera.shot("stock-02-a", [[tab("สินค้า"), tab("หมวดค่าใช้จ่าย")]]);
+  await camera.shot("stock-02-a", [camera.menu("สินค้าและผู้ขาย"), [tab("สินค้า"), tab("หมวดค่าใช้จ่าย")]]);
 
   await camera.shot("stock-03-a", [tab("สินค้า"), button("เพิ่มสินค้า")]);
   await button("เพิ่มสินค้า").click();

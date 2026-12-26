@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 // @ts-expect-error Node runs this script directly.
 import { assertEmpty, Camera, signInExecutive } from "./capture.mts";
 
-// Stock manual, "เบิกสินค้า": choosing a project and a product, the quantity and its lots, the slip. Page: manual/src/content/docs/stock/issue.md
+// Stock manual, "เบิกสินค้า": choosing a site and a product, the quantity and its lots, the slip. Page: manual/src/content/docs/stock/issue.md
 // Runs after stock-catalog.mts and stock-opening.mts: it issues the 40 bags counted there. The picture of the empty warehouse is taken there too.
 const product = "ปูนซีเมนต์ ตัวอย่าง 50 กก.";
 assertEmpty("public.projects", "private.stock_bills", "private.stock_slips");
@@ -11,7 +11,7 @@ const save = (name: string, input: Record<string, unknown>) => rpc(name, { ...in
 const { products, suppliers } = await rpc("stock_catalog", {}) as { products: { id: string; name: string }[]; suppliers: { id: string }[] };
 const productId = products.find(item => item.name === product)!.id;
 
-const project = await save("stock_register_project", { p_site_name: "โครงการตัวอย่าง", p_location: null });
+const project = await save("stock_register_project", { p_site_name: "ไซต์ตัวอย่าง", p_location: null });
 const plot = await save("stock_save_plot", { p_project_id: project.id, p_plot_id: null, p_name: "แปลง 1", p_is_active: true });
 
 // 60 more bags from a later bill: an issue of 50 shows the older lot going first.
@@ -26,8 +26,8 @@ await (await Camera.open()).run(async camera => {
   const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
   const field = (id: string) => [page.locator(`label[for=${id}]`), page.locator(`#${id}`)];
 
-  await camera.go("/stock");
-  await camera.shot("stock-19-a", [page.locator("main").getByRole("link", { name: "เบิกสินค้า" })]);
+  await camera.go("/stock/on-hand");
+  await camera.shot("stock-19-a", [camera.menu("ของในคลัง"), page.locator("main").getByRole("link", { name: "เบิกสินค้า", exact: true })]);
 
   await camera.go("/stock/issue");
   await page.locator("#issue-project").selectOption(project.id);
