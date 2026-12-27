@@ -26,10 +26,10 @@ export async function PropertyContractTask(data: TaskData) {
   const panels: Record<PanelName, Panel> = { sale: price, unit, summary, project, company,
     reserve: panel("ทำสัญญาจอง", "ออกสัญญาจองฉบับใหม่แทนฉบับเดิม แล้วพิมพ์ให้ลูกค้าลงนาม", tasks.some(task => task.name === "edit-case") ? { why: "ใส่ยอดจองในสรุปการจองก่อน จึงจะทำสัญญาจองได้" } : preparer,
       tasks.some(task => task.name === "reserve") ? <ReserveTask {...data} /> : null),
-    text: panel("แก้ข้อความสัญญา", "มีผลกับสัญญาทุกฉบับที่พิมพ์หลังจากนี้ ฉบับที่ลงนามแล้วไม่เปลี่ยน", contract.contract_text.trim() ? executive : noText,
+    text: panel("แก้ข้อความสัญญา", "มีผลกับสัญญาทุกฉบับที่พิมพ์หลังจากนี้ ฉบับที่พิมพ์ไปแล้วหรือลงนามแล้วไม่เปลี่ยน", contract.contract_text.trim() ? executive : noText,
       issuer && contract.contract_text.trim() ? <ClauseForm issuer={issuer} action={saveIssuer.bind(null, { brand: "TARAVILLE", version: issuer.version, requestId: randomUUID() })} /> : null),
   };
-  return <ContractForm caseId={sale.id} facts={contract.facts} saved={contract.values} isSaved={contract.form !== null} needs={contract.needs} summaryId={contract.summary_id}
+  return <ContractForm caseId={sale.id} facts={contract.facts} printed={contract.printed} saved={contract.values} needs={contract.needs} summaryId={contract.summary_id}
     unit={{ id: contract.unit.id, shut: contract.unit.can_edit ? null : catalogManager }} today={contract.document_date} panels={panels} bookingContractId={reservation?.booking_contract_id ?? null}
     save={savePropertyContractForm.bind(null, { ...idOf(sale), unitVersion: contract.unit.version })} sign={signPropertyContract.bind(null, idOf(sale))} />;
 }

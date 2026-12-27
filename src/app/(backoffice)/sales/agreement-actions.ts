@@ -22,7 +22,8 @@ export async function savePropertyContractForm(context: unknown, _state: ActionS
     return field && field in paperFields ? { error: `ตรวจสอบช่อง${paperFields[field].label}`, field } : invalid;
   }
   const result = await salesMutation(session, "sales_save_property_contract_form", {
-    p_case_id: parsed.data.id, p_version: parsed.data.version, p_unit_version: parsed.data.unitVersion, p_input: input.data, p_request_id: parsed.data.requestId,
+    p_case_id: parsed.data.id, p_version: parsed.data.version, p_unit_version: parsed.data.unitVersion,
+    p_input: { ...input.data, print: form.get("intent") === "print" }, p_request_id: parsed.data.requestId,
   }, "stay");
   // The contract loads the new version by itself and keeps what was typed, so it must not send anyone to reopen the page.
   return result.error === staleCase ? { error: "มีคนแก้ข้อมูลนี้ก่อนหน้า หน้านี้โหลดข้อมูลล่าสุดให้แล้ว และที่คุณพิมพ์ไว้ยังอยู่ ตรวจแล้วกดบันทึกอีกครั้ง" } : result;

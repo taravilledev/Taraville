@@ -10,18 +10,20 @@ import { Button } from "@/components/ui/button";
 import { missedCountGap, splitClauses } from "@/lib/sales/contract-clauses";
 import { blankFields, dashedId, isPlotField, keptBlanks, paperFieldKeys, paperFields, paperProblem, type PaperField, type PaperValues } from "@/lib/sales/contract-form";
 import { ContractFormPaper, type PaperFacts, type PaperSource } from "../../documents/[id]/contract-form-paper";
+import type { PrintedContract } from "../../documents/[id]/property-contract";
 import { ContractRedo, redoTitles, type Needs } from "./contract-redo";
 import { ContractSign } from "./contract-sign";
 import { PaperInput, PaperLink, PaperShut, type Shut } from "./contract-places";
 import { MissingPlaces, PaperFinish, PaperFrame, PaperHint, PaperSide, ValueSources, type ValueSource } from "./paper-frame";
 import { PaperSteps } from "./paper-steps";
+import { PrintedNotice, sharedNames } from "./printed-notice";
 import { usePaperPanels, type Panel } from "./use-paper-panels";
 import { Printer } from "lucide-react";
 
 export type PanelName = PaperSource | "reserve";
 type Props = {
   save: (state: ActionState, data: FormData) => Promise<ActionState>; sign: (state: ActionState, data: FormData) => Promise<ActionState>;
-  caseId: string; facts: PaperFacts; saved: PaperValues; isSaved: boolean; needs: Needs | null; summaryId: string | null;
+  caseId: string; facts: PaperFacts; printed: PrintedContract | null; saved: PaperValues; needs: Needs | null; summaryId: string | null;
   /** `shut` is why this person cannot type the deed and the house number of the plot. */
   unit: { id: string; shut: Shut | null }; today: string; panels: Record<PanelName, Panel>; bookingContractId: string | null;
 };
@@ -29,36 +31,39 @@ const plain = (key: PaperField, value: string) => key === "id_card_no" ? value.r
 const redone = { sales_confirm_reservation: "ทำสัญญาจองใหม่แล้ว" };
 
 /** The Taraville sale contract, filled in on the paper itself: fill and print, then attach the signed copy (ADR 0093). */
-export function ContractForm({ save, sign, caseId, facts, saved, isSaved, needs, summaryId, unit, today, panels, bookingContractId }: Props) {
+export function ContractForm({ save, sign, caseId, facts, printed, saved, needs, summaryId, unit, today, panels, bookingContractId }: Props) {
   const formId = useId(), router = useRouter();
   const paper = useRef<HTMLDivElement>(null);
-  const [step, setStep] = useState<1 | 2>(isSaved && !needs ? 2 : 1);
+  const isPrinted = !!printed && !printed.isStale && !needs; // the last print still is this sale's contract
+  const [step, setStep] = useState<1 | 2>(isPrinted ? 2 : 1);
   // What was typed lies over what is saved, so a save in a panel refreshes the paper without losing it. Another plot has its own deed.
   const [typed, setTyped] = useState<{ unitId: string; values: Partial<PaperValues> }>({ unitId: unit.id, values: {} });
   const edits = typed.unitId === unit.id ? typed.values : Object.fromEntries(Object.entries(typed.values).filter(([key]) => !isPlotField(key)));
   const values: PaperValues = { ...saved, ...edits };
-  const [isOutdated, setIsOutdated] = useState(false); // something the printed paper shows was saved after it was printed
+  const [hasEdited, setHasEdited] = useState(false); // a form over the paper was saved, so the reservation contract may be a new one
   const isDirty = paperFieldKeys.some(key => plain(key, values[key]) !== plain(key, saved[key]));
-  const isReady = isSaved && !isDirty && !isOutdated && !needs;
+  const isReady = isPrinted && !isDirty;
+  // The signed copy is compared with the paper as it was printed; filling in shows what the next print would say.
+  const paperFacts = step === 2 && isReady ? printed.facts : facts, changed = step === 2 && isReady ? printed.changed : [];
   const { open, press, clearMarks, word, source: from, dialog } = usePaperPanels<PanelName>({ paper, panels, redone,
-    next: needs ? redoTitles[needs] : "พิมพ์สัญญาชุดใหม่ก่อนให้ลงนาม", onSaved: () => { setIsOutdated(true); setStep(1); } });
+    next: needs ? redoTitles[needs] : "พิมพ์สัญญาชุดใหม่ก่อนให้ลงนาม", onSaved: () => { setHasEdited(true); setStep(1); } });
   const [saves, setSaves] = useState(0);
-  const shouldPrint = useRef(false);
+  const printing = useRef<{ after: string | null } | null>(null);
 
   const [state, submit, isPending] = useActionState(async (previous: ActionState, data: FormData) => {
     const result = await save(previous, data);
     if (!result.saved) router.refresh(); // someone else may have saved first: take the new version and keep what was typed
-    else if (data.get("intent") === "print") { shouldPrint.current = true; setIsOutdated(false); setStep(2); } else toast.success("บันทึกแล้ว ยังไม่ได้พิมพ์");
+    else if (data.get("intent") === "print") { printing.current = { after: printed?.at ?? null }; setHasEdited(false); setStep(2); } else toast.success("บันทึกแล้ว ยังไม่ได้พิมพ์");
     setSaves(count => count + 1);
     return result;
   }, { error: "" });
 
   useEffect(() => {
-    if (!shouldPrint.current || !isReady || step !== 2) return;
-    shouldPrint.current = false;
+    if (!printing.current || !isReady || step !== 2 || printed.at === printing.current.after) return; // wait for the paper this print kept
+    printing.current = null;
     window.scrollTo({ top: 0 });
     requestAnimationFrame(() => window.print());
-  }, [isReady, step, saves]);
+  }, [isReady, step, saves, printed]);
   useEffect(() => { if (state.field) document.getElementById(`${formId}-${state.field}`)?.focus(); }, [state, formId]);
 
   const isShut = (key: PaperField) => isPlotField(key) && !!unit.shut;
@@ -87,11 +92,11 @@ export function ContractForm({ save, sign, caseId, facts, saved, isSaved, needs,
     from("โครงการและราคาที่ดิน", "project", "name"), from("บริษัทผู้จะขาย", "company", "legal_name")];
   const agreements = [facts.summary.conditions, facts.summary.freebies].filter(text => text.trim()).length;
   const repeat = (key: PaperField, shown: ReactNode) => <PaperLink key={key} id={`field.${key}`} label={`แก้${paperFields[key].label}`} isOptional={paperFields[key].isOptional} onGo={() => goTo(key)}>{shown}</PaperLink>;
-  const sheets = <ContractFormPaper facts={facts} values={values} controls={{ repeat,
+  const sheets = <ContractFormPaper facts={paperFacts} values={values} controls={{ repeat,
     field: (key, shown) => isShut(key) && unit.shut ? <PaperShut id={`field.${key}`} label={paperFields[key].label} shut={unit.shut}>{shown}</PaperShut>
       : step === 2 ? repeat(key, shown)
       : <PaperInput id={`${formId}-${key}`} field={key} value={values[key]} today={today} isBlank={blanks.includes(key)} onChange={value => type(key, value)} />,
-    link: word }} />;
+    link: (source, name, shown, item) => changed.includes(source) ? <PaperShut id={`${source}.${name}`} label={sharedNames[source] ?? ""} shut={{ why: "ค่านี้เปลี่ยนไปแล้วหลังพิมพ์ฉบับนี้ ดูค่าล่าสุดได้ที่ขั้นกรอกและพิมพ์" }}>{shown}</PaperShut> : word(source, name, shown, item) }} />;
 
   return <>
     <div className="grid gap-4 print:hidden">
@@ -99,7 +104,8 @@ export function ContractForm({ save, sign, caseId, facts, saved, isSaved, needs,
       <UnsavedChangesGuard formId={formId} isDirty={isDirty} />
       <PaperSteps label="ขั้นตอนสัญญา" steps={["กรอกและพิมพ์", "แนบฉบับที่ลงนามแล้ว"]} current={step} done={other => other === 1 && step === 2 && isReady} onGo={next => setStep(next === 1 ? 1 : 2)} />
       {needs && <ContractRedo needs={needs} caseId={caseId} shut={needs === "money" ? undefined : panels[needs === "summary" ? "summary" : "reserve"].shut} onOpen={open} />}
-      {!needs && isOutdated && bookingContractId && <p className="m-0">สัญญาจองฉบับล่าสุด: <a href={`/sales/documents/${bookingContractId}`} target="_blank" rel="noopener">เปิดสัญญาจองเพื่อพิมพ์</a></p>}
+      {!needs && hasEdited && bookingContractId && <p className="m-0">สัญญาจองฉบับล่าสุด: <a href={`/sales/documents/${bookingContractId}`} target="_blank" rel="noopener">เปิดสัญญาจองเพื่อพิมพ์</a></p>}
+      {printed && !needs && (printed.isStale || (step === 2 && isReady)) && <PrintedNotice printed={printed} onPrint={step === 2 ? () => setStep(1) : undefined} />}
       <PaperFrame label={step === 1 ? "ก่อนพิมพ์สัญญา" : "แนบฉบับที่ลงนามแล้ว"} paper={<>
         {step === 1 ? <PaperHint sources={[...sources, from("ข้อความสัญญา", "text", "clause")]} />
           : <div className="flex flex-wrap items-center justify-between gap-3"><p className="m-0 text-muted-foreground">ถ้าจะแก้ค่าไหน ให้กดค่านั้นบนสัญญา แล้วพิมพ์ให้ลงนามใหม่</p>
@@ -113,12 +119,12 @@ export function ContractForm({ save, sign, caseId, facts, saved, isSaved, needs,
               onClick={event => { if (!stop) return; event.preventDefault(); stop.onGo?.(); }}>{isPending ? "กำลังบันทึก…" : "บันทึกและพิมพ์ทั้งชุด"}</Button>
             {isDirty && !problem && <Button type="submit" form={formId} name="intent" value="save" variant="outline" size="auto" disabled={isPending}>บันทึกไว้ก่อน</Button>}
           </PaperFinish>
-        </> : <ContractSign action={sign} caseId={caseId} facts={facts} agreements={agreements} contractDate={values.contract_date} today={today} summaryId={summaryId}
+        </> : <ContractSign action={sign} caseId={caseId} facts={paperFacts} agreements={agreements} contractDate={values.contract_date} today={today} summaryId={summaryId}
           onEdit={panels.summary.shut ? undefined : button => open("summary", { name: "booking" }, button)}
           blocked={needs ? redoTitles[needs] : isReady ? "" : "มีข้อมูลที่แก้แล้วยังไม่ได้พิมพ์ กลับไปบันทึกและพิมพ์ใหม่ก่อน"} />}
       </PaperFrame>
     </div>
-    <div className="hidden print:block">{isReady ? <ContractFormPaper facts={facts} values={values} /> : <p>ยังไม่ได้บันทึก กด “บันทึกและพิมพ์ทั้งชุด” ในหน้าสัญญาก่อนพิมพ์</p>}</div>
+    <div className="hidden print:block">{isReady ? <ContractFormPaper facts={printed.facts} values={values} /> : <p>ยังไม่ได้บันทึก กด “บันทึกและพิมพ์ทั้งชุด” ในหน้าสัญญาก่อนพิมพ์</p>}</div>
     {dialog}
   </>;
 }

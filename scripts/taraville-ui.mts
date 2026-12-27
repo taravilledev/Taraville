@@ -70,7 +70,7 @@ export const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAA
 // ---- The screens.
 const latest = (kind: string) => sql(`select id from private.sales_documents where case_id='${sale}' and kind='${kind}' and state in ('issued','signed') order by created_at desc, number desc limit 1`);
 const browser = await chromium.launch({ channel: "chrome" });
-export const page = await browser.newPage({ baseURL: app });
+export const page = await (await browser.newContext({ baseURL: app })).newPage();
 page.setDefaultTimeout(15000);
 const problems: string[] = [];
 page.on("pageerror", error => problems.push(error.message));

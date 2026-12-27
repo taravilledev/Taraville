@@ -6,6 +6,8 @@ import { createRequire } from "node:module";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { localEnvironment } from "./dev-local.mjs";
+// @ts-expect-error Node runs this check directly.
+import { printedPaper } from "./taraville-contract-paper.mts";
 
 // Only disposable local fixtures; never use .env.local or accept a remote target.
 assert.equal(process.argv.length, 2);
@@ -436,7 +438,9 @@ assert.equal((await rpc("sales_prepare_payment", owner, { ...bookingInput,
 const booked = ok(await rpc("sales_prepare_payment", owner, bookingInput));
 const bookingReceipt = ok(await rpc("sales_confirm_payment", owner, { p_payment_request_id: booked.payment_request_id,
   p_version: booked.version, p_funds_confirmed: true, p_request_id: randomUUID() }));
-const propertySign = { p_case_id: waiting.id, p_version: bookingReceipt.version, p_summary_id: summary.document_id,
+const printedProperty = ok(await rpc("sales_save_property_contract_form", executive, { p_case_id: waiting.id, p_version: bookingReceipt.version,
+  p_request_id: randomUUID(), ...printedPaper() }));
+const propertySign = { p_case_id: waiting.id, p_version: printedProperty.version, p_summary_id: summary.document_id,
   p_down_count: 3, p_evidence_path: changeProof, p_request_id: randomUUID() };
 assert.equal((await rpc("sales_sign_property_contract", executive, propertySign)).status, 400, "Old plot summary is stale");
 const signedProperty = ok(await rpc("sales_sign_property_contract", executive, { ...propertySign,
@@ -579,8 +583,10 @@ const fullCycleBookingReceipt = ok(await rpc("sales_confirm_payment", owner, {
   p_payment_request_id: fullCycleBooking.payment_request_id, p_version: fullCycleBooking.version,
   p_funds_confirmed: true, p_request_id: randomUUID(),
 }));
+const fullCyclePrint = ok(await rpc("sales_save_property_contract_form", executive, { p_case_id: other.id, p_version: fullCycleBookingReceipt.version,
+  p_request_id: randomUUID(), ...printedPaper() }));
 let settlement = ok(await rpc("sales_sign_property_contract", executive, {
-  p_case_id: other.id, p_version: fullCycleBookingReceipt.version, p_summary_id: fullCycleSummary.document_id,
+  p_case_id: other.id, p_version: fullCyclePrint.version, p_summary_id: fullCycleSummary.document_id,
   p_down_count: 3, p_evidence_path: otherProof, p_request_id: randomUUID(),
 }));
 const settlementDetail = async () => ok(await rpc("sales_agreement_detail", owner, { p_case_id: other.id }));

@@ -18,10 +18,10 @@ async function Preview({ params }: Props) {
   const result = await supabase.rpc("sales_property_contract_preview", { p_case_id: id });
   if (result.error?.code === "42501" || result.error?.code === "22023") notFound();
   if (result.error) throw new Error("โหลดสัญญาไม่ได้ กรุณาลองใหม่");
-  const { facts, values, needs } = readPropertyContract(result.data);
-  if (needs) redirect(`/sales/${id}?task=sign-property-contract`); // the figures no longer match the reservation, so there is nothing to print yet
+  const { printed, values, needs } = readPropertyContract(result.data);
+  if (needs || !printed || printed.isStale) redirect(`/sales/${id}?task=sign-property-contract`); // only the contract page can make a new print
   return <main className={styles.page}>
     <DocumentBar back={{ href: `/sales/${id}`, label: "งาน/รายการขาย" }} />
-    <ContractFormPaper facts={facts} values={values} />
+    <ContractFormPaper facts={printed.facts} values={values} />
   </main>;
 }
