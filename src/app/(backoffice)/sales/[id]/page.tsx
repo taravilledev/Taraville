@@ -56,7 +56,7 @@ async function CaseDetail({ params, searchParams }: Props) {
   const assignments = sale.can_assign ? await supabase.from("staff").select("id,full_name").eq("is_active", true).in("role", ["sale", "executive"]).order("full_name") : { data: [], error: null };
   if (assignments.error) throw new Error("โหลดผู้รับผิดชอบไม่ได้ กรุณาลองใหม่");
   const owners = z.object({ id: z.uuid(), full_name: z.string() }).array().parse(assignments.data);
-  const context = taskContext({ sale, finance, agreement, refunds, staffId: staff.id, reservation, work });
+  const context = taskContext({ sale, finance, agreement, refunds, staffId: staff.id, closeout, reservation, work });
   const tasks = availableTasks(context);
   const name = one(query.task);
   // A change made from a contract can put it back behind a new summary or reservation; it stays open to redo them there (ADR 0093, 0096).
