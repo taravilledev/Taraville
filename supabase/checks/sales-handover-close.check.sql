@@ -1,6 +1,6 @@
 -- Disposable local PostgreSQL after all migrations. Run ONLY inside a transaction that is rolled back:
 --   psql "$DB" -X -v ON_ERROR_STOP=1 -c begin -f supabase/checks/sales-handover-close.check.sql -c rollback
--- ADR 0076 and 0097: sales_record_handover (transfer/handover dates) and sales_complete_case (executive closes a paid-up project of either brand after its handover).
+-- ADR 0076, 0097 and 0100: sales_record_handover (transfer/handover dates) and sales_complete_case (executive closes a paid-up project of either brand after its handover); the Lead of a completed project can then be closed.
 do $$ begin
   if current_user <> 'postgres' then raise exception 'Run in the disposable local database as postgres'; end if;
 end $$;
@@ -94,6 +94,10 @@ create function pg_temp.call_complete(p_name text, p_request uuid default gen_ra
 returns jsonb language sql as $$
   select public.sales_complete_case(pg_temp.cid(p_name), coalesce(p_version, pg_temp.ver(p_name)), p_request)
 $$;
+create function pg_temp.call_close_lead(p_lead uuid, p_reason text) returns public.leads language sql as $$
+  select public.walkin_close_lead(p_lead, (select version from public.leads where id = p_lead), gen_random_uuid(), p_reason,
+    case when p_reason = 'other' then 'Fixture' end)
+$$;
 
 do $$
 declare
@@ -101,6 +105,7 @@ declare
   v_viewer constant uuid := '93000000-0000-4000-a000-000000000003'; v_nobody constant uuid := '93000000-0000-4000-a000-000000000004';
   v_today date := (now() at time zone 'Asia/Bangkok')::date;
   v_request uuid := gen_random_uuid(); v_first jsonb; v_second jsonb; v_row private.sales_cases; v_events integer; v_detail jsonb; v_facts jsonb;
+  v_lead uuid; v_second_project uuid;
 begin
   -- fixtures behave as intended
   perform pg_temp.as_user(v_exec);
@@ -206,8 +211,21 @@ begin
   perform pg_temp.expect_error(format('select pg_temp.call_complete(%L)', 'bkp_paid'), '22023', 'case_not_completable');
   perform pg_temp.call_handover('bkp_paid', null, (v_today - 1)::text);
   assert (private.sales_case_facts(pg_temp.cid('bkp_paid'))->'input'->>'hasHandover')::boolean, 'BKP handover reaches the lists';
+  select lead_id into v_lead from private.sales_cases where id = pg_temp.cid('bkp_paid');
+  perform pg_temp.expect_error(format('select pg_temp.call_close_lead(%L, %L)', v_lead, 'other'), '22023', 'invalid_lead_state');
+  perform pg_temp.expect_error(format('select pg_temp.call_close_lead(%L, %L)', v_lead, 'bought_with_us'), '22023', 'invalid_close_reason');
   perform pg_temp.call_complete('bkp_paid');
   assert (select status from private.sales_cases where id = pg_temp.cid('bkp_paid')) = 'completed', 'BKP completed after its handover';
+
+  -- ADR 0100: the Lead closes once nothing is running; the Project row stays active because Stock still records costs on it
+  assert (select status from public.projects where lead_id = v_lead) = 'active', 'completion leaves the Project open for Stock';
+  assert (select stage from public.walkin_leads_staged where id = v_lead) = 'project_opened', 'completed but not closed still shows its Project';
+  v_second_project := (public.walkin_open_project(v_lead, (select version from public.leads where id = v_lead), gen_random_uuid())).id;
+  perform pg_temp.expect_error(format('select pg_temp.call_close_lead(%L, %L)', v_lead, 'bought_with_us'), '22023', 'invalid_lead_state');
+  perform public.walkin_cancel_project(v_second_project, 1, gen_random_uuid(), 'Fixture cancel');
+  perform pg_temp.call_close_lead(v_lead, 'bought_with_us');
+  assert (select closed_reason from public.leads where id = v_lead) = 'bought_with_us', 'Lead closed as a purchase';
+  assert (select stage from public.walkin_leads_staged where id = v_lead) = 'closed', 'closed outranks the completed Project';
 
   -- the DB refuses a land-office transfer on a BKP case
   perform pg_temp.expect_error(format('update private.sales_cases set transfer_date = current_date where id = %L', pg_temp.cid('bkp_unpaid')), '23514',

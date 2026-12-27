@@ -198,13 +198,14 @@ assert.ok("down_count" in currentSummary, "signing starts from the summary's ins
 // ADR 0093: the paper is filled in on screen. One save keeps the buyer on the case, the deed and house on the plot, and the rest with this contract.
 const day = (offset: number) => sql(`select (now() at time zone 'Asia/Bangkok')::date + ${offset}`);
 const unitNow = () => sql(`select version || ' ' || (details->>'deed_no') || ' ' || (details->>'land_area') from private.sales_units where id='${spare}'`);
-type Paper = { customer?: Record<string, unknown>; plot?: Record<string, unknown>; form?: Record<string, unknown>; unit?: number };
+type Paper = { customer?: Record<string, unknown>; plot?: Record<string, unknown>; form?: Record<string, unknown>; unit?: number; print?: boolean };
 const plotFacts = { deed_no: "D-1", land_area: "50", house_no: "88/1", moo: "2" };
-const fillPaper = async ({ customer, plot, form, unit: unitVersion }: Paper, user = staff) => rpc("sales_save_property_contract_form", user, { p_case_id: winner,
+const fillPaper = async ({ customer, plot, form, unit: unitVersion, print = false }: Paper, user = staff) => rpc("sales_save_property_contract_form", user, { p_case_id: winner,
   p_version: await version(winner), p_unit_version: unitVersion ?? Number(unitNow().split(" ")[0]), p_request_id: randomUUID(),
-  p_input: { customer: { full_name: "Synthetic Buyer", phone: "0800000000", id_card_no: "9876543210987", ...customer }, plot: { ...plotFacts, ...plot },
+  p_input: { print, customer: { full_name: "Synthetic Buyer", phone: "0800000000", id_card_no: "9876543210987", ...customer }, plot: { ...plotFacts, ...plot },
     form: { contract_date: day(-1), place: "Synthetic office", witness_1: "Synthetic Witness", ...form } } });
-type Preview = { needs: string | null; form: Facts | null; customer_snapshot: Facts; property: Facts; summary: Facts; issuer: { address_parts: Facts } };
+type Preview = { needs: string | null; form: Facts | null; customer_snapshot: Facts; property: Facts; summary: Facts; issuer: { address_parts: Facts };
+  contract_text: string; printed: { is_stale: boolean; contract_text: string; issuer: Facts; property: Facts } | null };
 const paper = async () => ok(await rpc("sales_property_contract_preview", staff, { p_case_id: winner })) as unknown as Preview;
 assert.deepEqual([(await paper()).needs, (await paper()).form], [null, null], "ready to print, not filled in yet");
 const before = unitNow();
@@ -250,15 +251,35 @@ ok(await seller({}));
 assert.equal((await paper()).issuer.address_parts.house_no, "99/9");
 sql("update private.sales_issuers set is_synthetic=true where brand='TARAVILLE'");
 // The contract carries the date printed on it, and cannot be recorded before that day.
-ok(await fillPaper({ form: { contract_date: day(1) } }));
+ok(await fillPaper({ form: { contract_date: day(1) }, print: true }));
 refused(await sign(final), "contract_date_in_future");
+// ADR 0101: what is stored is what was printed. A value of this sale changed after printing needs a new print; what every contract shares stays as printed.
+sql(`update private.sales_cases set printed_contract=null where id='${winner}'`);
 ok(await fillPaper({}));
+assert.equal((await paper()).printed, null, "a save alone is not a print");
+refused(await sign(final), "contract_print_required");
+refused(await fillPaper({ print: "yes" as never }), "invalid_contract_form");
+ok(await fillPaper({ print: true }));
+for (const change of [{ plot: { deed_no: "D-3" } }, { customer: { full_name: "Someone Else" } }, { form: { place: "Elsewhere" } }]) {
+  ok(await fillPaper(change));
+  assert.equal((await paper()).printed?.is_stale, true, `${JSON.stringify(change)} is not on the printed paper`);
+  refused(await sign(final), "contract_print_required");
+}
+ok(await fillPaper({}));
+assert.equal((await paper()).printed?.is_stale, false, "the printed values are back");
+ok(await seller({ legal_name: "EDITED AFTER PRINT", contract_text: "CLAUSE EDITED AFTER PRINT", address_parts: { house_no: "11/1" } }));
+sql(`update private.sales_developments set location=location||'{"road":"Edited Rd"}' where id=(select development_id from private.sales_units where id='${spare}')`);
+const kept = await paper();
+assert.deepEqual([kept.contract_text, kept.printed?.contract_text, kept.printed?.issuer.legal_name, kept.printed?.is_stale],
+  ["CLAUSE EDITED AFTER PRINT", "SYNTHETIC DEV PROPERTY CONTRACT", "SYNTHETIC DEV ISSUER", false]);
 ok(await sign(final));
 const signed = (path: string) => sql(`select ${path} from private.sales_documents where case_id='${winner}' and kind='contract' and state='signed'`);
 assert.deepEqual([signed("payload#>>'{property,deed_no}'"), signed("payload#>>'{property,location,road}'"), signed("payload->>'contract_text'")],
   ["D-1", "Project Rd", "SYNTHETIC DEV PROPERTY CONTRACT"]);
 assert.deepEqual([signed("document_date"), signed("payload#>>'{form,witness_1}'"), signed("payload#>>'{seller_address,house_no}'"), signed("customer_snapshot->>'full_name'")],
   [day(-1), "Synthetic Witness", "99/9", "Synthetic Buyer"]);
+assert.equal(signed("issuer_snapshot->>'legal_name'"), "SYNTHETIC DEV ISSUER", "the company is the printed one");
+console.log("ok: the stored contract is the printed one, whatever changed in the settings since");
 refused(await fillPaper({}), "property_contract_unavailable");
 refused(await rpc("sales_property_contract_preview", executive, { p_case_id: winner }), "property_contract_unavailable");
 refused(await rpc("sales_booking_contract_preview", executive, { p_case_id: winner }), "reservation_unavailable");

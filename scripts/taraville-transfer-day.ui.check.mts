@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 // @ts-expect-error Node runs this check directly.
+import { printedPaper } from "./taraville-contract-paper.mts";
+// @ts-expect-error Node runs this check directly.
 import { amount, api, everyWordAnswers, headers, onSale, openTask, page, paperShows, png, receive, sale, sql, submit, walk } from "./taraville-ui.mts";
 
 // The transfer day through the real screens: over-loan tax, settlement paper, a short payment, the rest, and its receipt.
@@ -14,6 +16,7 @@ await onSale("sales_receive_payment", { p_funds_confirmed: true, p_input: { kind
 const proof = `${sale}/agreement/${randomUUID()}.png`;
 assert.equal((await fetch(`${api}/storage/v1/object/sales-evidence/${proof}`, { method: "POST",
   headers: { ...headers, "Content-Type": "image/png", "x-upsert": "false" }, body: new Uint8Array(png).buffer })).status, 200);
+await onSale("sales_save_property_contract_form", printedPaper());
 await onSale("sales_sign_property_contract", { p_summary_id: summary, p_down_count: 0, p_evidence_path: proof });
 sql(`update private.sales_cases set details=details||'{"model":"บ้านเดี่ยวชั้นเดียว"}' where id='${sale}'`);
 const contractRow = sql(`select id from private.sales_instalments where case_id='${sale}' and is_active and label='วันทำสัญญา'`);

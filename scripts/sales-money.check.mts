@@ -6,6 +6,8 @@ import { createRequire } from "node:module";
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { localEnvironment } from "./dev-local.mjs";
+// @ts-expect-error Node runs this check directly.
+import { printedPaper } from "./taraville-contract-paper.mts";
 
 // Only disposable local fixtures; never use .env.local or accept a remote target.
 assert.equal(process.argv.length, 2);
@@ -436,7 +438,9 @@ assert.equal((await rpc("sales_prepare_payment", owner, { ...bookingInput,
 const booked = ok(await rpc("sales_prepare_payment", owner, bookingInput));
 const bookingReceipt = ok(await rpc("sales_confirm_payment", owner, { p_payment_request_id: booked.payment_request_id,
   p_version: booked.version, p_funds_confirmed: true, p_request_id: randomUUID() }));
-const propertySign = { p_case_id: waiting.id, p_version: bookingReceipt.version, p_summary_id: summary.document_id,
+const printedProperty = ok(await rpc("sales_save_property_contract_form", executive, { p_case_id: waiting.id, p_version: bookingReceipt.version,
+  p_request_id: randomUUID(), ...printedPaper() }));
+const propertySign = { p_case_id: waiting.id, p_version: printedProperty.version, p_summary_id: summary.document_id,
   p_down_count: 3, p_evidence_path: changeProof, p_request_id: randomUUID() };
 assert.equal((await rpc("sales_sign_property_contract", executive, propertySign)).status, 400, "Old plot summary is stale");
 const signedProperty = ok(await rpc("sales_sign_property_contract", executive, { ...propertySign,
@@ -544,7 +548,8 @@ assert.equal(bkSales.cases[0].project_id, project.id); assert.equal(bkSales.can_
 const freshLead = randomUUID();
 sql(`insert into public.leads(id,brand,first_name,last_name,phone,owner_id,created_by,create_request_id,create_payload_hash,privacy_mode)
 values('${freshLead}','BAAN_KUNAPAP','Synthetic Fresh','Project','0000000000','${owner.id}','${owner.id}','${randomUUID()}',repeat('0',64),'synthetic')`);
-assert.equal(ok(await rpc("sales_cases_for_lead", owner, { p_lead_id: freshLead })).can_create, false, "No Project yet");
+const freshWork = ok(await rpc("sales_cases_for_lead", owner, { p_lead_id: freshLead }));
+assert.equal(freshWork.can_create, false, "No Project yet"); assert.equal(freshWork.can_open_project, true, "The right shows before the first Project");
 ok(await rpc("walkin_open_project", owner, { p_lead_id: freshLead, p_expected_version: 1, p_request_id: randomUUID() }));
 assert.equal(ok(await rpc("sales_cases_for_lead", owner, { p_lead_id: freshLead })).can_create, true);
 const tags = ok(await rpc("sales_lead_tags", reader, { p_lead_ids: [tvLead, lead, freshLead] })) as Record<string, { count: number; plot_code: string | null }>;
@@ -579,8 +584,10 @@ const fullCycleBookingReceipt = ok(await rpc("sales_confirm_payment", owner, {
   p_payment_request_id: fullCycleBooking.payment_request_id, p_version: fullCycleBooking.version,
   p_funds_confirmed: true, p_request_id: randomUUID(),
 }));
+const fullCyclePrint = ok(await rpc("sales_save_property_contract_form", executive, { p_case_id: other.id, p_version: fullCycleBookingReceipt.version,
+  p_request_id: randomUUID(), ...printedPaper() }));
 let settlement = ok(await rpc("sales_sign_property_contract", executive, {
-  p_case_id: other.id, p_version: fullCycleBookingReceipt.version, p_summary_id: fullCycleSummary.document_id,
+  p_case_id: other.id, p_version: fullCyclePrint.version, p_summary_id: fullCycleSummary.document_id,
   p_down_count: 3, p_evidence_path: otherProof, p_request_id: randomUUID(),
 }));
 const settlementDetail = async () => ok(await rpc("sales_agreement_detail", owner, { p_case_id: other.id }));

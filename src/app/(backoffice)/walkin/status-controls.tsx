@@ -21,7 +21,7 @@ export function ClosedBand({ lead, info, canReopen }: { lead: Lead; info: CloseI
 }
 
 /** The reason dialog, opened from the Lead's menu by the id of its hidden opener. */
-export function CloseLead({ lead, openerId, openWorkCount }: { lead: Lead; openerId: string; openWorkCount: number }) {
+export function CloseLead({ lead, openerId, openWorkCount, hasCompletedSale }: { lead: Lead; openerId: string; openWorkCount: number; hasCompletedSale: boolean }) {
   return <CloseLeadDialog action={closeLead.bind(null, context(lead))} name={`${lead.first_name} ${lead.last_name}`} openerId={openerId}
-    openWorkCount={openWorkCount} reasons={closeReasonsFor(lead.brand).map(code => ({ code, label: CLOSE_REASON_LABELS[code] }))} />;
+    openWorkCount={openWorkCount} reasons={closeReasonsFor(lead.brand, hasCompletedSale).map(code => ({ code, label: CLOSE_REASON_LABELS[code] }))} />;
 }

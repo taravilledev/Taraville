@@ -26,7 +26,7 @@ let events: PrivacyEvent[] = [{
   actor_id: owner.id, notice_version: "historical-notice", notice_hash: "historical-evidence-hash", recorded_at: baseLead.created_at,
 }];
 let projects: Project[] = [];
-let work: unknown = { canCreate: false, cases: [] };
+let work: unknown = { canCreate: false, canOpenProject: true, cases: [] };
 const session = () => ({ staff, lead, events, supabase: { from: () => ({ select: () => ({ eq: () => ({
   maybeSingle: async () => ({ data: owner, error: null }),
 }) }) }) } });
@@ -140,7 +140,7 @@ for (const actor of [reader, owner, executive]) {
   assert.ok(page.includes('data-opens="open-history"'), "Any staff member may open the evidence history");
   assert.equal(page.includes("พนักงานขายที่ดูแล"), actor === executive);
   assert.equal(page.includes('data-opens="open-close"') && page.includes('name="reason"'), isAuthorized, "Close Lead opens a reason dialog for owner and Executive");
-  assert.ok(!page.includes("ต้องยกเลิกโครงการ"));
+  assert.ok(!page.includes("ต้องปิดหรือยกเลิกโครงการ"));
   const edit = await render(EditPage);
   if (actor === reader) {
     assert.deepEqual(edit.errors, [], "Nonowner edit renders the forbidden notice, not an error");
@@ -163,7 +163,11 @@ const failed = await render(DetailPage);
 assert.deepEqual(failed.errors, []);
 assert.ok(failed.html.includes("โหลดโครงการไม่ได้"));
 assert.ok(!failed.html.includes('aria-controls="open-project-dialog"'), "Failed work loading must not expose the project CTA");
-work = { canCreate: false, cases: [] };
+work = { canCreate: false, canOpenProject: false, cases: [] };
+const noRight = await render(DetailPage);
+assert.deepEqual(noRight.errors, []);
+assert.ok(!html(noRight.html).includes("open-project-dialog"), "Without the open-work right the owner sees no open button: the sale behind the Project would be refused");
+work = { canCreate: false, canOpenProject: true, cases: [] };
 
 // A closed Lead shows a grey band and, for owner and Executive, a one-click reopen at the bottom.
 lead = { ...baseLead, closed_at: baseLead.created_at, closed_by: owner.id, closed_reason: "other" };
@@ -183,7 +187,7 @@ projects = [{ id: projectId, lead_id: lead.id, code: "BKP-69-123", status: "acti
   version: 1, created_at: lead.created_at, cancelled_at: null, cancelled_by: null, cancel_reason: null }];
 events = [{ ...events[0], survey_consent: true }];
 const row = { id: null, code: "SC-1", status: "reserved", brand: "BAAN_KUNAPAP", project_id: projectId, can_open: false, can_finance: false };
-work = { canCreate: false, cases: [row] };
+work = { canCreate: false, canOpenProject: true, cases: [row] };
 for (const actor of [reader, owner, executive]) {
   staff = actor;
   const detail = await render(DetailPage);
@@ -195,20 +199,26 @@ for (const actor of [reader, owner, executive]) {
   assert.equal(page.includes("ยืนยันถอนตัวเลือกและล้างคำตอบเพิ่มเติม"), actor !== reader);
   assert.ok(!page.includes("ยืนยันยกเลิกโครงการ"), "Cancel Project moved to the Project page");
   assert.ok(!page.includes('data-opens="open-close"') && !page.includes('name="reason"'), "An active Project prevents closing");
-  assert.equal(/ปิด Lead — ต้องยกเลิกโครงการ BKP-69-123/.test(page), actor !== reader, "The blocker is said in advance, not a bare disabled button");
+  assert.equal(/ปิด Lead — โครงการ BKP-69-123 ยังไม่จบ/.test(page), actor !== reader, "The blocker is said in advance, not a bare disabled button");
 }
+// ADR 0100: once the sale is completed the Lead can be closed as bought with us, although the Project row stays active.
+staff = owner;
+work = { canCreate: false, canOpenProject: true, cases: [{ ...row, status: "completed" }] };
+const finished = html((await render(DetailPage)).html);
+assert.ok(finished.includes('data-opens="open-close"') && !finished.includes("ยังไม่จบ"), "A completed Project no longer blocks closing");
+assert.ok(finished.includes('value="bought_with_us"'), "A completed Baan Kunapap sale offers the bought-with-us reason");
 // A Project without a sale is half open: a retry card (and the primary action) leads to the sale form for that Project.
 staff = owner;
-work = { canCreate: true, cases: [] };
+work = { canCreate: true, canOpenProject: true, cases: [] };
 const halfOpen = html((await render(DetailPage)).html);
 assert.ok(halfOpen.includes(`/sales/new?lead=${lead.id}&amp;project=${projectId}`));
 assert.equal(count(halfOpen, "ลองเปิดโครงการอีกครั้ง"), 2, "Retry card plus the primary action");
-work = { canCreate: false, cases: [{ ...row, id: "94000000-0000-4000-a000-000000000001", status: "contracted", can_open: true }] };
+work = { canCreate: false, canOpenProject: true, cases: [{ ...row, id: "94000000-0000-4000-a000-000000000001", status: "contracted", can_open: true }] };
 const existingProject = html((await render(DetailPage)).html);
 assert.ok(existingProject.includes('href="/sales/94000000-0000-4000-a000-000000000001"') && existingProject.includes("ไปที่โครงการ BKP-69-123"), "The only live Project is the primary action");
 assert.ok(existingProject.includes('aria-controls="open-project-dialog"') && existingProject.includes("เปิดโครงการเพิ่ม"), "Opening another Project moves into the section");
 // Two live Projects: cards for both, no primary action; a finished one is folded.
-work = { canCreate: true, cases: [{ ...row, id: "94000000-0000-4000-a000-000000000001", status: "contracted", can_open: true }] };
+work = { canCreate: true, canOpenProject: true, cases: [{ ...row, id: "94000000-0000-4000-a000-000000000001", status: "contracted", can_open: true }] };
 projects.push({ ...projects[0], id: "93000000-0000-4000-a000-000000000002", code: "BKP-69-124" });
 const multipleProjects = html((await render(DetailPage)).html);
 assert.ok(multipleProjects.includes("2 โครงการ") && multipleProjects.includes("BKP-69-123") && multipleProjects.includes("BKP-69-124"));
@@ -217,7 +227,7 @@ assert.ok(!multipleProjects.includes("โครงการที่จบแล
 projects.push({ ...projects[0], id: "93000000-0000-4000-a000-000000000003", code: "BKP-69-101", status: "cancelled", cancel_reason: "Changed plan", cancelled_by: executive.id, cancelled_at: lead.created_at });
 assert.ok(html((await render(DetailPage)).html).includes("โครงการที่จบแล้ว (1)"), "Finished Projects are folded");
 projects.splice(1);
-work = { canCreate: false, cases: [{ ...row, id: "94000000-0000-4000-a000-000000000001", status: "cancelled", can_open: true }] };
+work = { canCreate: false, canOpenProject: true, cases: [{ ...row, id: "94000000-0000-4000-a000-000000000001", status: "cancelled", can_open: true }] };
 const cancelledSale = (await render(DetailPage)).html;
 assert.ok(cancelledSale.includes("ถูกยกเลิกแล้ว") && !cancelledSale.includes("ดำเนินโครงการต่อ"));
 
@@ -239,7 +249,7 @@ assert.ok((await cancelSection("active", "cancelled")).includes("ยืนยั
 
 lead = { ...baseLead, brand: "TARAVILLE" };
 projects = [];
-work = { canCreate: true, cases: [] };
+work = { canCreate: true, canOpenProject: true, cases: [] };
 const tv = html((await render(DetailPage)).html);
 assert.ok(/<h2[^>]*>โครงการ<\/h2>/.test(tv) && tv.includes("ยังไม่มีโครงการ"));
 const tvProjectLink = tv.indexOf(`href="/sales/new?lead=${lead.id}"`);
