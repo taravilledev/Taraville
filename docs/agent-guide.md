@@ -65,6 +65,7 @@ Verify at **the layer the user uses**, not the most convenient layer.
 ### Tests in this repo
 - Business-rule logic is checked with plain `node:assert` files named `*.check.mts`, run with `node <file>.check.mts`. **There is deliberately no test runner. Do not add one.** Check `package.json` before assuming `npm test` exists — it does not.
 - Trivial one-liners need no check. A non-trivial rule leaves one runnable check.
+- GitHub runs `tsc`, `eslint` and every `src/**/*.check.mts` on each pull request (`.github/workflows/checks.yml`). A check that needs no database goes next to its code in `src/`; one that needs the local Supabase stack goes in `scripts/` or `supabase/checks/` and is run by hand.
 
 ## 5. Git
 
