@@ -36,7 +36,7 @@ export type TaskContext = {
   isBalanceOpen: boolean; hasSettlement: boolean; hasTransferDate: boolean;
   // ADR 0090: down payments still owed, and whether the unpaid ones already moved into the balance.
   hasUnpaidDown: boolean; isDownPlanClosed: boolean;
-  canReserve: boolean; hasBookingContract: boolean; isBookingPaid: boolean; hasPayments: boolean; plotHeld: boolean; unitOptions: number;
+  canReserve: boolean; hasBookingContract: boolean; isBookingPaid: boolean; hasRefundable: boolean; plotHeld: boolean; unitOptions: number;
   pendingPaymentIds: string[]; receipts: { id: string; state: string }[];
   quotations: { id: string; state: string; hasPrice?: boolean }[];
   contracts: { id: string; state: string; hasSeparateDesignFee?: boolean }[];
@@ -149,7 +149,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
   if (canClose) add("close", undefined, "exception");
   if (ctx.plotHeld && status === "cancelled" && can["contract.cancel"]) add("release", undefined, "exception");
   if (ctx.canAssign) add("assign", undefined, "exception");
-  if (can["refund.request"] && ctx.hasPayments) add("request-refund", undefined, "exception");
+  if (can["refund.request"] && ctx.hasRefundable) add("request-refund", undefined, "exception");
   for (const refund of ctx.refunds) {
     if (refund.state === "pending" && ((refund.isMine && can["refund.request"]) || (!refund.isMine && can["refund.approve"]))) add("decide-refund", refund.id);
     if (refund.state === "approved" && can["refund.pay"]) add("pay-refund", refund.id);

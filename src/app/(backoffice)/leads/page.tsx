@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/supabase/staff";
 import { listLeadSchema } from "@/lib/walkin/models";
 import { leadTags } from "@/lib/sales/lead-work";
 import { brandCounts, filteredLeads, saleOwners, stageCounts } from "@/lib/walkin/queries";
-import { PAGE_SIZE, activeSurveyFilters, filtersSchema, listHref, panelFilterCount, surveyFilterOptions } from "@/lib/walkin/lead-list";
+import { PAGE_SIZE, activeSurveyFilters, filtersSchema, exportHref, listHref, panelFilterCount, surveyFilterOptions } from "@/lib/walkin/lead-list";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
 import { RetentionReview } from "@/app/(backoffice)/walkin/retention-review";
@@ -61,8 +61,8 @@ async function List({ searchParams }: Props) {
         </div>
         <div className="flex flex-wrap items-start gap-2">
           {isExecutive && <LeadExportDialog options={[
-            { label: "ธาราวิลล์", href: listHref(filters, { brand: "TARAVILLE", ...withoutSurvey }).replace("/leads", "/leads/export") },
-            { label: "บ้านคุณภาพ", href: listHref(filters, { brand: "BAAN_KUNAPAP", ...withoutSurvey }).replace("/leads", "/leads/export") },
+            { label: "ธาราวิลล์", href: exportHref(filters, "TARAVILLE") },
+            { label: "บ้านคุณภาพ", href: exportHref(filters, "BAAN_KUNAPAP") },
           ]} />}
           <Link href="/walkin" prefetch={false} className={cn(buttonVariants({ size: "default" }), "no-underline")}>รับลูกค้า</Link>
         </div>

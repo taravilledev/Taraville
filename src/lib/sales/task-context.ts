@@ -9,11 +9,11 @@ import { isTransferRow, transferDay } from "./transfer-day";
 
 type Source = {
   sale: SalesCase; finance: FinancialDetail | null; agreement: AgreementDetail | null; refunds: Refund[]; staffId: string;
-  reservation: Reservation | null; work: { id: string; accepted: boolean }[];
+  closeout: { refund_due_cents: string } | null; reservation: Reservation | null; work: { id: string; accepted: boolean }[];
 };
 
 /** Reduces what the case page loaded to the plain facts the task registry decides on. */
-export function taskContext({ sale, finance, agreement, refunds, staffId, reservation, work }: Source): TaskContext {
+export function taskContext({ sale, finance, agreement, refunds, staffId, closeout, reservation, work }: Source): TaskContext {
   const rows = (agreement?.instalments ?? []).filter(row => row.is_active);
   const down = sale.brand === "TARAVILLE" ? downPlan(agreement?.instalments ?? [], "") : null;
   const hasSettlement = finance?.documents.some(doc => doc.kind === "settlement" && doc.state === "issued") ?? false;
@@ -23,6 +23,10 @@ export function taskContext({ sale, finance, agreement, refunds, staffId, reserv
   const isOpenWithoutInvoice = (row: (typeof rows)[number]) => sale.brand === "TARAVILLE" && !isTransferDay(row) && !row.label.startsWith("เงินดาวน์")
     && (!row.needs_acceptance || row.accepted_at != null)
     && (row.balance?.is_active ?? sale.status === "contracted");
+  // Once a closing agreement is signed, only what it leaves due back and nobody has asked for yet can be requested.
+  const requested = refunds.filter(refund => refund.state === "pending" || refund.state === "approved")
+    .reduce((sum, refund) => sum + BigInt(refund.amount_cents), BigInt(0));
+  const isDueBack = !closeout || BigInt(closeout.refund_due_cents) > requested;
   return {
     brand: sale.brand, status: sale.status, can: { ...sale.permissions, "financial.view": sale.can_finance },
     canAssign: sale.can_assign, hasNetPrice: sale.net_price_cents != null,
@@ -42,7 +46,7 @@ export function taskContext({ sale, finance, agreement, refunds, staffId, reserv
     hasUnpaidDown: down != null && down.outstanding > BigInt(0), isDownPlanClosed: down?.isClosed ?? false,
     hasSettlement,
     canReserve: isBookingDue(reservation) && !reservation?.is_taken, hasBookingContract: reservation?.booking_contract_id != null, isBookingPaid: isBookingPaid(reservation),
-    hasPayments: (finance?.payments.length ?? 0) > 0, plotHeld: reservation?.active ?? false, unitOptions: reservation?.options.length ?? 0,
+    hasRefundable: (finance?.payments.length ?? 0) > 0 && isDueBack, plotHeld: reservation?.active ?? false, unitOptions: reservation?.options.length ?? 0,
     pendingPaymentIds: finance?.pending.map(payment => payment.id) ?? [],
     receipts: finance?.documents.filter(doc => doc.kind === "receipt").map(doc => ({ id: doc.id, state: doc.state })) ?? [],
     quotations: agreement?.documents.filter(doc => doc.kind === "quotation").map(doc => ({

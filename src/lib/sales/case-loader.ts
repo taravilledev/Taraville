@@ -66,7 +66,7 @@ export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
   const summary = finance && agreement ? { ...moneySummary({ net, payments: finance.payments, instalments: agreement.instalments, closeout }), due } : null;
   const flow = finance && agreement && sale.brand === "BAAN_KUNAPAP" ? bkpWorkflow(finance, agreement) : null;
   // staffId only marks the viewer's own refunds, which the design facts do not read.
-  const design = flow && finance && agreement ? designFacts(taskContext({ sale, finance, agreement, refunds, staffId: "", reservation, work }),
+  const design = flow && finance && agreement ? designFacts(taskContext({ sale, finance, agreement, refunds, staffId: "", closeout, reservation, work }),
     { feesPaid: flow.done.fees, hasQuotation: flow.quotations.length > 0 }) : undefined;
   const input: NextStepInput | null = finance && agreement ? {
     brand: sale.brand, status: sale.status, can: sale.permissions, hasNetPrice: sale.net_price_cents != null,
