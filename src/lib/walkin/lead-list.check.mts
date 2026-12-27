@@ -16,7 +16,7 @@ function load(file: string, require: (name: string) => unknown) {
 const stageModule = load("./lead-stage.ts", name => nodeRequire(name));
 const questionModule = load("./survey-questions.ts", () => ({}));
 const exports = load("./lead-list.ts", name => name === "zod" ? nodeRequire("zod") : name === "./lead-stage" ? stageModule : name === "./survey-questions" ? questionModule : {});
-const { activeSurveyFilters, budgetOf, filtersSchema, instalmentClause, listHref, pageWindow, panelFilterCount, registrationRange, relativeDays, stageTab, surveyFilterOptions } = exports as typeof import("./lead-list");
+const { activeSurveyFilters, budgetOf, exportHref, filtersSchema, instalmentClause, listHref, pageWindow, panelFilterCount, registrationRange, relativeDays, stageTab, surveyFilterOptions } = exports as typeof import("./lead-list");
 
 // Values built inside the vm carry its own prototypes; compare them as plain JSON.
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
@@ -25,6 +25,12 @@ assert.equal(listHref(base), "/leads");
 assert.equal(listHref(base, { brand: "TARAVILLE", page: 2 }), "/leads?brand=TARAVILLE&page=2");
 assert.equal(listHref(base, { dir: "asc" }), "/leads?dir=asc");
 assert.equal(listHref({ ...base, q: "สม", page: 3 }, { page: undefined }), "/leads?q=%E0%B8%AA%E0%B8%A1");
+
+// The CSV link keeps budget and channel for the brand on screen only; the page number never follows.
+const surveyed = { ...base, brand: "BAAN_KUNAPAP" as const, budget: ["1-3"], channel: ["Facebook"], page: 2 };
+assert.equal(exportHref(surveyed, "BAAN_KUNAPAP"), "/leads/export?brand=BAAN_KUNAPAP&budget=1-3&channel=Facebook");
+assert.equal(exportHref(surveyed, "TARAVILLE"), "/leads/export?brand=TARAVILLE");
+assert.equal(exportHref({ ...base, q: "x" }, "TARAVILLE"), "/leads/export?q=x&brand=TARAVILLE");
 
 // Stage tabs: a group, "all", or an old stage code that maps to its group.
 assert.equal(listHref(base, { stage: "closed" }), "/leads?stage=closed");
