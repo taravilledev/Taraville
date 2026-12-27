@@ -39,8 +39,11 @@ jobs:
           LANGUAGE: th # Chrome writes date fields in the machine's language, not the page's
         run: |
           # In this order: each page builds on the sample data of the ones before it.
-          for page in catalog opening issue sites bills costs legacy access corrections; do
-            node "scripts/manual/stock-$page.mts"
+          for page in stock-{catalog,opening,issue,sites,bills,costs,legacy,access,corrections} start-{index,walkin,leads,access} \
+            bkp-{setup,index,open,design,quotation,contract,money,handover,corrections} \
+            taraville-{setup,open,booking,contract,down,transfer,corrections} \
+            website-{index,models,developments,enquiries} start-reports; do
+            node "scripts/manual/$page.mts"
           done
       - name: Check pictures and labels
         run: node scripts/manual/check.mts

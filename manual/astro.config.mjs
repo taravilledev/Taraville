@@ -11,6 +11,7 @@ export default defineConfig({
     favicon: "/favicon.ico",
     locales: { root: { label: "ไทย", lang: "th" } },
     head: [{ tag: "meta", attrs: { name: "robots", content: "noindex" } }],
-    sidebar: [{ label: "ฝั่งสต็อก", items: [{ autogenerate: { directory: "stock" } }] }],
+    sidebar: [["เริ่มต้นและลูกค้า", "start"], ["ฝั่งบ้านคุณภาพ", "bkp"], ["ฝั่งธาราวิลล์", "taraville"], ["ฝั่งสต็อก", "stock"], ["หลังบ้านเว็บ", "website"]]
+      .map(([label, directory]) => ({ label, items: [{ autogenerate: { directory } }] })),
   })],
 });

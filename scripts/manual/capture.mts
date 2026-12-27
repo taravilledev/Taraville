@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
+import sharp from "sharp";
 import { chromium, type Browser, type Locator, type Page } from "playwright-core";
 import { localEnvironment } from "../dev-local.mjs";
 
@@ -11,7 +12,6 @@ import { localEnvironment } from "../dev-local.mjs";
 const app = "http://127.0.0.1:3100";
 const shotFolder = join(import.meta.dirname, "../../manual/src/shots");
 const username = "admin";
-const email = `${username}@staff.taraville.invalid`;
 const password = "LocalOnly-manual-1234";
 
 const status: Record<string, string> = JSON.parse(execFileSync("supabase", ["status", "--output", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
@@ -37,15 +37,19 @@ export async function addStaff(name: string) {
   sql(`update public.staff set is_active=true where id='${saved.data.user!.id}'`);
 }
 
-/** The demo executive who takes the pictures. Returns a caller for the RPCs the screens use. */
-export async function signInExecutive() {
+/** A picture to attach where a screen asks for one: a slip, a signed contract, a house. */
+export const samplePhoto = (text = "ตัวอย่าง") => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#dfe6ee"/><text x="600" y="420" font-size="72" font-family="sans-serif" text-anchor="middle" fill="#1f3a5f">${text}</text></svg>`)).png().toBuffer();
+
+/** The demo executive who takes the pictures, or a second one where two people must act. Returns a caller for the RPCs the screens use. */
+export async function signInExecutive(name = username, fullName = "ผู้บริหาร (ตัวอย่าง)") {
+  const email = `${name}@staff.taraville.invalid`;
   const listed = await admin.auth.admin.listUsers({ perPage: 1000 });
   assert.equal(listed.error, null);
   const existing = listed.data.users.find(user => user.email === email);
   const saved = existing ? await admin.auth.admin.updateUserById(existing.id, { password, email_confirm: true })
     : await admin.auth.admin.createUser({ email, password, email_confirm: true });
   assert.equal(saved.error, null);
-  sql(`update public.staff set role='executive',full_name='ผู้บริหาร (ตัวอย่าง)',is_active=true where id='${saved.data.user!.id}'`);
+  sql(`update public.staff set role='executive',full_name='${fullName}',is_active=true where id='${saved.data.user!.id}'`);
   const session = await createClient(api, key, { auth: { persistSession: false } }).auth.signInWithPassword({ email, password });
   assert.equal(session.error, null);
   const headers = { apikey: key, Authorization: `Bearer ${session.data.session!.access_token}`, "Content-Type": "application/json" };
@@ -88,6 +92,13 @@ function drawCircles(boxes: Box[]) {
   layer.showPopover();
 }
 
+/** Runs in the page: how far down its own content reaches, footer and menu left out. */
+function contentEnd() {
+  return Math.max(0, ...[...document.querySelectorAll("main *, dialog[open] *, [role=dialog] *")]
+    .filter(part => (!part.childElementCount || [...part.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())) && !part.closest("footer"))
+    .map(part => part.getBoundingClientRect().bottom));
+}
+
 export class Camera {
   readonly taken: string[] = [];
   private readonly browser: Browser;
@@ -97,7 +108,7 @@ export class Camera {
     this.page = page;
   }
 
-  static async open() {
+  static async open(name = username) {
     mkdirSync(shotFolder, { recursive: true });
     const browser = await chromium.launch({ channel: "chrome" });
     const context = await browser.newContext({ baseURL: app, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5, locale: "th-TH", timezoneId: "Asia/Bangkok", reducedMotion: "reduce" });
@@ -105,7 +116,7 @@ export class Camera {
     camera.page.setDefaultTimeout(15000);
     camera.page.setDefaultNavigationTimeout(90000); // the first visit compiles the page
     await camera.page.goto("/login");
-    await camera.page.getByLabel("ชื่อผู้ใช้").fill(username);
+    await camera.page.getByLabel("ชื่อผู้ใช้").fill(name);
     await camera.page.locator("#password").fill(password);
     await camera.page.getByRole("button", { name: "เข้าสู่ระบบ" }).click();
     await camera.page.waitForURL(url => !url.pathname.startsWith("/login"));
@@ -128,7 +139,7 @@ export class Camera {
     await this.page.waitForFunction(() => [...document.querySelectorAll("main button")].every(button => Object.keys(button).some(name => name.startsWith("__reactProps"))));
   }
 
-  /** `height` makes the window taller for a form that does not fit in 800px. */
+  /** `height` makes the window taller for a form that does not fit in 800px; empty space below the form is cut off. */
   async shot(name: string, marks: Mark[], height = 800) {
     assert.ok(!this.taken.includes(name), `${name} is taken twice`);
     await this.page.setViewportSize({ width: 1280, height });
@@ -152,8 +163,9 @@ export class Camera {
       assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width && box.y + box.height <= view.height, `${name}: a circle falls outside the picture`);
       boxes.push(box);
     }
+    const end = Math.max(await this.page.evaluate(contentEnd), ...boxes.map(box => box.y + box.height));
     await this.page.evaluate(drawCircles, boxes);
-    await this.page.screenshot({ path: join(shotFolder, `${name}.png`) });
+    await this.page.screenshot({ path: join(shotFolder, `${name}.png`), clip: { x: 0, y: 0, width: view.width, height: Math.min(view.height, Math.max(800, Math.ceil(end) + 32)) } });
     await this.page.evaluate(() => document.getElementById("manual-circles")?.remove());
     this.taken.push(name);
     console.log(`shot ${name}`);
