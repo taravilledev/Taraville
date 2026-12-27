@@ -6,6 +6,9 @@ export type NavItem = { href: string; label: string; icon: NavIcon; short?: stri
 // jobs: what the arrow beside รับลูกค้า opens.
 export type Nav = { groups: { label: string; items: NavItem[] }[]; settings: NavItem; jobs: NavItem[] }
 
+// The staff manual is a public site of its own (ADR 0099); a release updates it.
+export const MANUAL_URL = "https://taravilledev.github.io/Taraville/"
+
 export const homeLabel = { executive: "ภาพรวม", sale: "หน้าหลัก" }
 
 // ADR 0098: an Executive reads every report behind one item; Staff keep the Lead report, the only one they may open.
