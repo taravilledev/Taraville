@@ -142,9 +142,11 @@ export function availableTasks(ctx: TaskContext): Task[] {
     }
     for (const row of ctx.workAcceptance) if (can["acceptance.record"] && !row.accepted) add("acceptance", row.id);
   }
-  const canAmend = status === "contracted" && can["contract.amend"] && ctx.instalments.length > 0;
-  const canClose = status !== "cancelled" && can["contract.cancel"] && !(brand === "TARAVILLE" && ctx.hasTransferDate);
-  if (ctx.unitOptions > 0 && ((status === "reserved" && prepare) || (status === "contracted" && can["contract.amend"]))) add("change-unit", undefined, "exception");
+  // The house is the customer's once the transfer is recorded: the plot, the plan and the sale itself stay as they were.
+  const isTransferred = brand === "TARAVILLE" && ctx.hasTransferDate;
+  const canAmend = status === "contracted" && can["contract.amend"] && ctx.instalments.length > 0 && !isTransferred;
+  const canClose = status !== "cancelled" && can["contract.cancel"] && !isTransferred;
+  if (ctx.unitOptions > 0 && ((status === "reserved" && prepare) || (status === "contracted" && can["contract.amend"] && !isTransferred))) add("change-unit", undefined, "exception");
   if (canAmend) add("amend", undefined, "exception");
   if (canClose) add("close", undefined, "exception");
   if (ctx.plotHeld && status === "cancelled" && can["contract.cancel"]) add("release", undefined, "exception");
