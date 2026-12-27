@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 // @ts-expect-error node runs this file directly and needs the .ts extension
-import { billAmounts, billVat, centsByPlace, formatUnitPrice, lineSatang, parseUnitPrice } from "./unit-price.ts";
+import { billAmounts, billVat, centsByPlace, formatUnitPrice, lineSatang, parseUnitPrice, plotLabel } from "./unit-price.ts";
 
+assert.deepEqual(["1", "แปลง 1", "A-02"].map(plotLabel), ["แปลง 1", "แปลง 1", "แปลง A-02"]);
 assert.equal(parseUnitPrice("41.3333"), "413333");
 assert.equal(parseUnitPrice("41"), "410000");
 assert.equal(parseUnitPrice(" 0.5 "), "5000");

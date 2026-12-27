@@ -7,6 +7,7 @@ import { stockAccess } from "@/lib/stock/access";
 import { stockBill } from "@/lib/stock/bills";
 import { stockSlip } from "@/lib/stock/issue";
 import { signedMoney } from "@/lib/stock/bill-labels";
+import { plotLabel } from "@/lib/stock/unit-price";
 import { PageSkeleton } from "@/app/(backoffice)/walkin/page-skeleton";
 import { AppShell } from "@/app/(backoffice)/walkin/app-shell";
 import { ForbiddenNotice } from "@/components/forbidden-notice";
@@ -48,7 +49,7 @@ async function SlipContent({ params, searchParams }: Props) {
   const slip = await stockSlip(supabase, id);
   if (!slip) notFound();
   const where = slip.site_name ? `${slip.project_code} · ${slip.site_name}` : slip.project_code;
-  const plots = [...new Set(slip.lines.map(line => line.plot_name).filter(Boolean))];
+  const plots = [...new Set(slip.lines.flatMap(line => line.plot_name || []))];
   const cost = Boolean(slip.totals);
   const items = slip.lines.map(line => `${line.product_name} ${Number(line.quantity).toFixed(line.qty_decimals)} ${line.unit_label}`);
   const total = slip.totals && signedMoney((BigInt(slip.totals.pre_vat_cents) + BigInt(slip.totals.vat_cents)).toString());
@@ -75,7 +76,7 @@ async function SlipContent({ params, searchParams }: Props) {
         : <Link className={primaryActionClass} prefetch={false} href={`/stock/bills/${bill.id}?cancel=1`}>กลับไปยกเลิกบิล</Link>}</div>}
     {bill && slip.can_reverse && <p className={`${noticeClass} no-print mt-4`}>มาจากบิล {bill.number} ยกเลิกใบเบิกนี้แล้วจะพา{next.length > 0 ? "ไปใบเบิกถัดไป" : "กลับไปยกเลิกบิลต่อ"}</p>}
     <Panel className="mt-6">
-      <p className="m-0 text-sm text-muted-foreground">{plots.length > 0 ? `แปลง ${plots.join(", ")} · ` : ""}{stamp(slip.created_at)} · {slip.created_by_name ?? "-"}</p>
+      <p className="m-0 text-sm text-muted-foreground">{plots.length > 0 ? `${plots.map(plotLabel).join(", ")} · ` : ""}{stamp(slip.created_at)} · {slip.created_by_name ?? "-"}</p>
       {slip.note && <p className="mt-2">หมายเหตุ: {slip.note}</p>}
       <div className="mt-4 overflow-x-auto"><table className="w-full text-sm">
         <thead><tr className="text-left"><th>รายการ</th><th>จำนวน</th>{cost && <><th>ก่อน VAT</th><th>VAT</th></>}</tr></thead>

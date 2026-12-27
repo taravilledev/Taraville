@@ -65,6 +65,7 @@ function Combobox({
   const [inner, setInner] = React.useState(defaultValue)
   const current = value ?? inner
   const selected = options.find(option => option.id === current)
+  const canClear = Boolean(current) && !required && !disabled
 
   const found = options.filter(option => matches(search, words(option))).length
 
@@ -102,12 +103,13 @@ function Combobox({
             role="combobox"
             aria-expanded={open}
             disabled={disabled}
-            className={cn("w-full justify-between border-input px-3 font-normal", current && "pr-16")}
+            className="w-full justify-between border-input px-3 font-normal"
             {...props}
           >
             <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.label ?? placeholder}</span>
             {selected?.code && <span className="ml-auto text-xs text-foreground/75 tabular-nums">{selected.code}</span>}
-            <ChevronsUpDownIcon className="opacity-50" aria-hidden="true" />
+            {/* The margin holds the clear button, which lies over the trigger. */}
+            <ChevronsUpDownIcon className={cn("opacity-50", canClear && "ml-(--tap-min)")} aria-hidden="true" />
           </Button>
         </PopoverTrigger>
         <PopoverContent container={container} align="start" className="w-(--radix-popover-trigger-width) p-0">
@@ -147,7 +149,7 @@ function Combobox({
           )}
         </PopoverContent>
       </Popover>
-      {current && !required && !disabled && (
+      {canClear && (
         <Button
           type="button"
           variant="ghost"

@@ -150,7 +150,7 @@ export async function reverseBill(input: { id: string; reason: string; requestId
   const dependents = state.dependents.map((item, index) => {
     const slip = slips[index];
     return !slip ? item : { ...item, items: slip.lines.filter(line => line.lot_doc_number === bill?.number).map(line => `${line.product_name} ${Number(line.quantity).toFixed(line.qty_decimals)} ${line.unit_label}`),
-      detail: `เบิกให้${slip.site_name ?? slip.project_code} เมื่อ ${thaiShortDate(slip.created_at.slice(0, 10))}` };
+      detail: `เบิกให้${slip.site_name ?? slip.project_code} เมื่อ ${thaiShortDate(new Date(slip.created_at).toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" }))}` };
   });
   return { ...state, dependents, startHref: slipHref(input.id, dependents.map(item => item.id)) };
 }
