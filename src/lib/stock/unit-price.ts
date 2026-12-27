@@ -63,4 +63,6 @@ export function centsByPlace(lines: { kind: BillLineCents["kind"]; projectId: st
   const last = ["warehouse", "overhead", "excluded"];
   return [...sums].map(([place, cents]) => ({ place, cents: cents.toString() })).sort((a, b) => last.indexOf(a.place) - last.indexOf(b.place));
 }
+/** Staff name plots "1" or "แปลง 1": the word is written once either way. */
+export const plotLabel = (name: string) => name.startsWith("แปลง") ? name : `แปลง ${name}`;
 export const placeLabel: Record<string, string> = { warehouse: "เข้าคลัง", overhead: "ค่าใช้จ่ายคลัง", excluded: "นับในยอดยกมาแล้ว" };

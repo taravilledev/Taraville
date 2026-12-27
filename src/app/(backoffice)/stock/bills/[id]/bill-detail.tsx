@@ -7,7 +7,7 @@ import { stockAccess } from "@/lib/stock/access";
 import { stockBill, type Bill } from "@/lib/stock/bills";
 import { billStateLabel, signedMoney, vatModeLabel } from "@/lib/stock/bill-labels";
 import { formatThaiDate } from "@/lib/stock/opening-input";
-import { centsByPlace, formatUnitPrice, placeLabel } from "@/lib/stock/unit-price";
+import { centsByPlace, formatUnitPrice, placeLabel, plotLabel } from "@/lib/stock/unit-price";
 import type { requireStockStaff } from "@/lib/supabase/staff";
 import { CancelledFacts, Facts, Section } from "../../../costs/payment-section";
 import { projectName } from "../../../costs/project-name";
@@ -69,7 +69,7 @@ export function BillDetail({ bill, isDialog, isCancelling }: { bill: Bill; isDia
             <td className="[overflow-wrap:anywhere]"><span className="font-medium">{line.product_name ?? line.expense_category_label ?? "ส่วนลด"}</span>
               {line.quantity !== null && <span className="block text-xs text-foreground/75 tabular-nums">{qty(line)}{line.unit_price_centi && ` × ${formatUnitPrice(line.unit_price_centi)}`}</span>}
               {line.exclusion_override_reason && <span className="block text-xs text-foreground/75">นับเข้าคลัง: {line.exclusion_override_reason}</span>}</td>
-            <td>{line.project_name ?? line.project_code ?? (line.kind === "material" ? "เข้าคลัง" : "คลัง")}{line.plot_name && <span className="block text-xs text-foreground/75">แปลง {line.plot_name}</span>}
+            <td>{line.project_name ?? line.project_code ?? (line.kind === "material" ? "เข้าคลัง" : "คลัง")}{line.plot_name && <span className="block text-xs text-foreground/75">{plotLabel(line.plot_name)}</span>}
               {line.posting === "excluded_pre_cutover" && <span className="block text-xs text-foreground/75">นับในยอดยกมาแล้ว</span>}</td>
             <td>{line.line_cents ? signedMoney(line.line_cents) : "-"}</td>
           </tr>)}</tbody>
