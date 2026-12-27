@@ -3,11 +3,13 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
+// @ts-expect-error Node runs this check directly.
+import { taskNames } from "../../src/lib/sales/tasks.ts";
 
 // Checks the manual without a browser or AI. Run from the repo root:
-//   node scripts/manual/check.mts           every picture is used, and every bold label is still on a screen in the page's `covers`
+//   node scripts/manual/check.mts           every picture is used, every bold label is still on a screen in the page's `covers`, every project task has a page
 //   node scripts/manual/check.mts <base>    also warns about pages whose screens changed since <base> while the page did not
-export type ManualPage = { path: string; covers: string[]; notLabels: string[]; shots: string[]; labels: string[]; links: string[] };
+export type ManualPage = { path: string; covers: string[]; tasks: string[]; notLabels: string[]; shots: string[]; labels: string[]; links: string[] };
 
 const list = (head: string, key: string) => head.match(new RegExp(`^${key}:\\n((?: +- .+\\n?)+)`, "m"))?.[1].split("\n")
   .map(line => line.replace(/^ +- /, "").replace(/^"(.*)"$/, "$1").trim()).filter(Boolean) ?? [];
@@ -15,7 +17,7 @@ const list = (head: string, key: string) => head.match(new RegExp(`^${key}:\\n((
 export function readPage(path: string, text: string): ManualPage {
   const [, head = "", body = ""] = text.match(/^---\n([\s\S]*?\n)---\n([\s\S]*)$/) ?? [];
   assert.ok(head, `${path}: no front matter`);
-  return { path, covers: list(head, "covers"), notLabels: list(head, "notLabels"),
+  return { path, covers: list(head, "covers"), tasks: list(head, "tasks"), notLabels: list(head, "notLabels"),
     shots: [...body.matchAll(/!\[[^\]]*\]\([^)]*\/shots\/([^)]+)\.png\)/g)].map(match => match[1]),
     labels: [...new Set([...body.matchAll(/\*\*([^*\n]+)\*\*/g)].map(match => match[1].trim()))],
     links: [...body.matchAll(/\]\((\.[^)]*\/)\)/g)].map(match => match[1]) };
@@ -26,6 +28,12 @@ export function brokenLinks(page: ManualPage, pages: ManualPage[]) {
   const address = (path: string) => path.replace(/(\/index)?\.md$/, "/");
   return page.links.filter(link => !pages.some(other => address(other.path) === join(address(page.path), link).replaceAll("\\", "/")));
 }
+
+/** Tasks of a project that no page explains, and names a page lists that are not tasks (any more). */
+export const taskGaps = (pages: ManualPage[], names: string[]) => {
+  const written = pages.flatMap(page => page.tasks);
+  return { missing: names.filter(name => !written.includes(name)), unknown: [...new Set(written.filter(name => !names.includes(name)))] };
+};
 
 /** A page is stale when a file under one of its `covers` folders changed and the page did not. */
 export const stalePages = (pages: ManualPage[], changed: string[]) => pages.filter(page => !changed.includes(page.path)
@@ -55,6 +63,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const link of brokenLinks(page, pages)) problems.push(`${page.path}: ${link} leads to no page`);
     for (const label of missingLabels(page, sources)) problems.push(`${page.path}: "${label}" is no longer on the screens this page covers`);
   }
+
+  const gaps = taskGaps(pages, taskNames);
+  for (const name of gaps.missing) problems.push(`task ${name} (src/lib/sales/tasks.ts) is on no page's "tasks"`);
+  for (const name of gaps.unknown) problems.push(`a page lists the task ${name}, which does not exist`);
 
   const base = process.argv[2];
   if (base) {
