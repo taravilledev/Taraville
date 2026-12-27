@@ -150,6 +150,29 @@ begin
     raise exception 'Lead with an old active Project must be due and labelled';
   end if;
 end $$;
+
+-- ADR 0100: completing the sale swaps the label from an active Project to a purchase; the Lead stays in the review.
+reset role;
+do $$
+declare v_exec constant uuid := '84000000-0000-4000-a000-000000000002'; v_customer uuid := gen_random_uuid();
+begin
+  insert into private.sales_customers(id, brand, full_name, created_by) values (v_customer, 'BAAN_KUNAPAP', 'Retention fixture', v_exec);
+  insert into private.sales_cases(code, brand, lead_id, project_id, customer_id, responsible_id, status, customer_snapshot, created_by)
+  select 'RET-BKP-' || p.id, 'BAAN_KUNAPAP', p.lead_id, p.id, v_customer, v_exec, 'completed', '{}', v_exec
+  from public.projects p where p.lead_id = current_setting('walkin.test.l1')::uuid;
+end $$;
+set local role authenticated;
+select pg_temp.as_user('84000000-0000-4000-a000-000000000002');
+do $$
+declare v_row public.walkin_retention_due;
+begin
+  select * into v_row from public.walkin_retention_due where id = current_setting('walkin.test.l1')::uuid;
+  if v_row.id is null or v_row.has_active_project or not v_row.has_completed_sale or v_row.review_due_at <> '2025-01-10 03:00:00+00' then
+    raise exception 'A completed Project must stay due on the same date, labelled as a purchase';
+  end if;
+  select * into v_row from public.walkin_retention_due where id = current_setting('walkin.test.l6')::uuid;
+  if v_row.has_completed_sale then raise exception 'A reserved sale is not a purchase yet'; end if;
+end $$;
 select 'PASS: retention review counts from the latest Project, quotation or kept payment, falls back to created_at, Executive only' as result;
 rollback;
 -- SQL checks do not prove production grant/configuration state.
