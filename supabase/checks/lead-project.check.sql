@@ -95,6 +95,25 @@ begin
     v_bk, '83000000-0000-4000-a000-000000000003'), '42501', 'access_denied');
 end $$;
 
+-- the owner without the case.create right, and the same for an Executive; the right comes back for the rest of this check
+reset role;
+insert into private.sales_capabilities(staff_id, action, enabled, scope, changed_by) values
+ ('81000000-0000-4000-a000-000000000001', 'case.create', false, 'own', '81000000-0000-4000-a000-000000000003'),
+ ('81000000-0000-4000-a000-000000000003', 'case.create', false, 'all', '81000000-0000-4000-a000-000000000003');
+set local role authenticated;
+do $$ declare v_bk uuid := current_setting('walkin.test.l1')::uuid; v_who text;
+begin
+  foreach v_who in array array['81000000-0000-4000-a000-000000000001', '81000000-0000-4000-a000-000000000003'] loop
+    perform pg_temp.as_user(v_who);
+    perform pg_temp.expect_error(format($q$select public.walkin_open_project(%L, %s, %L)$q$,
+      v_bk, pg_temp.version(v_bk), '83000000-0000-4000-a000-000000000010'), '42501', 'access_denied');
+  end loop;
+  if pg_temp.projects_of(v_bk) <> 0 then raise exception 'Opened without the case.create right'; end if;
+end $$;
+reset role;
+delete from private.sales_capabilities where staff_id in ('81000000-0000-4000-a000-000000000001', '81000000-0000-4000-a000-000000000003');
+set local role authenticated;
+
 -- open: code, version bump, stage, replay
 select pg_temp.as_user('81000000-0000-4000-a000-000000000001');
 do $$
