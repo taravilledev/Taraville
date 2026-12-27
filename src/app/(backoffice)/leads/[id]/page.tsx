@@ -6,7 +6,7 @@ import { leadWork } from "@/lib/sales/lead-work";
 import { brandLabels } from "@/lib/sales/models";
 import { shortDay } from "@/lib/walkin/lead-list";
 import { closeInfo, evidenceActors, leadDetail, leadProjects, leadStageGroup, saleOwners } from "@/lib/walkin/queries";
-import { primaryAction, workRows } from "@/lib/walkin/lead-page";
+import { closeBlockers, primaryAction, workRows } from "@/lib/walkin/lead-page";
 import { STAGE_GROUP_LABELS, STAGE_GROUP_TONES } from "@/lib/walkin/lead-stage";
 import { staffSchema } from "@/lib/walkin/models";
 import { surveyChoice } from "@/lib/walkin/privacy";
@@ -51,13 +51,13 @@ async function Detail({ params, searchParams }: Props) {
   const rows = work && workRows(lead.id, lead.brand, projects, work);
   const live = rows?.filter(row => !row.isFinished) ?? [];
   const isClosed = Boolean(lead.closed_at);
-  const canOpenBkp = work && lead.brand === "BAAN_KUNAPAP" && canEdit && !isClosed;
+  const canOpenBkp = work?.canOpenProject && lead.brand === "BAAN_KUNAPAP" && canEdit && !isClosed;
   const action = rows ? primaryAction(group, live.length) : null;
   const openProject = canOpenBkp ? <OpenProjectDialog key={lead.version} label={action === "open" ? undefined : "เปิดโครงการเพิ่ม"} isText={action !== "open"}><OpenProject lead={lead} /></OpenProjectDialog>
     : work?.canCreate && !isClosed && <Link href={`/sales/new?lead=${lead.id}`} prefetch={false} className={action === "open" ? buttonVariants() : textActionClass}>{action === "open" ? "เปิดโครงการ" : "เปิดโครงการเพิ่ม"}</Link>;
   const emptyAction = action === "open" && (canOpenBkp ? <OpenProjectTrigger />
     : work?.canCreate && !isClosed && <Link href={`/sales/new?lead=${lead.id}`} prefetch={false} className={buttonVariants({ variant: "outline" })}>เปิดโครงการ</Link>);
-  const blockers = projects.filter(project => project.status === "active").map(project => project.code);
+  const blockers = closeBlockers(projects, work);
   const saved = (await searchParams).saved === "1";
   const ownerResult = await session.supabase.from("staff").select("id,full_name,role,is_active").eq("id", lead.owner_id).maybeSingle();
   if (ownerResult.error) throw new Error("โหลดผู้ดูแลไม่ได้ กรุณาลองใหม่");
@@ -69,8 +69,8 @@ async function Detail({ params, searchParams }: Props) {
     ...(isExecutive ? [{ label: "เปลี่ยนผู้ดูแล", opens: "open-owner" }] : []),
     ...(canEdit ? [{ label: "เปลี่ยนตัวเลือกแบบสอบถาม", opens: "open-survey" }] : []),
     { label: "ประวัติหลักฐานและความยินยอม", opens: "open-history" },
-    // An active Project blocks closing, so the item says why instead (ADR 0008).
-    ...(!canEdit || isClosed ? [] : blockers.length ? [{ label: "ปิด Lead", note: `ต้องยกเลิกโครงการ ${blockers.join(", ")} ก่อน (ผู้บริหารเป็นผู้ยกเลิก)` }]
+    // A running Project blocks closing, so the item says why instead (ADR 0008, 0100).
+    ...(!canEdit || isClosed ? [] : blockers.length ? [{ label: "ปิด Lead", note: `โครงการ ${blockers.join(", ")} ยังไม่จบ ผู้บริหารต้องปิดหรือยกเลิกโครงการก่อน` }]
       : [{ label: "ปิด Lead", opens: "open-close", isDanger: true }]),
   ];
   // The menu presses the same opener, which only shows while the choice itself is on the page.
@@ -101,7 +101,8 @@ async function Detail({ params, searchParams }: Props) {
     {isExecutive && <Drawer name="owner" title="เปลี่ยนผู้ดูแล" trigger={<button id="open-owner" hidden />}><ReassignLead lead={lead} owners={owners} /></Drawer>}
     <Drawer name="history" title={`ประวัติหลักฐาน (${events.length})`} footer={<DialogClose asChild><Button variant="outline">ปิด</Button></DialogClose>} trigger={<button id="open-history" hidden />}>
       <EvidenceHistory events={events} actors={actors} /></Drawer>
-    {canEdit && !isClosed && !blockers.length && <CloseLead lead={lead} openerId="open-close" openWorkCount={lead.brand === "TARAVILLE" ? live.length : 0} />}
+    {canEdit && !isClosed && !blockers.length && <CloseLead lead={lead} openerId="open-close" openWorkCount={lead.brand === "TARAVILLE" ? live.length : 0}
+      hasCompletedSale={Boolean(work?.cases.some(item => item.status === "completed"))} />}
     {isClosed && <ClosedBand lead={lead} info={info} canReopen={canEdit} />}
     <DetailColumns side={<>
       <SideCard title="ติดต่อ">

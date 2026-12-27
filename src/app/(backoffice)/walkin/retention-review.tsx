@@ -7,15 +7,15 @@ import { formCardClass, formHintClass } from "@/components/form-card";
 const activityLabel = { project: "เปิดโครงการ", quotation: "ใบเสนอราคา", payment: "รับชำระ" } as const;
 const thaiDate = (iso: string) => new Date(iso).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok" });
 
-const holdHint = (row: { has_active_project: boolean; closed_reason: string | null }) =>
-  row.has_active_project ? "มีโครงการ active" : row.closed_reason === "bought_with_us" ? "ซื้อกับเราแล้ว" : null;
+const holdHint = (row: { has_active_project: boolean; has_completed_sale: boolean; closed_reason: string | null }) =>
+  row.has_active_project ? "มีโครงการ active" : row.has_completed_sale || row.closed_reason === "bought_with_us" ? "ซื้อกับเราแล้ว" : null;
 
 export async function RetentionReview({ session }: { session: Awaited<ReturnType<typeof requireStaff>> }) {
   if (session.staff.role !== "executive") return null;
   const { data, error } = await session.supabase.from("walkin_retention_due")
-    .select("id,brand,review_due_at,has_active_project,closed_reason,last_activity_at,last_activity_kind").order("review_due_at").order("id").limit(26);
+    .select("id,brand,review_due_at,has_active_project,has_completed_sale,closed_reason,last_activity_at,last_activity_kind").order("review_due_at").order("id").limit(26);
   if (error) throw new Error("โหลดรายการทบทวนไม่ได้ กรุณาลองใหม่");
-  const rows = z.array(z.object({ id: z.uuid(), brand: z.enum(["TARAVILLE", "BAAN_KUNAPAP"]), review_due_at: z.string(), has_active_project: z.boolean(), closed_reason: z.string().nullable(),
+  const rows = z.array(z.object({ id: z.uuid(), brand: z.enum(["TARAVILLE", "BAAN_KUNAPAP"]), review_due_at: z.string(), has_active_project: z.boolean(), has_completed_sale: z.boolean(), closed_reason: z.string().nullable(),
     last_activity_at: z.string().nullable(), last_activity_kind: z.enum(["project", "quotation", "payment"]).nullable() })).parse(data);
   if (!rows.length) return null;
   return <section className={formCardClass}><details>

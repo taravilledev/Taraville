@@ -15,8 +15,9 @@ const { STAGE_CODES, STAGE_GROUPS, STAGE_GROUP_CODES, STAGE_GROUP_LABELS, closeR
 const context = { id: "00000000-0000-4000-8000-000000000001", version: 3, requestId: "00000000-0000-4000-8000-000000000002" };
 const form = (fields: Record<string, string>) => Object.entries(fields).reduce((data, [key, value]) => (data.set(key, value), data), new FormData());
 
-assert.equal(closeReasonsFor("TARAVILLE").includes("bought_with_us"), true);
-assert.equal(closeReasonsFor("BAAN_KUNAPAP").includes("bought_with_us"), false);
+assert.equal(closeReasonsFor("TARAVILLE", false).includes("bought_with_us"), true);
+assert.equal(closeReasonsFor("BAAN_KUNAPAP", false).includes("bought_with_us"), false);
+assert.equal(closeReasonsFor("BAAN_KUNAPAP", true).includes("bought_with_us"), true, "A completed Baan Kunapap sale is a purchase");
 
 assert.deepEqual({ ...parseCloseForm(context, form({ confirm_operation: "on", reason: "duplicate" })) }, { ...context, reason: "duplicate", text: null });
 assert.equal(parseCloseForm(context, form({ confirm_operation: "on", reason: "other", reason_text: "  moved  " })).text, "moved");

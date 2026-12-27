@@ -548,7 +548,8 @@ assert.equal(bkSales.cases[0].project_id, project.id); assert.equal(bkSales.can_
 const freshLead = randomUUID();
 sql(`insert into public.leads(id,brand,first_name,last_name,phone,owner_id,created_by,create_request_id,create_payload_hash,privacy_mode)
 values('${freshLead}','BAAN_KUNAPAP','Synthetic Fresh','Project','0000000000','${owner.id}','${owner.id}','${randomUUID()}',repeat('0',64),'synthetic')`);
-assert.equal(ok(await rpc("sales_cases_for_lead", owner, { p_lead_id: freshLead })).can_create, false, "No Project yet");
+const freshWork = ok(await rpc("sales_cases_for_lead", owner, { p_lead_id: freshLead }));
+assert.equal(freshWork.can_create, false, "No Project yet"); assert.equal(freshWork.can_open_project, true, "The right shows before the first Project");
 ok(await rpc("walkin_open_project", owner, { p_lead_id: freshLead, p_expected_version: 1, p_request_id: randomUUID() }));
 assert.equal(ok(await rpc("sales_cases_for_lead", owner, { p_lead_id: freshLead })).can_create, true);
 const tags = ok(await rpc("sales_lead_tags", reader, { p_lead_ids: [tvLead, lead, freshLead] })) as Record<string, { count: number; plot_code: string | null }>;

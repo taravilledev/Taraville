@@ -15,6 +15,11 @@ export type WorkRow = { code: string; item?: WorkItem; project?: Project; href?:
 const isDone = (item: WorkItem) => item.status === "completed" || item.status === "cancelled";
 const caseHref = (item: WorkItem) => (item.id && item.can_open ? `/sales/${item.id}` : undefined);
 
+/** Codes of the Projects that keep the Lead open: active, and the sale not completed. Same rule as private.walkin_lead_work, which decides. */
+export const closeBlockers = (projects: Project[], work: LeadWork | null) => projects
+  .filter(project => project.status === "active" && work?.cases.find(item => item.project_id === project.id)?.status !== "completed")
+  .map(project => project.code);
+
 /** Live work first, finished last; the order inside each group is the query's (newest first). */
 export function workRows(leadId: string, brand: "BAAN_KUNAPAP" | "TARAVILLE", projects: Project[], work: LeadWork): WorkRow[] {
   const rows: WorkRow[] = brand === "TARAVILLE"
