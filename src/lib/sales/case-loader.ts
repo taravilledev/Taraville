@@ -6,7 +6,7 @@ import type { requireStaff } from "@/lib/supabase/staff";
 import { financialSchema } from "./financial-models";
 import { agreementSchema } from "./agreement-models";
 import { refundSchema } from "./refund-models";
-import { moneySummary, nextStep, projectProgress, type NextStepInput } from "./case-progress";
+import { closedStage, moneySummary, nextStep, projectProgress, type NextStepInput } from "./case-progress";
 import { caseMoney } from "./case-money";
 import { todayInBangkok } from "./date";
 import { houseLabel } from "./house-label";
@@ -87,6 +87,8 @@ export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
   } : null;
   const step = input ? nextStep(input) : null;
   const progress = input ? projectProgress(input) : null;
+  // The booking money of a closed project may have been paid back since; receiving it is what passed the stage.
+  const stoppedAt = input ? closedStage({ ...input, isBookingPaid: input.isBookingPaid || !!finance?.payments.some(payment => payment.kind === "booking") }) : null;
   const money = finance && agreement && summary ? caseMoney({ sale, finance, agreement, reservation, summary, closeout, today: todayInBangkok() }) : null;
-  return { work, finance, agreement, closeout, reservation, refunds, summary, step, progress, money, house: houseLabel(sale, reservation), waitingSince: waiting };
+  return { work, finance, agreement, closeout, reservation, refunds, summary, step, progress, stoppedAt, money, house: houseLabel(sale, reservation), waitingSince: waiting };
 }
