@@ -193,7 +193,10 @@ assert.ok(!has({ ...closable, status: "completed" }, "complete-case"), "closed o
 // ADR 0087: Taraville labels the close task as the cancel; BKP keeps its label.
 assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "reserved" }).find(task => task.name === "close")?.label, "ยกเลิกการจอง/สัญญา");
 assert.equal(availableTasks({ ...ctxBase, brand: "BAAN_KUNAPAP", status: "contracted" }).find(task => task.name === "close")?.label, "บันทึกข้อตกลงปิดงาน");
-// ADR 0087: a Taraville sale with a recorded transfer date can no longer be cancelled.
-assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "contracted", hasTransferDate: true }).some(task => task.name === "close"), false);
+// ADR 0087: a Taraville sale with a recorded transfer date can no longer be cancelled, amended or moved to another plot.
+for (const hasTransferDate of [false, true]) {
+  const names = availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "contracted", can: everything, unitOptions: 1, instalments: [row], hasTransferDate }).map(task => task.name);
+  for (const name of ["close", "amend", "change-unit"] as const) assert.equal(names.includes(name), !hasTransferDate, `${name}, transfer recorded: ${hasTransferDate}`);
+}
 assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "contracted" }).some(task => task.name === "close"), true);
 console.log("Handover and close tasks follow ADR 0076");

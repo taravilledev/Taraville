@@ -28,9 +28,12 @@ export const houseBriefFields = [
   { key: "layout", label: "ฟังก์ชันเพิ่มเติม" },
 ] as const satisfies readonly { key: keyof z.infer<typeof houseBriefSchema>; label: string; mode?: "numeric" | "decimal" }[];
 
+/** A catalog model as people read it: its code, then its name when that says more. */
+export const modelLabel = (model: { code: string; name: string }) => [...new Set([model.code, model.name])].join(" ");
+
 // ADR 0082 §4: picking a model fills only empty fields. A value the form itself filled (`formFilled`) and the user has
 // not touched counts as empty, so switching models replaces the old model's values. A model value that is null is skipped.
-export type BriefModel = { code: string; storeys: number | null; bedrooms: number | null; bathrooms: number | null; usable_area_m2: string | null };
+export type BriefModel = { code: string; name: string; storeys: number | null; bedrooms: number | null; bathrooms: number | null; usable_area_m2: string | null };
 export const modelFillKeys = ["model", "stories", "bedrooms", "bathrooms", "usable_area"] as const;
 export type ModelFillKey = typeof modelFillKeys[number];
 export type ModelFillValues = Record<ModelFillKey, string>;
@@ -38,7 +41,7 @@ export type ModelFillValues = Record<ModelFillKey, string>;
 export function fillFromModel(model: BriefModel | null, values: ModelFillValues, formFilled: Partial<ModelFillValues>) {
   const next = { ...values }, filled: ModelFillKey[] = [], kept: ModelFillKey[] = [], filledNow = { ...formFilled };
   if (model) {
-    const wanted: Record<ModelFillKey, string | null> = { model: model.code, stories: model.storeys?.toString() ?? null, bedrooms: model.bedrooms?.toString() ?? null,
+    const wanted: Record<ModelFillKey, string | null> = { model: modelLabel(model).slice(0, 200), stories: model.storeys?.toString() ?? null, bedrooms: model.bedrooms?.toString() ?? null,
       bathrooms: model.bathrooms?.toString() ?? null, usable_area: model.usable_area_m2 === null ? null : String(Number(model.usable_area_m2)) };
     for (const key of modelFillKeys) {
       const value = wanted[key];

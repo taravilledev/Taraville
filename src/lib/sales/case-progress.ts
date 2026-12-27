@@ -50,6 +50,12 @@ export function projectProgress(input: NextStepInput): ProjectProgress | null {
   return { steps, current, complete };
 }
 
+/** The stage a closed project had reached, null while it runs. Closing ends the instalments, so a signed contract counts as the money stage. */
+export function closedStage(input: NextStepInput): number | null {
+  if (input.status !== "cancelled") return null;
+  return projectProgress({ ...input, status: input.contract === "signed" ? "contracted" : "reserved", isSettled: false })!.current;
+}
+
 export function nextStep(input: NextStepInput): NextStep | null {
   const { can } = input;
   const step = (title: string, tab: CaseTab, needs: boolean, extra: Partial<NextStep> = {}): NextStep => ({ title, tab, allowed: needs, ...extra });
