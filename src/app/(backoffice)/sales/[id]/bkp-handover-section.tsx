@@ -1,4 +1,4 @@
-import { collectionSummary } from "@/lib/sales/finance-collection";
+import { collectionSummary, designOwed } from "@/lib/sales/finance-collection";
 import { formatMoney } from "@/lib/sales/money";
 import { formatDate } from "@/lib/sales/date";
 import { TaskLink, type SummaryData } from "./task-link";
@@ -13,17 +13,18 @@ export function BkpHandoverSection({ data }: { data: SummaryData }) {
   if (sale.status !== "contracted" && sale.status !== "completed") return <WorkCard title="ส่งมอบบ้าน" note="ยังไม่ถึงวันส่งมอบ ขั้นนี้เริ่มหลังเซ็นสัญญา" />;
   const toAccept = agreement.instalments.filter(row => row.is_active && row.needs_acceptance);
   const accepted = toAccept.filter(row => row.accepted_at != null).length;
-  const { contractRemaining: owed, designRemaining } = collectionSummary(finance, agreement);
+  const { contractRemaining: owed } = collectionSummary(finance, agreement);
+  const feeOwed = designOwed(sale.status, finance, agreement);
   const note = sale.status === "completed" ? undefined
     : accepted < toAccept.length ? "ตรวจรับงานให้ครบทุกงวดก่อน จึงบันทึกวันส่งมอบบ้านได้"
     : !sale.handover_date ? "ตรวจรับงานครบแล้ว บันทึกวันส่งมอบได้เมื่อส่งมอบบ้านให้ลูกค้าแล้ว"
     : !agreement.is_settled ? "ส่งมอบบ้านแล้ว รับชำระให้ครบก่อน ผู้บริหารจึงปิดโครงการได้"
-    : sale.can_complete ? "ส่งมอบและรับชำระครบแล้ว ปิดโครงการได้" : "ส่งมอบและรับชำระครบแล้ว รอผู้บริหารปิดโครงการ";
+    : `ส่งมอบและ${feeOwed ? "รับเงินตามสัญญา" : "รับชำระ"}ครบแล้ว ${sale.can_complete ? "ปิดโครงการได้" : "รอผู้บริหารปิดโครงการ"}${feeOwed ? " แต่ค่าออกแบบยังค้าง" : ""}`;
   return <WorkCard id="handover" title="ส่งมอบบ้าน" note={note} status={sale.status === "completed" && <Status tone="success">ปิดโครงการแล้ว</Status>}>
     <WorkFacts rows={[["วันส่งมอบบ้าน", sale.handover_date ? formatDate(sale.handover_date) : "—"],
       ["ตรวจรับงานแล้ว", toAccept.length ? `${accepted}/${toAccept.length} งวด` : "—"], ["ยอดค้างตามสัญญา", owed === null ? "—" : formatMoney(owed)],
       // It does not block closing (ADR 0076), and closing cannot be undone, so it is said here.
-      ...(designRemaining && designRemaining !== "0" ? [["ค่าออกแบบค้าง", formatMoney(designRemaining)] as [string, string]] : [])]} />
+      ...(feeOwed ? [["ค่าออกแบบค้าง", formatMoney(feeOwed)] as [string, string]] : [])]} />
     <WorkActions><TaskLink data={data} name="record-handover" /><TaskLink data={data} name="complete-case" /></WorkActions>
   </WorkCard>;
 }
