@@ -5,12 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { BriefcaseBusiness, ChartColumn, ChevronDown, Coins, HardHat, House, Inbox, LayoutDashboard, Lock, LogOut, Menu, Package, PackageMinus, ShoppingCart, SlidersHorizontal, Tags, UserPlus, Users } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, ChartColumn, ChevronDown, Coins, HardHat, House, Inbox, LayoutDashboard, Lock, LogOut, Menu, Package, PackageMinus, ShoppingCart, SlidersHorizontal, Tags, UserPlus, Users } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { MenuPopover } from "@/components/menu-popover";
 import { logout } from "@/app/(backoffice)/login/actions";
-import { activeHref, navItems, type Nav, type NavIcon, type NavItem } from "@/lib/nav";
+import { activeHref, MANUAL_URL, navItems, type Nav, type NavIcon, type NavItem } from "@/lib/nav";
 import type { Staff } from "@/lib/walkin/models";
 import { roleWithTitle } from "@/lib/staff-labels";
 
@@ -58,7 +58,14 @@ function MenuList({ nav, active, badges }: MenuProps) {
       {label && <div id={`${id}-${label}`} className={`px-3 pb-1 text-xs font-semibold ${NOT_ON_RAIL} ${items.some(item => item.href === active) ? "text-primary" : "text-muted-foreground"}`}>{label}</div>}
       {items.map(link)}
     </div>)}
-    <div className="mt-auto flex flex-col border-t pt-2">{link(nav.settings)}</div>
+    {/* Side by side: one more row would push ตั้งค่า under the account button on a short screen. */}
+    <div className="mt-auto grid grid-cols-2 border-t pt-2">
+      {link(nav.settings)}
+      {/* A new tab, so a half-filled form stays where it is. */}
+      <a href={MANUAL_URL} target="_blank" rel="noopener noreferrer" className={`${ROW} ${RAIL_ROW}`}>
+        <BookOpen size={20} aria-hidden />คู่มือ<span className="sr-only"> (เปิดแท็บใหม่)</span>
+      </a>
+    </div>
   </nav>;
 }
 

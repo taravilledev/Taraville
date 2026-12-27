@@ -87,6 +87,7 @@ Touch keeps body text at 16/26 and 44px controls. Under `pointer: fine`, control
 | ก่อสร้าง | ของในคลัง | `/stock/on-hand` | `view` |
 | ก่อสร้าง | สินค้าและผู้ขาย | `/stock/catalog` | `view` |
 | bottom | ตั้งค่า | `/sales/settings/catalog` | everyone |
+| bottom, same row | คู่มือ | `MANUAL_URL`, in a new tab | everyone |
 
 - **Grants.** They come from `stock_access`; an Executive has all of them. A group with no item shows no heading. Hiding a link is extra: the RPC still refuses.
 - **รับลูกค้า** is the main button above the menu. The arrow beside it opens บันทึกบิลซื้อ, บันทึกค่าใช้จ่าย and เบิกสินค้า, each only with its grant.

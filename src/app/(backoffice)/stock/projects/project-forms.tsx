@@ -5,6 +5,7 @@ import { formHintClass } from "@/components/form-card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { StockProject } from "@/lib/stock/projects";
+import { plotLabel } from "@/lib/stock/unit-price";
 import { cancelStockProject, deactivatePlot, registerProject, savePlot, updateProject } from "./actions";
 
 const siteHint = "ใช้ชื่อไซต์หรือแปลง ไม่ใช่ชื่อลูกค้า เพราะทีมสต็อกทุกคนเห็นชื่อนี้";
@@ -48,7 +49,7 @@ export function PlotRow({ projectId, plot, cost }: { projectId: string; plot: St
       <summary>ปิดใช้งานแปลง</summary>
       <ActionForm destructive label="ยืนยันปิดใช้งาน" action={deactivatePlot.bind(null, { projectId, plotId: plot.id, name: plot.name, requestId: randomUUID() })}>
         <p className={formHintClass}>แปลงที่ปิดแล้วจะไม่ขึ้นในรายการเลือก เปิดใช้อีกครั้งได้จากหน้านี้</p>
-        <label className={checkRowClass}><input type="checkbox" name="confirm_operation" required />ยืนยันปิดใช้งานแปลง {plot.name}</label>
+        <label className={checkRowClass}><input type="checkbox" name="confirm_operation" required />ยืนยันปิดใช้งาน{plotLabel(plot.name)}</label>
       </ActionForm>
     </details>
   </li>;
