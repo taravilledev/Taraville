@@ -10,7 +10,7 @@ export function caseWork(row: CaseRef, { input: facts, ...counts }: CaseFacts, c
   const input = { ...facts, brand: row.brand, status: row.status, can,
     contractId: facts.contractId ?? undefined, quotations: { ...facts.quotations, offeredId: facts.quotations.offeredId ?? undefined } };
   const designRemaining = (row.status === "completed" || (row.status === "contracted" && facts.isSettled)) && counts.designOutstanding;
-  const progress = projectProgress(designRemaining ? { ...input, status: "contracted", isSettled: false } : input);
+  const progress = projectProgress(input);
   const current = nextStep(input);
   const step: NextStep | null = designRemaining && current?.kind === "done"
     ? { title: "ติดตามค่าออกแบบ", tab: "money", anchor: "design-fees", allowed: true } : current;
