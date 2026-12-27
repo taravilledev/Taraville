@@ -3,6 +3,8 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { localEnvironment } from "./dev-local.mjs";
+// @ts-expect-error Node runs this check directly.
+import { printedPaper } from "./taraville-contract-paper.mts";
 
 // ADR 0090 over real PostgREST with staff JWTs: one receipt over several down payments, and the unpaid rest moving into the balance.
 // Synthetic fixtures, local stack only, no app needed.
@@ -83,6 +85,7 @@ const prepared = ok(await rpc("sales_prepare_payment", staff, { p_case_id: sale,
 ok(await rpc("sales_confirm_payment", staff, { p_payment_request_id: prepared.payment_request_id, p_version: await version(sale), p_funds_confirmed: true, p_request_id: randomUUID() }));
 const proof = `${sale}/agreement/${randomUUID()}.png`;
 assert.equal((await upload(staff, proof)).status, 200);
+ok(await rpc("sales_save_property_contract_form", executive, { p_case_id: sale, p_version: await version(sale), p_request_id: randomUUID(), ...printedPaper() }));
 ok(await rpc("sales_sign_property_contract", executive, { p_case_id: sale, p_version: await version(sale), p_summary_id: summary, p_down_count: 12,
   p_evidence_path: proof, p_request_id: randomUUID() }));
 type Row = { id: string; label: string; gross_cents: string; charge_kind: string; is_active: boolean; merged_cents: string | null; plan_date: string | null;

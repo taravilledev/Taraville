@@ -3,6 +3,8 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { localEnvironment } from "./dev-local.mjs";
+// @ts-expect-error Node runs this check directly.
+import { printedPaper } from "./taraville-contract-paper.mts";
 
 // ADR 0091 over real PostgREST with staff JWTs: one invoice for the booking, one for the whole transfer day, and what a short transfer-day payment clears first.
 // Synthetic fixtures, local stack only, no app needed.
@@ -119,6 +121,7 @@ console.log("ok: the booking has one invoice, paid by booking money");
 async function sign(id: unknown, summaryId: unknown) {
   const proof = `${id}/agreement/${randomUUID()}.png`;
   assert.equal((await upload(staff, proof)).status, 200);
+  ok(await onCase("sales_save_property_contract_form", id, printedPaper()));
   ok(await onCase("sales_sign_property_contract", id, { p_summary_id: summaryId, p_down_count: 0, p_evidence_path: proof }));
 }
 const setTransfer = (id: unknown, patch: Record<string, unknown> = {}) => onCase("sales_set_transfer_amount", id, { p_transfer_fee_cents: "2000000", p_meter_cents: "1500000", p_freebies_difference_cents: "0", p_note: "Synthetic", ...patch });

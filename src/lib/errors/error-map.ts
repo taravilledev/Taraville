@@ -223,6 +223,7 @@ const groups: Group[] = [
   { codes: ["summary_unavailable", "property_contract_unavailable"], message: "ไม่พบสรุปการจองหรือสัญญาจะซื้อจะขายนี้ หรือสถานะเปลี่ยนแล้ว กรุณาเปิดหน้าใหม่" },
   { codes: ["invalid_summary_terms", "invalid_downpayment_count", "booking_credit_exceeds_agreement"], message: "เงื่อนไขการจองหรืองวดดาวน์ไม่ถูกต้อง กรุณาตรวจยอดและจำนวนงวดแล้วบันทึกใหม่" },
   { codes: ["invalid_contract_form"], message: "ข้อมูลบนสัญญาไม่ถูกต้อง กรุณาตรวจวันที่ทำสัญญาและเนื้อที่ดิน" },
+  { codes: ["contract_print_required"], message: "มีข้อมูลที่แก้หลังพิมพ์ หรือยังไม่เคยพิมพ์สัญญานี้ กรุณาเปิดหน้าใหม่ แล้วพิมพ์และให้ลงนามใหม่ก่อนบันทึก" },
   { codes: ["contract_date_in_future"], message: "ยังไม่ถึงวันที่ทำสัญญาที่พิมพ์ไว้ บันทึกสัญญาที่ลงนามแล้วได้ตั้งแต่วันนั้นเป็นต้นไป" },
   { codes: ["current_summary_required"], message: "สรุปการจองไม่ตรงกับแปลงหรือราคาปัจจุบัน กรุณาบันทึกสรุปการจองใหม่" },
   { codes: ["current_booking_contract_required"], fix: "task:reserve", message: "ต้องมีสัญญาจองที่ตรงกับแปลงและราคาปัจจุบันก่อน จึงบันทึกสัญญาจะซื้อจะขายได้" },

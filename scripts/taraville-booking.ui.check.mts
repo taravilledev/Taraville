@@ -120,6 +120,16 @@ await walk("Taraville booking to sale contract in the browser", async () => {
   await page.waitForFunction(() => document.body.dataset.prints === "1");
   assert.equal(sql(`select customer_snapshot->>'id_card_no' from private.sales_cases where id='${sale}'`), "1234567890123");
   assert.equal(sql(`select details->>'deed_no' from private.sales_units where id=(select unit_id from private.sales_cases where id='${sale}')`), "SYN-1", "the deed is kept with the plot");
+  // ADR 0101: an executive edits a clause after the print, in another window. The signed copy is compared and stored as printed.
+  const editor = await page.context().newPage();
+  await editor.goto("/sales/settings/issuers/contract?brand=TARAVILLE", { waitUntil: "networkidle" });
+  await editor.locator("textarea").first().fill("CLAUSE EDITED AFTER PRINT");
+  await editor.getByRole("button", { name: "บันทึกข้อความสัญญา" }).click();
+  await editor.waitForURL(url => !url.pathname.endsWith("/contract"));
+  await editor.close();
+  await openTask("sign-property-contract");
+  await page.getByText("ข้อความสัญญาเปลี่ยนหลังพิมพ์ฉบับนี้").waitFor();
+  assert.match(await page.locator("article[data-form]").allInnerTexts().then(texts => texts.join("")), /SYNTHETIC DEV PROPERTY CONTRACT/, "the page shows what was printed");
   await signButton.click({ force: true });
   await page.getByText("แนบสัญญาที่ลงนามแล้วก่อนบันทึก").waitFor();
   await page.locator('input[type="file"]').setInputFiles({ name: "contract.png", mimeType: "image/png", buffer: png });
@@ -130,7 +140,7 @@ await walk("Taraville booking to sale contract in the browser", async () => {
   // Booking 10,000 + contract day 90,000 + three down payments of 200,000 + balance 1,200,000 = the 1,900,000 price.
   assert.equal(sql(`select string_agg(gross_cents::text, ',' order by position) from private.sales_instalments where case_id='${sale}' and is_active`),
     "1000000,9000000,20000000,20000000,20000000,120000000");
-  await paperShows("contract", ["1-2345-67890-12-3", "SYN-1", "ติดต่อกัน 3 งวด", "บันทึกข้อตกลงแนบท้ายสัญญาจะซื้อจะขาย", "Synthetic one Synthetic two"]);
+  await paperShows("contract", ["SYNTHETIC DEV PROPERTY CONTRACT", "1-2345-67890-12-3", "SYN-1", "ติดต่อกัน 3 งวด", "บันทึกข้อตกลงแนบท้ายสัญญาจะซื้อจะขาย", "Synthetic one Synthetic two"]);
   await page.goto(`/sales/${sale}?tab=money`);
   await page.getByRole("row", { name: /วันทำสัญญา/ }).getByRole("cell", { name: "90,000.00", exact: true }).waitFor();
   await page.getByText("1,800,000.00", { exact: true }).first().waitFor(); // the later stages, in the money card beside the work
