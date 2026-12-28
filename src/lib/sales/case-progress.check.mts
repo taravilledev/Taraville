@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 // @ts-expect-error node runs this file directly and needs the .ts extension
-import { moneySummary, nextStep, projectProgress, projectSteps, type NextStepInput } from "./case-progress.ts";
+import { closedStage, moneySummary, nextStep, projectProgress, projectSteps, type NextStepInput } from "./case-progress.ts";
 
 const all = Object.fromEntries(["financial.prepare", "financial.confirm", "receipt.issue", "contract.sign", "contract.cancel", "billing.issue",
   "acceptance.record", "refund.request", "refund.approve", "refund.pay"].map(key => [key, true]));
@@ -57,6 +57,12 @@ assert.equal(at({ ...bkp, contract: "awaiting", quotations: { offered: 0, accept
 assert.equal(at({ ...bkp, contract: "draft", contractId: "draft-id" })?.task, "lock-contract");
 const progressAt = (patch: Partial<NextStepInput>) => projectProgress({ ...base, ...patch });
 assert.equal(progressAt({ status: "cancelled" }), null);
+const closedAt = (patch: Partial<NextStepInput>) => closedStage({ ...base, status: "cancelled", ...patch });
+assert.equal(closedStage({ ...base, status: "contracted" }), null, "a running project has not stopped");
+for (const [patch, stage] of [
+  [{}, 1], [{ hasSummary: true }, 2], [{ hasSummary: true, hasBookingContract: true, isBookingPaid: true }, 3], [{ contract: "signed" }, 4],
+  [{ ...bkp }, 1], [{ ...bkp, quotations: { offered: 0, accepted: 1 } }, 3], [{ ...bkp, contract: "signed", quotations: { offered: 0, accepted: 1 } }, 4],
+] satisfies [Partial<NextStepInput>, number][]) assert.equal(closedAt(patch), stage, `closed: ${JSON.stringify(patch)}`);
 for (const [patch, current] of [
   [{ ...bkp }, 1], [{ ...bkp, hasDesignPlan: true }, 1], [{ ...bkp, quotations: { offered: 1, accepted: 0 } }, 2],
   [{ ...bkp, hasDesignPlan: true, design: { canCollect: true, feesPaid: true, hasQuotation: false, instalments: [] } }, 2],

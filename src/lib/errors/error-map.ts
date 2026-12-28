@@ -228,7 +228,7 @@ const groups: Group[] = [
   { codes: ["current_summary_required"], message: "สรุปการจองไม่ตรงกับแปลงหรือราคาปัจจุบัน กรุณาบันทึกสรุปการจองใหม่" },
   { codes: ["current_booking_contract_required"], fix: "task:reserve", message: "ต้องมีสัญญาจองที่ตรงกับแปลงและราคาปัจจุบันก่อน จึงบันทึกสัญญาจะซื้อจะขายได้" },
   { codes: ["full_booking_money_required"], fix: "tab:money", message: "ต้องรับเงินจองครบตามสรุปการจองก่อน จึงบันทึกสัญญาจะซื้อจะขายได้" },
-  { codes: ["transfer_already_recorded"], message: "บันทึกวันโอนแล้ว จึงยกเลิกการขายนี้ไม่ได้" },
+  { codes: ["transfer_already_recorded"], message: "บันทึกวันโอนแล้ว จึงยกเลิก เปลี่ยนแปลง หรือแก้ไขสัญญาไม่ได้" },
   { codes: ["house_not_finished"], message: "บ้านยังไม่เสร็จ ตั้งแปลงนี้เป็นบ้านสร้างเสร็จแล้วก่อน จึงบันทึกวันโอนและส่งมอบได้" },
   { codes: ["invalid_payment_correction"], message: "ข้อมูลที่แก้ยอดรับไม่ถูกต้อง กรุณาตรวจยอด เหตุผล และหลักฐาน" },
   { codes: ["correction_conflicts_with_credit_or_refund"], message: "แก้ยอดนี้ไม่ได้ เพราะเงินบางส่วนถูกใช้เป็นเครดิตหรือคืนเงินไปแล้ว" },

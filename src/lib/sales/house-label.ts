@@ -1,3 +1,4 @@
+import { modelLabel } from "./house-brief";
 import type { SalesCase } from "./models";
 import type { Reservation } from "./reservation-models";
 
@@ -11,5 +12,5 @@ const bookedHouse = (house: unknown) => {
 export function houseLabel(sale: Sale, reservation: Pick<Reservation, "last_summary"> | null): string | null {
   if (sale.brand === "TARAVILLE") return bookedHouse(reservation?.last_summary?.house);
   const model = sale.house_model_options?.find(option => option.id === sale.house_model_id);
-  return model ? [...new Set([model.code, model.name])].join(" ") : sale.house_brief?.model || null;
+  return model ? modelLabel(model) : sale.house_brief?.model || null;
 }

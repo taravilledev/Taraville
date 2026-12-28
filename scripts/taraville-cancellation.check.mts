@@ -125,8 +125,11 @@ const proofPath = await proof(fourth);
 sql(`update private.sales_cases set transfer_date='2026-11-12' where id='${fourth}'`);
 refused(await rpc("sales_close_case", executive, { p_case_id: fourth, p_version: await version(fourth), p_retained_cents: "4000", p_reason: "Synthetic cancel",
   p_agreement_text: "Synthetic cancel", p_evidence_path: proofPath, p_request_id: randomUUID() }), "transfer_already_recorded");
+const change = { p_case_id: fourth, p_version: await version(fourth), p_reason: "Synthetic change", p_agreement_text: "Synthetic change", p_evidence_path: proofPath };
+refused(await rpc("sales_change_signed_plot", executive, { ...change, p_unit_id: randomUUID(), p_request_id: randomUUID() }), "transfer_already_recorded");
+refused(await rpc("sales_amend_contract", executive, { ...change, p_rows: [], p_work_changed: false, p_request_id: randomUUID() }), "transfer_already_recorded");
 sql(`update private.sales_cases set transfer_date=null where id='${fourth}'`);
 ok(await cancel(fourth, null, "4000"));
 assert.equal((await closeout(fourth)).refund_due_cents, "6000");
-console.log("ok: a partial refund keeps its amount; a recorded transfer date cannot be cancelled");
+console.log("ok: a partial refund keeps its amount; a recorded transfer date cannot be cancelled, amended or moved to another plot");
 console.log("PASS: Taraville cancellation over HTTP");

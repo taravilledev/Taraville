@@ -27,8 +27,8 @@ export function PendingPayments({ data, payments }: { data: SummaryData; payment
           {confirm && (isBkp ? <MoneyDrawer task="confirm-payment" row={payment.id} data={data} variant="default" label="ตรวจใบเสร็จและยืนยันรับเงิน" />
             : <Link className={outline} href={taskHref(sale.id, "confirm-payment", payment.id)} prefetch={false}>ตรวจใบเสร็จและยืนยันรับเงิน</Link>)}
           {payment.proof_path && <Link className={outline} href={`/sales/${sale.id}/evidence?path=${encodeURIComponent(payment.proof_path)}`} target="_blank" rel="noopener noreferrer" prefetch={false}>เปิดหลักฐาน</Link>}
-          {withdraw && (isBkp ? <MoneyDrawer task="withdraw-payment" row={payment.id} data={data} label="ถอนรายการที่เตรียมไว้" />
-            : <Link className={outline} href={taskHref(sale.id, "withdraw-payment", payment.id)} prefetch={false}>ถอนรายการที่เตรียมไว้</Link>)}
+          {withdraw && (isBkp ? <MoneyDrawer task="withdraw-payment" row={payment.id} data={data} label={withdraw.label} />
+            : <Link className={outline} href={taskHref(sale.id, "withdraw-payment", payment.id)} prefetch={false}>{withdraw.label}</Link>)}
         </WorkActions>
       </li>;
     })}</ul>

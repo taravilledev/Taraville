@@ -14,11 +14,14 @@ type Props = {
   documentCount: number; waiting?: number;
   /** The house can be handed over while money is owed, before its stage is reached (ADR 0076, 0097). */
   isHandedOver?: boolean;
+  isStopped?: boolean;
+  /** Work moves on before the design fee is paid (ADR 0058), so the passed stage keeps a warning until it is. */
+  isDesignOwed?: boolean;
 };
-const stateNotes = { done: "เสร็จแล้ว", now: "กำลังทำ", todo: "ยังไม่ถึง" };
+const stateNotes = { done: "เสร็จแล้ว", owed: "ค่าแบบยังไม่ครบ", now: "กำลังทำ", todo: "ยังไม่ถึง", stopped: "ปิดงานที่ขั้นนี้", skipped: "ไม่ได้ทำ" };
 
-/** Stage bar: one tab per stage, then the tabs that cover the whole project. `current` is -1 when the project has no live stage (cancelled), the stage count when complete. */
-export function StageBar({ caseId, brand, current, selected, notes = {}, documentCount, waiting = 0, isHandedOver = false }: Props) {
+/** Stage bar: one tab per stage, then the tabs that cover the whole project. `current` is the stage count when complete, the stage it had reached when closed early (`isStopped`). */
+export function StageBar({ caseId, brand, current, selected, notes = {}, documentCount, waiting = 0, isHandedOver = false, isStopped = false, isDesignOwed = false }: Props) {
   const steps = projectSteps(brand);
   const bar = useRef<HTMLElement>(null);
   // On a phone the bar is wider than the screen: bring the open tab to its middle. Only the bar moves, so a link to a card (#pending) keeps its place.
@@ -36,10 +39,10 @@ export function StageBar({ caseId, brand, current, selected, notes = {}, documen
         <span className={styles.note}>{tab === "documents" ? `${documentCount} ฉบับ` : waiting > 0 ? `รอลูกค้าจ่าย ${waiting} ใบ` : "ทั้งโครงการ"}</span>
         <span>{tab === "documents" ? "เอกสาร" : "การเงิน"}</span>
       </Link>;
-      const state = index < current ? "done" : index === current ? "now" : "todo";
+      const state = index < current ? isDesignOwed && tab === "design" ? "owed" : "done" : index === current ? isStopped ? "stopped" : "now" : isStopped ? "skipped" : "todo";
       return <Link key={tab} {...link} data-state={state}>
-        <span className={styles.note}><span className={styles.badge} aria-hidden="true">{state === "done" ? "✓" : index + 1}</span>
-          {isHandedOver && state !== "done" && index === steps.length - 1 ? "ส่งมอบแล้ว" : state === "todo" ? stateNotes.todo : notes[tab] ?? stateNotes[state]}</span>
+        <span className={styles.note}><span className={styles.badge} aria-hidden="true">{state === "done" ? "✓" : state === "owed" ? "!" : state === "stopped" ? "×" : index + 1}</span>
+          {isHandedOver && state !== "done" && index === steps.length - 1 ? "ส่งมอบแล้ว" : state === "todo" || state === "stopped" || state === "skipped" ? stateNotes[state] : notes[tab] ?? stateNotes[state]}</span>
         <span>{steps[index]}</span>
       </Link>;
     })}

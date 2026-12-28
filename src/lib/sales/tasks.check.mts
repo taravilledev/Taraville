@@ -11,7 +11,7 @@ const nothing = Object.fromEntries(keys.map(key => [key, false]));
 const ID = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 
 const ctxBase: TaskContext = { brand: "TARAVILLE", status: "draft", can: everything, canAssign: false, hasNetPrice: true, isSettled: false, hasHandover: false, canComplete: false, isWorkAccepted: true, design: { canChange: true },
-  isBalanceOpen: false, hasUnpaidDown: false, isDownPlanClosed: false, hasSettlement: false, hasTransferDate: false, canReserve: false, hasBookingContract: false, isBookingPaid: false, hasPayments: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
+  isBalanceOpen: false, hasUnpaidDown: false, isDownPlanClosed: false, hasSettlement: false, hasTransferDate: false, canReserve: false, hasBookingContract: false, isBookingPaid: false, hasRefundable: false, plotHeld: false, unitOptions: 0, pendingPaymentIds: [], receipts: [], quotations: [], contracts: [],
   instalments: [], workAcceptance: [], refunds: [] };
 const stepBase: NextStepInput = { brand: "TARAVILLE", status: "draft", can: everything, hasNetPrice: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, isHouseFinished: true, hasSettlement: false, isBookingPaid: false,
   isBookingDue: true, hasDesignPlan: false, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: false, hasHandover: false, canComplete: false,
@@ -83,7 +83,7 @@ for (const [status, permission] of [["reserved", "financial.prepare"], ["contrac
   assert.ok(findTask(availableTasks({ ...ctxBase, status, unitOptions: 1, can: { ...nothing, [permission]: true } }), "change-unit", undefined), `${status}: ${permission} allows plot change`);
   assert.equal(findTask(availableTasks({ ...ctxBase, status, unitOptions: 1, can: { ...nothing, "contract.cancel": true } }), "change-unit", undefined), undefined, `${status}: cancellation alone does not allow plot change`);
 }
-const exceptions = availableTasks({ ...ctxBase, status: "contracted", canAssign: true, hasPayments: true, unitOptions: 2,
+const exceptions = availableTasks({ ...ctxBase, status: "contracted", canAssign: true, hasRefundable: true, unitOptions: 2,
   instalments: [{ ...row, accepted: true, hasInvoice: true }], refunds: [{ id: ID(6), state: "pending", isMine: false }, { id: ID(7), state: "approved", isMine: false }] });
 for (const name of ["change-unit", "amend", "close", "assign", "request-refund"]) assert.equal(exceptions.find(task => task.name === name)?.group, "exception", name);
 assert.ok(findTask(exceptions, "decide-refund", ID(6)) && findTask(exceptions, "pay-refund", ID(7)));
@@ -193,7 +193,10 @@ assert.ok(!has({ ...closable, status: "completed" }, "complete-case"), "closed o
 // ADR 0087: Taraville labels the close task as the cancel; BKP keeps its label.
 assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "reserved" }).find(task => task.name === "close")?.label, "ยกเลิกการจอง/สัญญา");
 assert.equal(availableTasks({ ...ctxBase, brand: "BAAN_KUNAPAP", status: "contracted" }).find(task => task.name === "close")?.label, "บันทึกข้อตกลงปิดงาน");
-// ADR 0087: a Taraville sale with a recorded transfer date can no longer be cancelled.
-assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "contracted", hasTransferDate: true }).some(task => task.name === "close"), false);
+// ADR 0087: a Taraville sale with a recorded transfer date can no longer be cancelled, amended or moved to another plot.
+for (const hasTransferDate of [false, true]) {
+  const names = availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "contracted", can: everything, unitOptions: 1, instalments: [row], hasTransferDate }).map(task => task.name);
+  for (const name of ["close", "amend", "change-unit"] as const) assert.equal(names.includes(name), !hasTransferDate, `${name}, transfer recorded: ${hasTransferDate}`);
+}
 assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "contracted" }).some(task => task.name === "close"), true);
 console.log("Handover and close tasks follow ADR 0076");

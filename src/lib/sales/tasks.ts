@@ -36,7 +36,7 @@ export type TaskContext = {
   isBalanceOpen: boolean; hasSettlement: boolean; hasTransferDate: boolean;
   // ADR 0090: down payments still owed, and whether the unpaid ones already moved into the balance.
   hasUnpaidDown: boolean; isDownPlanClosed: boolean;
-  canReserve: boolean; hasBookingContract: boolean; isBookingPaid: boolean; hasPayments: boolean; plotHeld: boolean; unitOptions: number;
+  canReserve: boolean; hasBookingContract: boolean; isBookingPaid: boolean; hasRefundable: boolean; plotHeld: boolean; unitOptions: number;
   pendingPaymentIds: string[]; receipts: { id: string; state: string }[];
   quotations: { id: string; state: string; hasPrice?: boolean }[];
   contracts: { id: string; state: string; hasSeparateDesignFee?: boolean }[];
@@ -142,14 +142,16 @@ export function availableTasks(ctx: TaskContext): Task[] {
     }
     for (const row of ctx.workAcceptance) if (can["acceptance.record"] && !row.accepted) add("acceptance", row.id);
   }
-  const canAmend = status === "contracted" && can["contract.amend"] && ctx.instalments.length > 0;
-  const canClose = status !== "cancelled" && can["contract.cancel"] && !(brand === "TARAVILLE" && ctx.hasTransferDate);
-  if (ctx.unitOptions > 0 && ((status === "reserved" && prepare) || (status === "contracted" && can["contract.amend"]))) add("change-unit", undefined, "exception");
+  // The house is the customer's once the transfer is recorded: the plot, the plan and the sale itself stay as they were.
+  const isTransferred = brand === "TARAVILLE" && ctx.hasTransferDate;
+  const canAmend = status === "contracted" && can["contract.amend"] && ctx.instalments.length > 0 && !isTransferred;
+  const canClose = status !== "cancelled" && can["contract.cancel"] && !isTransferred;
+  if (ctx.unitOptions > 0 && ((status === "reserved" && prepare) || (status === "contracted" && can["contract.amend"] && !isTransferred))) add("change-unit", undefined, "exception");
   if (canAmend) add("amend", undefined, "exception");
   if (canClose) add("close", undefined, "exception");
   if (ctx.plotHeld && status === "cancelled" && can["contract.cancel"]) add("release", undefined, "exception");
   if (ctx.canAssign) add("assign", undefined, "exception");
-  if (can["refund.request"] && ctx.hasPayments) add("request-refund", undefined, "exception");
+  if (can["refund.request"] && ctx.hasRefundable) add("request-refund", undefined, "exception");
   for (const refund of ctx.refunds) {
     if (refund.state === "pending" && ((refund.isMine && can["refund.request"]) || (!refund.isMine && can["refund.approve"]))) add("decide-refund", refund.id);
     if (refund.state === "approved" && can["refund.pay"]) add("pay-refund", refund.id);

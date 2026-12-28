@@ -2,15 +2,16 @@ import assert from "node:assert/strict";
 // @ts-expect-error node runs this file directly and needs the .ts extension
 import { fillFromModel, type BriefModel, type ModelFillValues } from "./house-brief.ts";
 
-const c101: BriefModel = { code: "C101", storeys: 1, bedrooms: 3, bathrooms: 2, usable_area_m2: "120.50" };
-const c102: BriefModel = { code: "C102", storeys: 2, bedrooms: 4, bathrooms: null, usable_area_m2: "150.00" };
+const c101: BriefModel = { code: "C101", name: "บ้านชั้นเดียว", storeys: 1, bedrooms: 3, bathrooms: 2, usable_area_m2: "120.50" };
+const c102: BriefModel = { code: "C102", name: "C102", storeys: 2, bedrooms: 4, bathrooms: null, usable_area_m2: "150.00" };
 const empty: ModelFillValues = { model: "", stories: "", bedrooms: "", bathrooms: "", usable_area: "" };
 
 // empty form: everything the model has is filled and remembered as form-filled
 const a = fillFromModel(c101, empty, {});
-assert.deepEqual(a.values, { model: "C101", stories: "1", bedrooms: "3", bathrooms: "2", usable_area: "120.5" });
+assert.deepEqual(a.values, { model: "C101 บ้านชั้นเดียว", stories: "1", bedrooms: "3", bathrooms: "2", usable_area: "120.5" });
 assert.deepEqual(a.kept, []);
 
+// a model named after its code is not written twice
 // switching with nothing touched: C101's values are replaced; a null model value (bathrooms) leaves the old one alone
 const b = fillFromModel(c102, a.values, a.formFilled);
 assert.deepEqual(b.values, { model: "C102", stories: "2", bedrooms: "4", bathrooms: "2", usable_area: "150" });

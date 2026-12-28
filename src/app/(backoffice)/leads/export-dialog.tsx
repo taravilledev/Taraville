@@ -20,7 +20,7 @@ export function LeadExportDialog({ options }: { options: { label: string; href: 
         <CloseButton onClick={() => dialog.current?.close()} />
       </div>
       <div className={`${nativeDialogBodyClass} grid gap-3 [&_p]:m-0 [&_p]:text-muted-foreground`}>
-        <p>เลือกแบรนด์เพื่อดาวน์โหลดตามคำค้นและตัวกรองที่ใช้อยู่</p>
+        <p>เลือกแบรนด์เพื่อดาวน์โหลดตามคำค้นและตัวกรองที่ใช้อยู่ ตัวกรองงบและช่องทางใช้เฉพาะแบรนด์ที่กำลังดูอยู่</p>
         {options.map(({ label, href }) => <a key={label} className={cn(actionClass, "justify-between")} href={href} download
           onClick={() => dialog.current?.close()}>{label}<DownloadIcon /></a>)}
       </div>

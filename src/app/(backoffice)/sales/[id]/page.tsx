@@ -17,6 +17,7 @@ import { cancelProjectOpener, manageItems } from "./manage-menu";
 import { MovedCard } from "./moved-card";
 import { BkpAgreementSection } from "./bkp-workflow";
 import { collectionPoints, taskTab } from "@/lib/sales/collection-points";
+import { designOwed } from "@/lib/sales/finance-collection";
 import { StageBar } from "./stage-bar";
 import { StageNextStep } from "./stage-next-step";
 import { stageNotes } from "./stage-notes";
@@ -52,11 +53,11 @@ async function CaseDetail({ params, searchParams }: Props) {
   const { id } = await params;
   const query = await searchParams;
   const { staff, sale, supabase } = await salesCase(id);
-  const { work, finance, agreement, closeout, reservation, refunds, summary, step, progress, money, house, waitingSince } = await loadCaseData(supabase, sale);
+  const { work, finance, agreement, closeout, reservation, refunds, summary, step, progress, stoppedAt, money, house, waitingSince } = await loadCaseData(supabase, sale);
   const assignments = sale.can_assign ? await supabase.from("staff").select("id,full_name").eq("is_active", true).in("role", ["sale", "executive"]).order("full_name") : { data: [], error: null };
   if (assignments.error) throw new Error("โหลดผู้รับผิดชอบไม่ได้ กรุณาลองใหม่");
   const owners = z.object({ id: z.uuid(), full_name: z.string() }).array().parse(assignments.data);
-  const context = taskContext({ sale, finance, agreement, refunds, staffId: staff.id, reservation, work });
+  const context = taskContext({ sale, finance, agreement, refunds, staffId: staff.id, closeout, reservation, work });
   const tasks = availableTasks(context);
   const name = one(query.task);
   // A change made from a contract can put it back behind a new summary or reservation; it stays open to redo them there (ADR 0093, 0096).
@@ -75,8 +76,8 @@ async function CaseDetail({ params, searchParams }: Props) {
   const hasStageBar = sale.can_finance && !!finance && !!agreement;
   const stages = stageTabs[sale.brand];
   const tabs: readonly CaseTab[] = sale.can_finance ? caseTabs[sale.brand] : ["overview"];
-  // The project opens on the tab of the stage in progress; a task page highlights the stage it belongs to.
-  const stageTab = progress ? stages[progress.complete ? stages.length - 1 : progress.current] : "overview";
+  // The project opens on the tab of the stage in progress, or the one it was closed at; a task page highlights the stage it belongs to.
+  const stageTab = progress ? stages[progress.complete ? stages.length - 1 : progress.current] : stoppedAt !== null ? stages[stoppedAt] : "overview";
   const tab = resolveCaseTab(tabs, one(query.tab) ?? (sale.can_finance ? stageTab : undefined), one(query.flow));
   const data = { sale, finance, agreement, refunds, closeout, tasks, work, summary, reservation };
   const houseBrief = <HouseBriefPanel sale={sale} task={task} tab={tab} />;
@@ -104,7 +105,7 @@ async function CaseDetail({ params, searchParams }: Props) {
   const cancelProject = isExecutive && isBkp && !task ? await cancellableProject(supabase, sale) : undefined;
   const navigation = hasStageBar ? <>
     <StageNextStep caseId={sale.id} brand={sale.brand} step={isShowingNextStep ? null : step} waitingSince={waitingSince} isExecutive={isExecutive} />
-    <StageBar caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? stages.length : progress.current : -1} selected={task ? taskTab(task, sale, agreement.instalments) : tab}
+    <StageBar caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? stages.length : progress.current : stoppedAt ?? -1} isStopped={stoppedAt !== null} isDesignOwed={!!designOwed(sale.status, finance, agreement)} selected={task ? taskTab(task, sale, agreement.instalments) : tab}
       notes={stageNotes(sale.brand, finance, agreement)} documentCount={documentLibrary(finance, agreement, sale.brand).length} waiting={collectionPoints(data).reduce((count, point) => count + point.invoices.length, 0)} isHandedOver={!!sale.handover_date} />
   </> : null;
   const taskView = task && <TaskView task={task} context={task.name === "design" ? houseBrief : undefined}

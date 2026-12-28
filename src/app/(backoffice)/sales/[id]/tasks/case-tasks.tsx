@@ -3,9 +3,11 @@ import Link from "next/link";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
 import { assignCase, completeCase, recordHandover } from "../../actions";
 import { confirmReservation } from "../../adjustment-actions";
+import { designOwed } from "@/lib/sales/finance-collection";
 import { formatMoney } from "@/lib/sales/money";
 import { CaseForm } from "../case-form";
 import { checkRowClass } from "@/components/check-row";
+import { noticeClass } from "@/components/notice";
 import { idOf, type TaskData } from "./task-data";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -52,9 +54,11 @@ export function RecordHandoverTask({ sale, reservation }: TaskData) {
   </ActionForm>;
 }
 
-export function CompleteCaseTask({ sale }: TaskData) {
+export function CompleteCaseTask({ sale, finance, agreement }: TaskData) {
+  const feeOwed = finance && agreement && designOwed(sale.status, finance, agreement);
   return <ActionForm action={completeCase.bind(null, idOf(sale))} label="ยืนยันปิดโครงการ" destructive>
-    <p className="text-sm text-muted-foreground">ปิดหลังส่งมอบและรับชำระครบทุกงวดแล้ว โครงการจะออกจากรายการงานที่กำลังดำเนินการ ข้อมูลยังเปิดดูได้ แต่เปิดกลับจากระบบไม่ได้ และจะแก้วันส่งมอบไม่ได้อีก</p>
+    <p className="text-sm text-muted-foreground">ปิดหลังส่งมอบและรับเงินตามสัญญาครบแล้ว โครงการจะออกจากรายการงานที่กำลังดำเนินการ ข้อมูลยังเปิดดูได้ แต่เปิดกลับจากระบบไม่ได้ และจะแก้วันส่งมอบไม่ได้อีก</p>
+    {feeOwed && <p className={noticeClass}><strong>ค่าออกแบบยังค้าง {formatMoney(feeOwed)} บาท</strong> ปิดแล้วยังรับค่าออกแบบต่อได้</p>}
     <label className={checkRowClass}><input type="checkbox" name="confirmed" required />ยืนยันปิดโครงการ {sale.code}</label>
   </ActionForm>;
 }

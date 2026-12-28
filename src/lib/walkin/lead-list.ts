@@ -39,6 +39,12 @@ export function listHref(filters: LeadFilters, changes: Partial<Record<keyof Lea
   return query ? `/leads?${query}` : "/leads";
 }
 
+/** The CSV link of one brand. Budget and channel are answers of the shown brand's own survey, so another brand's file leaves them out. */
+export function exportHref(filters: LeadFilters, brand: Brand) {
+  const survey = brand === filters.brand ? {} : { budget: undefined, channel: undefined };
+  return listHref(filters, { brand, page: undefined, ...survey }).replace("/leads", "/leads/export");
+}
+
 /** The registration range as dates: "week" is today and the six days before, "month" starts on the 1st (Asia/Bangkok). */
 export function registrationRange(filters: Pick<LeadFilters, "from" | "to" | "range">, now = new Date()) {
   if (!filters.range || filters.range === "custom") return { from: filters.from, to: filters.to };

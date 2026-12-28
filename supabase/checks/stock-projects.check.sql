@@ -64,6 +64,8 @@ begin
 end $$;
 
 -- A Lead-origin Project owned by the Sale: the regression subject.
+-- Opening it needs the case.create right (20270114100000), the only one this Sale has.
+update private.sales_capabilities set enabled = true where staff_id = '95000000-0000-4000-a000-000000000001' and action = 'case.create';
 set local role authenticated;
 select pg_temp.as_user('95000000-0000-4000-a000-000000000001');
 do $$ declare v_lead public.leads; v_project public.projects;

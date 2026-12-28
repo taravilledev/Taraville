@@ -6,7 +6,7 @@ import type { requireStaff } from "@/lib/supabase/staff";
 import { financialSchema } from "./financial-models";
 import { agreementSchema } from "./agreement-models";
 import { refundSchema } from "./refund-models";
-import { moneySummary, nextStep, projectProgress, type NextStepInput } from "./case-progress";
+import { closedStage, moneySummary, nextStep, projectProgress, type NextStepInput } from "./case-progress";
 import { caseMoney } from "./case-money";
 import { todayInBangkok } from "./date";
 import { houseLabel } from "./house-label";
@@ -66,7 +66,7 @@ export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
   const summary = finance && agreement ? { ...moneySummary({ net, payments: finance.payments, instalments: agreement.instalments, closeout }), due } : null;
   const flow = finance && agreement && sale.brand === "BAAN_KUNAPAP" ? bkpWorkflow(finance, agreement) : null;
   // staffId only marks the viewer's own refunds, which the design facts do not read.
-  const design = flow && finance && agreement ? designFacts(taskContext({ sale, finance, agreement, refunds, staffId: "", reservation, work }),
+  const design = flow && finance && agreement ? designFacts(taskContext({ sale, finance, agreement, refunds, staffId: "", closeout, reservation, work }),
     { feesPaid: flow.done.fees, hasQuotation: flow.quotations.length > 0 }) : undefined;
   const input: NextStepInput | null = finance && agreement ? {
     brand: sale.brand, status: sale.status, can: sale.permissions, hasNetPrice: sale.net_price_cents != null,
@@ -87,6 +87,8 @@ export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
   } : null;
   const step = input ? nextStep(input) : null;
   const progress = input ? projectProgress(input) : null;
+  // The booking money of a closed project may have been paid back since; receiving it is what passed the stage.
+  const stoppedAt = input ? closedStage({ ...input, isBookingPaid: input.isBookingPaid || !!finance?.payments.some(payment => payment.kind === "booking") }) : null;
   const money = finance && agreement && summary ? caseMoney({ sale, finance, agreement, reservation, summary, closeout, today: todayInBangkok() }) : null;
-  return { work, finance, agreement, closeout, reservation, refunds, summary, step, progress, money, house: houseLabel(sale, reservation), waitingSince: waiting };
+  return { work, finance, agreement, closeout, reservation, refunds, summary, step, progress, stoppedAt, money, house: houseLabel(sale, reservation), waitingSince: waiting };
 }

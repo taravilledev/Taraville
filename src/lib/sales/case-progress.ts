@@ -50,6 +50,12 @@ export function projectProgress(input: NextStepInput): ProjectProgress | null {
   return { steps, current, complete };
 }
 
+/** The stage a closed project had reached, null while it runs. Closing ends the instalments, so a signed contract counts as the money stage. */
+export function closedStage(input: NextStepInput): number | null {
+  if (input.status !== "cancelled") return null;
+  return projectProgress({ ...input, status: input.contract === "signed" ? "contracted" : "reserved", isSettled: false })!.current;
+}
+
 export function nextStep(input: NextStepInput): NextStep | null {
   const { can } = input;
   const step = (title: string, tab: CaseTab, needs: boolean, extra: Partial<NextStep> = {}): NextStep => ({ title, tab, allowed: needs, ...extra });
@@ -65,14 +71,14 @@ export function nextStep(input: NextStepInput): NextStep | null {
   if (input.status === "completed") return { title: "ปิดโครงการแล้ว", tab: "overview", allowed: true, kind: "done" };
   if (input.status === "contracted" && input.isSettled) {
     if (input.brand === "BAAN_KUNAPAP" && !input.hasHandover)
-      return step("บันทึกวันส่งมอบบ้าน", "handover", can["contract.sign"], { task: "record-handover", hint: "ตรวจรับงานและรับชำระครบแล้ว บันทึกวันส่งมอบก่อน ผู้บริหารจึงปิดโครงการได้" });
+      return step("บันทึกวันส่งมอบบ้าน", "handover", can["contract.sign"], { task: "record-handover", hint: "ตรวจรับงานและรับเงินตามสัญญาครบแล้ว บันทึกวันส่งมอบก่อน ผู้บริหารจึงปิดโครงการได้" });
     if (!input.hasHandover) {
       // kind "wait": nothing to press here and no right is missing; the plot is marked finished on its own page.
       if (!input.isHouseFinished) return step("รอบ้านสร้างเสร็จก่อนโอน", "transfer", false, { kind: "wait", hint: "ตั้งแปลงนี้เป็นบ้านสร้างเสร็จแล้วในหน้าโครงการและบ้าน/แปลง จึงบันทึกวันโอนได้" });
       return step("บันทึกวันโอนและส่งมอบ", "transfer", can["contract.sign"], { task: "record-handover" });
     }
     // kind "done": no button, no list action; the waiting note is only a message for people who cannot close.
-    return input.canComplete ? step("ปิดโครงการ", "overview", true, { task: "complete-case", hint: "ปิดหลังส่งมอบและรับชำระครบแล้ว ปิดแล้วเปิดกลับจากระบบไม่ได้" })
+    return input.canComplete ? step("ปิดโครงการ", "overview", true, { task: "complete-case", hint: "ปิดหลังส่งมอบและรับเงินตามสัญญาครบแล้ว ปิดแล้วเปิดกลับจากระบบไม่ได้" })
       : { title: "รอผู้บริหารปิดโครงการ", tab: "overview", allowed: true, kind: "done" };
   }
   if (input.status === "contracted") {
