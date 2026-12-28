@@ -1,4 +1,5 @@
-// Local disposable PostgREST fixture only; this is not production security verification.
+// Disposable local stack only (project_id "taraville-checks"); not production security verification.
+// Apply pilot-privacy-local-fixtures.sql first.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 
@@ -17,7 +18,7 @@ function token(sub) {
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const unsigned = encode({ alg: "HS256", typ: "JWT" }) + "."
     + encode({ role: "authenticated", sub, exp: Math.floor(Date.now() / 1000) + 600 });
-  return unsigned + "." + createHmac("sha256", "taraville-local-test-signing-secret-not-production")
+  return unsigned + "." + createHmac("sha256", "super-secret-jwt-token-with-at-least-32-characters-long")
     .update(unsigned).digest("base64url");
 }
 const tokens = { [sale]: token(sale), [executive]: token(executive) };
@@ -47,8 +48,9 @@ function conflict(result, label) {
   assert.ok(result.elapsed < 3000, label + " exceeded the three-second response budget");
 }
 
-const created = await request("rpc/walkin_create_lead", sale, {
+const created = await request("rpc/walkin_create_lead_with_privacy", sale, {
   p_request_id: requestId, p_brand: "TARAVILLE", p_contact: contact, p_survey: {}, p_owner: sale,
+  p_notice_version: "walkin-live-2026-10-30.1", p_notice_presented: true, p_followup_requested: true, p_survey_consent: false,
 });
 success(created, "create");
 assert.match(created.body.id, /^[0-9a-f-]{36}$/);
@@ -86,7 +88,7 @@ console.log("Local HTTP regression only; production authorization, Auth, browser
 
 const result = spawnSync("docker", [
   "run", "-i", "--pull=never", "--name", `taraville-walkin-conflict-http-check-${Date.now()}`,
-  "--network", "container:taraville-walkin-schema-check-20261020",
+  "--network", "container:supabase_rest_taraville-checks",
   "node:22-alpine", "node", "--input-type=module",
 ], { input: source, encoding: "utf8", timeout: 20000, maxBuffer: 1024 * 1024 });
 assert.ifError(result.error);

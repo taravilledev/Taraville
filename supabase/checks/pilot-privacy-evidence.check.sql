@@ -1,4 +1,4 @@
--- Disposable local PostgreSQL ONLY. Parent runs after pilot-privacy-http.check.mts.
+-- Disposable local PostgreSQL ONLY. Parent runs after pilot-live-http.check.mts.
 -- Creates its synthetic Sale/Executive fixtures inside the transaction; no DELETEs or remote calls.
 begin;
 insert into auth.users(id) values

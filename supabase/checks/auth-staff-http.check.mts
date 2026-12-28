@@ -1,12 +1,12 @@
-// Local GoTrue + PostgreSQL only. Parent starts services and independently runs this check.
+// Disposable local stack only (project_id "taraville-checks", API port 57921).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 
 assert.equal(process.argv.length, 2, "No alternate targets or credentials accepted");
-const origin = "http://127.0.0.1:55439";
-const container = "taraville-auth-staff-sql-20261028";
-const secret = "taraville-auth-staff-local-only-secret-20261028";
+const origin = "http://127.0.0.1:57921/auth/v1";
+const container = "supabase_db_taraville-checks";
+const secret = "super-secret-jwt-token-with-at-least-32-characters-long";
 const runId = randomUUID().replaceAll("-", "").slice(0, 16);
 const password = randomBytes(32).toString("base64url");
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
