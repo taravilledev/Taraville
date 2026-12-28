@@ -82,13 +82,48 @@ Decided by the owner 2026-12-05 (#53). **The owner approves every release before
 - **Version:** SemVer tag `vX.Y.Z` on the `main` merge commit, with a GitHub Release. The first tagged release is `v0.4.0` (the GitHub milestone of the same name; the user manual had already used v0.2.0 and v0.3.0 for untagged releases, so tags continue from there). While on `0.x`: new features bump the minor, fixes only bump the patch.
 - **Steps:**
   1. **Back up production.** Every release, hotfixes too, even without a migration (decided by the owner 2026-12-27). Run `SUPABASE_WORKDIR=<checkout linked to production> bash scripts/backup-prod.sh <new folder outside the repository>`; it takes about three minutes and only reads. It must end with `Complete`; otherwise stop the release. Name the folder in the session log. The copy holds customer data and password hashes: never commit or share it, and delete old copies only on the owner's word. How to restore is at the top of the script.
-  2. **Prod migrations first.** From a checkout of `origin/dev`, run `supabase migration list --linked`. Every local-only migration is applied to prod before the release, as its own approved step after its checks pass (#71 is the worked example). Never release code whose migrations are not on prod.
+  2. **Prod migrations first.** From a checkout of `origin/dev`, run `supabase migration list --linked`. Every local-only migration is applied to prod before the release, as its own approved step after its checks pass (#71 is the worked example). Never release code whose migrations are not on prod. The release before must keep working on the new database: it runs on it until the new code is live, and again after a rollback. List what could break it with `git diff <last tag> origin/dev -- supabase/migrations | grep -iE '^\+ *(drop |rename |alter table .*(drop|rename)|.*set not null)'`, read the replaced functions for anything they now refuse, and say in the approval request whether this release can be rolled back.
   3. **Bump.** Branch `chore/release-vX.Y.Z` from `origin/dev`, run `npm version X.Y.Z --no-git-tag-version` (changes only `version` in `package.json` and `package-lock.json`), PR into `dev`, merge.
   4. **Release PR.** Head `dev`, base `main`, title `release: vX.Y.Z — <summary>`. The body lists the PRs and issues included and the migrations they depend on. Merge with a merge commit, never squash or rebase, so `dev` and `main` keep one history.
   5. **Tag and Release.** `git fetch origin main` → `git tag -a vX.Y.Z <main merge commit> -m "vX.Y.Z"` → `git push origin vX.Y.Z` → `gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <notes>`. Notes are in Thai, plain language, written for the owner. A pushed tag is never moved or deleted; a mistake gets a new patch release.
   6. **Verify.** The Vercel status on the `main` merge commit is success; open the production site and check the pages the release changed. Say which pages were not checked.
   7. **Close out.** The default branch is `main`, so `Closes #n` in PRs merged into `dev` does not close anything. Close the delivered issues by hand with a comment naming the release, and close the milestone.
 - **Hotfix:** branch `hotfix/<slug>` from `origin/main`, PR into `main` with the patch bump in the same PR, then tag and release as in steps 5–7. The backup in step 1 still comes first. Afterwards merge `main` back into `dev` (PR `main → dev`) so the fix is not lost on the next release.
+
+### When a release goes wrong
+
+For the owner and whoever runs the release. The owner decides which way to go; every step that touches production needs a yes (R0). When unsure whether data is damaged, ask staff to stop saving first.
+
+| What you see | Do | What staff saved since the release |
+|---|---|---|
+| Something small is wrong and work goes on | **Hotfix**, as above | Kept |
+| Staff cannot work and a fix is not minutes away | **Roll back the app**, then hotfix | Kept |
+| Rows are missing or wrong | **Bring back rows** from the copy | Kept |
+| The database is lost or unusable | **Restore the whole copy** | **Lost** back to the last copy |
+
+Rolling back the app never touches the database, so it does not repair data. A migration is never undone by hand either: write a new one.
+
+**Roll back the app** (Vercel, no rebuild)
+
+1. Check that the release's approval request says it can be rolled back. If it says no, hotfix instead.
+2. Sign in to Vercel with an account in the team `taraville`, open the project `taraville`, and on the Production Deployment tile press **Instant Rollback**. The Hobby plan offers only the deployment right before the current one: check that its commit is the last good release before **Confirm Rollback**.
+3. Open the production site, sign in, and check the page that was broken and one save. Tell staff which version they are on.
+4. Fix it as a hotfix with a new patch version. **After a rollback Vercel stops putting new releases live by itself**: once the hotfix is built, make it live yourself (**Manage** on the same tile, choose it, **Confirm**; or `vercel promote <deployment url>`). That also turns automatic releases back on. The bad release keeps its tag.
+
+**Bring back rows**
+
+1. Copy production as it is now into a new folder (`scripts/backup-prod.sh`), so nothing gets worse.
+2. Load the last good copy into an empty local database with the command at the top of that script, and compare the damaged rows.
+3. Show the owner the exact rows. Write them back in one transaction that checks the row counts, only after a yes. Remove the local database afterwards: it holds customer data.
+
+**Restore the whole copy** (never into the running project)
+
+1. Create a new, empty Supabase project in the same region and restore into it with the command at the top of `scripts/backup-prod.sh`, then `roles.sql` and the files. Compare the Auth settings with the old project: the copy does not hold them.
+2. The copy was taken before that release's migrations. Run the release before it, or apply those migrations to the new project first.
+3. In Vercel, change `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for Production and deploy again; these values are fixed at build time. From then on never roll back to a deployment built before the change: it still writes to the old database.
+4. Everyone signs in again with the same password. Staff enter again what they saved after the copy.
+
+**Tried so far:** the v0.23.1 app on the v0.23.2 database, on a local stack (2026-12-28); a restore into an empty local database (2026-12-27). **Never tried:** Instant Rollback on the real project, and a restore into a new Supabase project.
 
 ## 6. Where documentation goes
 
