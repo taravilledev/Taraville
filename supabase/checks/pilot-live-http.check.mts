@@ -1,5 +1,5 @@
 // Local HTTP simulation of live-mode rules; no real customer data or production access.
-// Requires the seven migrations, PostgREST in container:taraville-walkin-schema-check-20261020,
+// Disposable local stack only (project_id "taraville-checks"). Apply pilot-privacy-local-fixtures.sql first:
 // active fixture staff 400...001 (Sale), 002 (Executive), 003 (Sale), inactive 004 (Sale).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -23,7 +23,7 @@ function token(sub) {
   const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
   const unsigned = encode({ alg: "HS256", typ: "JWT" }) + "."
     + encode({ role: "authenticated", sub, exp: Math.floor(Date.now() / 1000) + 600 });
-  return unsigned + "." + createHmac("sha256", "taraville-local-test-signing-secret-not-production")
+  return unsigned + "." + createHmac("sha256", "super-secret-jwt-token-with-at-least-32-characters-long")
     .update(unsigned).digest("base64url");
 }
 const tokens = Object.fromEntries([sale, executive, sale2, inactive].map(id => [id, token(id)]));
@@ -197,7 +197,7 @@ const reassigned = ok(await request("rpc/walkin_reassign_lead", executive, {
 }), "Reassignment");
 assert.equal(reassigned.version, 5);
 assert.equal(reassigned.last_contact_at, contacted.last_contact_at);
-assert.deepEqual(await events(created.id), [], "Old owner must lose evidence access immediately");
+assert.deepEqual(await events(created.id), await events(created.id, executive), "Old owner still reads shared evidence");
 rejected(await event(eventPayload(created.id, 5, "contact")), ["42501"], "Old owner contact mutation");
 assert.deepEqual(await events(created.id, sale2), afterContact);
 assert.deepEqual(await events(created.id, executive), afterContact);
@@ -205,7 +205,7 @@ assert.deepEqual(await events(created.id, executive), afterContact);
 const legacyRequest = randomUUID();
 rejected(await request("rpc/walkin_create_lead", sale, {
   p_request_id: legacyRequest, p_brand: "TARAVILLE", p_contact: contact, p_survey: {}, p_owner: sale,
-}), ["42501"], "Legacy direct create must be revoked");
+}), ["PGRST202"], "Legacy direct create must be gone");
 assert.equal((await rows("leads?create_request_id=eq." + legacyRequest)).length, 0);
 const inactiveCreate = payload();
 rejected(await create(inactiveCreate, inactive), ["42501"], "Inactive staff must not create");
@@ -220,7 +220,7 @@ const executiveLead = ok(await create(executiveCreate, executive), "Executive ca
 assert.equal(executiveLead.owner_id, sale);
 assert.equal(executiveLead.created_by, executive);
 assert.equal(executiveLead.privacy_mode, "real");
-assert.equal(executiveLead.survey.sales_staff, (await rows("staff?id=eq." + executive, executive))[0].full_name);
+assert.equal(executiveLead.survey.sales_staff, staffName, "Survey staff is the owner, not the creator");
 assert.equal((await events(executiveLead.id, executive)).length, 1);
 trustedEvidence((await events(executiveLead.id, executive))[0], "BAAN_KUNAPAP", executiveCreate.p_request_id, executive);
 assert.deepEqual(await rows("leads?id=eq." + executiveLead.id, sale2), [executiveLead], "Other active Sale must read shared Lead");
@@ -273,13 +273,13 @@ rejected(await event(eventPayload(racingLead.id, 2, "contact"), null), ["42501"]
 assert.equal((await rows("leads?create_request_id=eq." + anonymousCreate.p_request_id)).length, 0);
 assert.equal((await events(racingLead.id)).length, 2, "Anonymous calls must not append evidence");
 console.log("PASS: local live-mode create/evidence, refusal, withdrawal, contact replay, role isolation and inactive denial");
-console.log("PASS: historical notice rejected for new intake and legacy direct create denied");
+console.log("PASS: historical notice rejected for new intake and legacy direct create gone");
 console.log("PASS: concurrent privacy create/event contracts and anonymous denial");
 console.log("Not production/legal approval, real Auth, browser/device or real-customer verification.");
 `;
 const result = spawnSync("docker", [
   "run", "-i", "--pull=never", "--name", `taraville-walkin-live-http-check-${Date.now()}`,
-  "--network", "container:taraville-live-sql-20261022", "node:22-alpine", "node", "--input-type=module",
+  "--network", "container:supabase_rest_taraville-checks", "node:22-alpine", "node", "--input-type=module",
 ], { input: source, encoding: "utf8", timeout: 120000, maxBuffer: 1024 * 1024 });
 assert.ifError(result.error);
 assert.equal(result.status, 0, `Local live HTTP check failed:\n${result.stdout}\n${result.stderr}`);

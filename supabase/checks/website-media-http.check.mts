@@ -1,18 +1,18 @@
-// Local Supabase stack only (supabase start). Run: node supabase/checks/website-media-http.check.mts
+// Disposable local stack only (project_id "taraville-checks", API port 57921). Run: node supabase/checks/website-media-http.check.mts
 // ADR 0080 over the real API: default Staff reach catalog, Stock and website work; Executive-only calls are refused; job title; and
 // website phase 3: who may upload to the public website-media bucket, and what anon can do with it.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 
 assert.equal(process.argv.length, 2, "No alternate targets or credentials accepted");
-const status = spawnSync("supabase", ["status", "-o", "env"], { encoding: "utf8", timeout: 20000 });
-assert.equal(status.status, 0, "supabase status failed: is the local stack running?");
-const env = Object.fromEntries(status.stdout.split("\n").map(line => line.match(/^(\w+)="?(.*?)"?$/)).filter(Boolean).map(m => [m![1], m![2]]));
-const origin = env.API_URL;
-assert.match(origin, /^http:\/\/(127\.0\.0\.1|localhost):\d+$/, "Local stack only");
-const anonKey = env.ANON_KEY, serviceKey = env.SERVICE_ROLE_KEY;
-assert.ok(anonKey && serviceKey, "Local keys missing");
+const origin = "http://127.0.0.1:57921";
+const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+const localKey = (role: string) => {
+  const unsigned = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ role, exp: Math.floor(Date.now() / 1000) + 600 })}`;
+  return `${unsigned}.${createHmac("sha256", "super-secret-jwt-token-with-at-least-32-characters-long").update(unsigned).digest("base64url")}`;
+};
+const anonKey = localKey("anon"), serviceKey = localKey("service_role");
 const runId = randomUUID().replaceAll("-", "").slice(0, 12);
 const password = randomBytes(32).toString("base64url");
 // 1x1 transparent PNG
@@ -28,7 +28,7 @@ async function admin(path: string, method: string, body?: unknown) {
   return response.status === 204 ? null : await response.json();
 }
 function sql(statement: string) {
-  const result = spawnSync("docker", ["exec", "-i", "supabase_db_Taraville_pj", "psql", "-U", "postgres", "-d", "postgres", "-X", "-qAt", "-v", "ON_ERROR_STOP=1"], { input: statement, encoding: "utf8", timeout: 10000 });
+  const result = spawnSync("docker", ["exec", "-i", "supabase_db_taraville-checks", "psql", "-U", "postgres", "-d", "postgres", "-X", "-qAt", "-v", "ON_ERROR_STOP=1"], { input: statement, encoding: "utf8", timeout: 10000 });
   assert.equal(result.status, 0, "Local SQL failed");
 }
 async function createUser(role: string, label = role) {

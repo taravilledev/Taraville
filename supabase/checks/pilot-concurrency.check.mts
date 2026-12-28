@@ -1,9 +1,9 @@
-// Disposable local container only. Parent runs this independently of its author.
+// Disposable local stack only: an empty Supabase stack with project_id "taraville-checks".
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 
-const container = "taraville-walkin-schema-check-20261020";
+const container = "supabase_db_taraville-checks";
 assert.equal(process.argv.length, 2, "No database URLs or alternate targets accepted");
 const saleA = "30000000-0000-0000-0000-000000000001";
 const saleB = "30000000-0000-0000-0000-000000000002";
@@ -13,6 +13,9 @@ const contact = `'{"first_name":"Concurrency","phone":"0000000000"}'::jsonb`;
 const winnerContact = `'{"first_name":"Winner","phone":"0000000000"}'::jsonb`;
 const loserContact = `'{"first_name":"Loser","phone":"0000000000"}'::jsonb`;
 const runId = randomUUID();
+const createLead = (requestId: string, owner: string) =>
+  `select id from public.walkin_create_lead_with_privacy('${requestId}', 'TARAVILLE', ${contact}, '{}', '${owner}',`
+  + ` 'walkin-live-2026-10-30.1', true, true, false);`;
 type Result = { code: number | null; stdout: string; stderr: string };
 
 function session(sql: string, keepOpen = false) {
@@ -103,7 +106,7 @@ insert into public.staff(id, full_name, role, is_active) values
   ('${deactivatingSale}', 'Synthetic Deactivation Sale', 'sale', true)
   on conflict (id) do update set full_name = excluded.full_name, role = excluded.role, is_active = excluded.is_active;`);
 const leadId = await query(actor(saleA, `walkin_setup_${runId}`)
-  + `select id from public.walkin_create_lead('${randomUUID()}', 'TARAVILLE', ${contact}, '{}', '${saleA}'); commit;`);
+  + createLead(randomUUID(), saleA) + " commit;");
 assert.match(leadId, /^[0-9a-f-]{36}$/, "Create must return exactly one lead UUID");
 
 const denied = await contend(
@@ -135,7 +138,7 @@ assert.equal(await query(`select owner_id || '|' || version || '|' || first_name
 "Exactly one expected-version edit must commit; the losing payload must not overwrite it");
 
 const sharedRequest = randomUUID();
-const createSql = `select id from public.walkin_create_lead('${sharedRequest}', 'TARAVILLE', ${contact}, '{}', '${saleA}');`;
+const createSql = createLead(sharedRequest, saleA);
 const created = await contend(
   actor(saleA, `walkin_create_winner_${runId}`) + createSql,
   actor(saleA, "CONTENDER_NAME") + createSql + " commit;",
@@ -150,7 +153,7 @@ assert.equal(await query(`select count(*) from public.leads
 "Concurrent identical creates must persist exactly one row");
 
 const deactivateLeadId = await query(actor(deactivatingSale, `walkin_deactivate_setup_${runId}`)
-  + `select id from public.walkin_create_lead('${randomUUID()}', 'TARAVILLE', ${contact}, '{}', '${deactivatingSale}'); commit;`);
+  + createLead(randomUUID(), deactivatingSale) + " commit;");
 assert.match(deactivateLeadId, /^[0-9a-f-]{36}$/, "Deactivation fixture needs one lead UUID");
 const deactivated = await contend(
   actor(deactivatingSale, `walkin_before_deactivation_${runId}`)
@@ -167,7 +170,7 @@ assert.equal(await query(`select s.is_active || '|' || l.version || '|' || l.fir
   where s.id = '${deactivatingSale}' and l.id = '${deactivateLeadId}';`), "false|2|Winner",
 "The authorized edit must commit and the staff member must then be inactive");
 const inactiveMutation = await session(actor(deactivatingSale, `walkin_after_deactivation_${runId}`)
-  + `select id from public.walkin_create_lead('${randomUUID()}', 'TARAVILLE', ${contact}, '{}', '${deactivatingSale}'); commit;`).done;
+  + createLead(randomUUID(), deactivatingSale) + " commit;").done;
 assert.notEqual(inactiveMutation.code, 0, `Inactive actor mutation succeeded: ${JSON.stringify(inactiveMutation)}`);
 assert.match(inactiveMutation.stderr, /42501: access_denied/, JSON.stringify(inactiveMutation));
 console.log("PASS: observed lock waits for reassignment, stale edits, identical creates and staff deactivation");
