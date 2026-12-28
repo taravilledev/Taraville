@@ -21,7 +21,7 @@ const { financialSchema } = load("./financial-models.ts", { "./models": models }
 const paper = load("./contract-paper.ts");
 const agreementInputs = load("./agreement-inputs.ts", { "./contract-paper": paper });
 const { agreementSchema } = load("./agreement-models.ts", { "./contract-paper": paper, "./models": models, "./agreement-inputs": agreementInputs }) as typeof import("./agreement-models");
-const { collectionRows, collectionSummary, reportRows } = load("./finance-collection.ts", { "./tasks": tasks, "./money": money, "./date": load("./date.ts") }) as typeof import("./finance-collection");
+const { collectionRows, collectionSummary, designOwed, reportRows } = load("./finance-collection.ts", { "./tasks": tasks, "./money": money, "./date": load("./date.ts") }) as typeof import("./finance-collection");
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const finance = financialSchema.parse({ case_id: id(1), version: 1, issuer_ready: true, can_change_design: true,
   design_plan: { tier: "under150", usable_area: "53", total_cents: "1200000", instalments: ["350000", "350000", "500000"], note: "" },
@@ -77,6 +77,13 @@ assert.equal(separateRows[0].filter, "ready");
 assert.ok(separateRows[0].primaryAction?.href.includes("task=issue-design-invoice"));
 assert.equal(collectionSummary(finance, separateContract).designRemaining, "900000");
 assert.equal(collectionSummary(finance, separateContract).contractRemaining, "900000");
+// ADR 0058: work moves on while the fee is owed, so the design stage and the closing form both warn on this amount.
+assert.equal(designOwed("contracted", finance, separateContract), "900000");
+assert.equal(designOwed("completed", finance, separateContract), "900000", "A closed project may still owe its design fee");
+assert.equal(designOwed("cancelled", finance, separateContract), null);
+assert.equal(designOwed("contracted", finance, signed), null, "Included in the contract price");
+assert.equal(designOwed("contracted", { ...finance, design_plan: null }, separateContract), null);
+assert.equal(designOwed("contracted", { ...finance, design_plan: { ...finance.design_plan!, total_cents: "300000" } }, separateContract), null, "Paid in full");
 const closedTasks = [task("prepare-design-payment", bill.id), task("acceptance", row.id)];
 const closedRows = collectionRows(id(1), { ...closedFinance, design_bills: [{ ...bill, pending_id: null }] }, agreement, closedTasks, true);
 assert.ok(closedRows.every(row => row.isReference && row.outstandingCents === null && row.status === "อ้างอิงก่อนปิดงาน" && row.filter === null));

@@ -1,5 +1,6 @@
 import type { FinancialDetail } from "./financial-models";
 import type { AgreementDetail } from "./agreement-models";
+import type { SalesCase } from "./models";
 import { findTask, taskHref, type Task } from "./tasks";
 import { formatMoney } from "./money";
 import { formatDate } from "./date";
@@ -84,6 +85,12 @@ export function reportRows(caseId: string, finance: FinancialDetail, agreement: 
       : agreement.instalments.some(item => item.id === row.id && item.invoice_id !== null),
     reference: row.isReference ?? false, status: row.status,
   }));
+}
+
+/** What is left of a separate design fee, null when nothing is: paid, free, part of the contract price, or the project was cancelled. */
+export function designOwed(status: SalesCase["status"], finance: FinancialDetail, agreement: AgreementDetail) {
+  const { designRemaining } = collectionSummary(finance, agreement, undefined, status === "cancelled");
+  return designRemaining === "0" ? null : designRemaining;
 }
 
 export function collectionSummary(finance: FinancialDetail, agreement: AgreementDetail, closeoutRemaining?: string, isClosed = false) {

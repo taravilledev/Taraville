@@ -17,6 +17,7 @@ import { cancelProjectOpener, manageItems } from "./manage-menu";
 import { MovedCard } from "./moved-card";
 import { BkpAgreementSection } from "./bkp-workflow";
 import { collectionPoints, taskTab } from "@/lib/sales/collection-points";
+import { designOwed } from "@/lib/sales/finance-collection";
 import { StageBar } from "./stage-bar";
 import { StageNextStep } from "./stage-next-step";
 import { stageNotes } from "./stage-notes";
@@ -104,7 +105,7 @@ async function CaseDetail({ params, searchParams }: Props) {
   const cancelProject = isExecutive && isBkp && !task ? await cancellableProject(supabase, sale) : undefined;
   const navigation = hasStageBar ? <>
     <StageNextStep caseId={sale.id} brand={sale.brand} step={isShowingNextStep ? null : step} waitingSince={waitingSince} isExecutive={isExecutive} />
-    <StageBar caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? stages.length : progress.current : stoppedAt ?? -1} isStopped={stoppedAt !== null} selected={task ? taskTab(task, sale, agreement.instalments) : tab}
+    <StageBar caseId={sale.id} brand={sale.brand} current={progress ? progress.complete ? stages.length : progress.current : stoppedAt ?? -1} isStopped={stoppedAt !== null} isDesignOwed={!!designOwed(sale.status, finance, agreement)} selected={task ? taskTab(task, sale, agreement.instalments) : tab}
       notes={stageNotes(sale.brand, finance, agreement)} documentCount={documentLibrary(finance, agreement, sale.brand).length} waiting={collectionPoints(data).reduce((count, point) => count + point.invoices.length, 0)} isHandedOver={!!sale.handover_date} />
   </> : null;
   const taskView = task && <TaskView task={task} context={task.name === "design" ? houseBrief : undefined}
