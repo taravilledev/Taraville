@@ -110,8 +110,8 @@ begin
   if exists(select 1 from jsonb_object_keys(p_input) k where k not in ('number','category','instalment_from','instalment_to','items',
       'payment_condition','seller_name','seller_phone'))
     or jsonb_typeof(p_input->'number') is distinct from 'string'
-    -- INV70-0005 and INV70-005 would be the same number twice, so a fourth digit is only for 1000 and up.
-    or p_input->>'number' !~ '^INV[0-9]{2}-([0-9]{3}|[1-9][0-9]{3})$' or p_input->>'number' ~ '-000$'
+    -- Always four digits, as the company writes it: INV70-005 and INV70-0005 would be the same number twice.
+    or p_input->>'number' !~ '^INV[0-9]{2}-[0-9]{4}$' or p_input->>'number' ~ '-0000$'
     or not private.sales_text_between(p_input,'category',0,100)
     or not private.sales_text_between(p_input,'payment_condition',1,300)
     or not private.sales_text_between(p_input,'seller_name',0,200)

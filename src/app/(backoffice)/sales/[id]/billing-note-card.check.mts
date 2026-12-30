@@ -14,7 +14,7 @@ type Data = Parameters<typeof BillingNoteCard>[0]["data"];
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const account = { bank: "ธนาคารตัวอย่าง", account_name: "Synthetic", account_number: "000-0-00000-1" };
 const issuer = { legal_name: "Synthetic Co.", address: "Synthetic address", tax_id: "0000000000000", contact: "000-000-0000" };
-const note = (n: number, state: string, item_count = 1) => ({ id: id(n), kind: "billing_note", number: `INV70-00${n}`, state, document_date: "2027-01-15", amount_cents: "6000000", first_item_title: "หลังคาโรงรถ", item_count });
+const note = (n: number, state: string, item_count = 1) => ({ id: id(n), kind: "billing_note", number: `INV70-000${n}`, state, document_date: "2027-01-15", amount_cents: "6000000", first_item_title: "หลังคาโรงรถ", item_count });
 const old = { case_id: id(1), version: 1, issuer_ready: true, can_change_design: false, design_plan: null, design_bills: [], design_legacy_received_cents: "0", design_legacy_has_payments: false, pending: [], payments: [], documents: [], issuer };
 // The app goes out before the database is upgraded: a read without the new keys still opens.
 assert.equal(financialSchema.parse(old).issuer?.payment_accounts.length, 0);
@@ -64,12 +64,12 @@ assert.equal(staff.match(/ครบแล้ว/g)?.length, 2, "all three are li
 assert.match(staff, /ผู้บริหารเป็นคนใส่/);
 assert.ok(!staff.includes(settings), "staff cannot open the settings");
 
-const doc = savedDocumentSchema.parse({ id: id(5), case_id: id(1), brand: "BAAN_KUNAPAP", kind: "billing_note", number: "INV70-005", state: "issued", document_date: "2027-01-15", revision: 1, cancelled_at: null, cancel_reason: null,
+const doc = savedDocumentSchema.parse({ id: id(5), case_id: id(1), brand: "BAAN_KUNAPAP", kind: "billing_note", number: "INV70-0005", state: "issued", document_date: "2027-01-15", revision: 1, cancelled_at: null, cancel_reason: null,
   issuer_snapshot: { ...issuer, signer_name: "", brand: "BAAN_KUNAPAP", payment_accounts: [account], payment_contact: "คุณสมหญิง 000-000-0000" },
   customer_snapshot: { full_name: "คุณสมชาย ตัวอย่าง", address: "Synthetic", phone: "000-000-0000", tax_id: "9999999999999" },
   payload: { category: "รับสร้างบ้าน", instalment_from: null, instalment_to: null, payment_condition: "ชำระ ณ วันที่ได้รับใบวางบิล", seller_name: "", seller_phone: "", amount_cents: "6000000", biller_name: "Synthetic biller", is_synthetic: true,
     items: [{ title: "หลังคาโรงรถ", detail: "- โครงเหล็ก\nกระเบื้อง", amount_cents: "4200000", remark: "" }, { title: "รั้ว", detail: "", amount_cents: "1800000", remark: "" }] } });
 const paper = renderToStaticMarkup(createElement(SavedBillingNote, { doc }));
-for (const text of ["INV70-005", "คุณสมชาย ตัวอย่าง", "- โครงเหล็ก\n- กระเบื้อง", "60,000.00", "หกหมื่นบาทถ้วน", "000-0-00000-1", "Synthetic biller", "2570", "คุณสมหญิง 000-000-0000", "9999999999999"]) assert.ok(paper.includes(text), text);
+for (const text of ["INV70-0005", "คุณสมชาย ตัวอย่าง", "- โครงเหล็ก\n- กระเบื้อง", "60,000.00", "หกหมื่นบาทถ้วน", "000-0-00000-1", "Synthetic biller", "2570", "คุณสมหญิง 000-000-0000", "9999999999999"]) assert.ok(paper.includes(text), text);
 assert.doesNotMatch(paper, /<input|<button/, "nothing to fill in on an issued note");
 console.log("Billing note card: five states, who may open what, and the paper of an issued note");
