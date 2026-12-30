@@ -72,7 +72,7 @@ const [first, second] = [project(), project()];
 const version = (id: string) => Number(sql(`select version from private.sales_cases where id='${id}'`));
 const next = async () => {
   const { year, next } = ok(await rpc("sales_next_billing_note", staff, { p_case_id: first }));
-  return `INV${year}-${String(next ?? 1).padStart(3, "0")}`;
+  return `INV${year}-${String(next ?? 1).padStart(4, "0")}`;
 };
 const input = (number: string) => ({ number, category: "", payment_condition: "Synthetic", items: [{ title: "Synthetic", amount_cents: "100" }] });
 const issue = (id: string, number: string) => rpc("sales_issue_billing_note", staff,

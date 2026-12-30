@@ -16,7 +16,18 @@ export const paymentContactMax = 200;
 export const paymentAccountsSchema = z.object({ bank: text(1, 100), account_name: text(1, 200), account_number: text(1, 40) }).array().max(maxAccounts);
 export type PaymentAccount = z.infer<typeof paymentAccountsSchema>[number];
 
-const numberPattern = /^INV(\d{2})-(\d{3}|[1-9]\d{3})$/;
+/** The banks whose logo and colour are on the paper (public/brand/banks). Any other bank prints as words only. */
+export const knownBanks = [
+  { key: "bbl", name: "ธนาคารกรุงเทพ", starts: "กรุงเทพ" }, { key: "bay", name: "ธนาคารกรุงศรีอยุธยา", starts: "กรุงศรี" },
+  { key: "scb", name: "ธนาคารไทยพาณิชย์", starts: "ไทยพาณิชย์" }, { key: "kbank", name: "ธนาคารกสิกรไทย", starts: "กสิกร" },
+] as const;
+/** Only the start of the name counts: a branch called กรุงเทพ must not bring another bank's logo. */
+export const bankKey = (bank: string) => {
+  const name = bank.trim().replace(/^(ธนาคาร|ธ\.)\s*/, "");
+  return knownBanks.find(({ starts }) => name.startsWith(starts))?.key;
+};
+
+const numberPattern = /^INV(\d{2})-(\d{4})$/;
 const instalment = z.number().int().min(1).max(99).nullable();
 const itemSchema = z.object({ title: text(1, 200), detail: text(0, 1000), amount_cents: z.string().regex(/^[1-9]\d{0,14}$/), remark: text(0, 200) });
 const fields = z.object({
@@ -33,7 +44,7 @@ export const billingNotePayloadSchema = fields.extend({ amount_cents: z.string()
 export type BillingNotePayload = z.infer<typeof billingNotePayloadSchema>;
 export const nextBillingNoteSchema = z.object({ year: z.string().regex(/^\d{2}$/), next: z.number().int().positive().nullable() });
 
-export const formatBillingNoteSequence = (sequence: number) => String(sequence).padStart(3, "0");
+export const formatBillingNoteSequence = (sequence: number) => String(sequence).padStart(4, "0");
 export const formatBillingNoteNumber = (year: string, sequence: number) => `INV${year}-${formatBillingNoteSequence(sequence)}`;
 export function parseBillingNoteNumber(value: string): { year: string; sequence: number } | null {
   const [, year, digits] = numberPattern.exec(value) ?? [];

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { RemoveButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
-import { accountFields, accountLimits, maxAccounts, paymentContactMax, type AccountField, type PaymentAccount } from "@/lib/sales/billing-note";
+import { accountFields, accountLimits, knownBanks, maxAccounts, paymentContactMax, type AccountField, type PaymentAccount } from "@/lib/sales/billing-note";
 import { saveIssuer } from "../../money-actions";
 import type { Brand, Issuer } from "./issuer-data";
 import { PreservedFields } from "./preserved-fields";
@@ -29,11 +29,13 @@ export function AccountsForm({ brand, issuer, requestId, caseId }: { brand: Bran
     <PreservedFields issuer={issuer} />
     <input type="hidden" name="payment_accounts" value={JSON.stringify(accounts)} />
     <div ref={list} className="grid gap-4">
+      <p className="m-0 text-sm text-muted-foreground">เลือกธนาคารจากรายการ ใบวางบิลจะมีโลโก้และสีของธนาคาร ธนาคารอื่นพิมพ์ชื่อเองได้ แต่ไม่มีโลโก้</p>
+      <datalist id="known-banks">{knownBanks.map(({ key, name }) => <option key={key} value={name} />)}</datalist>
       {accounts.map((account, index) => <fieldset key={index} aria-label={`บัญชีที่ ${index + 1}`} className="m-0 grid min-w-0 gap-3 border-0 border-b p-0 pb-4">
         <div className="flex items-center justify-between gap-3"><strong className="font-medium">บัญชีที่ {index + 1}</strong>
           <RemoveButton label={`ลบบัญชีที่ ${index + 1}`} onClick={() => reshape(accounts.filter((_, position) => position !== index), Math.max(0, index - 1))} /></div>
         {accountFields.map(field => <Field key={field}><FieldLabel htmlFor={`account-${index}-${field}`}>{labels[field]}</FieldLabel>
-          <Input id={`account-${index}-${field}`} data-bank={field === "bank" || undefined} required maxLength={accountLimits[field]} value={account[field]} autoComplete="off"
+          <Input id={`account-${index}-${field}`} data-bank={field === "bank" || undefined} list={field === "bank" ? "known-banks" : undefined} required maxLength={accountLimits[field]} value={account[field]} autoComplete="off"
             onChange={event => setAccounts(accounts.map((kept, position) => position === index ? { ...kept, [field]: event.target.value } : kept))} /></Field>)}
       </fieldset>)}
       {accounts.length < maxAccounts ? <Button data-add type="button" variant="outline" size="auto" className="justify-self-start" onClick={() => reshape([...accounts, blank], accounts.length)}><Plus aria-hidden="true" />เพิ่มบัญชี</Button>

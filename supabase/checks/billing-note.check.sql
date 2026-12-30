@@ -99,12 +99,12 @@ insert into fx select 'taraville', pg_temp.mk_case('NOTE-taraville', 'TARAVILLE'
 
 -- ===== The company: accounts are kept when a form does not send them, and the reverse =====
 select pg_temp.as_user('94000000-0000-4000-a000-000000000002');
-select pg_temp.refuse('contracted', '005', '{}', '22023', 'issuer_configuration_required');
+select pg_temp.refuse('contracted', '0005', '{}', '22023', 'issuer_configuration_required');
 select pg_temp.expect_error($q$select pg_temp.save_company('BAAN_KUNAPAP','{}')$q$, '42501', 'executive_required');
 select pg_temp.as_user('94000000-0000-4000-a000-000000000001');
 select pg_temp.save_company('BAAN_KUNAPAP', '{"contract_text":"Fixture terms","contract_text_approved":true}');
 select pg_temp.as_user('94000000-0000-4000-a000-000000000002');
-select pg_temp.refuse('contracted', '005', '{}', '22023', 'billing_note_accounts_required');
+select pg_temp.refuse('contracted', '0005', '{}', '22023', 'billing_note_accounts_required');
 select pg_temp.as_user('94000000-0000-4000-a000-000000000001');
 do $$
 declare v_bad jsonb; v_account jsonb := '{"bank":"ธนาคารตัวอย่าง","account_name":"Fixture","account_number":"000-0-00000-1"}';
@@ -147,13 +147,13 @@ end $$;
 
 -- ===== Who and when =====
 select pg_temp.as_user('94000000-0000-4000-a000-000000000002');
-select pg_temp.refuse(n, '005', '{}', '22023', 'billing_note_unavailable') from unnest(array['draft','reserved','cancelled','taraville']) n;
-select pg_temp.expect_error(format('select public.sales_issue_billing_note(%L,99,pg_temp.input(%L),gen_random_uuid())', pg_temp.id('contracted'), '005'), 'PT409', 'stale_case');
+select pg_temp.refuse(n, '0005', '{}', '22023', 'billing_note_unavailable') from unnest(array['draft','reserved','cancelled','taraville']) n;
+select pg_temp.expect_error(format('select public.sales_issue_billing_note(%L,99,pg_temp.input(%L),gen_random_uuid())', pg_temp.id('contracted'), '0005'), 'PT409', 'stale_case');
 select pg_temp.as_user('94000000-0000-4000-a000-000000000003');
-select pg_temp.refuse('contracted', '005', '{}', '42501', 'sales_permission_denied');
+select pg_temp.refuse('contracted', '0005', '{}', '42501', 'sales_permission_denied');
 select pg_temp.expect_error(format('select public.sales_next_billing_note(%L)', pg_temp.id('contracted')), '42501', 'sales_permission_denied');
 select pg_temp.as_user('94000000-0000-4000-a000-000000000004');
-select pg_temp.refuse('contracted', '005', '{}', '42501', 'sales_permission_denied');
+select pg_temp.refuse('contracted', '0005', '{}', '42501', 'sales_permission_denied');
 select pg_temp.expect_error(format('select public.sales_next_billing_note(%L)', pg_temp.id('contracted')), '42501', 'sales_permission_denied');
 
 -- ===== What the input may be =====
@@ -163,8 +163,8 @@ declare v_bad jsonb; v_item jsonb := '{"title":"รั้ว","amount_cents":"10
 begin
   if v_year <> right((extract(year from now() at time zone 'Asia/Bangkok')::integer + 543)::text, 2) then raise exception 'Wrong year %', v_year; end if;
   foreach v_bad in array array[
-    '{"number":null}'::jsonb, '{"number":"005"}', jsonb_build_object('number', 'INV' || v_year || '-05'), jsonb_build_object('number', 'INV' || v_year || '-000'),
-    jsonb_build_object('number', 'INV' || v_year || '-0005'), jsonb_build_object('number', 'INV' || v_year || '-10000'),
+    '{"number":null}'::jsonb, '{"number":"0005"}', jsonb_build_object('number', 'INV' || v_year || '-005'), jsonb_build_object('number', 'INV' || v_year || '-0000'),
+    jsonb_build_object('number', 'INV' || v_year || '-00005'), jsonb_build_object('number', 'INV' || v_year || '-10000'),
     '{"category":1}', jsonb_build_object('category', repeat('x', 101)), '{"payment_condition":" "}', jsonb_build_object('payment_condition', repeat('x', 301)),
     '{"instalment_from":null}', '{"instalment_from":3}', '{"instalment_from":0}', '{"instalment_from":1.5}', '{"instalment_to":100}', '{"instalment_from":"1"}',
     jsonb_build_object('seller_name', repeat('x', 201)), jsonb_build_object('seller_phone', repeat('0', 41)), '{"amount_cents":"1"}',
@@ -173,8 +173,8 @@ begin
     jsonb_build_object('items', jsonb_build_array(v_item || '{"amount_cents":100}')), jsonb_build_object('items', jsonb_build_array(v_item - 'amount_cents')),
     jsonb_build_object('items', jsonb_build_array(v_item || '{"title":" "}')), jsonb_build_object('items', jsonb_build_array(v_item || '{"extra":"x"}')),
     jsonb_build_object('items', jsonb_build_array(v_item || jsonb_build_object('remark', repeat('x', 201))))]
-  loop perform pg_temp.refuse('contracted', '005', v_bad, '22023', 'invalid_billing_note'); end loop;
-  perform pg_temp.refuse('contracted', '005', jsonb_build_object('number', 'INV' || lpad(((v_year::integer + 99) % 100)::text, 2, '0') || '-005'), '22023', 'billing_note_year_changed');
+  loop perform pg_temp.refuse('contracted', '0005', v_bad, '22023', 'invalid_billing_note'); end loop;
+  perform pg_temp.refuse('contracted', '0005', jsonb_build_object('number', 'INV' || lpad(((v_year::integer + 99) % 100)::text, 2, '0') || '-0005'), '22023', 'billing_note_year_changed');
 end $$;
 
 -- ===== Issue: the series, the total, the snapshots =====
@@ -185,17 +185,17 @@ begin
   if public.sales_next_billing_note(pg_temp.id('contracted')) <> jsonb_build_object('year', v_year, 'next', null) then raise exception 'A year with no note must suggest nothing'; end if;
   -- A note of another year does not move this one.
   insert into private.sales_documents(case_id, kind, number, state, revision, payload, customer_snapshot, issuer_snapshot, created_by)
-  values (pg_temp.id('other'), 'billing_note', 'INV01-777', 'issued', 1, '{"items":[]}', '{}', '{}', '94000000-0000-4000-a000-000000000001');
+  values (pg_temp.id('other'), 'billing_note', 'INV01-0777', 'issued', 1, '{"items":[]}', '{}', '{}', '94000000-0000-4000-a000-000000000001');
   if public.sales_next_billing_note(pg_temp.id('contracted'))->'next' <> 'null' then raise exception 'Years are separate'; end if;
 
   v_version := pg_temp.version('contracted');
-  v_first := public.sales_issue_billing_note(pg_temp.id('contracted'), v_version, pg_temp.input('005'), v_request);
-  if v_first <> public.sales_issue_billing_note(pg_temp.id('contracted'), v_version, pg_temp.input('005'), v_request)
+  v_first := public.sales_issue_billing_note(pg_temp.id('contracted'), v_version, pg_temp.input('0005'), v_request);
+  if v_first <> public.sales_issue_billing_note(pg_temp.id('contracted'), v_version, pg_temp.input('0005'), v_request)
     or (select count(*) from private.sales_documents where case_id = pg_temp.id('contracted') and kind = 'billing_note') <> 1 then
     raise exception 'The same request must give one note'; end if;
   v_id := (v_first->>'document_id')::uuid;
   select * into v_doc from private.sales_documents where id = v_id;
-  if v_doc.number <> 'INV' || v_year || '-005' or v_doc.state <> 'issued' or v_doc.revision <> 1 or v_doc.finalized_at is null
+  if v_doc.number <> 'INV' || v_year || '-0005' or v_doc.state <> 'issued' or v_doc.revision <> 1 or v_doc.finalized_at is null
     or v_doc.document_date <> (now() at time zone 'Asia/Bangkok')::date
     or v_doc.payload->>'amount_cents' <> '6000050' or v_doc.payload->>'biller_name' <> 'Note Biller' or v_doc.payload->'is_synthetic' <> 'true'
     or v_doc.payload->'items'->0->>'title' <> 'หลังคาโรงรถ' or v_doc.payload->'items'->1->>'detail' <> ''
@@ -207,11 +207,11 @@ begin
   if v_row->>'first_item_title' <> 'หลังคาโรงรถ' or v_row->>'item_count' <> '2' or v_row->>'amount_cents' <> '6000050' then raise exception 'Unexpected row %', v_row; end if;
   if public.sales_financial_detail(pg_temp.id('contracted'))->'issuer'->'payment_accounts'->0->>'bank' <> 'ธนาคารตัวอย่าง' then raise exception 'The project page needs the accounts'; end if;
 
-  perform pg_temp.refuse('contracted', '005', '{}', 'PT409', 'billing_note_number_taken');
+  perform pg_temp.refuse('contracted', '0005', '{}', 'PT409', 'billing_note_number_taken');
   if public.sales_next_billing_note(pg_temp.id('completed'))->'next' <> '6' then raise exception 'The series is one for the company'; end if;
-  perform pg_temp.issue('completed', '012', '{"instalment_from":null,"instalment_to":null}');
+  perform pg_temp.issue('completed', '0012', '{"instalment_from":null,"instalment_to":null}');
   if public.sales_next_billing_note(pg_temp.id('contracted'))->'next' <> '13' then raise exception 'Next is the highest plus one'; end if;
-  perform pg_temp.issue('contracted', '006', '{"items":[{"title":"รั้ว","amount_cents":"100"}]}');
+  perform pg_temp.issue('contracted', '0006', '{"items":[{"title":"รั้ว","amount_cents":"100"}]}');
 end $$;
 
 -- ===== Three notes later, every money page says what it said =====
@@ -236,7 +236,7 @@ do $$
 declare v_status text; v_id uuid; v_version bigint; v_request uuid := gen_random_uuid(); v_result jsonb; n integer := 20; v_year text := private.sales_billing_note_year();
 begin
   foreach v_status in array array['draft','reserved','contracted','completed','cancelled'] loop
-    n := n + 1; v_id := pg_temp.issue('other', '0' || n);
+    n := n + 1; v_id := pg_temp.issue('other', '00' || n);
     update private.sales_cases set status = v_status where id = pg_temp.id('other');
     v_version := pg_temp.version('other');
     perform pg_temp.expect_error(format('select public.sales_cancel_billing_note(%L,%s,%L,gen_random_uuid())', v_id, v_version, '  '), '22023', 'billing_note_cancel_reason_required');
@@ -253,13 +253,13 @@ begin
     update private.sales_cases set status = 'contracted' where id = pg_temp.id('other');
   end loop;
   -- The number of a cancelled note stays used and still counts.
-  perform pg_temp.refuse('contracted', '025', '{}', 'PT409', 'billing_note_number_taken');
+  perform pg_temp.refuse('contracted', '0025', '{}', 'PT409', 'billing_note_number_taken');
   if public.sales_next_billing_note(pg_temp.id('contracted'))->'next' <> '26' then raise exception 'Cancelled notes count'; end if;
   -- Only a billing note is cancelled here.
   perform pg_temp.expect_error(format('select public.sales_cancel_billing_note(%L,%s,%L,gen_random_uuid())',
     (select id from private.sales_documents where case_id = pg_temp.id('contracted') and kind = 'contract'), pg_temp.version('contracted'), 'x'), '22023', 'billing_note_unavailable');
-  -- 999 is followed by four digits.
-  perform pg_temp.issue('contracted', '999');
+  -- 1000 comes after 0999.
+  perform pg_temp.issue('contracted', '0999');
   if public.sales_next_billing_note(pg_temp.id('contracted'))->'next' <> '1000' then raise exception 'Next after 999'; end if;
   perform pg_temp.issue('contracted', '1000');
 end $$;

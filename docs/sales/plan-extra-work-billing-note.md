@@ -78,7 +78,7 @@ Input:
 
 ```jsonc
 {
-  "number": "INV70-005",            // ^INV[0-9]{2}-[0-9]{3,4}$, sequence > 0
+  "number": "INV70-0005",           // ^INV[0-9]{2}-[0-9]{4}$, sequence > 0
   "category": "รับสร้างบ้าน",         // 0-100
   "instalment_from": 1,             // optional integers 1-99, both or neither, from <= to
   "instalment_to": 2,
@@ -105,7 +105,7 @@ Before finishing, search the live definitions for reads of `sales_documents` wit
 
 ## 5. App
 
-**5.1 Pure rules: `src/lib/sales/billing-note.ts` + `billing-note.check.mts`.** Input schema, total, number parse/format (`INV70-` + at least 3 digits), and `billingNoteReadiness({ status, isIssuerReady, accountCount })` returning all three requirements with `isDone`. The card and the task registry both read this one function.
+**5.1 Pure rules: `src/lib/sales/billing-note.ts` + `billing-note.check.mts`.** Input schema, total, number parse/format (`INV70-` + always 4 digits, as on the company's own notes), and `billingNoteReadiness({ status, isIssuerReady, accountCount })` returning all three requirements with `isDone`. The card and the task registry both read this one function.
 
 **5.2 Tasks.** `issue-billing-note` (`ออกใบวางบิลงานเพิ่ม`) and `cancel-billing-note` (`ยกเลิกใบวางบิลงานเพิ่ม`, `row` = document id).
 
@@ -147,11 +147,11 @@ Never show a disabled issue button (design-system §8): it appears only when eve
 
 - Customer words open their panel (`loadBkpPanels`); company, accounts and contact come from settings and are shut, with the reason.
 - Typed on the paper: sequence, category (default `รับสร้างบ้าน`), instalment range, items, payment condition (default above), seller name (default `customer_snapshot.salesperson`) and phone.
-- `INV70-` is fixed text; only the digits are typed, prefilled from `sales_next_billing_note`. Side note: `เลขต่อไปในระบบคือ 005 ถ้าใบที่ทำมือใช้เลขนี้ไปแล้ว ให้แก้เป็นเลขถัดไป`.
+- `INV70-` is fixed text; only the digits are typed, prefilled from `sales_next_billing_note`. Side note: `เลขต่อไปในระบบคือ 0005 ถ้าใบที่ทำมือใช้เลขนี้ไปแล้ว ให้แก้เป็นเลขถัดไป`.
 - First note of the system or of a year (`next` null): leave it blank, `ใส่เลขต่อจากใบล่าสุดที่บริษัทออกไว้ ใบต่อไประบบจะเสนอเลขให้เอง`. Do not assume the series restarts at 001.
 - Add/remove items per §8 (add under the list, remove in the row, focus moves to the new row). Total and words update while typing.
 - Blank required places are listed as chips that go to the place. Tick: `ตรวจเลขที่ รายการ และยอดเงินแล้ว`; any change clears it. Button: `ยืนยันออกใบวางบิล`.
-- Duplicate number: keep everything typed, show `เลข INV70-005 มีในระบบแล้ว ใบนี้ยังไม่ถูกออก` and a button `ใช้เลข 006 แทน` with a freshly read next number.
+- Duplicate number: keep everything typed, show `เลข INV70-0005 มีในระบบแล้ว ใบนี้ยังไม่ถูกออก` and a button `ใช้เลข 0006 แทน` with a freshly read next number.
 - On success go to `?tab=money#billing-notes`, where the new row has `เปิดดูและพิมพ์`.
 
 **5.5 Paper: `billing-note-paper.tsx`**, one component for form, saved document and print, A4 portrait. Order on the company's form:
@@ -162,7 +162,7 @@ Never show a disabled issue button (design-system §8): it appears only when eve
 4. Table: `ลำดับที่ / Item`, `รายการ`, `จำนวนเงินรวม / Total Amount`, `หมายเหตุ / Remark`. Each item has its detail on a line below, starting with `-`.
 5. `เงื่อนไขการชำระเงิน (Payment Condition)` with the amount, then the total in words in brackets.
 6. Seller name and phone; `ยอดรวมทั้งสิ้น (บาท) / Total (Baht)`.
-7. `ช่องทางการชำระเงิน`: accounts in two columns, text only.
+7. `ช่องทางการชำระเงิน`: accounts in two columns, each in a box: bank name, account number large, account name. Bangkok Bank, Krungsri, SCB and KBank also get a cell in the bank's colour with its logo (`knownBanks`, `public/brand/banks`); any other bank is words only.
 8. `ข้าพเจ้าได้รับใบวางบิลตามรายการข้างต้นเรียบร้อยแล้ว`. Left: customer signature, name, `วันที่รับใบวางบิล`, `กำหนดชำระ` (blank, filled by hand). Right: biller signature line, biller name, payment contact.
 
 Repeat the table head when items run to a second page, and keep the signature block whole. A cancelled note prints its cancelled bar, as other papers do. The sample has a small grey code at the bottom right whose meaning is unknown; leave it out.

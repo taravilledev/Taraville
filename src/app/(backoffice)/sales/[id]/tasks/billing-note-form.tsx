@@ -6,7 +6,7 @@ import { Plus } from "lucide-react";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
 import { Button } from "@/components/ui/button";
 import { RemoveButton } from "@/components/ui/icon-button";
-import { billingNoteInput, billingNoteProblems, billingNoteTotal, blankItem, formatBillingNoteNumber, formatBillingNoteSequence, itemCents, maxItems, startBillingNote,
+import { billingNoteInput, billingNoteProblems, billingNoteTotal, blankItem, formatBillingNoteSequence, itemCents, maxItems, startBillingNote,
   type BillingNoteDraft, type BillingNoteItemDraft } from "@/lib/sales/billing-note";
 import type { IssuerIdentity } from "@/lib/sales/financial-models";
 import { formatMoney } from "@/lib/sales/money";
@@ -89,7 +89,7 @@ export function BillingNoteForm({ action, issuer, customer, year, next: suggeste
         <Tick {...sure.tick}>ตรวจเลขที่ รายการ และยอดเงินแล้ว</Tick>
       </>}
       paper={<BillingNotePaper isPreview word={word} issuer={issuer} customer={customer} date={date} totalCents={total} billerName={billerName} edit={edit}
-        number={<>{formatBillingNoteNumber(year, 0).slice(0, -3)}{place("sequence")}</>}
+        number={<>INV{year}-{place("sequence")}</>}
         note={{ ...draft, instalment_from: null, instalment_to: null, items: draft.items.map(item => ({ ...item, amount_cents: itemCents(item.amount) ?? "0" })) }} />} />
     {dialog}
   </>;

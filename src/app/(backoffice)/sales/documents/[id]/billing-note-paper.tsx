@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
-import { billingNotePayloadSchema, type PaymentAccount } from "@/lib/sales/billing-note";
+import { bankKey, billingNotePayloadSchema, type PaymentAccount } from "@/lib/sales/billing-note";
 import { formatLongDate } from "@/lib/sales/date";
 import type { IssuerIdentity, SavedDocument } from "@/lib/sales/financial-models";
 import { formatMoney } from "@/lib/sales/money";
@@ -84,9 +84,14 @@ export function BillingNotePaper({ issuer, customer, number, date, note, totalCe
 const SignLine = ({ label }: { label: string }) => <p className={styles.sign}><span>{label}</span><span /></p>;
 
 function Accounts({ accounts, word }: { accounts: PaymentAccount[]; word: PaperWord }) {
-  return <section className={styles.accounts}><strong>ช่องทางการชำระเงิน</strong>
-    <ul>{accounts.map((account, index) => <li key={index}>{word("company", `payment_accounts.${index}.bank`, account.bank)} เลขที่บัญชี <span className={styles.accountNumber}>{word("company", `payment_accounts.${index}.account_number`, account.account_number)}</span>
-      <br />ชื่อบัญชี {word("company", `payment_accounts.${index}.account_name`, account.account_name)}</li>)}</ul>
+  return <section className={styles.accounts}><p><strong>ช่องทางการชำระเงิน</strong>{accounts.length > 1 && " โอนเข้าบัญชีใดบัญชีหนึ่ง"}</p>
+    <ul>{accounts.map((account, index) => {
+      const bank = bankKey(account.bank), kept = (name: keyof PaymentAccount) => word("company", `payment_accounts.${index}.${name}`, account[name]);
+      return <li key={index}>
+        {bank && <span className={styles.mark} data-bank={bank}><Image src={`/brand/banks/${bank}.png`} alt="" width={48} height={48} unoptimized loading="eager" /></span>}
+        <div><p className={styles.bank}>{kept("bank")}</p><p className={styles.accountNumber}>{kept("account_number")}</p><p>ชื่อบัญชี {kept("account_name")}</p></div>
+      </li>;
+    })}</ul>
   </section>;
 }
 
