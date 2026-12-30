@@ -17,7 +17,7 @@ const taravilleReceipt = load(`${papers}/taraville-receipt-paper.tsx`) as typeof
 // ---- Baan Kunapap invoices and receipts are typed on their own paper, with no preview screen (ADR 0096).
 const shut = (why: string) => ({ title: "Synthetic", shut: { why } });
 const bkp = { brand: "BAAN_KUNAPAP" as const, action: async () => ({ error: "" }), customer: { full_name: "Synthetic customer", address: "Synthetic address", salesperson: "Synthetic seller" },
-  issuer: { legal_name: "Synthetic BKP Co.", address: "Synthetic office", contact: "000", tax_id: "0000000000000" },
+  issuer: { legal_name: "Synthetic BKP Co.", address: "Synthetic office", contact: "000", tax_id: "0000000000000", payment_accounts: [], payment_contact: "" },
   panels: { customer: { title: "Customer", note: "", form: "customer form" }, company: shut("Executives only"), deal: shut("From the design fee"), paid: shut("From receipts") } };
 const invoice = (props: Partial<ComponentProps<typeof InvoicePaper>> = {}) => renderToStaticMarkup(createElement(InvoicePaper, { ...bkp, label: "Design fee 1", amountCents: "350000", grossCents: "350000", ...props }));
 const designInvoice = invoice({ hiddenFields: { position: "1" }, before: { label: "Plans delivered", note: "Synthetic note" } });
@@ -58,7 +58,7 @@ assert.match(preview, /Synthetic BKP Co\./, "The preview names the company the r
 assert.ok(preview.includes("&lt;script&gt;") && preview.includes("2569"));
 assert.ok(!preview.includes("<input") && !preview.includes("<form"));
 const taraville = { ...receiptProps, brand: "TARAVILLE" as const, plot: "D18(999/63)",
-  issuer: { legal_name: "Synthetic Taraville Co.", address: "Synthetic office", contact: "000", tax_id: "0000000000000" } };
+  issuer: { legal_name: "Synthetic Taraville Co.", address: "Synthetic office", contact: "000", tax_id: "0000000000000", payment_accounts: [], payment_contact: "" } };
 const taravillePreview = renderToStaticMarkup(createElement(paper.PaymentPaperPreview, { ...taraville, date: "2026-12-22", payerName: "Other payer", method: "transfer" }));
 assert.match(taravillePreview, /Synthetic Taraville Co\..*Synthetic office 000 เลขประจำตัวผู้เสียภาษีอากร 0000000000000/);
 assert.match(taravillePreview, /แปลงที่<\/dt><dd><strong>D18\(999\/63\)/);
@@ -77,7 +77,7 @@ assert.match(taravilleInvoice, /ใบแจ้งชำระ<\/h3>.*Synthetic 
 assert.match(taravilleInvoice, /10,000\.00.*หักเครดิต.*-2,500\.00.*เจ็ดพันห้าร้อยบาทถ้วน.*ยอดต้องชำระ.*7,500\.00.*ผู้ออกเอกสาร/);
 assert.doesNotMatch(taravilleInvoice, /ผู้รับเงิน|วิธีชำระ|เรียกเก็บเงินตามเช็ค/, "An invoice never reads as money received");
 const issuedReceipt = renderToStaticMarkup(createElement(receiptPaper.ReceiptPaper, {
-  issuer: { legal_name: "Synthetic issuer", address: "Synthetic office", contact: "", tax_id: "0000000000000" },
+  issuer: { legal_name: "Synthetic issuer", address: "Synthetic office", contact: "", tax_id: "0000000000000", payment_accounts: [], payment_contact: "" },
   customer: { full_name: "<script>", salesperson: "Synthetic salesperson" }, number: "TEST-R1", date: "2026-11-09", paidDate: "2026-11-08",
   receiverName: "Synthetic receiver", method: "transfer", label: "ค่าออกแบบ", description: "งวดที่ 1", amountCents: "1000001", isInstalment: true,
   notice: "ยกเลิกเอกสาร", replacement: "ออกแทนใบเสร็จเลขที่ TEST-R0",

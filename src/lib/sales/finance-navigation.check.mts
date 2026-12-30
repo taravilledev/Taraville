@@ -52,7 +52,7 @@ const mutations = load("./mutations.ts", {
 }) as typeof import("./mutations");
 const common = { "@/lib/supabase/staff": { requireStaff: async () => session }, "@/lib/sales/mutations": mutations,
   "@/lib/sales/money": load("./money.ts"), "@/lib/sales/design-fees": load("./design-fees.ts"),
-  "@/lib/sales/financial-models": {}, "@/lib/sales/agreement-inputs": {}, "@/lib/sales/contract-paper": {}, "@/lib/sales/contract-form": {}, "@/lib/errors/error-map": {}, "@/lib/sales/models": {} };
+  "@/lib/sales/financial-models": {}, "@/lib/sales/billing-note": load("./billing-note.ts", { "./money": load("./money.ts") }), "@/lib/sales/agreement-inputs": {}, "@/lib/sales/contract-paper": {}, "@/lib/sales/contract-form": {}, "@/lib/errors/error-map": {}, "@/lib/sales/models": {} };
 const money = load("../../app/(backoffice)/sales/money-actions.ts", common) as typeof import("../../app/(backoffice)/sales/money-actions");
 const design = load("../../app/(backoffice)/sales/design-billing-actions.ts", common) as typeof import("../../app/(backoffice)/sales/design-billing-actions");
 const refunds = load("../../app/(backoffice)/sales/refund-actions.ts", common) as typeof import("../../app/(backoffice)/sales/refund-actions");
@@ -107,7 +107,7 @@ const moneyTasks = load("../../app/(backoffice)/sales/[id]/tasks/money-tasks.tsx
   // Presentational components are inert here: only the bound server actions are exercised.
   ...Object.fromEntries(["check-row", "notice", "status", "ui/field", "ui/input", "ui/textarea"].map(name => [`@/components/${name}`, new Proxy({}, { get: () => () => null })])),
 }) as typeof import("../../app/(backoffice)/sales/[id]/tasks/money-tasks");
-const financialModels = load("./financial-models.ts", { "./models": load("./models.ts") }) as typeof import("./financial-models");
+const financialModels = load("./financial-models.ts", { "./models": load("./models.ts"), "./billing-note": load("./billing-note.ts", { "./money": load("./money.ts") }) }) as typeof import("./financial-models");
 const taskData = { sale, staffId: id(3), row: id(8), agreement: null, reservation: null, refunds: [], owners: [],
   finance: financialModels.financialSchema.parse({ case_id: sale.id, version: 7, issuer_ready: true, can_change_design: false,
     design_plan: null, pending: [], payments: [], documents: [] }) };

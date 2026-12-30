@@ -30,6 +30,7 @@ export function taskReturnTab(name: TaskName, isBkp: boolean): CaseTab {
     case "issue-design-invoice": case "prepare-design-payment": case "cancel-design-invoice": return "design";
     case "confirm-payment": case "withdraw-payment": return "money";
     case "prepare-payment": case "prepare-instalment": case "fix-receipt": case "issue-invoice": case "cancel-invoice":
+    case "issue-billing-note": case "cancel-billing-note":
     case "request-refund": case "decide-refund": case "pay-refund": return "money";
     case "booking-summary": return "summary";
     case "reserve": case "issue-booking-invoice": return "booking";

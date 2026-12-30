@@ -124,7 +124,7 @@ async function CaseDetail({ params, searchParams }: Props) {
           : tab === "documents" ? <CaseDocuments data={data} />
           : !isBkp ? tab === "money" ? <TaravilleMoney data={data} /> : <TaravilleStage data={data} tab={tab} />
           : tab === "design" ? finance && agreement && <DesignBillingPanel sale={sale} finance={finance} agreement={agreement} tasks={tasks} />
-          : tab === "money" ? <BkpMoneySection data={data} staffId={staff.id} />
+          : tab === "money" ? <BkpMoneySection data={data} staffId={staff.id} isExecutive={isExecutive} />
           : tab === "handover" ? <BkpHandoverSection data={data} />
           : (tab === "quotation" || tab === "contract") && <BkpAgreementSection data={data} tab={tab} contractTemplate={contractTemplate} isExecutive={isExecutive} />}
       </>}

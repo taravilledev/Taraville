@@ -17,7 +17,7 @@ function load(path: string, imports: Record<string, unknown> = {}) {
 }
 const money = load("./money.ts"); const tasks = load("./tasks.ts");
 const models = load("./models.ts");
-const { financialSchema } = load("./financial-models.ts", { "./models": models }) as typeof import("./financial-models");
+const { financialSchema } = load("./financial-models.ts", { "./models": models, "./billing-note": load("./billing-note.ts", { "./money": money }) }) as typeof import("./financial-models");
 const paper = load("./contract-paper.ts");
 const agreementInputs = load("./agreement-inputs.ts", { "./contract-paper": paper });
 const { agreementSchema } = load("./agreement-models.ts", { "./contract-paper": paper, "./models": models, "./agreement-inputs": agreementInputs }) as typeof import("./agreement-models");
