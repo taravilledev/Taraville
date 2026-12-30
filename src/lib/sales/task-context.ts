@@ -4,6 +4,7 @@ import type { AgreementDetail } from "./agreement-models";
 import type { Refund } from "./refund-models";
 import { isBookingDue, isBookingPaid, type Reservation } from "./reservation-models";
 import type { TaskContext } from "./tasks";
+import { billingNoteReadiness } from "./billing-note";
 import { downPlan } from "./down-plan";
 import { isTransferRow, transferDay } from "./transfer-day";
 
@@ -61,6 +62,8 @@ export function taskContext({ sale, finance, agreement, refunds, staffId, closeo
     owesTransferDay: transfer != null && transfer.outstanding !== "0", hasOpenTransferInvoice: transfer?.documentId != null, hasOpenBookingInvoice: reservation?.booking_invoice != null,
     cancellableInvoiceIds: [...new Set([...rows.flatMap(row => row.can_cancel_invoice && row.invoice_document_id ? [row.invoice_document_id] : []),
       ...(reservation?.booking_invoice?.can_cancel ? [reservation.booking_invoice.document_id] : [])])],
+    isBillingNoteReady: billingNoteReadiness({ status: sale.status, isIssuerReady: finance?.issuer_ready ?? false, accountCount: finance?.issuer?.payment_accounts.length ?? 0 }).every(need => need.isDone),
+    billingNoteIds: finance?.documents.filter(doc => doc.kind === "billing_note" && doc.state === "issued").map(doc => doc.id) ?? [],
     workAcceptance: work, refunds: refunds.map(refund => ({ id: refund.id, state: refund.state, isMine: refund.requested_by === staffId })),
   };
 }

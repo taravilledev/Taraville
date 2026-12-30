@@ -17,11 +17,11 @@ export function salesFailure(error: { code?: string; message?: string }, input: 
 }
 
 export async function salesMutation(session: Awaited<ReturnType<typeof requireStaff>>, name: string,
-  input: Record<string, unknown>, destination: "stay" | "case" | "design" | "finance" | `/sales/settings/${string}` | `/stock/${string}` | `/sales/${string}?tab=${"quotation" | "contract" | "money"}`, nextTask?: "design", afterSave?: () => void): Promise<ActionState> {
+  input: Record<string, unknown>, destination: "stay" | "case" | "design" | "finance" | "billing-notes" | `/sales/settings/${string}` | `/stock/${string}` | `/sales/${string}?tab=${"quotation" | "contract" | "money"}`, nextTask?: "design", afterSave?: () => void): Promise<ActionState> {
   const { data, error } = await session.supabase.rpc(name, input);
   if (error) return salesFailure(error, input, session.staff);
   const result = z.object({ id: z.uuid().optional() }).safeParse(data);
-  if (!result.success || (["case", "design", "finance"].includes(destination) && !result.data.id)) return { error: "บันทึกแล้วแต่โหลดรายการไม่ได้ กรุณาเปิดหน้ารายการงานใหม่" };
+  if (!result.success || (["case", "design", "finance", "billing-notes"].includes(destination) && !result.data.id)) return { error: "บันทึกแล้วแต่โหลดรายการไม่ได้ กรุณาเปิดหน้ารายการงานใหม่" };
   afterSave?.(); // before redirect(), which throws
   revalidatePath("/sales", "layout");
   revalidatePath("/stock", "layout");
@@ -31,6 +31,7 @@ export async function salesMutation(session: Awaited<ReturnType<typeof requireSt
   revalidatePath("/reports", "layout");
   if (destination === "stay") return { error: "", saved: name }; // the form is open over a page, which refreshes with this response
   const href = destination === "design" ? `/sales/${result.data.id}?tab=design#design-fees`
+    : destination === "billing-notes" ? `/sales/${result.data.id}?tab=money#billing-notes`
     : destination === "finance" ? `/sales/${result.data.id}?tab=money`
     : destination === "case" ? `/sales/${result.data.id}${nextTask ? `?task=${nextTask}` : ""}` : destination;
   redirect(withSuccessFeedback(href, name));

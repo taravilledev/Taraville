@@ -12,6 +12,7 @@ export type ErrorScope = "sales" | "walkin";
 type Group = { codes: string[]; message: string; fix?: FixKind; walkin?: string };
 
 export const staleCase = "ข้อมูลเปลี่ยนแล้ว กรุณาเปิดหน้าใหม่ก่อนบันทึกอีกครั้ง";
+export const billingNoteTaken = "เลขใบวางบิลนี้มีในระบบแล้ว ใบนี้ยังไม่ถูกออก กรุณาใช้เลขอื่น";
 const staleLead = "ข้อมูลถูกแก้ไขไปแล้ว กรุณาเปิดรายการล่าสุดก่อนแก้ไขอีกครั้ง";
 const badData = "ข้อมูลหรือยอดเงินไม่ถูกต้อง กรุณาตรวจสอบก่อนบันทึก";
 const badRequest = "คำขอนี้ไม่ถูกต้องหรือหมดอายุแล้ว กรุณาเปิดหน้าใหม่แล้วลองอีกครั้ง หากยังไม่ได้ให้แจ้งผู้บริหาร";
@@ -242,6 +243,12 @@ const groups: Group[] = [
   { codes: ["clears_first_required"], message: "ยอดรับไม่ครบยอดวันโอน ให้เลือกว่าจะตัดค่าบ้านหรือค่าใช้จ่ายวันโอนก่อน ถ้าส่งรายการไว้แล้ว ให้ถอนรายการแล้วบันทึกใหม่" },
   { codes: ["invoice_has_payment"], message: "ใบแจ้งชำระนี้มีเงินรับแล้วหรือรอยืนยันอยู่ จึงยกเลิกไม่ได้" },
   { codes: ["invoice_cancel_reason_required"], message: "กรอกเหตุผลที่ยกเลิกใบแจ้งชำระ" },
+  { codes: ["billing_note_unavailable"], message: "ใบวางบิลงานเพิ่มออกได้หลังลงนามสัญญา และยกเลิกได้เฉพาะใบที่ยังใช้อยู่ กรุณาเปิดหน้าใหม่เพื่อดูสถานะล่าสุด" },
+  { codes: ["billing_note_accounts_required"], fix: "issuer", message: `ยังไม่ได้ใส่บัญชีรับเงินของบริษัท ลูกค้าจะไม่รู้ว่าต้องโอนเข้าบัญชีไหน ${askExecutive}` },
+  { codes: ["invalid_billing_note"], message: "ข้อมูลบนใบวางบิลไม่ถูกต้อง กรุณาตรวจเลขที่ งวด รายการ และจำนวนเงิน" },
+  { codes: ["billing_note_year_changed"], message: "เลขที่ใบวางบิลไม่ตรงกับปีปัจจุบัน หน้านี้อาจเปิดค้างข้ามปี กรุณาเปิดหน้าใหม่เพื่อใช้เลขของปีนี้" },
+  { codes: ["billing_note_number_taken"], message: billingNoteTaken },
+  { codes: ["billing_note_cancel_reason_required"], message: "กรอกเหตุผลที่ยกเลิกใบวางบิล" },
   { codes: ["nothing_to_bill"], message: "งวดนี้ชำระครบแล้ว ไม่ต้องออกใบแจ้งชำระ" },
   { codes: ["no_unpaid_down_payment", "down_plan_unavailable"], message: "แผนดาวน์เปลี่ยนไปแล้ว กรุณาเปิดหน้านี้ใหม่" },
   { codes: ["invalid_down_payment"], message: "ยอดงวดดาวน์ต้องมากกว่า 0 และน้อยกว่ายอดคงเหลือ" },

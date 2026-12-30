@@ -19,7 +19,7 @@ async function Document({ params, searchParams }: Props) {
   if (result.error?.code === "42501") notFound();
   if (result.error) throw new Error("โหลดเอกสารไม่ได้ กรุณาลองใหม่");
   const doc = savedDocumentSchema.parse(result.data);
-  if (!["receipt", "quotation", "contract", "invoice", "refund", "amendment", "closeout", "summary", "booking", "settlement"].includes(doc.kind)) notFound();
+  if (!["receipt", "quotation", "contract", "invoice", "refund", "amendment", "closeout", "summary", "booking", "settlement", "billing_note"].includes(doc.kind)) notFound();
   return <main className={styles.page}>
     {!isPreview && <DocumentBar back={backTarget({ caseId: doc.case_id, kind: doc.kind, isBkp: doc.issuer_snapshot.brand === "BAAN_KUNAPAP",
       isDesignInvoice: typeof doc.payload.design_position === "number", isTextAddendum: isTextAddendum(doc) })} />}

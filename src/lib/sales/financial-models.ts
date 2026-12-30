@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paymentAccountsSchema } from "./billing-note";
 import { brandSchema, customerSnapshotSchema } from "./models";
 
 const cents = z.string().regex(/^\d+$/);
@@ -8,7 +9,9 @@ export const designBillSchema = z.object({ id: z.uuid(), position: z.number().in
   has_confirmed_payment: z.boolean() });
 export const paymentKinds = { design_fee: "ค่าออกแบบ", booking: "เงินจอง", instalment: "ค่างวด", unallocated: "เงินเข้าที่ยังไม่ระบุงวด" };
 export const paymentMethods = { cash: "เงินสด", transfer: "โอนเงิน", cheque: "เช็คที่เรียกเก็บแล้ว" };
-const issuerIdentitySchema = z.object({ legal_name: z.string(), address: z.string(), tax_id: z.string(), contact: z.string() });
+// Where customers pay a billing note: from 20270115100000.
+const paymentPlaces = { payment_accounts: paymentAccountsSchema.default([]), payment_contact: z.string().default("") };
+const issuerIdentitySchema = z.object({ legal_name: z.string(), address: z.string(), tax_id: z.string(), contact: z.string(), ...paymentPlaces });
 export type IssuerIdentity = z.infer<typeof issuerIdentitySchema>;
 export const financialSchema = z.object({
   plot: z.string().nullish(), issuer: issuerIdentitySchema.nullish(), // nullish: from 20261230100000
@@ -25,14 +28,15 @@ export const financialSchema = z.object({
   payments: z.object({ id: z.uuid(), kind: z.string(), amount_cents: cents, method: z.string(), paid_date: z.string(),
     payer_name: z.string(), totals: z.record(z.string(), z.string()) }).array(),
   documents: z.object({ id: z.uuid(), kind: z.string(), number: z.string().nullable(), state: z.string(),
-    document_date: z.string(), amount_cents: cents.nullable(), booking_cents: cents.nullish() }).array(),
+    document_date: z.string(), amount_cents: cents.nullable(), booking_cents: cents.nullish(),
+    first_item_title: z.string().nullish(), item_count: z.number().int().nullish() }).array(), // of a billing note
 });
 export const issuerSchema = z.object({ brand: brandSchema, legal_name: z.string(), address: z.string(), tax_id: z.string(),
-  contact: z.string(), signer_name: z.string().default(""), address_parts: z.record(z.string(), z.string()).optional(), contract_text: z.string(), contract_text_approved: z.boolean().optional(), is_synthetic: z.boolean(), version: z.number().int().positive() });
+  contact: z.string(), signer_name: z.string().default(""), address_parts: z.record(z.string(), z.string()).optional(), contract_text: z.string(), contract_text_approved: z.boolean().optional(), is_synthetic: z.boolean(), version: z.number().int().positive(), ...paymentPlaces });
 export const documentSchema = z.object({ id: z.uuid(), case_id: z.uuid(), kind: z.string(), number: z.string().nullable(),
   revision: z.number().int(), state: z.string(), document_date: z.string(),
   customer_snapshot: customerSnapshotSchema,
-  issuer_snapshot: z.object({ legal_name: z.string(), address: z.string(), tax_id: z.string(), contact: z.string(), signer_name: z.string().default(""), brand: brandSchema }),
+  issuer_snapshot: z.object({ legal_name: z.string(), address: z.string(), tax_id: z.string(), contact: z.string(), signer_name: z.string().default(""), brand: brandSchema, ...paymentPlaces }),
   payload: z.object({ is_synthetic: z.boolean(), amount_cents: cents, kind: z.enum(["design_fee", "booking", "instalment", "unallocated"]),
     method: z.enum(["cash", "transfer", "cheque"]), paid_date: z.string(), payer_name: z.string(), description: z.string(), confirmed_by_name: z.string(),
     replaces_number: z.string().nullish(), replacement_reason: z.string().nullish() }),

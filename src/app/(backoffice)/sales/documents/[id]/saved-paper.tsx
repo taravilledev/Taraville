@@ -9,6 +9,7 @@ import { paymentMethods, type SavedDocument } from "@/lib/sales/financial-models
 import { formatMoney } from "@/lib/sales/money";
 import { AdjustmentPaper, adjustmentTitle, PlainPaper } from "./adjustment-paper";
 import { AgreementContent } from "./agreement-content";
+import { SavedBillingNote } from "./billing-note-paper";
 import { BookingContractPaper, bookingPayloadSchema } from "./booking-contract-paper";
 import { BookingSummaryPaper, summaryPayloadSchema } from "./booking-summary-paper";
 import { ContractFormPaper } from "./contract-form-paper";
@@ -31,6 +32,7 @@ export function SavedPaper({ doc, isPreview }: { doc: SavedDocument; isPreview?:
   switch (doc.kind) {
     case "receipt": return <SavedReceipt doc={doc} isPreview={isPreview} />;
     case "invoice": return <SavedInvoice doc={doc} isPreview={isPreview}>{doc.adjustments.length > 0 && <InvoiceAdjustments doc={doc} netCents={readInvoice(doc).net_cents} />}</SavedInvoice>;
+    case "billing_note": return <SavedBillingNote doc={doc} isPreview={isPreview} />;
     case "booking": return <BookingContractPaper booking={bookingPayloadSchema.parse(payload)} customer={customer} issuer={issuer} number={number} documentDate={date} />;
     case "summary": return <BookingSummaryPaper summary={summaryPayloadSchema.parse(payload)} customer={customer} number={number} documentDate={date} />;
     case "settlement": return <>

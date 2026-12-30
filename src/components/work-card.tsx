@@ -2,12 +2,15 @@ import type { ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
-/** One card of work on a detail page: its name and state, what is known, then what can be done. */
-export function WorkCard({ id, title, status, note, className, children }: { id?: string; title: string; status?: ReactNode; note?: ReactNode; className?: string; children?: ReactNode }) {
+/** One card of work on a detail page: its name and state, what is known, then what can be done. `action` is a button for the whole card, at the end of its head. */
+export function WorkCard({ id, title, status, action, note, className, children }: { id?: string; title: string; status?: ReactNode; action?: ReactNode; note?: ReactNode; className?: string; children?: ReactNode }) {
   return <section id={id} className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 scroll-mt-6 rounded-lg border bg-card p-5 max-[640px]:p-4 [&_p]:m-0", className)}>
-    <div className="grid gap-1">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 className="m-0 text-md font-semibold">{title}</h2>{status}</div>
-      {note && <p className="text-sm text-muted-foreground">{note}</p>}
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="grid min-w-0 flex-1 basis-60 gap-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 className="m-0 text-md font-semibold">{title}</h2>{status}</div>
+        {note && <p className="text-sm text-muted-foreground">{note}</p>}
+      </div>
+      {action}
     </div>
     {children}
   </section>

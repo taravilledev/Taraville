@@ -17,10 +17,14 @@ type Props = {
   sources?: ValueSource[];
   /** Leaving with something typed always asks first. A form with fields the browser cannot see as changed says so itself. */
   isDirty?: boolean;
+  /** A button that settles the error, above the main one. */
+  remedy?: ReactNode;
+  /** What the last error was about has changed since, so it is no longer shown. */
+  isErrorOver?: boolean;
 };
 
 /** A page that is one paper with one button: typed on the paper, checked beside it, sent once (ADR 0096). Put the panels of `usePaperPanels` after it, not inside. */
-export function PaperForm({ action, label, title, note, stop, paperRef, paper, side, sources, isDirty }: Props) {
+export function PaperForm({ action, label, title, note, stop, paperRef, paper, side, sources, isDirty, remedy, isErrorOver }: Props) {
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const [state, submit, isPending] = useActionState(action, { error: "" });
@@ -39,7 +43,8 @@ export function PaperForm({ action, label, title, note, stop, paperRef, paper, s
       <PaperFrame label={sources ? "ตรวจก่อนบันทึก" : label} isForm={!sources} paper={<>{sources && <PaperHint sources={sources} />}
         <div ref={paperRef} onKeyDown={event => { if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault(); /* Enter in one place must not issue the document */ }}>{paper}</div></>}>
         <PaperSide>{side}{sources && <ValueSources sources={sources} />}</PaperSide>
-        <PaperFinish title={title} note={stop?.why ?? note} tone={!stop ? "ready" : stop.isTick ? "wait" : "stop"} error={sent === label ? state.error : ""} fix={state.fix}>
+        <PaperFinish title={title} note={stop?.why ?? note} tone={!stop ? "ready" : stop.isTick ? "wait" : "stop"} error={sent === label && !isErrorOver ? state.error : ""} fix={state.fix}>
+          {remedy}
           <Button type="submit" size="auto" aria-disabled={!!stop || undefined} className="aria-disabled:opacity-60"
             onClick={event => { if (!stop) return; event.preventDefault(); if (stop.field) goTo(stop.field); else stop.onGo?.(); }}>{isPending ? "กำลังบันทึก…" : label}</Button>
         </PaperFinish>

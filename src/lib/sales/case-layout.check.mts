@@ -99,7 +99,7 @@ const data = { sale, tasks: [], work: [], closeout: null, refunds: [], agreement
     design_plan: null, design_bills: [], design_legacy_received_cents: "0", design_legacy_has_payments: false,
     pending: [{ id: id(5), kind: "design_fee" as const, amount_cents: "500000", method: "cash" as const, paid_date: "2026-11-09", payer_name: "Synthetic payer", description: "Synthetic pending", proof_path: null }],
     payments: [], documents: [{ id: id(6), kind: "receipt", number: "TEST-R1", state: "issued", document_date: "2026-11-09", amount_cents: "350000" }] } };
-const moneyHtml = renderToStaticMarkup(createElement(BkpMoneySection, { data, staffId: id(3) }));
+const moneyHtml = renderToStaticMarkup(createElement(BkpMoneySection, { data, staffId: id(3), isExecutive: false }));
 assert.ok(moneyHtml.indexOf('id="pending"') < moneyHtml.indexOf('id="schedule"'), "Pending precedes the schedule after the workspace heading");
 assert.doesNotMatch(moneyHtml, /tab=design#pending/);
 assert.match(moneyHtml, /Synthetic payer/);
@@ -124,7 +124,7 @@ assert.equal((moneyHtml.match(/id="design-fees"/g) ?? []).length, 1);
 assert.ok(!moneyHtml.includes("ความต้องการบ้าน"));
 assert.ok(moneyHtml.includes("TEST-R1"), "Receipts are listed");
 assert.doesNotMatch(moneyHtml, /task=prepare-payment/, "No unavailable write action");
-const empty = renderToStaticMarkup(createElement(BkpMoneySection, { data: { ...data, finance: { ...data.finance, pending: [] } }, staffId: id(3) }));
+const empty = renderToStaticMarkup(createElement(BkpMoneySection, { data: { ...data, finance: { ...data.finance, pending: [] } }, staffId: id(3), isExecutive: false }));
 assert.doesNotMatch(empty, /id="pending"/, "Nothing waits, so no card");
 const overview = renderToStaticMarkup(createElement(OverviewSection, { data, houseBrief: "TEST HOUSE BRIEF" }));
 assert.ok(overview.includes("TEST HOUSE BRIEF") && !overview.includes('id="design-fees"'), "Overview retains house information, not the full billing panel");

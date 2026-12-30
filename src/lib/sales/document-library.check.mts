@@ -33,4 +33,6 @@ const paper = (id: string, document_date: string, state = "issued") => ({ id, ki
 const papers = documentLibrary({ documents: [paper("SU1", "2026-12-01"), paper("SU2", "2026-12-01"), paper("SU3", "2026-12-05", "cancelled")] }, { documents: [] }, "BAAN_KUNAPAP");
 assert.deepEqual(papers.map(doc => [doc.id, doc.history]), [["SU3", true], ["SU2", false], ["SU1", true]], "Only the newest booking summary in force stays in front");
 assert.deepEqual((["BAAN_KUNAPAP", "TARAVILLE"] as const).map(brand => documentLibrary({ documents: [] }, { documents: [contract] }, brand)[0].title), ["สัญญาก่อสร้าง", "สัญญาจะซื้อจะขาย"], "Each brand's contract carries its own name");
+const [billingNote] = documentLibrary({ documents: [{ id: "n", kind: "billing_note", number: "INV70-005", state: "issued", document_date: "2027-01-15", amount_cents: "10" }] }, { documents: [] }, "BAAN_KUNAPAP");
+assert.deepEqual([billingNote.group, billingNote.tone], ["billing_note", "progress"], "TV-1: never grouped with ใบแจ้งชำระ, never green");
 console.log("PASS: exact contract binding, revision history, merged dates/amounts and receipt grouping");

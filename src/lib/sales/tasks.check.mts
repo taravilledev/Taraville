@@ -199,4 +199,14 @@ for (const hasTransferDate of [false, true]) {
   for (const name of ["close", "amend", "change-unit"] as const) assert.equal(names.includes(name), !hasTransferDate, `${name}, transfer recorded: ${hasTransferDate}`);
 }
 assert.equal(availableTasks({ ...ctxBase, brand: "TARAVILLE", status: "contracted" }).some(task => task.name === "close"), true);
+
+// TV-1: a billing note is issued when the project is ready for it, and cancelled whatever became of the project.
+const noted = (patch: Partial<TaskContext>) => availableTasks({ ...ctxBase, brand: "BAAN_KUNAPAP", status: "contracted", isBillingNoteReady: true, billingNoteIds: [ID(7)], ...patch });
+assert.ok(findTask(noted({}), "issue-billing-note", undefined));
+assert.ok(findTask(noted({}), "cancel-billing-note", ID(7)));
+assert.equal(findTask(noted({ isBillingNoteReady: false }), "issue-billing-note", undefined), undefined);
+assert.ok(findTask(noted({ status: "cancelled", isBillingNoteReady: false }), "cancel-billing-note", ID(7)));
+for (const patch of [{ brand: "TARAVILLE" as const }, { can: { ...everything, "billing.issue": false } }, { can: { ...everything, "financial.view": false } }]) {
+  assert.ok(!noted(patch).some(task => task.name.endsWith("billing-note")), JSON.stringify(patch).slice(0, 60));
+}
 console.log("Handover and close tasks follow ADR 0076");
