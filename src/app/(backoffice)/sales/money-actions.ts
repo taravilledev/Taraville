@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/supabase/staff";
 import { parseMoney } from "@/lib/sales/money";
 import { designPackages, designTierForArea, sumDesignInstalments } from "@/lib/sales/design-fees";
 import { agreementFormInput } from "@/lib/sales/agreement-inputs";
-import { issuerSettingsHref, paymentAccountsSchema, paymentContactMax } from "@/lib/sales/billing-note";
+import { companyAccountsSchema, issuerSettingsHref, paymentContactMax } from "@/lib/sales/billing-note";
 import { financialSchema } from "@/lib/sales/financial-models";
 import { addressPartKeys } from "@/lib/sales/models";
 import { salesMutation } from "@/lib/sales/mutations";
@@ -121,10 +121,10 @@ export async function saveIssuer(context: unknown, _state: ActionState, form: Fo
     address_parts: form.has("address_house_no") ? Object.fromEntries(addressPartKeys.map(key => [key, form.get(`address_${key}`) ?? ""])) : undefined,
   });
   // The same for where customers pay: only the form of the accounts sends them.
-  const payment = z.object({ payment_accounts: paymentAccountsSchema, payment_contact: z.string().trim().max(paymentContactMax) }).safeParse({
+  const payment = z.object({ payment_accounts: companyAccountsSchema, payment_contact: z.string().trim().max(paymentContactMax) }).safeParse({
     payment_accounts: agreementFormInput(form.get("payment_accounts")), payment_contact: form.get("payment_contact") });
   if (!parsed.success || !input.success) return invalid;
-  if (form.has("payment_accounts") && !payment.success) return { error: "กรอกธนาคาร ชื่อบัญชี และเลขที่บัญชีให้ครบทุกบัญชี" };
+  if (form.has("payment_accounts") && !payment.success) return { error: "กรอกชื่อบัญชีและเลขที่บัญชีให้ครบ อย่างน้อย 1 ธนาคาร" };
   return salesMutation(session, "sales_save_issuer", { p_brand: parsed.data.brand, p_version: parsed.data.version,
     p_input: { ...input.data, ...payment.data }, p_request_id: parsed.data.requestId }, form.has("stay") ? "stay" : issuerSettingsHref(parsed.data.brand, parsed.data.caseId));
 }

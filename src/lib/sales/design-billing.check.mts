@@ -87,7 +87,7 @@ const given: Given[] = [];
 const onPaper = (props: Given) => { given.push(props); return null; };
 const taskViews = loadWith({
   "./money-tasks": { InvoiceOnPaper: onPaper, ReceiveOnPaper: onPaper }, "./task-data": { idOf: () => ({}) }, "@/lib/sales/queries": {},
-  "../../settings/catalog/development-form": {}, "../../settings/catalog/unit-form": {}, "../../settings/issuers/company-form": {}, "../../settings/issuers/issuer-data": {},
+  "../../settings/catalog/development-form": {}, "../../settings/catalog/unit-form": {}, "../../settings/issuers/company-form": {}, "../../settings/issuers/accounts-form": {}, "../../settings/issuers/issuer-data": {},
   "../case-form": {}, "../contact-form": {}, "./booking-summary-task": {}, "./exception-tasks": {}, "../../documents/[id]/saved-paper": {}, "./cancel-invoice-form": {},
   "../../design-billing-actions": { issueDesignInvoice: () => {}, prepareDesignPayment: () => {}, cancelDesignInvoice: () => {} },
 })("app/(backoffice)/sales/[id]/tasks/design-billing-tasks.tsx") as typeof import("../../app/(backoffice)/sales/[id]/tasks/design-billing-tasks");

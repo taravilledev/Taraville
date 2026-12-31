@@ -14,7 +14,7 @@ import { PaperForm } from "./paper-form";
 import { usePaperPanels, type Panel } from "./use-paper-panels";
 
 type Props = { action: ComponentProps<typeof PaperForm>["action"]; last: Settlement | null; base: HouseBase; /** From the loan on the booking summary; "0" when it is not over the price. */ suggestedOverLoan: string;
-  facts: Pick<Settlement, "development" | "plot" | "model" | "contract_number">; customer: CustomerSnapshot; date: string; panels: Record<PanelSource, Panel> };
+  facts: Pick<Settlement, "development" | "plot" | "model" | "contract_number">; customer: CustomerSnapshot; date: string; panels: Partial<Record<PanelSource, Panel>> };
 const labels = { transfer_fee: "ค่าโอนกรรมสิทธิ์ (บาท)", meter: "ค่ามิเตอร์น้ำและไฟฟ้า (บาท)", mortgage_fee: "ค่าจดจำนอง (บาท)", appraisal: "ค่าประเมิน (บาท)", over_loan: "ยอดที่กู้เกินราคาซื้อจริง (บาท)", difference: "ยอดส่วนต่างของแถม (บาท)" };
 // Nothing charged stays blank.
 const baht = (cents: string | null | undefined) => cents && cents !== "0" ? formatMoney(cents.replace("-", "")).replaceAll(",", "") : "";

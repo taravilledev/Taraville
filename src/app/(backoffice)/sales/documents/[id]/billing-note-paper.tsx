@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
-import { bankKey, billingNotePayloadSchema, type PaymentAccount } from "@/lib/sales/billing-note";
+import { bankKey, billingNotePayloadSchema, knownBanks, type PaymentAccount } from "@/lib/sales/billing-note";
 import { formatLongDate } from "@/lib/sales/date";
 import type { IssuerIdentity, SavedDocument } from "@/lib/sales/financial-models";
 import { formatMoney } from "@/lib/sales/money";
@@ -9,7 +9,7 @@ import styles from "./billing-note-paper.module.css";
 import { contractMoneyText } from "./contract-money-text";
 import { asPrinted, type PaperWord } from "./paper-word";
 
-export type NotePlace = "sequence" | "category" | "instalment_from" | "instalment_to" | "payment_condition" | "seller_name" | "seller_phone";
+export type NotePlace = "sequence" | "category" | "instalment_from" | "instalment_to" | "payment_condition" | "seller_name" | "seller_phone" | "payment_contact";
 export type NoteItemPlace = "title" | "detail" | "amount" | "remark";
 /** The places the issuing form fills, put where the printed paper has its values, so the two cannot drift apart. */
 export type BillingNoteEdit = { place: (name: NotePlace) => ReactNode; itemPlace: (name: NoteItemPlace, at: number) => ReactNode; remove: (at: number) => ReactNode; add: ReactNode };
@@ -75,7 +75,7 @@ export function BillingNotePaper({ issuer, customer, number, date, note, totalCe
       <p>ข้าพเจ้าได้รับใบวางบิลตามรายการข้างต้นเรียบร้อยแล้ว</p>
       <div className={styles.signatures}>
         <div><SignLine label="ลงชื่อลูกค้า" /><p>({customer.full_name || "—"})</p><SignLine label="วันที่รับใบวางบิล" /><SignLine label="กำหนดชำระ" /></div>
-        <div><SignLine label="ลงชื่อผู้วางบิล" /><p>({billerName})</p><p>ติดต่อเรื่องการชำระเงิน {word("company", "payment_contact", issuer?.payment_contact || "—")}</p></div>
+        <div><SignLine label="ลงชื่อผู้วางบิล" /><p>({billerName})</p><p>ติดต่อเรื่องการชำระเงิน {shown("payment_contact", issuer?.payment_contact)}</p></div>
       </div>
     </footer>
   </div></article>;
@@ -86,7 +86,7 @@ const SignLine = ({ label }: { label: string }) => <p className={styles.sign}><s
 function Accounts({ accounts, word }: { accounts: PaymentAccount[]; word: PaperWord }) {
   return <section className={styles.accounts}><p><strong>ช่องทางการชำระเงิน</strong>{accounts.length > 1 && " โอนเข้าบัญชีใดบัญชีหนึ่ง"}</p>
     <ul>{accounts.map((account, index) => {
-      const bank = bankKey(account.bank), kept = (name: keyof PaymentAccount) => word("company", `payment_accounts.${index}.${name}`, account[name]);
+      const bank = bankKey(account.bank), kept = (name: keyof PaymentAccount) => word("accounts", name, account[name], knownBanks.findIndex(({ key }) => key === bank));
       return <li key={index}>
         {bank && <span className={styles.mark} data-bank={bank}><Image src={`/brand/banks/${bank}.png`} alt="" width={48} height={48} unoptimized loading="eager" /></span>}
         <div><p className={styles.bank}>{kept("bank")}</p><p className={styles.accountNumber}>{kept("account_number")}</p><p>ชื่อบัญชี {kept("account_name")}</p></div>
