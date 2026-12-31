@@ -29,6 +29,8 @@ jobs:
       - name: Start an empty local database
         id: database
         background: true # it takes longest and the packages and the compiler do not need it
+        env:
+          SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io # the default one turns GitHub's shared addresses away and the retries take up to a minute
         run: supabase start -x studio,imgproxy,logflare,vector,edge-runtime,postgres-meta,supavisor,realtime,mailpit
       - uses: ./.github/actions/dependencies
       - parallel:
