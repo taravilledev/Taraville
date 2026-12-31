@@ -70,6 +70,7 @@ const doc = savedDocumentSchema.parse({ id: id(5), case_id: id(1), brand: "BAAN_
   payload: { category: "รับสร้างบ้าน", instalment_from: null, instalment_to: null, payment_condition: "ชำระ ณ วันที่ได้รับใบวางบิล", seller_name: "", seller_phone: "", amount_cents: "6000000", biller_name: "Synthetic biller", is_synthetic: true,
     items: [{ title: "หลังคาโรงรถ", detail: "- โครงเหล็ก\nกระเบื้อง", amount_cents: "4200000", remark: "" }, { title: "รั้ว", detail: "", amount_cents: "1800000", remark: "" }] } });
 const paper = renderToStaticMarkup(createElement(SavedBillingNote, { doc }));
-for (const text of ["INV70-0005", "คุณสมชาย ตัวอย่าง", "- โครงเหล็ก\n- กระเบื้อง", "60,000.00", "หกหมื่นบาทถ้วน", "000-0-00000-1", "Synthetic biller", "2570", "คุณสมหญิง 000-000-0000", "9999999999999"]) assert.ok(paper.includes(text), text);
+assert.match(paper, /ติดต่อเรื่องการชำระเงิน<br\/>คุณสมหญิง <span[^>]*>000-000-0000<\/span>/, "the contact has its own line and its phone number stays whole");
+for (const text of ["INV70-0005", "คุณสมชาย ตัวอย่าง", "- โครงเหล็ก\n- กระเบื้อง", "60,000.00", "หกหมื่นบาทถ้วน", "000-0-00000-1", "Synthetic biller", "2570", "9999999999999"]) assert.ok(paper.includes(text), text);
 assert.doesNotMatch(paper, /<input|<button/, "nothing to fill in on an issued note");
 console.log("Billing note card: five states, who may open what, and the paper of an issued note");

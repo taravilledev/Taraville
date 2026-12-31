@@ -32,7 +32,7 @@ await (await Camera.open(user)).run(async camera => {
   const save = dialog.getByRole("button", { name: "บันทึกลูกค้ายอมรับใบเสนอราคาฉบับนี้" });
   await camera.shot("bkp-quotation-d", [dialog.locator("input[type=file]"), upload, dialog.locator("[name=confirmed]"), save], 900);
   await upload.click();
-  await upload.waitFor({ state: "hidden", timeout: 30000 });
+  await dialog.getByText(/อัปโหลดสำเร็จ/).first().waitFor({ timeout: 30000 });
   await dialog.locator("[name=confirmed]").check();
   await save.click();
   await page.waitForFunction(() => !document.querySelector("dialog[open]"), undefined, { timeout: 30000 });

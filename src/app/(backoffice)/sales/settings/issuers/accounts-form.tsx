@@ -1,47 +1,35 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { Plus } from "lucide-react";
+import { useState } from "react";
 import { ActionForm } from "@/app/(backoffice)/walkin/action-form";
-import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { RemoveButton } from "@/components/ui/icon-button";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { accountFields, accountLimits, knownBanks, maxAccounts, paymentContactMax, type AccountField, type PaymentAccount } from "@/lib/sales/billing-note";
+import { accountLimits, bankKey, knownBanks, paymentContactMax, type PaymentAccount } from "@/lib/sales/billing-note";
 import { saveIssuer } from "../../money-actions";
 import type { Brand, Issuer } from "./issuer-data";
 import { PreservedFields } from "./preserved-fields";
 
-const labels: Record<AccountField, string> = { bank: "ธนาคาร", account_name: "ชื่อบัญชี", account_number: "เลขที่บัญชี" };
-const blank: PaymentAccount = { bank: "", account_name: "", account_number: "" };
+const fields = [["account_name", "ชื่อบัญชี"], ["account_number", "เลขที่บัญชี"]] as const;
 
-/** The accounts customers pay a billing note into. It re-posts the company's own facts untouched. */
+/** The accounts customers pay a billing note into: one for each bank the company uses, and no other. It re-posts the company's own facts untouched. */
 export function AccountsForm({ brand, issuer, requestId, caseId }: { brand: Brand; issuer: Issuer; requestId: string; caseId?: string }) {
-  const [accounts, setAccounts] = useState<PaymentAccount[]>(issuer.payment_accounts.length ? issuer.payment_accounts : [blank]);
-  const list = useRef<HTMLDivElement>(null);
-  function reshape(next: PaymentAccount[], focus: number) {
-    flushSync(() => setAccounts(next)); // the row to focus is drawn by this change
-    const banks = list.current?.querySelectorAll<HTMLElement>("[data-bank]");
-    (banks?.[Math.min(focus, banks.length - 1)] ?? list.current?.querySelector<HTMLElement>("[data-add]"))?.focus();
-  }
+  const [accounts, setAccounts] = useState<PaymentAccount[]>(() => knownBanks.map(({ key, name }) =>
+    ({ account_name: "", account_number: "", ...issuer.payment_accounts.find(({ bank }) => bankKey(bank) === key), bank: name })));
+  const isUsed = (account: PaymentAccount) => !!(account.account_name.trim() || account.account_number.trim());
   return <ActionForm action={saveIssuer.bind(null, { brand, version: issuer.version, requestId, caseId })} label="บันทึกบัญชีรับเงิน">
     <PreservedFields issuer={issuer} />
-    <input type="hidden" name="payment_accounts" value={JSON.stringify(accounts)} />
-    <div ref={list} className="grid gap-4">
-      <p className="m-0 text-sm text-muted-foreground">เลือกธนาคารจากรายการ ใบวางบิลจะมีโลโก้และสีของธนาคาร ธนาคารอื่นพิมพ์ชื่อเองได้ แต่ไม่มีโลโก้</p>
-      <datalist id="known-banks">{knownBanks.map(({ key, name }) => <option key={key} value={name} />)}</datalist>
-      {accounts.map((account, index) => <fieldset key={index} aria-label={`บัญชีที่ ${index + 1}`} className="m-0 grid min-w-0 gap-3 border-0 border-b p-0 pb-4">
-        <div className="flex items-center justify-between gap-3"><strong className="font-medium">บัญชีที่ {index + 1}</strong>
-          <RemoveButton label={`ลบบัญชีที่ ${index + 1}`} onClick={() => reshape(accounts.filter((_, position) => position !== index), Math.max(0, index - 1))} /></div>
-        {accountFields.map(field => <Field key={field}><FieldLabel htmlFor={`account-${index}-${field}`}>{labels[field]}</FieldLabel>
-          <Input id={`account-${index}-${field}`} data-bank={field === "bank" || undefined} list={field === "bank" ? "known-banks" : undefined} required maxLength={accountLimits[field]} value={account[field]} autoComplete="off"
+    <input type="hidden" name="payment_accounts" value={JSON.stringify(accounts.filter(isUsed))} />
+    <div className="grid gap-4">
+      <p className="m-0 text-sm text-muted-foreground">ใบวางบิลใช้ 4 ธนาคารนี้เท่านั้น ธนาคารที่ไม่ใช้ให้เว้นว่างทั้งสองช่อง ใบใหม่จะไม่พิมพ์ธนาคารนั้น</p>
+      {accounts.map((account, index) => <fieldset key={account.bank} data-item-of="bank" tabIndex={-1} className="m-0 grid min-w-0 gap-3 border-0 border-b p-0 pb-4 outline-none">
+        <legend className="mb-3 p-0 font-medium">{account.bank}</legend>
+        {fields.map(([field, label]) => <Field key={field}><FieldLabel htmlFor={`account-${index}-${field}`}>{label}</FieldLabel>
+          <Input id={`account-${index}-${field}`} data-item-of={field} required={isUsed(account)} maxLength={accountLimits[field]} value={account[field]} autoComplete="off"
             onChange={event => setAccounts(accounts.map((kept, position) => position === index ? { ...kept, [field]: event.target.value } : kept))} /></Field>)}
       </fieldset>)}
-      {accounts.length < maxAccounts ? <Button data-add type="button" variant="outline" size="auto" className="justify-self-start" onClick={() => reshape([...accounts, blank], accounts.length)}><Plus aria-hidden="true" />เพิ่มบัญชี</Button>
-        : <p className="m-0 text-sm text-muted-foreground">ใส่ได้ไม่เกิน {maxAccounts} บัญชี</p>}
       <Field><FieldLabel htmlFor="payment-contact">ติดต่อเรื่องการชำระเงิน</FieldLabel>
-        <Input id="payment-contact" name="payment_contact" maxLength={paymentContactMax} placeholder="ชื่อและเบอร์โทร" defaultValue={issuer.payment_contact} /></Field>
+        <Input id="payment-contact" name="payment_contact" maxLength={paymentContactMax} placeholder="ชื่อและเบอร์โทร" defaultValue={issuer.payment_contact} />
+        <FieldDescription>ระบบใส่ให้ก่อนบนใบวางบิลใบใหม่ แก้ทีละใบได้ตอนออกใบ</FieldDescription></Field>
     </div>
   </ActionForm>;
 }

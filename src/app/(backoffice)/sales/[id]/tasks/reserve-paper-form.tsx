@@ -11,7 +11,7 @@ import { MissingPlaces } from "./paper-frame";
 import { PaperForm, type Stop } from "./paper-form";
 import { usePaperPanels, type Panel } from "./use-paper-panels";
 
-type Props = { action: ComponentProps<typeof PaperForm>["action"]; caseId: string; booking: BookingPayload; needs: "summary" | null; customer: CustomerSnapshot; issuer: ContractIssuer; date: string; isReserved: boolean; panels: Record<PanelSource, Panel> };
+type Props = { action: ComponentProps<typeof PaperForm>["action"]; caseId: string; booking: BookingPayload; needs: "summary" | null; customer: CustomerSnapshot; issuer: ContractIssuer; date: string; isReserved: boolean; panels: Partial<Record<PanelSource, Panel>> };
 const redoTitle = "ต้องทำสรุปการจองใหม่ก่อนทำสัญญาจอง";
 const ticks = [["has_id_card", "ได้รับสำเนาบัตรประชาชนแล้ว"], ["has_house_registration", "ได้รับสำเนาทะเบียนบ้านแล้ว"], ["confirmed", "ตรวจแปลง ราคา และยอดจองแล้ว"]] as const;
 
@@ -29,7 +29,7 @@ export function ReservePaperForm({ action, caseId, booking, needs, customer, iss
   const stop: Stop | null = needs ? { why: redoTitle, onGo: () => press("summary.booking") } : !hasAmount ? { why: "ยังไม่มียอดจองในสรุปการจอง กดที่ข้อ 3.1 เพื่อใส่", onGo: () => press("summary.booking") }
     : missing ? { why: "ติ๊กให้ครบ 3 ข้อก่อนทำสัญญาจอง", field: missing[0], isTick: true } : null;
   return <div className="grid gap-4">
-    {needs && <ContractRedo needs={needs} title={redoTitle} caseId={caseId} shut={panels.summary.shut} onOpen={(_name, target, link) => open("summary", target, link)} />}
+    {needs && <ContractRedo needs={needs} title={redoTitle} caseId={caseId} shut={panels.summary?.shut} onOpen={(_name, target, link) => open("summary", target, link)} />}
     <PaperForm action={action} label="ทำสัญญาจอง" stop={stop} paperRef={paper} title={`เงินจอง ${formatMoney(booking.booking_cents ?? "0")} บาท`}
       note={`กดแล้วระบบออกเลขและ${isReserved ? "ใช้แทนสัญญาจองฉบับเดิม" : "กันแปลงนี้ให้พร้อมกัน"} ออกแล้วแก้ไม่ได้`}
       sources={[source("ข้อมูลลูกค้า", "customer", "full_name"), source("ยอดเงิน วันนัด ของแถม", "summary", "booking"), source("ราคาและแบบบ้าน", "sale", "list_price"), source("แปลงที่จอง", "unit", "unit"),

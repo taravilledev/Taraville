@@ -6,17 +6,14 @@ import type { SalesCase } from "./models";
 // The database checks the same limits again (sales_billing_note_payload).
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
-export const maxAccounts = 6;
 export const maxItems = 20;
 export const accountLimits = { bank: 100, account_name: 200, account_number: 40 } as const;
-export type AccountField = keyof typeof accountLimits;
-export const accountFields = Object.keys(accountLimits) as AccountField[];
 export const paymentContactMax = 200;
 
-export const paymentAccountsSchema = z.object({ bank: text(1, 100), account_name: text(1, 200), account_number: text(1, 40) }).array().max(maxAccounts);
+export const paymentAccountsSchema = z.object({ bank: text(1, 100), account_name: text(1, 200), account_number: text(1, 40) }).array().max(6);
 export type PaymentAccount = z.infer<typeof paymentAccountsSchema>[number];
 
-/** The banks whose logo and colour are on the paper (public/brand/banks). Any other bank prints as words only. */
+/** The company takes money at these banks only, one account each. Their logo and colour are on the paper (public/brand/banks). */
 export const knownBanks = [
   { key: "bbl", name: "ธนาคารกรุงเทพ", starts: "กรุงเทพ" }, { key: "bay", name: "ธนาคารกรุงศรีอยุธยา", starts: "กรุงศรี" },
   { key: "scb", name: "ธนาคารไทยพาณิชย์", starts: "ไทยพาณิชย์" }, { key: "kbank", name: "ธนาคารกสิกรไทย", starts: "กสิกร" },
@@ -26,6 +23,9 @@ export const bankKey = (bank: string) => {
   const name = bank.trim().replace(/^(ธนาคาร|ธ\.)\s*/, "");
   return knownBanks.find(({ starts }) => name.startsWith(starts))?.key;
 };
+/** What may be saved. The database allows more, so another bank needs no migration: only a logo and a line in knownBanks. */
+export const companyAccountsSchema = paymentAccountsSchema.min(1).refine(accounts => accounts.every(({ bank }, index) =>
+  knownBanks.some(({ name }) => name === bank) && accounts.findIndex(account => account.bank === bank) === index));
 
 const numberPattern = /^INV(\d{2})-(\d{4})$/;
 const instalment = z.number().int().min(1).max(99).nullable();
@@ -36,7 +36,7 @@ const fields = z.object({
 });
 export type BillingNoteItem = z.infer<typeof itemSchema>;
 /** What is sent to be issued. The total is not part of it: the database works it out. */
-export const billingNoteInputSchema = fields.extend({ number: z.string().refine(value => parseBillingNoteNumber(value) !== null) })
+export const billingNoteInputSchema = fields.extend({ number: z.string().refine(value => parseBillingNoteNumber(value) !== null), payment_contact: text(0, paymentContactMax) })
   .refine(({ instalment_from: from, instalment_to: to }) => from === null ? to === null : to !== null && from <= to);
 export type BillingNoteInput = z.infer<typeof billingNoteInputSchema>;
 /** What an issued note keeps. */
@@ -56,11 +56,11 @@ export const issuerSettingsHref = (brand: SalesCase["brand"], caseId?: string) =
 
 /** The form as it is typed: every place is text. */
 export type BillingNoteItemDraft = Record<"title" | "detail" | "amount" | "remark", string>;
-export type BillingNoteDraft = Record<"sequence" | "category" | "instalment_from" | "instalment_to" | "payment_condition" | "seller_name" | "seller_phone", string> & { items: BillingNoteItemDraft[] };
+export type BillingNoteDraft = Record<"sequence" | "category" | "instalment_from" | "instalment_to" | "payment_condition" | "seller_name" | "seller_phone" | "payment_contact", string> & { items: BillingNoteItemDraft[] };
 export const blankItem: BillingNoteItemDraft = { title: "", detail: "", amount: "", remark: "" };
-export const startBillingNote = (next: number | null, seller: string | undefined): BillingNoteDraft => ({
+export const startBillingNote = (next: number | null, seller: string | undefined, contact = ""): BillingNoteDraft => ({
   sequence: next === null ? "" : formatBillingNoteSequence(next), category: "รับสร้างบ้าน", instalment_from: "", instalment_to: "",
-  payment_condition: "ชำระ ณ วันที่ได้รับใบวางบิล", seller_name: seller ?? "", seller_phone: "", items: [blankItem],
+  payment_condition: "ชำระ ณ วันที่ได้รับใบวางบิล", seller_name: seller ?? "", seller_phone: "", payment_contact: contact, items: [blankItem],
 });
 
 /** Cents of an amount being typed, or null while it is blank, zero or not an amount. */

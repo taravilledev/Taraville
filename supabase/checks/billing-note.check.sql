@@ -168,6 +168,7 @@ begin
     '{"category":1}', jsonb_build_object('category', repeat('x', 101)), '{"payment_condition":" "}', jsonb_build_object('payment_condition', repeat('x', 301)),
     '{"instalment_from":null}', '{"instalment_from":3}', '{"instalment_from":0}', '{"instalment_from":1.5}', '{"instalment_to":100}', '{"instalment_from":"1"}',
     jsonb_build_object('seller_name', repeat('x', 201)), jsonb_build_object('seller_phone', repeat('0', 41)), '{"amount_cents":"1"}',
+    jsonb_build_object('payment_contact', repeat('x', 201)), '{"payment_contact":1}',
     '{"items":[]}', '{"items":{}}', '{"items":[1]}', jsonb_build_object('items', (select jsonb_agg(v_item) from generate_series(1, 21))),
     jsonb_build_object('items', jsonb_build_array(v_item || '{"amount_cents":"0"}')), jsonb_build_object('items', jsonb_build_array(v_item || '{"amount_cents":"-100"}')),
     jsonb_build_object('items', jsonb_build_array(v_item || '{"amount_cents":100}')), jsonb_build_object('items', jsonb_build_array(v_item - 'amount_cents')),
@@ -209,9 +210,14 @@ begin
 
   perform pg_temp.refuse('contracted', '0005', '{}', 'PT409', 'billing_note_number_taken');
   if public.sales_next_billing_note(pg_temp.id('completed'))->'next' <> '6' then raise exception 'The series is one for the company'; end if;
-  perform pg_temp.issue('completed', '0012', '{"instalment_from":null,"instalment_to":null}');
+  perform pg_temp.issue('completed', '0012', '{"instalment_from":null,"instalment_to":null,"payment_contact":""}');
   if public.sales_next_billing_note(pg_temp.id('contracted'))->'next' <> '13' then raise exception 'Next is the highest plus one'; end if;
-  perform pg_temp.issue('contracted', '0006', '{"items":[{"title":"รั้ว","amount_cents":"100"}]}');
+  v_id := pg_temp.issue('contracted', '0006', '{"items":[{"title":"รั้ว","amount_cents":"100"}],"payment_contact":" Fixture Person 000 "}');
+  -- A contact typed on a note stays on that note: blank stays blank, and the company setting is not touched.
+  if (select issuer_snapshot->>'payment_contact' from private.sales_documents where id = v_id) <> 'Fixture Person 000'
+    or (select payload ? 'payment_contact' from private.sales_documents where id = v_id)
+    or (select issuer_snapshot->>'payment_contact' from private.sales_documents where kind = 'billing_note' and number like '%-0012') <> ''
+    or (select payment_contact from private.sales_issuers where brand = 'BAAN_KUNAPAP') <> '000-000-0000' then raise exception 'The contact belongs to its note'; end if;
 end $$;
 
 -- ===== Three notes later, every money page says what it said =====

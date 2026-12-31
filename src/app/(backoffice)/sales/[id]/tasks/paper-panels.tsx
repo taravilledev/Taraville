@@ -6,6 +6,7 @@ import { taskHref, taskLabels, type TaskName } from "@/lib/sales/tasks";
 import type { PanelSource } from "../../documents/[id]/paper-word";
 import { DevelopmentForm } from "../../settings/catalog/development-form";
 import { UnitForm } from "../../settings/catalog/unit-form";
+import { AccountsForm } from "../../settings/issuers/accounts-form";
 import { CompanyForm } from "../../settings/issuers/company-form";
 import { loadIssuer } from "../../settings/issuers/issuer-data";
 import { CaseForm } from "../case-form";
@@ -66,8 +67,10 @@ async function sharedPanels(data: TaskData, supabase: Awaited<ReturnType<typeof 
 /** The same for a Baan Kunapap receipt or invoice: it has no plot, its tax number and amounts come from the signed contract, unless `deal` says otherwise. */
 export async function loadBkpPanels(data: TaskData, deal: Panel = { title: "ยอดและงวดตามที่ตกลงไว้", shut: signedDeal(data) }) {
   const { supabase } = await salesBootstrap();
-  const { panels: { customer, ...panels } } = await sharedPanels(data, supabase);
-  return { ...panels, deal, plot: { title: "แปลงที่", shut: { why: "งานของบ้านคุณภาพไม่มีเลขแปลง ช่องนี้จึงพิมพ์เป็นขีด" } } satisfies Panel,
+  const { issuer, panels: { customer, ...panels } } = await sharedPanels(data, supabase);
+  const accounts = panel("แก้ไขบัญชีรับเงิน", "มีผลกับใบวางบิลทุกใบที่ออกหลังจากนี้ ใบที่ออกแล้วไม่เปลี่ยน", { why: "ผู้บริหารเป็นคนแก้บัญชีรับเงิน แจ้งให้แก้ แล้วเปิดหน้านี้ใหม่" },
+    issuer ? <AccountsForm brand={data.sale.brand} issuer={issuer} requestId={randomUUID()} /> : null);
+  return { ...panels, deal, accounts, plot: { title: "แปลงที่", shut: { why: "งานของบ้านคุณภาพไม่มีเลขแปลง ช่องนี้จึงพิมพ์เป็นขีด" } } satisfies Panel,
     customer: customer.shut || customer.only ? customer : { ...customer, only: { fields: customerFields, otherwise: { why: "เลขนี้มาจากสัญญาก่อสร้างที่ลงนามแล้ว โครงการนี้ยังไม่ได้ลงนาม ช่องนี้จึงว่าง" } } } };
 }
 
@@ -98,6 +101,6 @@ export async function loadPaperPanels(data: TaskData, { saleFields = priceFields
       ? <UnitForm developmentId={development.id} unit={unit} models={workspace.house_models} requestId={randomUUID()} /> : null),
     project: panel("แก้ไขโครงการหมู่บ้าน", "มีผลกับทุกแปลงในโครงการนี้ ถ้าเปลี่ยนชื่อโครงการ ต้องทำสรุปการจองและสัญญาจองใหม่", catalogManager, workspace.can_catalog && development ? <DevelopmentForm development={development} /> : null),
     deal: { title: "ยอดและงวดตามที่ตกลงไว้", shut: deal },
-  } satisfies Record<PanelSource, Panel>;
+  } satisfies Record<Exclude<PanelSource, "accounts">, Panel>;
   return { panels, workspace, issuer };
 }

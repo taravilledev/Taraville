@@ -145,7 +145,8 @@ Never show a disabled issue button (design-system §8): it appears only when eve
 
 **5.4 Issue page.** Full page on `PaperForm` / `PaperFrame`, filled in on the paper.
 
-- Customer words open their panel (`loadBkpPanels`); company, accounts and contact come from settings and are shut, with the reason.
+- Customer, company and account words open their own form over the paper (`loadBkpPanels`); the company and the accounts are for executives, anyone else is told who to ask. Saving one changes the company setting for every later note.
+- The payment contact is a place on the paper, because it differs from note to note. It starts from the company setting, may be blank, and stays on that note only: migration `20270116100000_billing_note_contact.sql` keeps it in the note's `issuer_snapshot`, and a note sent without it takes the setting.
 - Typed on the paper: sequence, category (default `รับสร้างบ้าน`), instalment range, items, payment condition (default above), seller name (default `customer_snapshot.salesperson`) and phone.
 - `INV70-` is fixed text; only the digits are typed, prefilled from `sales_next_billing_note`. Side note: `เลขต่อไปในระบบคือ 0005 ถ้าใบที่ทำมือใช้เลขนี้ไปแล้ว ให้แก้เป็นเลขถัดไป`.
 - First note of the system or of a year (`next` null): leave it blank, `ใส่เลขต่อจากใบล่าสุดที่บริษัทออกไว้ ใบต่อไประบบจะเสนอเลขให้เอง`. Do not assume the series restarts at 001.
@@ -171,7 +172,7 @@ Repeat the table head when items run to a second page, and keep the signature bl
 
 **5.7 Documents.** Add `billing_note` to the allowed kinds, `SavedPaper`, `backTarget` (`?tab=money#billing-notes`), and `documentLibrary` with title `ใบวางบิลงานเพิ่ม` in a group of its own, so it is never filtered together with `ใบแจ้งชำระ`.
 
-**5.8 Settings.** A second card, `บัญชีรับเงิน`, on the BKP issuer page (not Taraville), with its own drawer: account rows with add/remove, and `ติดต่อเรื่องการชำระเงิน`. Note: `พิมพ์บนใบวางบิลที่ออกหลังจากนี้`. `saveIssuer` reads a missing field as empty, so this form must re-send every company field it does not edit, contract text and approval included (see `PreservedFlags`), and the company form must not wipe the accounts.
+**5.8 Settings.** A second card, `บัญชีรับเงิน`, on the BKP issuer page (not Taraville), with its own drawer: one account for each of the four banks (Bangkok Bank, Krungsri, SCB, KBank) and no other, as the owner decided on 2026-12-31, and `ติดต่อเรื่องการชำระเงิน`. A bank left blank is not printed; at least one is needed. The form and the server action hold this rule; the database still allows up to 6 of any bank, so another bank later needs no migration. Note: `พิมพ์บนใบวางบิลที่ออกหลังจากนี้`. `saveIssuer` reads a missing field as empty, so this form must re-send every company field it does not edit, contract text and approval included (see `PreservedFlags`), and the company form must not wipe the accounts.
 
 **5.9 Wording elsewhere.**
 

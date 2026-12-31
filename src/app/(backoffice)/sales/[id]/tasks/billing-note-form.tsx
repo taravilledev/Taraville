@@ -6,7 +6,7 @@ import { Plus } from "lucide-react";
 import type { ActionState } from "@/app/(backoffice)/walkin/action-form";
 import { Button } from "@/components/ui/button";
 import { RemoveButton } from "@/components/ui/icon-button";
-import { billingNoteInput, billingNoteProblems, billingNoteTotal, blankItem, formatBillingNoteSequence, itemCents, maxItems, startBillingNote,
+import { billingNoteInput, billingNoteProblems, billingNoteTotal, blankItem, formatBillingNoteSequence, itemCents, maxItems, paymentContactMax, startBillingNote,
   type BillingNoteDraft, type BillingNoteItemDraft } from "@/lib/sales/billing-note";
 import type { IssuerIdentity } from "@/lib/sales/financial-models";
 import { formatMoney } from "@/lib/sales/money";
@@ -26,6 +26,7 @@ const places: Record<NotePlace, PlaceField> = {
   instalment_from: { label: "งวดเริ่ม", max: 2, kind: "numeric", size: 2 }, instalment_to: { label: "งวดสุดท้าย", max: 2, kind: "numeric", size: 2 },
   payment_condition: { label: "เงื่อนไขการชำระเงิน", max: 300, className: "w-full" },
   seller_name: { label: "ชื่อผู้ขาย", max: 200, hint: "เว้นว่างได้" }, seller_phone: { label: "เบอร์โทรผู้ขาย", max: 40, kind: "tel", hint: "เว้นว่างได้" },
+  payment_contact: { label: "ผู้ติดต่อเรื่องการชำระเงิน", max: paymentContactMax, hint: "ชื่อและเบอร์โทร เว้นว่างได้", className: "mt-2 w-full" },
 };
 const itemPlaces: Record<Exclude<NoteItemPlace, "amount">, PlaceField> = {
   title: { label: "รายการที่", max: 200, hint: "ชื่อรายการ", size: 1, className: "w-full" }, detail: { label: "รายละเอียดรายการที่", max: 1000, kind: "long", hint: "รายละเอียด เว้นว่างได้" },
@@ -39,8 +40,11 @@ export function BillingNoteForm({ action, issuer, customer, year, next: suggeste
 }) {
   const paper = useRef<HTMLDivElement>(null);
   const { word, source, dialog } = usePaperPanels({ paper, panels });
-  const [start] = useState(() => startBillingNote(suggested, customer.salesperson));
-  const [draft, setDraft] = useState<BillingNoteDraft>(start);
+  const [start] = useState(() => startBillingNote(suggested, customer.salesperson, issuer?.payment_contact));
+  const [typed, setDraft] = useState<BillingNoteDraft>(start);
+  // Until one is typed for this note, the contact follows the company setting, also when that is changed from this page.
+  const [contact, setContact] = useState<string | null>(null);
+  const draft = { ...typed, payment_contact: contact ?? issuer?.payment_contact ?? "" };
   const [next, setNext] = useState(suggested);
   const [taken, setTaken] = useState<{ sequence: string; next?: number } | null>(null);
   const sure = useSure(draft, customer, issuer);
@@ -63,7 +67,7 @@ export function BillingNoteForm({ action, issuer, customer, year, next: suggeste
     goToPlace("note-sequence");
   }
   const place = (name: NotePlace) => <PaperPlace id={`note-${name}`} field={places[name]} value={draft[name]} isBlank={blanks.has(`note-${name}`)} isWrong={blanks.has(`note-${name}`)}
-    onChange={value => setDraft({ ...draft, [name]: value })} />;
+    onChange={value => name === "payment_contact" ? setContact(value) : setDraft({ ...draft, [name]: value })} />;
   const edit: BillingNoteEdit = {
     place,
     itemPlace: (name, at) => {
@@ -79,9 +83,9 @@ export function BillingNoteForm({ action, issuer, customer, year, next: suggeste
   const isTaken = taken !== null && taken.sequence === draft.sequence;
   return <>
     <PaperForm action={issue} label="ยืนยันออกใบวางบิล" title={`วางบิล ${formatMoney(total)} บาท`} note="ออกแล้วแก้ไม่ได้ ถ้าผิดให้ยกเลิกแล้วออกใบใหม่ด้วยเลขใหม่" stop={stop} paperRef={paper}
-      isDirty={JSON.stringify(draft) !== JSON.stringify(start)} isErrorOver={taken !== null && !isTaken}
+      isDirty={contact !== null || JSON.stringify(typed) !== JSON.stringify(start)} isErrorOver={taken !== null && !isTaken}
       remedy={isTaken && taken.next ? <Button type="button" variant="outline" size="auto" onClick={() => taken.next && takeNumber(taken.next)}>ใช้เลข {formatBillingNoteSequence(taken.next)} แทน</Button> : undefined}
-      sources={[{ name: "เลขที่ รายการ จำนวนเงิน เงื่อนไข" }, source("ข้อมูลลูกค้า", "customer", "full_name"), source("บริษัท บัญชีรับเงิน และผู้ติดต่อ", "company", "legal_name")]}
+      sources={[{ name: "เลขที่ รายการ จำนวนเงิน เงื่อนไข ผู้ติดต่อ" }, source("ข้อมูลลูกค้า", "customer", "full_name"), source("บริษัท", "company", "legal_name"), source("บัญชีรับเงิน", "accounts", "bank")]}
       side={<>
         <input type="hidden" name="billing_note" value={input ? JSON.stringify(input) : ""} />
         <p className="m-0" role="note">{next === null ? "ใส่เลขต่อจากใบล่าสุดที่บริษัทออกไว้ ใบต่อไประบบจะเสนอเลขให้เอง" : `เลขต่อไปในระบบคือ ${formatBillingNoteSequence(next)} ถ้าใบที่ทำมือใช้เลขนี้ไปแล้ว ให้แก้เป็นเลขถัดไป`}</p>
