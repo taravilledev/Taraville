@@ -1,0 +1,22 @@
+name: Dependencies
+description: Node and the app's packages. node_modules comes from the cache as long as no dependency changed.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      with:
+        node-version: 22
+    - id: key
+      shell: bash
+      # Without the app's own version, which every release raises. package.json counts too: one that disagrees with the lock file must still meet npm ci.
+      run: |
+        hash=$(jq -c 'del(.version, .packages[""].version)' package.json package-lock.json | sha256sum | cut -d ' ' -f 1)
+        echo "hash=$hash" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: node_modules
+        key: node_modules-${{ runner.os }}-${{ runner.arch }}-node22-${{ steps.key.outputs.hash }} # exact match only, never an older set
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
