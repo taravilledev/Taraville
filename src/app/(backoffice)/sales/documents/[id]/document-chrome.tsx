@@ -11,6 +11,7 @@ export function backTarget({ caseId, kind, isBkp, isDesignInvoice, isTextAddendu
   const money = isBkp ? "ขั้นรับชำระ" : "หน้าการเงิน";
   if (kind === "receipt") return { href: `${base}?tab=money#receipts`, label: money };
   if (kind === "invoice") return isBkp && isDesignInvoice ? { href: `${base}?tab=design`, label: "ขั้นออกแบบ" } : { href: `${base}?tab=money#schedule`, label: money };
+  if (kind === "billing_note") return { href: `${base}?tab=money#billing-notes`, label: money };
   if (!isBkp || isTextAddendum) return { href: base, label: "งาน/รายการขาย" };
   if (kind === "quotation") return { href: `${base}?tab=quotation`, label: "ขั้นใบเสนอราคา" };
   if (kind === "contract") return { href: `${base}?tab=contract`, label: "ขั้นสัญญา" };

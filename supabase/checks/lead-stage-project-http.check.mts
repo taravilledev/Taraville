@@ -1,5 +1,5 @@
 // Local HTTP simulation of lead stage, close/reopen and BK Project rules (ADR 0008, 0009); no production access.
-// Requires all nine migrations, PostgREST in container:taraville-live-sql-20261022,
+// Disposable local stack only (project_id "taraville-checks"). Apply pilot-privacy-local-fixtures.sql first:
 // active fixture staff 400...001 (Sale), 002 (Executive), 003 (Sale).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -17,7 +17,7 @@ function token(sub) {
   const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
   const unsigned = encode({ alg: "HS256", typ: "JWT" }) + "."
     + encode({ role: "authenticated", sub, exp: Math.floor(Date.now() / 1000) + 600 });
-  return unsigned + "." + createHmac("sha256", "taraville-local-test-signing-secret-not-production")
+  return unsigned + "." + createHmac("sha256", "super-secret-jwt-token-with-at-least-32-characters-long")
     .update(unsigned).digest("base64url");
 }
 const tokens = Object.fromEntries([sale, executive, sale2].map(id => [id, token(id)]));
@@ -137,7 +137,7 @@ console.log("Not production, real Auth, browser or device verification.");
 `;
 const result = spawnSync("docker", [
   "run", "-i", "--rm", "--pull=never", "--name", `taraville-stage-project-http-check-${Date.now()}`,
-  "--network", "container:taraville-live-sql-20261022", "node:22-alpine", "node", "--input-type=module",
+  "--network", "container:supabase_rest_taraville-checks", "node:22-alpine", "node", "--input-type=module",
 ], { input: source, encoding: "utf8", timeout: 120000, maxBuffer: 1024 * 1024 });
 assert.ifError(result.error);
 assert.equal(result.status, 0, `Local HTTP check failed:\n${result.stdout}\n${result.stderr}`);

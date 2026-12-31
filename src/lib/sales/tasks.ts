@@ -11,6 +11,7 @@ export const taskLabels = {
   "confirm-payment": "ตรวจใบเสร็จและยืนยันรับเงิน",
   "issue-design-invoice": "ออกใบแจ้งชำระค่าออกแบบ", "prepare-design-payment": "บันทึกเงินเข้าค่าออกแบบ", "cancel-design-invoice": "ยกเลิกใบแจ้งชำระค่าออกแบบ",
   "fix-receipt": "แก้ไขใบเสร็จ", "issue-invoice": "ออกใบแจ้งชำระ", "cancel-invoice": "ยกเลิกใบแจ้งชำระ",
+  "issue-billing-note": "ออกใบวางบิลงานเพิ่ม", "cancel-billing-note": "ยกเลิกใบวางบิลงานเพิ่ม",
   "issue-booking-invoice": "ออกใบแจ้งชำระเงินจอง", "issue-transfer-invoice": "ออกใบแจ้งชำระวันโอน", "receive-transfer-day": "รับเงินวันโอน", acceptance: "บันทึกผลตรวจรับงาน",
   "change-unit": "เปลี่ยนแปลงที่จอง", amend: "บันทึกข้อตกลงแก้ไขสัญญา", close: "บันทึกข้อตกลงปิดงาน", release: "ปล่อยแปลงหลังปิดงาน",
   "record-handover": "บันทึกวันโอนและส่งมอบ", "add-down-payment": "เพิ่มงวดดาวน์", "transfer-amount": "คิดยอดวันโอน",
@@ -42,6 +43,7 @@ export type TaskContext = {
   contracts: { id: string; state: string; hasSeparateDesignFee?: boolean }[];
   instalments: { id: string; needsAcceptance: boolean; accepted: boolean; hasInvoice: boolean; canReceive: boolean; isTransferDay?: boolean }[];
   hasOpenBookingInvoice?: boolean; hasOpenTransferInvoice?: boolean; owesTransferDay?: boolean; cancellableInvoiceIds?: string[]; // ADR 0091
+  isBillingNoteReady?: boolean; billingNoteIds?: string[]; // TV-1: signed, company and accounts set up; and the notes still in force
   workAcceptance: { id: string; accepted: boolean }[]; // acceptance rows for users without financial access
   refunds: { id: string; state: string; isMine: boolean }[];
 };
@@ -128,6 +130,11 @@ export function availableTasks(ctx: TaskContext): Task[] {
     if (status === "contracted" && ctx.owesTransferDay && !ctx.hasOpenTransferInvoice) add("issue-transfer-invoice");
     if (brand === "TARAVILLE" && status === "reserved" && ctx.hasBookingContract && !ctx.isBookingPaid && !ctx.hasOpenBookingInvoice) add("issue-booking-invoice");
     for (const id of ctx.cancellableInvoiceIds ?? []) add("cancel-invoice", id);
+  }
+  // TV-1: work outside the contract. A note can be cancelled whatever became of the project.
+  if (brand === "BAAN_KUNAPAP" && can["billing.issue"] && can["financial.view"]) {
+    if (ctx.isBillingNoteReady) add("issue-billing-note");
+    for (const id of ctx.billingNoteIds ?? []) add("cancel-billing-note", id);
   }
   if (prepare) for (const id of ctx.pendingPaymentIds) add("withdraw-payment", id);
   if (can["financial.confirm"] && can["receipt.issue"]) for (const id of ctx.pendingPaymentIds) add("confirm-payment", id);

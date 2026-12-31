@@ -10,6 +10,7 @@ import { AcceptQuotationTask, DesignTask, IssueQuotationTask, PrepareContractTas
 import { ReservePaperTask, SummaryPaperTask } from "./booking-paper-tasks";
 import { PropertyContractTask } from "./property-contract-task";
 import { AcceptanceTask, CancelInvoiceTask, FixReceiptTask, IssueBookingInvoiceTask, IssueInvoiceTask, PrepareInstalmentTask, PreparePaymentTask } from "./money-tasks";
+import { CancelBillingNoteTask, IssueBillingNoteTask } from "./billing-note-tasks";
 import { AmendTask, CloseTask } from "./exception-tasks";
 import { ChangeUnitPage, DecideRefundPage, EditContactPage, PayRefundPage, ReleasePage, RequestRefundPage, WithdrawPaymentPage } from "./side-pages";
 
@@ -31,6 +32,7 @@ const views: Record<TaskName, ComponentType<TaskData>> = {
   "prepare-payment": PreparePaymentTask, "prepare-instalment": PrepareInstalmentTask, "withdraw-payment": WithdrawPaymentPage,
   "confirm-payment": ConfirmPaymentTask,
   "fix-receipt": FixReceiptTask, "issue-invoice": IssueInvoiceTask, "cancel-invoice": CancelInvoiceTask, "issue-booking-invoice": IssueBookingInvoiceTask,
+  "issue-billing-note": IssueBillingNoteTask, "cancel-billing-note": CancelBillingNoteTask,
   "issue-transfer-invoice": IssueTransferInvoiceTask, "receive-transfer-day": ReceiveTransferDayTask, acceptance: AcceptanceTask,
   "change-unit": ChangeUnitPage, amend: AmendTask, close: CloseTask, release: ReleasePage,
   "request-refund": RequestRefundPage, "decide-refund": DecideRefundPage, "pay-refund": PayRefundPage,
@@ -51,7 +53,7 @@ export function TaskView({ task, data, context }: { task: Task; data: TaskData; 
   const isFocused = usesFocusedTaskHeader(task.name, isBkp);
   const hasPaperBody = ["issue-quotation", "prepare-contract", "edit-contract", "lock-contract", "contract-addendum", "issue-invoice", "issue-booking-invoice", "issue-transfer-invoice", "receive-transfer-day", "prepare-instalment",
     "prepare-payment", "issue-design-invoice", "prepare-design-payment", "confirm-payment", "sign-property-contract", "booking-summary", "reserve", "transfer-amount", "receive-down-payment",
-    "fix-receipt", "cancel-invoice", "cancel-design-invoice", "withdraw-payment", "edit-contact", "amend", "close", "change-unit", "release", "request-refund", "decide-refund", "pay-refund"].includes(task.name);
+    "fix-receipt", "cancel-invoice", "cancel-design-invoice", "issue-billing-note", "cancel-billing-note", "withdraw-payment", "edit-contact", "amend", "close", "change-unit", "release", "request-refund", "decide-refund", "pay-refund"].includes(task.name);
   const versions = task.name === "sign-property-contract" ? "" : `${data.sale.version}:${data.finance?.version ?? 0}`;
   return <section className={isFocused ? "grid min-w-0 gap-4 [&_form_button[type=submit]]:ms-auto" : panelClass}>
     {isFocused && task.name !== "lock-contract" && <TaskHeader sale={data.sale} title={taskLabel(task.name, data.sale.brand)} backTab={visibleBackTab}

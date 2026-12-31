@@ -36,7 +36,7 @@ const imports = { "next/link": link, "@/lib/sales/money": money, "@/lib/sales/de
   "./drawer-form": { DrawerForm: ({ children }: { children: unknown }) => children },
   "@/components/drawer": { Drawer: ({ name, trigger }: { name: string; trigger: unknown }) => createElement("span", { "data-drawer": name }, trigger as string) } };
 const { DesignBillingPanel } = load("../../app/(backoffice)/sales/[id]/design-billing-panel.tsx", imports) as typeof import("../../app/(backoffice)/sales/[id]/design-billing-panel");
-const financial = load("./financial-models.ts", { "./models": load("./models.ts") }) as typeof import("./financial-models");
+const financial = load("./financial-models.ts", { "./models": load("./models.ts"), "./billing-note": load("./billing-note.ts", { "./money": money }) }) as typeof import("./financial-models");
 const { financialSchema } = financial;
 const id = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
 const sale = { id: id(1), code: "BKP-TEST", brand: "BAAN_KUNAPAP" as const, lead_id: id(2), responsible_id: id(3), status: "draft" as const,

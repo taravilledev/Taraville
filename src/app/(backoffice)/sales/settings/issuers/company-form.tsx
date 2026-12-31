@@ -8,8 +8,8 @@ import type { Brand, Issuer } from "./issuer-data";
 import { PreservedFlags } from "./preserved-fields";
 
 /** The company that issues the papers. It re-posts the contract text and approval untouched. */
-export function CompanyForm({ brand, issuer, requestId }: { brand: Brand; issuer?: Issuer; requestId: string }) {
-  return <ActionForm action={saveIssuer.bind(null, { brand, version: issuer?.version ?? 0, requestId })} label="บันทึกข้อมูลบริษัท">
+export function CompanyForm({ brand, issuer, requestId, caseId }: { brand: Brand; issuer?: Issuer; requestId: string; caseId?: string }) {
+  return <ActionForm action={saveIssuer.bind(null, { brand, version: issuer?.version ?? 0, requestId, caseId })} label="บันทึกข้อมูลบริษัท">
     <div className="grid gap-4">
       <Field><FieldLabel htmlFor="issuer-legal_name">ชื่อนิติบุคคล / ผู้ออกเอกสาร</FieldLabel><Input id="issuer-legal_name" name="legal_name" maxLength={300} required defaultValue={issuer?.legal_name} /></Field>
       <Field><FieldLabel htmlFor="issuer-tax_id">เลขประจำตัวผู้เสียภาษี</FieldLabel><Input id="issuer-tax_id" name="tax_id" maxLength={40} defaultValue={issuer?.tax_id} /></Field>

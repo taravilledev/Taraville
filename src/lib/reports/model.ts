@@ -71,7 +71,7 @@ export function modeQuery(period: ReportPeriod, mode: PeriodMode, today: string)
   return String(new URLSearchParams(mode === "custom" ? { by: mode, from: period.from, to: last } : { by: mode, at: last.slice(0, 7) }));
 }
 
-// The bills and receipts report (ADR 0098). A bill here is a ใบแจ้งชำระ, which the customer calls ใบวางบิล.
+// The bills and receipts report (ADR 0098). A bill here is a ใบแจ้งชำระ: an instalment or a design fee. ใบวางบิลงานเพิ่ม (TV-1) is not part of it.
 
 const cents = z.string().regex(/^-?\d+$/);
 const paper = z.object({ document_id: z.string(), number: z.string(), case_id: z.string(), code: z.string(), brand: z.enum(["BAAN_KUNAPAP", "TARAVILLE"]), customer: z.string(), label: z.string() });

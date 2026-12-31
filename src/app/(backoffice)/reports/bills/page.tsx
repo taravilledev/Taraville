@@ -57,7 +57,7 @@ async function Bills({ searchParams }: { searchParams: Search }) {
   const hidden = { ...(isBills ? {} : { show: "receipts" }), ...(query.brand && { brand: query.brand }) };
 
   return <AppShell staff={staff} wide><div className="grid gap-4">
-    <ReportHeader current="/reports/bills" note={<p>หน่วยบาท ใบแจ้งชำระคือใบวางบิลที่ส่งให้ลูกค้า</p>}>
+    <ReportHeader current="/reports/bills" note={<p>หน่วยบาท ใบแจ้งชำระคือใบเรียกเก็บตามงวดและค่าออกแบบ ไม่รวมใบวางบิลงานเพิ่ม</p>}>
       <BillGuide /><OutputLinks csvHref={billHref(query, {}, "/reports/bills/export")} printHref={billHref(query, {}, "/reports/bills/print")} />
     </ReportHeader>
     <nav aria-label="แบรนด์" className={chipRowClass}>

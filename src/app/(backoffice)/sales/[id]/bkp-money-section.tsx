@@ -6,6 +6,7 @@ import { collectionRows, collectionSummary } from "@/lib/sales/finance-collectio
 import type { SummaryData } from "./task-link";
 import { PendingPayments } from "./pending-payments";
 import { MoneyDrawer } from "./money-drawers";
+import { BillingNoteCard } from "./billing-note-card";
 import { FinanceCollection } from "./finance-collection";
 import { ReceiptTable } from "./receipt-table";
 import { noticeClass } from "@/components/notice";
@@ -15,7 +16,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 const outline = buttonVariants({ variant: "outline", size: "auto" });
 
-export function BkpMoneySection({ data, staffId }: { data: SummaryData; staffId: string }) {
+export function BkpMoneySection({ data, staffId, isExecutive }: { data: SummaryData; staffId: string; isExecutive: boolean }) {
   const { sale, finance, agreement, closeout, refunds, tasks } = data;
   if (!finance || !agreement) return null;
   const isClosed = sale.status === "cancelled";
@@ -45,7 +46,8 @@ export function BkpMoneySection({ data, staffId }: { data: SummaryData; staffId:
       <WorkActions><Link className={outline} href={`/sales/documents/${closeout.document_id}`} prefetch={false}>เปิดข้อตกลงปิดงาน</Link></WorkActions>
     </WorkCard> : <p className={noticeClass}>ยังไม่มีสรุปปิดงาน</p>)}
     <FinanceCollection rows={rows} caseId={sale.id} notes={notes} isClosed={isClosed} drawers={drawers} />
-    {prepare && <WorkCard id="prepare" title="เงินเข้าอื่นของโครงการ" note="หากรับเงินตามรายการ ให้ใช้ปุ่มของรายการนั้นเพื่อผูกยอดให้ถูกต้อง">
+    <BillingNoteCard data={data} isExecutive={isExecutive} />
+    {prepare && <WorkCard id="prepare" title="เงินเข้าอื่นของโครงการ" note="หากรับเงินตามรายการ ให้ใช้ปุ่มของรายการนั้นเพื่อผูกยอดให้ถูกต้อง ไม่ใช้กับใบวางบิลงานเพิ่ม เพราะยอดจะไปรวมกับเงินของสัญญา">
       <WorkActions><Link className={outline} href={taskHref(sale.id, prepare.name)} prefetch={false}>บันทึกเงินเข้าอื่น</Link></WorkActions></WorkCard>}
     <ReceiptTable caseId={sale.id} finance={finance} tasks={tasks} />
     {(refunds.length > 0 || requestRefund) && <WorkCard id="refunds" title={`คืนเงินจริง (${refunds.length})`} note={activeRefunds.length ? `รอดำเนินการ ${activeRefunds.length} รายการ` : refunds.length ? undefined : "ยังไม่มีคำขอคืนเงิน"}>

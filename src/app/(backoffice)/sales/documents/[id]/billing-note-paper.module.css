@@ -1,0 +1,74 @@
+/* The company's own billing note, A4 portrait. It grows with its items: the head of the table repeats on each sheet and the signatures stay in one piece. */
+.note { width: 100%; max-width: 210mm; margin: 0 auto var(--space-4); background: var(--paper); border: 1px solid var(--line); color: var(--ink); font-family: var(--font-paper); line-height: 1.5; overflow-wrap: anywhere; }
+.sheet { display: grid; gap: var(--space-3); padding: clamp(1rem, 4vw, 2.5rem); }
+.sheet > * { min-width: 0; }
+.note :is(p, dl, dd, h1, h3, ul) { margin: 0; }
+.note small { display: block; font-weight: 400; }
+.header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: start; }
+.header img { object-fit: contain; }
+.company strong { font-size: 1.15em; }
+.company p { white-space: pre-line; }
+.title { display: grid; padding: var(--space-2) var(--space-4); border: 1px solid currentColor; text-align: center; }
+.title :is(h1, h3) { font-size: 1.4em; font-weight: 700; line-height: 1.3; }
+.parties { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: var(--space-3); }
+.parties dl { display: grid; align-content: start; gap: .2em; padding: var(--space-3); border: 1px solid currentColor; }
+.parties dl > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6em; }
+.parties dt { flex-shrink: 0; }
+.parties dd { flex: 1; min-width: min(100%, 8em); white-space: pre-line; }
+.items { width: 100%; border-collapse: collapse; }
+.items :is(th, td) { padding: .4em .6em; border: 1px solid currentColor; vertical-align: top; text-align: start; }
+.items th { background: var(--tint); font-weight: 600; text-align: center; print-color-adjust: exact; }
+.items :is(th, td):first-child { width: 5em; text-align: center; }
+.items :is(th, td):nth-child(3) { width: 10em; }
+.items td:nth-child(3) { text-align: end; font-variant-numeric: tabular-nums; }
+.items :is(th, td):nth-child(4) { width: 22%; }
+.detail { display: block; white-space: pre-line; }
+.condition { display: grid; gap: .2em; padding: var(--space-3); border: 1px solid currentColor; }
+.line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-4); }
+.line > span { flex: 1; min-width: min(100%, 12em); white-space: pre-line; }
+.words { text-align: center; font-weight: 600; }
+.totals { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; }
+.total { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-2) var(--space-3); border: 1px solid currentColor; }
+.total strong { font-size: 1.2em; font-variant-numeric: tabular-nums; }
+/* The bank's colour holds only its logo. What the customer types stays ink on white, so it reads in a black-and-white print too. */
+.accounts { display: grid; gap: var(--space-2); }
+.accounts ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); padding: 0; list-style: none; }
+.accounts li { display: flex; border: 1px solid currentColor; }
+.accounts li > div { display: grid; flex: 1; align-content: center; gap: .15em; min-width: 0; padding: var(--space-2) var(--space-3); line-height: 1.4; }
+.mark { display: grid; flex: none; place-items: center; width: 64px; print-color-adjust: exact; }
+.mark[data-bank="bbl"] { background: #101082; }
+.mark[data-bank="bay"] { background: #fed403; }
+.mark[data-bank="scb"] { background: #502c83; }
+.mark[data-bank="kbank"] { background: #01a850; }
+.bank { font-weight: 600; }
+.accountNumber { font-size: 1.4em; font-weight: 700; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.footer { display: grid; gap: var(--space-4); }
+.signatures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+.signatures > div { display: grid; gap: .5em; }
+.signatures > div > p:not(.sign) { text-align: center; }
+.sign { display: flex; align-items: end; gap: .5em; min-height: 2.4em; }
+.sign span:last-child { flex: 1; border-bottom: 1px dotted currentColor; }
+
+/* On a narrow screen the paper stacks; the sheet that prints does not. */
+@media screen {
+  .note { container-type: inline-size; }
+  @container (max-width: 38rem) {
+    .header { grid-template-columns: auto minmax(0, 1fr); }
+    .title { grid-column: 1 / -1; }
+    .parties, .totals, .accounts ul, .signatures { grid-template-columns: minmax(0, 1fr); }
+    .items :is(tbody, tr, td) { display: block; }
+    .items thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .items tr { padding-block: .4em; border: 1px solid currentColor; }
+    .items tr + tr { border-top: 0; }
+    .items td, .items td:is(:first-child, :nth-child(3), :nth-child(4)) { width: auto; border: 0; text-align: start; }
+    .items td:empty { display: none; }
+    .items td[data-label]::before { content: attr(data-label) " "; font-size: .85em; }
+  }
+}
+@media print {
+  .note { max-width: none; margin: 0; border: 0; font-size: 10pt; line-height: 1.4; }
+  .sheet { display: block; padding: 0; }
+  .note .sheet > * + * { margin-block-start: 3mm; }
+  .items thead { display: table-header-group; }
+  .items tr, .header, .parties, .condition, .totals, .accounts, .footer { break-inside: avoid; }
+}
