@@ -1,0 +1,38 @@
+name: Proof
+
+# Temporary: breaks one thing per job and runs the exact block of checks.yml. Every job but "nothing" must end as failed.
+on:
+  push:
+    branches: [overnight/ci-speed]
+
+permissions:
+  contents: read
+
+jobs:
+  broken:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [nothing, types, lint, rules]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: ./.github/actions/dependencies
+      - name: Break ${{ matrix.part }}
+        run: |
+          case ${{ matrix.part }} in
+            types) echo 'export const proof: number = "x";' > src/ci-proof.ts ;;
+            lint) printf 'import { useState } from "react";\nexport function Proof({ on }: { on: boolean }) { if (on) useState(0); return null; }\n' > src/ci-proof.tsx ;;
+            rules) echo 'process.exit(1);' > src/ci-proof.check.mts; git add src/ci-proof.check.mts ;;
+          esac
+      - parallel: # each runs to its end, so one run reports every kind of problem; any that fails, fails the job
+          - name: Types
+            run: npx next typegen && npx tsc --noEmit # tsc alone misses the route types Next generates
+          - name: Lint
+            run: npm run lint
+          - name: Business rules
+            run: |
+              git ls-files -z 'src/*.check.mts' scripts/dev-local.check.mts scripts/manual/check.check.mts |
+                xargs -0 -n 1 -P 4 sh -c 'node "$0" || { echo "::error file=$0::This check failed"; exit 1; }'
