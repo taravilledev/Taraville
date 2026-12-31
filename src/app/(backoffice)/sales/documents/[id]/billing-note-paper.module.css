@@ -46,6 +46,7 @@
 .signatures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
 .signatures > div { display: grid; gap: .5em; }
 .signatures > div > p:not(.sign) { text-align: center; }
+.phone { white-space: nowrap; }
 .sign { display: flex; align-items: end; gap: .5em; min-height: 2.4em; }
 .sign span:last-child { flex: 1; border-bottom: 1px dotted currentColor; }
 

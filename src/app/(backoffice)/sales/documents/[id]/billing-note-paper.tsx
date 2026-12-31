@@ -21,6 +21,9 @@ type Props = { issuer?: IssuerIdentity | null; customer: PaperCustomer; number: 
 /** Each line of the detail starts with a dash, once. */
 const dashed = (detail: string) => detail.split("\n").filter(line => line.trim()).map(line => `- ${line.trim().replace(/^-\s*/, "")}`).join("\n");
 
+/** A phone number is not broken at its hyphens when the line is full. */
+const keepPhones = (text: string) => text.split(/(\d+(?:-\d+)+)/).map((part, index) => index % 2 ? <span key={index} className={styles.phone}>{part}</span> : part);
+
 /** ใบวางบิลงานเพิ่ม (TV-1), in the order of the company's own form. */
 export function BillingNotePaper({ issuer, customer, number, date, note, totalCents, billerName, isPreview, word = asPrinted, edit }: Props) {
   const Heading = isPreview ? "h3" : "h1";
@@ -75,7 +78,7 @@ export function BillingNotePaper({ issuer, customer, number, date, note, totalCe
       <p>ข้าพเจ้าได้รับใบวางบิลตามรายการข้างต้นเรียบร้อยแล้ว</p>
       <div className={styles.signatures}>
         <div><SignLine label="ลงชื่อลูกค้า" /><p>({customer.full_name || "—"})</p><SignLine label="วันที่รับใบวางบิล" /><SignLine label="กำหนดชำระ" /></div>
-        <div><SignLine label="ลงชื่อผู้วางบิล" /><p>({billerName})</p><p>ติดต่อเรื่องการชำระเงิน {shown("payment_contact", issuer?.payment_contact)}</p></div>
+        <div><SignLine label="ลงชื่อผู้วางบิล" /><p>({billerName})</p><p>ติดต่อเรื่องการชำระเงิน<br />{shown("payment_contact", issuer?.payment_contact && keepPhones(issuer.payment_contact))}</p></div>
       </div>
     </footer>
   </div></article>;
