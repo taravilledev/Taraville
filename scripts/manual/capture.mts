@@ -11,7 +11,7 @@ import { localEnvironment } from "../dev-local.mjs";
 // Local stack only and made-up data. Needs an empty local database, the app at port 3100 (`npm run dev:local`, or a build of it as in manual.yml) and Google Chrome installed.
 const app = "http://127.0.0.1:3100";
 const shotFolder = join(import.meta.dirname, "../../manual/src/shots");
-const username = "admin";
+const username = process.env.MANUAL_USER ?? "admin"; // signing in ends the other sessions of the same account: pages taken at the same time need one each
 const password = "LocalOnly-manual-1234";
 
 const status: Record<string, string> = JSON.parse(execFileSync("supabase", ["status", "--output", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
@@ -114,10 +114,10 @@ export class Camera {
     page.on("requestfailed", loaded);
   }
 
-  /** Waits until nothing has loaded for a moment, counted from now: a press just before still has to send its request. */
-  private async settled() {
+  /** Waits until nothing has loaded for a moment, counted from now: a press just before still has to send its request. With a method, only for requests under way. */
+  private async settled(method?: "POST") {
     const start = Date.now();
-    while (this.loading.size || Date.now() - Math.max(start, this.lastLoaded) < 100) {
+    while ([...this.loading].some(request => !method || request.method() === method) || (!method && Date.now() - Math.max(start, this.lastLoaded) < 100)) {
       if (Date.now() - start > 10000) {
         console.log(`still loading after 10 seconds: ${[...this.loading].map(request => request.url()).join(" ")}`);
         this.loading.clear();
@@ -154,7 +154,7 @@ export class Camera {
 
   /** Opens a page and waits until every part has streamed in and React runs it: a click or text before that is lost. */
   async go(path: string) {
-    await this.settled(); // a save still on its way would be cut off
+    await this.settled("POST"); // a save still on its way would be cut off
     await this.page.goto(path);
     await this.page.waitForFunction(() => !document.querySelector("template[id^='B:'], [hidden][id^='S:']")
       && [...document.querySelectorAll("main button")].every(button => Object.keys(button).some(name => name.startsWith("__reactProps"))));
