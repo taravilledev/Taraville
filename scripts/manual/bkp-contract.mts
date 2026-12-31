@@ -41,7 +41,7 @@ await (await Camera.open(user)).run(async camera => {
   const sign = dialog.getByRole("button", { name: "บันทึกลงนามสัญญาฉบับนี้" });
   await camera.shot("bkp-contract-d", [dialog.locator("input[type=file]"), upload, dialog.locator("[name=confirmed]"), sign], 900);
   await upload.click();
-  await upload.waitFor({ state: "hidden", timeout: 30000 });
+  await dialog.getByText(/อัปโหลดสำเร็จ/).first().waitFor({ timeout: 30000 });
   await dialog.locator("[name=confirmed]").check();
   await sign.click();
   await page.waitForFunction(() => !document.querySelector("dialog[open]"), undefined, { timeout: 30000 });
