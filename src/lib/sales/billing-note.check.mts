@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { loadWith } from "../load-for-check.mjs";
 
-const { bankKey, billingNoteInput, billingNoteInputSchema, billingNoteProblems, billingNoteReadiness, billingNoteState, billingNoteTotal, formatBillingNoteNumber,
+const { bankKey, billingNoteInput, companyAccountsSchema, billingNoteInputSchema, billingNoteProblems, billingNoteReadiness, billingNoteState, billingNoteTotal, formatBillingNoteNumber,
   itemCents, knownBanks, parseBillingNoteNumber, paymentAccountsSchema, startBillingNote } = loadWith({})("lib/sales/billing-note.ts") as typeof import("./billing-note");
 
 // The module runs in its own realm, so values are compared by what they hold.
@@ -38,6 +38,8 @@ assert.equal(input?.number, "INV70-0005");
 assert.equal(input?.items[0].title, "หลังคาโรงรถ");
 assert.equal(input?.items[0].amount_cents, "4200000");
 assert.equal(input?.instalment_from, null);
+assert.equal(input?.payment_contact, "", "no contact in the company setting prints a dash");
+assert.equal(billingNoteInput({ ...draft, payment_contact: startBillingNote(5, "", "คุณตัวอย่าง 000").payment_contact }, "70")?.payment_contact, "คุณตัวอย่าง 000");
 assert.ok(input && !("amount_cents" in input) && !("sequence" in input), "the client sends no total");
 assert.equal(billingNoteInput({ ...draft, sequence: "5" }, "70")?.number, "INV70-0005", "digits typed without zeros are the same number");
 
@@ -54,7 +56,7 @@ assert.equal(billingNoteInput({ ...draft, instalment_from: "3", instalment_to: "
 // The server reads the same rules again.
 assert.ok(input && billingNoteInputSchema.safeParse(input).success);
 for (const change of [{ number: "INV70-000" }, { items: [] }, { items: Array(21).fill(input?.items[0]) }, { instalment_from: 1 }, { instalment_from: 2, instalment_to: 1 },
-  { payment_condition: "" }, { category: "x".repeat(101) }, { items: [{ ...input?.items[0], amount_cents: "-100" }] }]) {
+  { payment_condition: "" }, { category: "x".repeat(101) }, { payment_contact: "x".repeat(201) }, { items: [{ ...input?.items[0], amount_cents: "-100" }] }]) {
   assert.equal(billingNoteInputSchema.safeParse({ ...input, ...change }).success, false, JSON.stringify(change).slice(0, 80));
 }
 const account = { bank: "ธนาคารตัวอย่าง", account_name: "Synthetic", account_number: "000-0-00000-1" };
@@ -62,6 +64,11 @@ assert.ok(paymentAccountsSchema.safeParse([]).success);
 assert.ok(paymentAccountsSchema.safeParse(Array(6).fill(account)).success);
 assert.equal(paymentAccountsSchema.safeParse(Array(7).fill(account)).success, false);
 assert.equal(paymentAccountsSchema.safeParse([{ ...account, bank: " " }]).success, false);
+// Only the four banks can be saved, one account each. A note issued with another one still opens, by the rule above.
+const four = knownBanks.map(({ name }) => ({ ...account, bank: name }));
+assert.ok(companyAccountsSchema.safeParse(four).success);
+assert.ok(companyAccountsSchema.safeParse(four.slice(1)).success, "a bank may be left out");
+for (const wrong of [[], [account], [...four, account], [...four, four[0]], [{ ...four[0], account_number: "" }]]) assert.equal(companyAccountsSchema.safeParse(wrong).success, false);
 
 // Readiness and the card's state; the first that applies wins.
 const done = (status: "draft" | "reserved" | "contracted" | "completed" | "cancelled", isIssuerReady: boolean, accountCount: number) =>

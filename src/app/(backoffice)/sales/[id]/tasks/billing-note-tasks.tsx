@@ -1,4 +1,4 @@
-import { issuerSettingsHref, billingNotePayloadSchema, nextBillingNoteSchema } from "@/lib/sales/billing-note";
+import { billingNotePayloadSchema, nextBillingNoteSchema } from "@/lib/sales/billing-note";
 import { todayInBangkok } from "@/lib/sales/date";
 import { formatMoney } from "@/lib/sales/money";
 import { paperCustomer } from "@/lib/sales/paper-customer";
@@ -11,16 +11,13 @@ import { loadBkpPanels } from "./paper-panels";
 import { idOf, type TaskData } from "./task-data";
 
 export async function IssueBillingNoteTask(data: TaskData) {
-  const { sale, finance, agreement, isExecutive } = data;
+  const { sale, finance, agreement } = data;
   const { supabase, staff } = await salesBootstrap();
   const [read, panels] = await Promise.all([supabase.rpc("sales_next_billing_note", { p_case_id: sale.id }), loadBkpPanels(data)]);
   if (read.error) throw new Error("โหลดเลขใบวางบิลไม่ได้ กรุณาลองใหม่");
   const { year, next } = nextBillingNoteSchema.parse(read.data);
-  // The company is changed where its accounts are, so all of it is kept in one place.
-  const company = { title: "บริษัทและบัญชีรับเงิน", shut: { why: `มาจากหน้าตั้งค่าบริษัทผู้ออกเอกสาร${isExecutive ? "" : " ซึ่งผู้บริหารเป็นคนแก้"}`,
-    page: isExecutive ? { href: issuerSettingsHref(sale.brand, sale.id), label: "ไปตั้งค่าบริษัท" } : undefined } };
   return <BillingNoteForm action={issueBillingNote.bind(null, idOf(sale))} issuer={finance?.issuer} customer={paperCustomer(sale, agreement)} year={year} next={next}
-    date={todayInBangkok()} billerName={staff.full_name} panels={{ ...panels, company }} />;
+    date={todayInBangkok()} billerName={staff.full_name} panels={panels} />;
 }
 
 export function CancelBillingNoteTask({ sale, row, saved }: TaskData) {

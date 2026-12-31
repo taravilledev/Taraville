@@ -14,7 +14,7 @@ import { ItemBoxes } from "./item-boxes";
 import { PaperForm, type Stop } from "./paper-form";
 import { usePaperPanels, type Panel } from "./use-paper-panels";
 
-type Props = { action: ComponentProps<typeof PaperForm>["action"]; facts: SummaryFacts; last: SummaryPayload | null; customer: CustomerSnapshot; date: string; isReserved: boolean; panels: Record<PanelSource, Panel> };
+type Props = { action: ComponentProps<typeof PaperForm>["action"]; facts: SummaryFacts; last: SummaryPayload | null; customer: CustomerSnapshot; date: string; isReserved: boolean; panels: Partial<Record<PanelSource, Panel>> };
 const baht = (cents: string | null | undefined) => cents && cents !== "0" ? formatMoney(cents).replaceAll(",", "") : "";
 const amounts = { mortgage: "ยอดยื่นกู้ (บาท)", booking: "ยอดจอง (บาท)", contract: "ยอดวันทำสัญญา (บาท)", down: "ยอดดาวน์รวม (บาท)" };
 const dates = { booking_date: "วันนัดจอง", contract_date: "วันนัดทำสัญญา", down_date: "วันนัดดาวน์งวดแรก" };
