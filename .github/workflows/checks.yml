@@ -5,7 +5,7 @@ name: Checks
 on:
   pull_request:
   push:
-    branches: [dev, main] # a pull request can only start from the packages cached by the branch it goes to, or by main
+    branches: [dev, main, overnight/ci-speed] # a pull request can only start from the packages cached by the branch it goes to, or by main
 
 permissions:
   contents: read

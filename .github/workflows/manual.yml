@@ -6,7 +6,7 @@ on:
   pull_request:
     paths: [manual/**, scripts/manual/**, .github/workflows/manual.yml, .github/actions/dependencies/**]
   push:
-    branches: [chore/release-v*] # rehearsal: a renamed screen shows up before the release
+    branches: [chore/release-v*, overnight/ci-speed] # rehearsal: a renamed screen shows up before the release
   release:
     types: [published]
   workflow_dispatch: # on main for a corrected word, on the last good tag to go back
