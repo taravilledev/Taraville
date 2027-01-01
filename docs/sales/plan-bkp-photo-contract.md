@@ -14,7 +14,7 @@ Completed:
 
 Verification and next steps:
 1. Render, schema, permission-registry, document library, TypeScript, scoped lint and diff checks.
-2. Rollback-only SQL on two existing synthetic cases validates incomplete draft save, real-wording and completeness guards, synthetic lock and linked addendum idempotency with unchanged parent/financial state. Run the migration and `scripts/bkp-photo-contract.rollback.sql` in the same uncommitted local transaction, replacing the migration's final COMMIT with ROLLBACK after assertions.
+2. Rollback-only SQL on two existing synthetic cases validates incomplete draft save, real-wording and completeness guards, synthetic lock and linked addendum idempotency with unchanged parent/financial state. Run the migration and `scripts/bkp-photo-contract.rollback.sql` (removed 2027-01-01, the migration is long released) in the same uncommitted local transaction, replacing the migration's final COMMIT with ROLLBACK after assertions.
 3. With separate owner approval, apply only `20261109000200_bkp_photo_contract.sql` to Docker local; read back function bodies and verify public HTTP using synthetic fixtures. Browser test editor, sections, return from preview, lock readiness and addendum preview without saving unless specifically authorized.
 4. Before actual use, company approves a complete contract text. Native printing and long-content PDF pagination require their own check; the page design is four logical sections, with the last one optional. No production deployment or data cleanup in this scope.
 

@@ -56,8 +56,6 @@ assert.deepEqual(plainLinks, [], `These links look like plain text; drop the cla
 const PRINT_MODULES = new Set([
   "leads/report/report.module.css",
   "sales/[id]/tasks/contract-paper.module.css",
-  "sales/[id]/tasks/payment-paper.module.css",
-  "sales/[id]/tasks/quotation-editor.module.css",
   "sales/documents/[id]/billing-note-paper.module.css",
   "sales/documents/[id]/document.module.css",
   "sales/documents/[id]/booking-summary-paper.module.css",

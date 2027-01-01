@@ -17,7 +17,6 @@ const paperValues: Record<string, { colours?: string[]; sizes?: string[] }> = {
   "summary/summary-print.module.css": { sizes: ["7.5pt", "9pt"] },
   "leads/report/report.module.css": { colours: ["#111", "#bbb", "#888"], sizes: ["9pt", "10pt", "11pt", "12pt", "18pt"] },
   "sales/[id]/tasks/contract-paper.module.css": { sizes: ["10pt", "12pt"] },
-  "sales/[id]/tasks/quotation-editor.module.css": { colours: ["#b6d7a8"] },
   "sales/documents/[id]/document.module.css": { colours: ["#b6d7a8"], sizes: ["10pt", "12pt"] },
   "sales/documents/[id]/billing-note-paper.module.css": { colours: ["#101082", "#fed403", "#502c83", "#01a850"], sizes: ["10pt", "1.4em", "1.2em", "1.15em", ".85em"] },
   "sales/documents/[id]/booking-summary-paper.module.css": { sizes: ["11.5pt", "16px"] },
