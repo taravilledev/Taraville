@@ -192,11 +192,15 @@ begin
   perform public.staff_set_job_title('94000000-0000-4000-a000-000000000001', 'marketing', gen_random_uuid());
 end $$;
 reset role;
-do $$ begin
+do $$ declare v_title text; begin
   if (select count(*) from private.sales_events where action = 'staff.job_title') <> current_setting('roles.events')::int + 3 then
     raise exception 'Replay and refusals must write no event; each change writes one';
   end if;
   perform pg_temp.expect_error($q$update public.staff set job_title = 'boss' where id = '94000000-0000-4000-a000-000000000001'$q$, '23514');
+  -- every title the screens offer (staff-labels.check.mts compares this list)
+  foreach v_title in array array['sales', 'stock', 'marketing', 'accounting', 'other'] loop
+    perform public.staff_set_job_title('94000000-0000-4000-a000-000000000001', v_title, gen_random_uuid());
+  end loop;
   -- a label only: the title did not change what Staff can do
   if pg_temp.allowed('94000000-0000-4000-a000-000000000001', 'case.create') is not true then raise exception 'job title changed a permission'; end if;
 end $$;

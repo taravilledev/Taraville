@@ -494,6 +494,11 @@ assert.equal(sql(`select count(*) from private.sales_payouts where case_id='${wa
 assert.ok((await page(`/sales/documents/${corrected.document_id}`)).includes("150.00"));
 const pendingCorrection = ok(await rpc("sales_prepare_payment", owner, { p_case_id: waiting.id, p_version: corrected.version,
   p_input: { ...paymentInput, kind: "instalment", invoice_id: propertyBill.invoice_id, amount_cents: "5000" }, p_request_id: randomUUID() }));
+const queue = ok(await rpc("sales_work_queue", executive)) as unknown as Record<string, unknown>[]; // while a payment waits, so the queue has a row
+assert.ok(queue.some(item => item.case_id === waiting.id && item.kind === "payment_pending"));
+// 'overdue' (20261121090100) is a count of past-due items, not an amount.
+for (const item of queue) assert.deepEqual(Object.keys(item).sort(), ["brand", "case_id", "code", "count", "customer_name", "kind", "overdue", "since"],
+  "Queue rows carry no amounts");
 const withdraw = { p_payment_request_id: pendingCorrection.payment_request_id, p_version: pendingCorrection.version,
   p_reason: "Synthetic duplicate preparation", p_request_id: randomUUID() };
 const withdrawn = ok(await rpc("sales_reject_pending_payment", owner, withdraw));
@@ -530,11 +535,6 @@ const reader = await actor("reader", "sale");
 formerDefaults(reader.id);
 sql(`update private.sales_capabilities set enabled=false where staff_id='${reader.id}'`); // reader holds nothing: "No capability, no queue"
 assert.deepEqual(ok(await rpc("sales_work_queue", reader)), [], "No capability, no queue");
-const queue = ok(await rpc("sales_work_queue", executive)) as unknown as Record<string, unknown>[];
-assert.ok(Array.isArray(queue));
-// 'overdue' (20261121090100) is a count of past-due items, not an amount.
-for (const item of queue) assert.deepEqual(Object.keys(item).sort(), ["brand", "case_id", "code", "count", "customer_name", "kind", "overdue", "since"],
-  "Queue rows carry no amounts");
 const readerSales = ok(await rpc("sales_cases_for_lead", reader, { p_lead_id: tvLead })) as { cases: Record<string, unknown>[]; can_create: boolean };
 assert.equal(readerSales.cases.length, 3);
 for (const row of readerSales.cases) {

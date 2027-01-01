@@ -45,7 +45,10 @@ assert.match(globals, /a:not\(\[class\]\) \{ color: var\(--primary\); text-decor
 // The logo and the side menu are navigation, not text.
 const NAV_FILES = new Set(["app/(backoffice)/walkin/app-shell.tsx", "app/(backoffice)/walkin/app-sidebar.tsx"]);
 const plainLinks = sources.filter(file => file.endsWith(".tsx") && !file.includes("(site)") && !NAV_FILES.has(file)).flatMap(file =>
-  [...readFileSync(join(srcRoot, file), "utf8").matchAll(/<(?:Link|a)\s[^>]*?className="([^"]*)"/g)]
+  [...readFileSync(join(srcRoot, file), "utf8").matchAll(/<(?:Link|a)\s[^>]*?className=(?:"([^"]*)"|\{((?:[^{}]|\{[^{}]*\})*)\})/g)]
+    // {cn("…", …)} without a shared class in front: what the quotes hold. A shared class (buttonVariants(), textActionClass) brings its own sign.
+    .filter(([, plain, code]) => plain !== undefined || /^(?:cn\(\s*)?["'`](?!\$)/.test(code))
+    .map(([match, plain, code]) => [match, plain ?? [...code.matchAll(/["'`]([^"'`]*)["'`]/g)].map(([, text]) => text).join(" ")])
     .filter(([, names]) => !/(underline(?!-)|text-primary|text-warn-ink|border|bg-|shadow|rounded)/.test(names.replace(/no-underline/g, ""))).map(([, names]) => `${file}: ${names}`));
 assert.deepEqual(plainLinks, [], `These links look like plain text; drop the class, or use <OpenLink> or a button:\n${plainLinks.join("\n")}`);
 
