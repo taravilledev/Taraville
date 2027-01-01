@@ -103,9 +103,11 @@ select pg_temp.as_user('97000000-0000-4000-a000-000000000003');
 do $$ begin
   perform pg_temp.expect_error($q$insert into storage.objects(bucket_id, name, owner_id) values ('website-media', 'check/default.png', '97000000-0000-4000-a000-000000000003')$q$, '42501');
 end $$;
+-- The holder, and without a WHERE: nobody can list this bucket, so one that names the object would find nothing whatever the update policy says.
+select pg_temp.as_user('97000000-0000-4000-a000-000000000001');
 do $$ declare v_n int;
 begin
-  update storage.objects set name = 'check/renamed.png' where bucket_id = 'website-media' and name = 'check/holder.png';
+  update storage.objects set metadata = '{}';
   get diagnostics v_n = row_count;
   if v_n <> 0 then raise exception 'Update must be refused'; end if;
 end $$;

@@ -206,18 +206,14 @@ do $$ begin
   if not has_function_privilege('authenticated', 'public.staff_set_job_title(uuid,text,uuid)', 'EXECUTE') then raise exception 'authenticated cannot reach the wrapper'; end if;
 end $$;
 
--- Migration guard (step 1 of 20261208110000, same text): it stops while a retired 'staff' role row exists and passes when none does.
+-- Migration guard (step 1 of 20261208110000, run from the migration itself): it stops while a retired 'staff' role row exists and passes when none does.
 -- The role CHECK is dropped inside this rolled-back transaction only, to be able to create such a row.
 reset role;
 alter table public.staff drop constraint staff_role_check;
 update public.staff set role = 'staff' where id = '94000000-0000-4000-a000-000000000003';
 do $$ begin
-  perform pg_temp.expect_error($q$do $g$ begin
-    if exists(select 1 from public.staff where role = 'staff') then
-      raise exception 'retired_staff_role_rows_exist';
-    end if;
-  end $g$
-  $q$, 'P0001', 'retired_staff_role_rows_exist');
+  perform pg_temp.expect_error((select s from supabase_migrations.schema_migrations, unnest(statements) s
+    where version = '20261208110000' and s like '%retired_staff_role_rows_exist%'), 'P0001', 'retired_staff_role_rows_exist');
 end $$;
 update public.staff set role = 'sale' where id = '94000000-0000-4000-a000-000000000003';
 do $$ begin
