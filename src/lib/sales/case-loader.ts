@@ -12,6 +12,7 @@ import { todayInBangkok } from "./date";
 import { houseLabel } from "./house-label";
 import { caseListRowSchema, type SalesCase } from "./models";
 import { bkpWorkflow } from "./bkp-workflow";
+import { hasPrice, liveContract } from "./document-rules";
 import { taskContext } from "./task-context";
 import { designFacts } from "./tasks";
 
@@ -58,8 +59,8 @@ export async function loadCaseData(supabase: Supabase, sale: SalesCase) {
   const pending = finance?.pending.length ?? 0;
   const rows = (agreement?.instalments ?? []).filter(row => row.is_active).sort((a, b) => a.position - b.position);
   const row = rows.find(item => item.balance?.outstanding_cents !== "0");
-  const contract = agreement?.documents.find(doc => doc.kind === "contract" && ["draft", "awaiting_signature", "signed"].includes(doc.state));
-  const quotations = agreement?.documents.filter(doc => doc.kind === "quotation" && doc.payload.price_set !== false && BigInt(doc.payload.total_cents ?? "0") > BigInt(0)) ?? [];
+  const contract = agreement && liveContract(agreement.documents);
+  const quotations = agreement?.documents.filter(doc => doc.kind === "quotation" && hasPrice(doc.payload)) ?? [];
   const net = sale.brand === "BAAN_KUNAPAP" && !contract ? null : sale.net_price_cents ?? null;
   const due = sale.brand === "TARAVILLE" ? dueNote({ status: sale.status, summary: reservation?.summary ?? null, bookingReceived: reservation?.booking_received_cents ?? "0",
     instalment: row ? { label: row.label, outstanding_cents: row.balance?.outstanding_cents ?? row.net_cents, due_date: row.due_date } : null }) : null;

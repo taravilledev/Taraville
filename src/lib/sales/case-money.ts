@@ -1,5 +1,6 @@
 import type { AgreementDetail } from "./agreement-models";
 import { collectionTotals } from "./collection-totals";
+import { liveContract } from "./document-rules";
 import { reportRows } from "./finance-collection";
 import type { FinancialDetail } from "./financial-models";
 import type { SalesCase } from "./models";
@@ -21,7 +22,7 @@ const atLeastZero = (amount: bigint) => amount > ZERO ? amount : ZERO;
 function bkpValue({ finance, agreement, summary }: Input): Pick<CaseMoney, "label" | "value" | "parts"> {
   const fee = finance.design_plan?.total_cents ?? null;
   if (summary.net === null) return fee && fee !== "0" ? { label: "ค่าออกแบบ (ยังไม่มีมูลค่าสัญญา)", value: fee } : { label: "มูลค่าโครงการ", value: null };
-  const isSeparate = agreement.documents.some(doc => doc.kind === "contract" && ["draft", "awaiting_signature", "signed"].includes(doc.state) && doc.payload.design_fee_separate === true);
+  const isSeparate = liveContract(agreement.documents)?.payload.design_fee_separate === true;
   return isSeparate && fee ? { label: "มูลค่าโครงการ", value: (BigInt(summary.net) + BigInt(fee)).toString(), parts: { construction: summary.net, design: fee } }
     : { label: "มูลค่าโครงการ", value: summary.net };
 }

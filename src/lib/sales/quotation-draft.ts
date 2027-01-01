@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { AgreementDetail } from "./agreement-models";
 import { quotationPaperSchema, type quotationInputSchema } from "./agreement-inputs";
 import { todayInBangkok } from "./date";
+import { hasPrice } from "./document-rules";
 import type { CustomerSnapshot, SalesCase } from "./models";
 import { formatMoney, parseMoney } from "./money";
 import { latestOf } from "./paper-customer";
@@ -31,10 +32,10 @@ export function startQuotation(sale: SalesCase, saved?: Saved, designArea?: stri
     if (typeof kept === "string" || typeof kept === "number") return String(kept);
     return (key === "usable_area" && designArea && String(Number(designArea))) || brief[key] || (key === "stories" ? "1" : ["bedrooms", "kitchens", "bathrooms"].includes(key) ? "0" : "");
   };
-  const hasPrice = !!saved?.total_cents && saved.total_cents !== "0" && saved.price_set !== false;
+  const isPriced = !!saved && hasPrice(saved);
   return {
     house: Object.fromEntries(houseFields.map(({ key }) => [key, house(key)])) as QuotationDraft["house"],
-    price: hasPrice && saved.design_fee_separate ? formatMoney(saved.total_cents!).replaceAll(",", "") : "", isUnpriced: !!saved && !hasPrice,
+    price: isPriced && saved.design_fee_separate ? formatMoney(saved.total_cents!).replaceAll(",", "") : "", isUnpriced: !!saved && !isPriced,
     specs: saved?.spec_rows ?? materialItems.map(item => ({ item, detail: "", note: "" })), exclusions: saved?.exclusions ?? [], description: saved?.description === saved?.house?.model ? "" : saved?.description ?? "",
     paper: {
       schema_version: 1, customer_name: latestOf(paper?.customer_name, customer?.full_name, then?.full_name) ?? customer?.full_name ?? sale.customer_name,

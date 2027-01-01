@@ -45,7 +45,7 @@ async function SlipContent({ params, searchParams }: Props) {
   if (!access?.view) return <AppShell staff={staff}>
     <ForbiddenNotice need="ดูใบเบิกได้เฉพาะผู้ที่ได้รับสิทธิ์งานสต็อก" ask="ขอให้ผู้บริหารตั้งสิทธิ์ให้" backHref="/dashboard" backLabel="กลับหน้าหลัก" />
   </AppShell>;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!isUuid(id)) notFound();
   const slip = await stockSlip(supabase, id);
   if (!slip) notFound();
   const where = slip.site_name ? `${slip.project_code} · ${slip.site_name}` : slip.project_code;

@@ -5,6 +5,7 @@ import type { Refund } from "./refund-models";
 import { isBookingDue, isBookingPaid, type Reservation } from "./reservation-models";
 import type { TaskContext } from "./tasks";
 import { billingNoteReadiness } from "./billing-note";
+import { hasPrice } from "./document-rules";
 import { downPlan } from "./down-plan";
 import { isTransferRow, transferDay } from "./transfer-day";
 
@@ -51,7 +52,7 @@ export function taskContext({ sale, finance, agreement, refunds, staffId, closeo
     pendingPaymentIds: finance?.pending.map(payment => payment.id) ?? [],
     receipts: finance?.documents.filter(doc => doc.kind === "receipt").map(doc => ({ id: doc.id, state: doc.state })) ?? [],
     quotations: agreement?.documents.filter(doc => doc.kind === "quotation").map(doc => ({
-      id: doc.id, state: doc.state, hasPrice: BigInt(doc.payload.total_cents ?? "0") > BigInt(0) && doc.payload.price_set !== false,
+      id: doc.id, state: doc.state, hasPrice: hasPrice(doc.payload),
     })) ?? [],
     contracts: agreement?.documents.filter(doc => doc.kind === "contract").map(doc => ({
       id: doc.id, state: doc.state, hasSeparateDesignFee: doc.payload.design_fee_separate === true,

@@ -2,6 +2,7 @@ import { phoneBarSpaceClass, shellClass, shellFooterClass, shellMainClass } from
 import { Suspense, type ReactNode } from "react";
 import { Building2 } from "lucide-react";
 import { navMenu } from "@/lib/nav";
+import { CopyrightYear } from "@/components/copyright-year";
 import { stockAccess } from "@/lib/stock/access";
 import { serverClient } from "@/lib/supabase/server";
 import { newEnquiryCount } from "@/lib/walkin/enquiry-queries";
@@ -27,7 +28,7 @@ async function Sidebar({ staff, hasPhoneBar }: { staff: Staff; hasPhoneBar: bool
 // isLoading: the streaming fallback of a sidebar page, before staff is known.
 export function AppShell({ children, staff, wide, focus, isDocument, isLoading }: { children: ReactNode; staff?: Staff; wide?: boolean; focus?: boolean; isDocument?: boolean; isLoading?: boolean }) {
   const main = <main id="main-content" tabIndex={-1} className={wide ? `${shellMainClass} min-[1024px]:w-[min(100%-80px,1280px)] min-[1180px]:w-[min(100%-80px,1280px)]` : shellMainClass}>{children}</main>;
-  const footer = <footer className={shellFooterClass}>Taraville Group · ธาราวิลล์ · บ้านคุณภาพ © 2026</footer>;
+  const footer = <footer className={shellFooterClass}>Taraville Group · ธาราวิลล์ · บ้านคุณภาพ © <CopyrightYear /></footer>;
   if ((staff || isLoading) && !focus) return <div data-slot="app-shell" className={`${shellClass} md:flex-row dense ${isDocument ? "" : phoneBarSpaceClass}`} lang="th">
     {SKIP_LINK}
     {staff ? <Suspense fallback={<SidebarSkeleton />}><Sidebar staff={staff} hasPhoneBar={!isDocument} /></Suspense> : <SidebarSkeleton />}

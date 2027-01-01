@@ -17,7 +17,7 @@ function load(path: string, imports: Record<string, unknown> = {}) {
 }
 const money = load("./money.ts");
 const models = load("./models.ts");
-const tasks = load("./tasks.ts");
+const tasks = load("./tasks.ts", { "./document-rules": load("./document-rules.ts") });
 const css = { default: {} };
 const utils = load("../utils.ts");
 const ui = (file: string, imports: Record<string, unknown> = {}) => load(`../../components/${file}`, { "@/lib/utils": utils, ...imports });

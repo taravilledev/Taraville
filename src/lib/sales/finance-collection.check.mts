@@ -15,7 +15,7 @@ function load(path: string, imports: Record<string, unknown> = {}) {
     { exports, require: (name: string) => imports[name] ?? require(name) });
   return exports;
 }
-const money = load("./money.ts"); const tasks = load("./tasks.ts");
+const money = load("./money.ts"); const tasks = load("./tasks.ts", { "./document-rules": load("./document-rules.ts") });
 const models = load("./models.ts");
 const { financialSchema } = load("./financial-models.ts", { "./models": models, "./billing-note": load("./billing-note.ts", { "./money": money }) }) as typeof import("./financial-models");
 const paper = load("./contract-paper.ts");

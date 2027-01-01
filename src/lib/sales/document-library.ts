@@ -1,5 +1,6 @@
 import type { StatusTone } from "@/components/status";
 import type { AgreementDetail } from "./agreement-models";
+import { hasPrice, liveContract } from "./document-rules";
 import type { FinancialDetail } from "./financial-models";
 import type { SalesCase } from "./models";
 
@@ -23,7 +24,7 @@ export type LibraryDocument = { id: string; title: string; group: DocumentGroup;
 type AgreementSource = { documents: (Pick<AgreementDetail["documents"][number], "id" | "kind" | "state" | "number" | "parent_id" | "revision"> & {
   payload: Pick<AgreementDetail["documents"][number]["payload"], "price_set" | "total_cents" | "text_addendum" | "contract_number"> })[] };
 export function documentLibrary(finance: Pick<FinancialDetail, "documents">, agreement: AgreementSource, brand: SalesCase["brand"]): LibraryDocument[] {
-  const live = agreement.documents.findLast(doc => doc.kind === "contract" && ["draft", "awaiting_signature", "signed"].includes(doc.state));
+  const live = liveContract(agreement.documents);
   const quotes = agreement.documents.filter(doc => doc.kind === "quotation" && doc.state !== "cancelled");
   const selectedQuote = live?.parent_id ?? quotes.findLast(doc => doc.state === "accepted")?.id ?? quotes.at(-1)?.id;
   // Taraville papers have no revision: a new one of the same kind takes the place of the one before it.
@@ -41,7 +42,7 @@ export function documentLibrary(finance: Pick<FinancialDetail, "documents">, agr
     const kind = kinds[doc.kind];
     if (!kind) return [];
     const detail = agreement.documents.find(item => item.id === doc.id);
-    const estimate = doc.kind === "quotation" && (detail?.payload.price_set === false || detail?.payload.total_cents === "0");
+    const estimate = doc.kind === "quotation" && !!detail && !hasPrice(detail.payload);
     const history = doc.state === "cancelled" || (doc.kind === "contract" && doc.id !== live?.id && !["signed", "awaiting_signature"].includes(doc.state))
       || (doc.kind === "quotation" && doc.id !== selectedQuote) || (newest.has(doc.kind) && newest.get(doc.kind)?.id !== doc.id);
     return [{ id: doc.id, title: detail?.payload.text_addendum ? "บันทึกข้อตกลงแนบท้ายสัญญา" : doc.kind === "contract" && brand === "TARAVILLE" ? "สัญญาจะซื้อจะขาย" : kind.title, group: kind.group, number: doc.number, date: doc.document_date,

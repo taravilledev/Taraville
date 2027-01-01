@@ -18,7 +18,7 @@ function load(path: string, imports: Record<string, unknown> = {}) {
 const money = load("./money.ts");
 const fees = load("./design-fees.ts");
 const dates = load("./date.ts");
-const tasks = load("./tasks.ts") as typeof import("./tasks");
+const tasks = load("./tasks.ts", { "./document-rules": load("./document-rules.ts") }) as typeof import("./tasks");
 const utils = load("../utils.ts");
 const ui = (file: string, imports: Record<string, unknown> = {}) => load(`../../components/${file}`, { "@/lib/utils": utils, ...imports });
 const app = (file: string, imports: Record<string, unknown> = {}) => load(`../../app/(backoffice)/sales/[id]/${file}`, imports);

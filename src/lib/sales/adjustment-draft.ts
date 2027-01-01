@@ -27,11 +27,6 @@ export function typedCents(value: string): string | null {
 const ZERO = BigInt(0);
 const sum = (values: string[]) => values.reduce((total, value) => total + BigInt(value), ZERO);
 
-/** Money in hand: received less paid back, as the database counts it when a project closes. */
-export function moneyInHand(payments: { amount_cents: string; totals: Record<string, string> }[]): string {
-  return (sum(payments.map(row => row.amount_cents)) - sum(payments.map(row => row.totals.refunded_cents ?? "0"))).toString();
-}
-
 /** The four amounts of a closing agreement (`sales_close_case`). `retained` is null while its amount is not typed yet. */
 export function closingAmounts(received: string, retained: string | null): Pick<Adjustment, "retained_cents" | "received_cents" | "remaining_cents" | "refund_due_cents"> {
   if (retained === null) return { received_cents: received };
