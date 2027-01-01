@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { firstClauseNumber, missedCountGap, splitClauses } from "@/lib/sales/contract-clauses";
-import { annexText, dashedId, hasBuyerAddress, splitItems, type PaperField, type PaperValues } from "@/lib/sales/contract-form";
+import { annexText, dashedId, hasBuyerAddress, splitItems, usableAreaOf, type PaperField, type PaperValues } from "@/lib/sales/contract-form";
 import { addMonths, ageOn, formatDate, formatLongDate } from "@/lib/sales/date";
 import { formatMoney } from "@/lib/sales/money";
 import type { SummaryPayload } from "./booking-summary-paper";
@@ -82,7 +82,7 @@ export function ContractFormPaper({ facts, values, controls = printed }: { facts
         {" "}โทรศัพท์ {place("phone")} ซึ่งต่อไปในสัญญานี้เรียกว่า “<strong>ผู้จะซื้อ</strong>” อีกฝ่ายหนึ่ง
         ทั้งสองฝ่ายตกลงทำสัญญาจะซื้อจะขาย {place("object")} ซึ่งต่อไปในสัญญานี้เรียกว่า “ทรัพย์สิน” คือ</p>
       <p className={styles.indent} data-open>ข้อ 1. ที่ดินโฉนดเลขที่ {place("deed_no")} เนื้อที่ {place("land_area")} ตร.ว. พร้อม {link("sale", "model", <Value>{detail(summary, "model")}</Value>)}
-        {" "}พื้นที่ใช้สอย {link("sale", "usable_area", <Value>{detail(summary, "usable_area") || String(summary.house?.usable_area_m2 ?? "")}</Value>)} ตร.ม.
+        {" "}พื้นที่ใช้สอย {link("sale", "usable_area", <Value>{usableAreaOf(summary)}</Value>)} ตร.ม.
         โครงการ {project("name", summary.development)} แปลงที่ {link("unit", "unit", <Value>{summary.plot}</Value>)} ตั้งอยู่เลขที่ {place("house_no")} หมู่ที่ {place("moo")}
         {" "}ซอย {project("location_soi", location.soi)} ถนน {project("location_road", location.road)} ตำบล/แขวง {project("location_subdistrict", location.subdistrict)}
         {" "}อำเภอ/เขต {project("location_district", location.district)} จังหวัด {project("location_province", location.province)} จำนวน {place("house_count")} หลัง</p>
