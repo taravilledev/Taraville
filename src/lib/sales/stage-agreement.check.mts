@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-// @ts-expect-error node runs this file directly and needs the .ts extension
-import { projectProgress, type NextStepInput } from "./case-progress.ts";
-// @ts-expect-error node runs this file directly and needs the .ts extension
-import { bkpOverviewStage, bkpOverviewStages, bkpWorkflow } from "./bkp-workflow.ts";
+import { loadWith } from "../load-for-check.mjs";
+import type { NextStepInput } from "./case-progress";
+
+const load = loadWith({});
+const { projectProgress } = load("lib/sales/case-progress.ts") as typeof import("./case-progress");
+const { bkpOverviewStage, bkpOverviewStages, bkpWorkflow } = load("lib/sales/bkp-workflow.ts") as typeof import("./bkp-workflow");
 
 type Finance = Parameters<typeof bkpWorkflow>[0];
 type Doc = Parameters<typeof bkpWorkflow>[1]["documents"][number];
@@ -13,7 +15,7 @@ const base: NextStepInput = { brand: "BAAN_KUNAPAP", status: "draft", can: {}, h
   quotations: { offered: 0, accepted: 0 }, contract: "none", instalment: null };
 
 // The money report follows a project up to its payments; the handover after them is a stage of the project only (ADR 0097).
-assert.deepEqual(projectProgress(base)?.steps, [...names, "ส่งมอบบ้าน"]);
+assert.deepEqual([...projectProgress(base)!.steps], [...names, "ส่งมอบบ้าน"]);
 assert.deepEqual(Object.values(bkpOverviewStages), names);
 
 const plan = { tier: "under150", usable_area: "120", total_cents: "1200000", instalments: ["350000", "350000", "500000"], note: "" };

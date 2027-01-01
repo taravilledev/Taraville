@@ -4,13 +4,10 @@ import { loadWith } from "../load-for-check.mjs";
 
 const load = loadWith({});
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
-const { amendProblem, amendTotals, cancelText, closingAmounts, moneyInHand, retainedFor, scheduleChange, typedCents } = load("lib/sales/adjustment-draft.ts") as typeof import("./adjustment-draft");
+const { amendProblem, amendTotals, cancelText, closingAmounts, retainedFor, scheduleChange, typedCents } = load("lib/sales/adjustment-draft.ts") as typeof import("./adjustment-draft");
 
 assert.equal(typedCents("1,250.5"), "125050");
 for (const wrong of ["", "abc", "-1", "1.234"]) assert.equal(typedCents(wrong), null, `"${wrong}" is not an amount`);
-
-// Money in hand is received less paid back; money only promised back is still in hand.
-assert.equal(moneyInHand([{ amount_cents: "10000", totals: { refunded_cents: "2500", reserved_refund_cents: "1000" } }, { amount_cents: "500", totals: {} }]), "8000");
 
 // Closing: the company is owed more, owed exactly what it has, or gives some back. One of the two is always zero.
 assert.deepEqual(plain(closingAmounts("8000", "10000")), { retained_cents: "10000", received_cents: "8000", remaining_cents: "2000", refund_due_cents: "0" });

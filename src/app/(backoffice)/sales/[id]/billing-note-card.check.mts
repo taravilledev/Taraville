@@ -51,7 +51,8 @@ assert.match(cancelled, /เปิดดูและพิมพ์/);
 const noRight = card({ canIssue: false, notes: [note(5, "issued")] });
 assert.match(noRight, /บัญชีของคุณออกใบวางบิลไม่ได้/);
 assert.match(noRight, /เปิดดูและพิมพ์/);
-assert.doesNotMatch(noRight, /billing-note"|tasks\/cancel/);
+assert.doesNotMatch(noRight, issueLink);
+assert.doesNotMatch(noRight, /cancel-billing-note/);
 
 const nothing = card({ status: "reserved", isIssuerReady: false, accounts: [], isExecutive: true });
 assert.match(nothing, /ขาดอีก 3 อย่าง/);

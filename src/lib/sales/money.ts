@@ -62,3 +62,8 @@ export function downInstalments(downCents: string, count: number) {
   const each = total / BigInt(count);
   return { each: each.toString(), last: (total - each * BigInt(count - 1)).toString() };
 }
+
+/** Money in hand: received less paid back, as the database counts it when a project closes. */
+export function moneyInHand(payments: { amount_cents: string; totals: Record<string, string> }[]): string {
+  return payments.reduce((total, row) => total + BigInt(row.amount_cents) - BigInt(row.totals.refunded_cents ?? "0"), ZERO).toString();
+}

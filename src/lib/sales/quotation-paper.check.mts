@@ -35,7 +35,7 @@ const feeLine = (free: boolean) => renderToStaticMarkup(createElement(QuotationC
 assert.ok(feeLine(true).includes("ออกแบบให้โดยไม่คิดค่าใช้จ่าย") && !feeLine(true).includes("ค่าออกแบบเรียกเก็บแยก"));
 assert.ok(feeLine(false).includes("ค่าออกแบบเรียกเก็บแยก"));
 assert.ok(!html.includes("ผู้ว่าจ้าง"), "Quotation uses manager/proposer signatures, not contract signatures");
-assert.ok(!html.includes("Synthetic manager"), "No invented manager default");
+assert.match(html, /<p>\(\s+\)<\/p><p>ผู้จัดการ<\/p>/, "Without a manager the line stays empty, no name is made up");
 console.log("PASS: paper validation, legacy compatibility, quotation fields/signatures and escaped print content");
 
 const loadReal = loadWith({ "@/components/confirm-dialog": { useConfirm: () => ({ confirm: async () => true, confirmDialog: null }) },

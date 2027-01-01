@@ -2,7 +2,7 @@ import type { FinancialDetail } from "./financial-models";
 import type { AgreementDetail } from "./agreement-models";
 import type { SalesCase } from "./models";
 import { findTask, taskHref, type Task } from "./tasks";
-import { formatMoney } from "./money";
+import { formatMoney, moneyInHand } from "./money";
 import { formatDate } from "./date";
 
 export type CollectionFilter = "ready" | "payment" | "acceptance" | "complete";
@@ -94,8 +94,7 @@ export function designOwed(status: SalesCase["status"], finance: FinancialDetail
 }
 
 export function collectionSummary(finance: FinancialDetail, agreement: AgreementDetail, closeoutRemaining?: string, isClosed = false) {
-  const designReceived = finance.payments.filter(payment => payment.kind === "design_fee")
-    .reduce((sum, payment) => sum + BigInt(payment.amount_cents) - BigInt(payment.totals.refunded_cents ?? "0"), BigInt(0));
+  const designReceived = BigInt(moneyInHand(finance.payments.filter(payment => payment.kind === "design_fee")));
   const active = agreement.instalments.filter(row => row.is_active);
   const isDesignIncluded = !isClosed && hasDesignIncludedInSignedContract(agreement);
   return {

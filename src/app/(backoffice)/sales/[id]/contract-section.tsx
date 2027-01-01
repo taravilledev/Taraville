@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { bkpWorkflow } from "@/lib/sales/bkp-workflow";
+import { acceptedQuotations } from "@/lib/sales/contract-draft";
 import { formatMoney } from "@/lib/sales/money";
 import { findTask, type TaskName } from "@/lib/sales/tasks";
 import type { AgreementDetail } from "@/lib/sales/agreement-models";
@@ -26,8 +27,7 @@ export function ContractSection({ data, contractTemplate, isExecutive = false }:
   const { sale, finance, agreement, tasks } = data;
   if (!finance || !agreement) return null;
   const contract = bkpWorkflow(finance, agreement).contract;
-  const accepted = agreement.documents.filter(doc => doc.kind === "quotation" && doc.state === "accepted"
-    && doc.payload.price_set !== false && BigInt(doc.payload.total_cents ?? "0") > BigInt(0));
+  const accepted = acceptedQuotations(agreement);
   const reference = contract?.parent_id ? agreement.documents.find(doc => doc.id === contract.parent_id && doc.kind === "quotation") : undefined;
   const otherIssuedContracts = agreement.documents.filter(doc => doc.kind === "contract" && doc.id !== contract?.id
     && ["awaiting_signature", "signed"].includes(doc.state));

@@ -1,21 +1,10 @@
 // The lists must show the same stage as the project page, also while a paid-up or closed project still owes its design fee.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { runInNewContext } from "node:vm";
-import ts from "typescript";
-import type { caseWork as CaseWork } from "./case-work";
-// @ts-expect-error node runs this file directly and needs the .ts extension
-import * as progress from "./case-progress.ts";
-// @ts-expect-error node runs this file directly and needs the .ts extension
-import * as tasks from "./tasks.ts";
+import { loadWith } from "../load-for-check.mjs";
 
-const loaded: { caseWork?: typeof CaseWork } = {};
-runInNewContext(ts.transpileModule(readFileSync(new URL("./case-work.ts", import.meta.url), "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
-{ exports: loaded, require: (name: string) => name === "./tasks" ? tasks : progress });
-const caseWork = loaded.caseWork!;
+const { caseWork } = loadWith({})("lib/sales/case-work.ts") as typeof import("./case-work");
 
-type Facts = Parameters<typeof CaseWork>[1];
+type Facts = Parameters<typeof import("./case-work")["caseWork"]>[1];
 const input: Facts["input"] = { hasNetPrice: true, hasDesignPlan: true, hasSummary: false, hasBookingContract: false, isPlotTaken: false, isHouseFinished: false, hasSettlement: false,
   isBookingPaid: false, isBookingDue: true, pendingPayments: 0, refundsToAct: 0, plotHeld: false, isSettled: true, hasHandover: false, canComplete: true,
   quotations: { offered: 0, accepted: 1 }, contract: "signed", instalment: null, design: undefined };

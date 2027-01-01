@@ -1,9 +1,6 @@
 // Utility class sets shared by the case workspace sections (was workspace-section.module.css).
 
 export const section = "grid min-w-0 gap-4"
-export const header =
-  "flex flex-wrap items-start justify-between gap-3 [&_h2]:m-0 [&_h2]:text-lg [&_p]:m-0 [&_p]:mt-2 [&_p]:text-sm [&_p]:text-muted-foreground " +
-  `[&_a]:py-2 [&_a]:text-primary [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-3 [&_a:focus-visible]:outline-primary`
 const surface = "min-w-0 rounded-md border bg-card p-5 [overflow-wrap:anywhere] max-[640px]:p-4"
 export const card = `${surface} grid gap-4 [&_:is(h3,p)]:m-0 [&_h3]:text-md [&_h3]:font-semibold`
 export const current = "border-t-[3px] border-t-primary"

@@ -120,5 +120,8 @@ const paidInvoice = renderToStaticMarkup(createElement(TaravilleMoney, { data: {
   agreement: { ...data.agreement!, instalments: [{ ...invoicedRow, label: "วันทำสัญญา", invoice_document_id: paidId, balance: { ...invoicedRow.balance!, outstanding_cents: "0" } }] } } }));
 assert.doesNotMatch(paidInvoice, /id="waiting"/, "A paid invoice waits for nothing");
 assert.match(paidInvoice, new RegExp(`ประวัติใบแจ้งชำระ \\(1\\).*href="/sales/documents/${paidId}".*ใบแจ้งชำระ วันทำสัญญา`), "A paid invoice can still be opened");
-assert.doesNotMatch(legacyMoney, /aria-label="งวดและรับเงิน"|สรุปยอดโครงการ/, "Taraville does not use the BKP money workspace");
+for (const box of ['id="design-fees"', 'id="billing-notes"', 'aria-label="กรองสถานะรายการชำระ"']) {
+  assert.ok(render().includes(box), `${box} marks the BKP money page; when it changes there, change it here`);
+  assert.ok(!legacyMoney.includes(box), `Taraville does not use the BKP money workspace: ${box}`);
+}
 console.log("PASS: unified finance composition, pending-first, action/status/date hierarchy, permissions, actionable history and Taraville preservation");

@@ -3,6 +3,7 @@ import type { contractInputSchema } from "./agreement-inputs";
 import type { AgreementDetail } from "./agreement-models";
 import { emptyContractPaper, missingPaperFields, type ContractPaper } from "./contract-paper";
 import { todayInBangkok } from "./date";
+import { hasPrice } from "./document-rules";
 import type { SalesCase } from "./models";
 import { latestOf, type newerCustomer } from "./paper-customer";
 import { installmentAmounts } from "./money";
@@ -15,7 +16,7 @@ export type ContractDraft = { customer: { full_name: string; phone: string; site
 
 /** The quotations a contract may be written from: accepted, with a price. */
 export const acceptedQuotations = ({ documents }: AgreementDetail) => documents.filter(({ kind, state, payload }) => kind === "quotation" && state === "accepted"
-  && payload.price_set !== false && !!payload.total_cents && BigInt(payload.total_cents) > BigInt(0));
+  && hasPrice(payload));
 
 function basisPoints(value: string) {
   if (!/^(?:100|\d{1,2})(?:\.\d{1,2})?$/.test(value)) return 0;

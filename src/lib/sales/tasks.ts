@@ -1,6 +1,7 @@
 // Registry of the one-task-per-view pages at /sales/[id]?task=<name>[&row=<id>].
 // Pure on purpose: the next step, the task lists and the page guard all read this one function.
 import type { DesignFacts } from "./case-progress";
+import { isLive } from "./document-rules";
 export const taskLabels = {
   "edit-case": "แก้ข้อมูลการขาย", "edit-contact": "แก้ที่อยู่และเบอร์โทรลูกค้า", reserve: "ทำสัญญาจอง", design: "กำหนดค่าออกแบบ",
   "issue-quotation": "ออกใบเสนอราคา", "accept-quotation": "บันทึกลูกค้ายอมรับใบเสนอราคา", "prepare-contract": "เตรียมสัญญาสำหรับลงนาม",
@@ -83,7 +84,7 @@ export function availableTasks(ctx: TaskContext): Task[] {
   if (brand === "BAAN_KUNAPAP") {
     if ((status === "contracted" || status === "completed") && can["financial.view"] && can["contract.amend"])
       for (const doc of ctx.contracts.filter(item => item.state === "signed")) add("contract-addendum", doc.id);
-    const hasContract = ctx.contracts.some(item => ["draft", "awaiting_signature", "signed"].includes(item.state));
+    const hasContract = ctx.contracts.some(item => isLive(item.state));
     const hasLockedContract = ctx.contracts.some(item => ["awaiting_signature", "signed"].includes(item.state));
     if (prepare && ctx.design.canChange) add("design");
     if (canCollectDesign(ctx)) {

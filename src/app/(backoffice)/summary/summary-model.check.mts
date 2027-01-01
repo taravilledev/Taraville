@@ -18,7 +18,7 @@ const model = load("./summary-model.ts", {
   "../../../lib/sales/collection-totals": totals,
   "./summary-cost": cost,
   "../../../lib/sales/money": load("../../../lib/sales/money.ts"),
-  "../../../lib/sales/bkp-workflow": load("../../../lib/sales/bkp-workflow.ts"),
+  "../../../lib/sales/bkp-workflow": load("../../../lib/sales/bkp-workflow.ts", { "./document-rules": load("../../../lib/sales/document-rules.ts"), "./money": load("../../../lib/sales/money.ts") }),
   "../../../lib/walkin/lead-csv": load("../../../lib/walkin/lead-csv.ts", {
     "./lead-stage": load("../../../lib/walkin/lead-stage.ts"),
     "./survey-questions": load("../../../lib/walkin/survey-questions.ts"),
@@ -70,7 +70,7 @@ assert.deepEqual(codes({ stage: "money", money: "overdue" }), []);
 assert.deepEqual(codes({ money: "unbilled" }), ["BKP-141"]);
 assert.deepEqual(codes({ money: "closeout" }), ["BKP-144"]);
 
-const { bkpOverviewStage, bkpWorkflow } = load("../../../lib/sales/bkp-workflow.ts") as typeof import("../../../lib/sales/bkp-workflow");
+const { bkpOverviewStage, bkpWorkflow } = load("../../../lib/sales/bkp-workflow.ts", { "./document-rules": load("../../../lib/sales/document-rules.ts"), "./money": load("../../../lib/sales/money.ts") }) as typeof import("../../../lib/sales/bkp-workflow");
 const finance: Parameters<typeof bkpWorkflow>[0] = {
   case_id: "case", version: 1, issuer_ready: true, can_change_design: true, payments: [], pending: [], documents: [],
   design_bills: [], design_legacy_received_cents: "0", design_legacy_has_payments: false,

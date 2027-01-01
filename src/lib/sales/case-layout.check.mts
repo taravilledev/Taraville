@@ -17,7 +17,7 @@ function load(path: string, imports: Record<string, unknown> = {}) {
 }
 const money = load("./money.ts");
 const models = load("./models.ts");
-const tasks = load("./tasks.ts");
+const tasks = load("./tasks.ts", { "./document-rules": load("./document-rules.ts") });
 const css = { default: {} };
 const utils = load("../utils.ts");
 const ui = (file: string, imports: Record<string, unknown> = {}) => load(`../../components/${file}`, { "@/lib/utils": utils, ...imports });
@@ -119,7 +119,11 @@ assert.equal(nav.taskReturnTab("confirm-payment", true), "money");
 assert.equal(nav.taskReturnTab("contract-addendum", true), "contract");
 assert.equal(nav.taskReturnTab("booking-summary", false), "summary");
 for (const [brand, tabs] of Object.entries(nav.stageTabs)) assert.equal(tabs.length, projectSteps(brand as "TARAVILLE").length, "One tab for every stage");
-for (const [anchor, tab] of Object.entries(nav.movedCards)) assert.ok(trvTabs.includes(tab!), `#${anchor} of the old shared tab still lands on a tab`);
+// Links people kept: this list never gets shorter.
+for (const [anchor, tab] of Object.entries({ summary: "summary", booking: "booking", "sale-contract": "sale-contract", "down-payments": "down", "down-plan": "down", transfer: "transfer" })) {
+  assert.equal(nav.movedCards[anchor], tab, `#${anchor} of the old shared tab still opens its card`);
+  assert.ok(trvTabs.includes(nav.movedCards[anchor]), `${tab} is a tab of the project page`);
+}
 assert.equal((moneyHtml.match(/id="design-fees"/g) ?? []).length, 1);
 assert.ok(!moneyHtml.includes("ความต้องการบ้าน"));
 assert.ok(moneyHtml.includes("TEST-R1"), "Receipts are listed");

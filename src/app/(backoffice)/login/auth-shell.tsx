@@ -2,6 +2,7 @@ import { shellClass, shellFooterClass } from "@/components/app-shell-styles";
 import { skeletonClass, skeletonBlockClass, skeletonTitleClass, skeletonCardClass } from "@/components/page-skeleton-styles";
 import type { ReactNode } from "react";
 import Image from "next/image";
+import { CopyrightYear } from "@/components/copyright-year";
 import { COMPANIES } from "@/lib/walkin/companies";
 import { formCardClass } from "@/components/form-card";
 import { cn } from "@/lib/utils";
@@ -38,7 +39,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         {children}
       </section>
     </main>
-    <footer className={shellFooterClass}>Taraville Group · ธาราวิลล์ · บ้านคุณภาพ © 2026</footer>
+    <footer className={shellFooterClass}>Taraville Group · ธาราวิลล์ · บ้านคุณภาพ © <CopyrightYear /></footer>
   </div>;
 }
 

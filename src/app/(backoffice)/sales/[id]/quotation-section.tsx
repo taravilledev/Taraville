@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hasPrice } from "@/lib/sales/document-rules";
 import { formatMoney } from "@/lib/sales/money";
 import { formatDate } from "@/lib/sales/date";
 import { findTask, taskHref } from "@/lib/sales/tasks";
@@ -10,9 +11,8 @@ import { Status } from "@/components/status";
 import { buttonVariants } from "@/components/ui/button";
 
 type Document = AgreementDetail["documents"][number];
-const hasPrice = (doc: Document) => doc.payload.price_set !== false && BigInt(doc.payload.total_cents ?? "0") > BigInt(0);
-const status = (doc: Document) => doc.state === "cancelled" ? `ยกเลิกแล้ว${doc.cancel_reason ? ` · ${doc.cancel_reason}` : ""}` : doc.state === "accepted" ? "ลูกค้ายอมรับแล้ว" : !hasPrice(doc) ? "ยังไม่ระบุราคา" : "รอลูกค้ายอมรับ";
-const amount = (doc: Document) => hasPrice(doc) ? `${formatMoney(doc.payload.total_cents!)} บาท` : "ยังไม่ระบุราคา";
+const status = (doc: Document) => doc.state === "cancelled" ? `ยกเลิกแล้ว${doc.cancel_reason ? ` · ${doc.cancel_reason}` : ""}` : doc.state === "accepted" ? "ลูกค้ายอมรับแล้ว" : !hasPrice(doc.payload) ? "ยังไม่ระบุราคา" : "รอลูกค้ายอมรับ";
+const amount = (doc: Document) => hasPrice(doc.payload) ? `${formatMoney(doc.payload.total_cents!)} บาท` : "ยังไม่ระบุราคา";
 
 export function QuotationSection({ data }: { data: SummaryData }) {
   const { sale, agreement, tasks } = data;
@@ -21,7 +21,7 @@ export function QuotationSection({ data }: { data: SummaryData }) {
   const all = agreement.documents.filter(doc => doc.kind === "quotation").sort((a, b) => b.revision - a.revision);
   const documents = all.filter(doc => doc.state !== "cancelled");
   const latest = documents[0];
-  const accepted = documents.filter(doc => doc.state === "accepted" && hasPrice(doc));
+  const accepted = documents.filter(doc => doc.state === "accepted" && hasPrice(doc.payload));
   const acceptedOlder = accepted.filter(doc => doc.id !== latest?.id);
   const history = all.filter(doc => doc.id !== latest?.id && !acceptedOlder.some(item => item.id === doc.id));
   const issue = findTask(tasks, "issue-quotation", undefined);
@@ -29,7 +29,7 @@ export function QuotationSection({ data }: { data: SummaryData }) {
   const historyActions = history.filter(doc => findTask(tasks, "accept-quotation", doc.id)).length;
   const hint = !latest ? "เริ่มใบเสนอราคาจากข้อมูลลูกค้าและความต้องการบ้านของโครงการนี้"
     : accepted.length ? "มีฉบับที่ลูกค้ายอมรับแล้ว ไปดูสัญญาและดำเนินงานต่อได้"
-      : !hasPrice(latest) ? historyActions > 0
+      : !hasPrice(latest.payload) ? historyActions > 0
         ? "ฉบับล่าสุดยังไม่ระบุราคา เลือกฉบับก่อนที่มีราคาในประวัติเพื่อบันทึกลูกค้ายอมรับ หรือจัดทำฉบับใหม่พร้อมราคา"
         : "ฉบับล่าสุดยังไม่ระบุราคา ต้องจัดทำฉบับใหม่พร้อมราคาก่อนบันทึกลูกค้ายอมรับ"
         : "ตรวจใบเสนอราคาและข้อตกลงกับลูกค้า แล้วบันทึกเมื่อลูกค้ายอมรับพร้อมหลักฐาน";
@@ -40,7 +40,7 @@ export function QuotationSection({ data }: { data: SummaryData }) {
     {latest ? <article className={styles.latest} aria-labelledby="latest-quotation">
       <div className={styles.header}><div><p className={styles.eyebrow}>ฉบับล่าสุด · ฉบับที่ {latest.revision}</p>
         <h3 id="latest-quotation">{latest.number ?? "ใบเสนอราคา · ยังไม่มีเลขเอกสาร"}</h3></div>
-        <Status tone={latest.state === "accepted" ? "success" : hasPrice(latest) ? "waiting" : "progress"}>{status(latest)}</Status></div>
+        <Status tone={latest.state === "accepted" ? "success" : hasPrice(latest.payload) ? "waiting" : "progress"}>{status(latest)}</Status></div>
       <dl className={styles.facts}>
         <div><dt>ยอดเสนอ</dt><dd className={styles.amount}>{amount(latest)}</dd></div>
         {latest.payload.house && <div><dt>แบบบ้าน</dt><dd>{latest.payload.house.model} · {latest.payload.house.usable_area} ตร.ม.</dd></div>}
@@ -51,7 +51,7 @@ export function QuotationSection({ data }: { data: SummaryData }) {
         <div className={styles.actions}>{open(latest)}
           {accept(latest, !accepted.length)}
           {issue && <Link className={!accepted.length && !acceptTask ? buttonVariants({ size: "auto" }) : buttonVariants({ variant: "outline", size: "auto" })} href={taskHref(sale.id, issue.name)} prefetch={false}>
-            {!hasPrice(latest) ? "จัดทำฉบับใหม่พร้อมราคา" : "ออกฉบับแก้ไข"}</Link>}
+            {!hasPrice(latest.payload) ? "จัดทำฉบับใหม่พร้อมราคา" : "ออกฉบับแก้ไข"}</Link>}
           {accepted.length > 0 && <Link className={buttonVariants({ variant: "outline", size: "auto" })} href={`/sales/${sale.id}?tab=contract`} prefetch={false}>ไปสัญญา</Link>}
         </div>
         {issue && <p className="text-sm text-muted-foreground">ฉบับใหม่เริ่มจากข้อมูลฉบับล่าสุด โดยเก็บฉบับเดิมไว้</p>}

@@ -3,8 +3,9 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
-// @ts-expect-error Node runs this check directly.
-import { taskNames } from "../../src/lib/sales/tasks.ts";
+import { loadWith } from "../../src/lib/load-for-check.mjs";
+
+const { taskNames } = loadWith()("lib/sales/tasks.ts") as typeof import("../../src/lib/sales/tasks");
 
 // Checks the manual without a browser or AI. Run from the repo root:
 //   node scripts/manual/check.mts           every picture is used, every bold label is still on a screen in the page's `covers`, every project task has a page

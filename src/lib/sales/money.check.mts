@@ -7,13 +7,15 @@ const exports: Record<string, unknown> = {};
 runInNewContext(ts.transpileModule(readFileSync(new URL("./money.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText, { exports }, { timeout: 1000 });
-const { parseMoney, formatMoney, netSalePrice, installmentAmounts, downInstalments, overLoanTax } = exports as typeof import("./money");
+const { parseMoney, formatMoney, netSalePrice, installmentAmounts, downInstalments, moneyInHand, overLoanTax } = exports as typeof import("./money");
 assert.equal(parseMoney("3540000.01"), "354000001");
 assert.equal(formatMoney("354000001"), "3,540,000.01");
 for (const invalid of ["-1", "1.001", "NaN", "1e3", "1,000", "92233720368547758.08"]) assert.throws(() => parseMoney(invalid));
 assert.equal(netSalePrice("10000", "0", null), "0");
 assert.equal(netSalePrice(null, null, "100"), null);
 assert.throws(() => netSalePrice("100", null, "101"));
+// Money in hand is received less paid back; money only promised back is still in hand.
+assert.equal(moneyInHand([{ amount_cents: "10000", totals: { refunded_cents: "2500", reserved_refund_cents: "1000" } }, { amount_cents: "500", totals: {} }]), "8000");
 const schedule = [1000, 1800, 1800, 1800, 1800, 1800];
 const rows = installmentAmounts("10000000", schedule, "2500000");
 assert.equal(rows.at(-1)?.net, "0");

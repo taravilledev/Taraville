@@ -8,7 +8,7 @@ Read order for a fresh session: `AGENTS.md` → this file → `docs/delivery/wor
 
 - **Talk to the owner in Thai.**
 - Code, identifiers, comments, commit messages, ADRs, and specs you hand to other tools: **English**.
-- Pull requests: **ask the owner every time whether the PR should be Thai or English.**
+- Pull requests: **Thai**, without asking; English only when the owner says so.
 
 ## 1. When to stop and ask (risk tags)
 
@@ -48,7 +48,7 @@ Take the first rung of this ladder that works:
 6. Only then: the minimum new code, placed where the invariant belongs.
 
 - No unrequested abstractions, no interface with one implementation, no config for a value that never changes, no scaffolding "for later".
-- Deliberate simplification gets a comment: `// ponytail: <reason> — <upgrade path>`.
+- Deliberate simplification gets a comment: `// shortcut: <limit>, <when to upgrade>`.
 - **Never simplify away:** validation at trust boundaries, authorization, error handling that prevents data loss, security, accessibility basics, migration/rollback safety, concurrency protection, or anything explicitly requested.
 - Non-trivial logic (a branch, loop, parser, money or security path) leaves **one runnable check** behind — the smallest thing that fails if the logic breaks.
 
@@ -60,7 +60,7 @@ Verify at **the layer the user uses**, not the most convenient layer.
 - Changed UI → open it in a browser. `tsc`, `lint`, `build` passing only means it compiles.
 - **Say exactly which layers were not tested.** Never write a blanket "verified". Example: "tested at SQL level; not tested over HTTP because it is not deployed".
 - Report honestly: failing tests with their output, skipped steps as skipped, finished work plainly.
-- **Ask the owner before any browser-based test, every time, at the point where you would call the work done** (not while debugging mid-implementation). Offer: (1) you run it in a browser tool, (2) you give a checklist of steps + expected results for the owner to run, (3) skip. Choosing (2) or (3) means the work is **unverified**; any PR must then be opened as a **Draft**, and you never mark a PR ready yourself.
+- **Run every check that works on local or dev yourself, the browser included, without asking.** Ask first only when a test touches production, deletes data, or needs the owner's own account or device; give a checklist for that one. Anything not tested makes the work **unverified**: open the PR as a **Draft**, and never mark a PR ready yourself.
 
 ### Tests in this repo
 - Business-rule logic is checked with plain `node:assert` files named `*.check.mts`, run with `node <file>.check.mts`. **There is deliberately no test runner. Do not add one.** Check `package.json` before assuming `npm test` exists — it does not.
@@ -73,13 +73,13 @@ Verify at **the layer the user uses**, not the most convenient layer.
 - **Never** add `Co-Authored-By` lines, and never mention AI tools (Claude, Codex, ...) anywhere in commits or PRs.
 - Never write "tests pass" if you did not run them.
 - Commit format: `<type>(scope?): <imperative summary>`; types `feat fix refactor test docs chore build ci perf`. Subject says *what*, ≤ 72 characters. Body says *why*, only when there is a breaking change, a non-obvious decision (e.g. why `DROP` before `CREATE OR REPLACE`), or a reason not visible in the diff. Design reasoning belongs in an ADR, not the commit body.
-- PR (after asking Thai/English). Sections: Description (what and why, ticket) · Changes (real checklist) · Implementation (options weighed, skip if nothing debatable) · Verification (commands actually run + results, **and what was not tested and why**) · How to Test (steps for the reviewer — different from Verification, do not merge them) · Impact & Risks (regression, migration, compatibility, security, performance) · Screenshots (only if UI changed). A tiny PR (one file, no migration, no UI) needs only Description + Verification.
+- PR sections: Description (what and why, ticket) · Changes (real checklist) · Implementation (options weighed, skip if nothing debatable) · Verification (commands actually run + results, **and what was not tested and why**) · How to Test (steps for the reviewer — different from Verification, do not merge them) · Impact & Risks (regression, migration, compatibility, security, performance) · Screenshots (only if UI changed). A tiny PR (one file, no migration, no UI) needs only Description + Verification.
 
 ### Release (`dev → main`)
 
 Decided by the owner 2026-12-05 (#53). **The owner approves every release before any step below that leaves the machine** (push, PR merge, tag, GitHub Release, prod migration): show the exact command and wait for a yes.
 
-- **Version:** SemVer tag `vX.Y.Z` on the `main` merge commit, with a GitHub Release. The first tagged release is `v0.4.0` (the GitHub milestone of the same name; the user manual had already used v0.2.0 and v0.3.0 for untagged releases, so tags continue from there). While on `0.x`: new features bump the minor, fixes only bump the patch.
+- **Version:** SemVer tag `vX.Y.Z` on the `main` merge commit, with a GitHub Release. The first tagged release is `v0.4.0`. While on `0.x`: new features bump the minor, fixes only bump the patch.
 - **Steps:**
   1. **Back up production.** Every release, hotfixes too, even without a migration (decided by the owner 2026-12-27). Run `SUPABASE_WORKDIR=<checkout linked to production> bash scripts/backup-prod.sh <new folder outside the repository>`; it takes about three minutes and only reads. It must end with `Complete`; otherwise stop the release. Name the folder in the session log. The copy holds customer data and password hashes: never commit or share it, and delete old copies only on the owner's word. How to restore is at the top of the script.
   2. **Prod migrations first.** From a checkout of `origin/dev`, run `supabase migration list --linked`. Every local-only migration is applied to prod before the release, as its own approved step after its checks pass (#71 is the worked example). Never release code whose migrations are not on prod. The release before must keep working on the new database: it runs on it until the new code is live, and again after a rollback. List what could break it with `git diff <last tag> origin/dev -- supabase/migrations | grep -iE '^\+ *(drop |rename |alter table .*(drop|rename)|.*set not null)'`, read the replaced functions for anything they now refuse, and say in the approval request whether this release can be rolled back.

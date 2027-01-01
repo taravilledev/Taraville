@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
-// @ts-expect-error node runs this file directly and needs the .ts extension
-import { nextStep, type NextStepInput } from "./case-progress.ts";
-// @ts-expect-error node runs this file directly and needs the .ts extension
-import { availableTasks, findTask, taskLabels, taskNames, type TaskContext } from "./tasks.ts";
+import { loadWith } from "../load-for-check.mjs";
+import type { NextStepInput } from "./case-progress";
+import type { TaskContext } from "./tasks";
+
+const load = loadWith({});
+const { nextStep } = load("lib/sales/case-progress.ts") as typeof import("./case-progress");
+const { availableTasks, findTask, taskLabels, taskNames } = load("lib/sales/tasks.ts") as typeof import("./tasks");
 
 const keys = ["financial.view", "financial.prepare", "financial.confirm", "receipt.issue", "receipt.cancel", "contract.sign", "contract.cancel", "contract.amend",
   "billing.issue", "acceptance.record", "refund.request", "refund.approve", "refund.pay"];
