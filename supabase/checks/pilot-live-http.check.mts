@@ -278,7 +278,7 @@ console.log("PASS: concurrent privacy create/event contracts and anonymous denia
 console.log("Not production/legal approval, real Auth, browser/device or real-customer verification.");
 `;
 const result = spawnSync("docker", [
-  "run", "-i", "--pull=never", "--name", `taraville-walkin-live-http-check-${Date.now()}`,
+  "run", "-i", "--rm", "--pull=never", "--name", `taraville-walkin-live-http-check-${Date.now()}`,
   "--network", "container:supabase_rest_taraville-checks", "node:22-alpine", "node", "--input-type=module",
 ], { input: source, encoding: "utf8", timeout: 120000, maxBuffer: 1024 * 1024 });
 assert.ifError(result.error);

@@ -87,7 +87,7 @@ console.log("Local HTTP regression only; production authorization, Auth, browser
 `;
 
 const result = spawnSync("docker", [
-  "run", "-i", "--pull=never", "--name", `taraville-walkin-conflict-http-check-${Date.now()}`,
+  "run", "-i", "--rm", "--pull=never", "--name", `taraville-walkin-conflict-http-check-${Date.now()}`,
   "--network", "container:supabase_rest_taraville-checks",
   "node:22-alpine", "node", "--input-type=module",
 ], { input: source, encoding: "utf8", timeout: 20000, maxBuffer: 1024 * 1024 });
