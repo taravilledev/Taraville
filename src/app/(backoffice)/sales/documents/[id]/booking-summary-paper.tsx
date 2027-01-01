@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 import { downInstalments, formatMoney } from "@/lib/sales/money";
 import { formatDate } from "@/lib/sales/date";
+import { usableAreaOf } from "@/lib/sales/contract-form";
 import type { customerSnapshotSchema } from "@/lib/sales/models";
 import { cn } from "@/lib/utils";
 import { asPrinted, type PaperWord } from "./paper-word";
@@ -43,7 +44,6 @@ export function BookingSummaryPaper({ summary, customer, number, documentDate, w
   const down = summary.down_cents && summary.down_count ? downInstalments(summary.down_cents, summary.down_count) : null;
   const conditions = lines(summary.conditions);
   const freebies = lines(summary.freebies);
-  const usableArea = house?.usable_area_m2 != null ? word("plot", "house_model", house.usable_area_m2) : word("sale", "usable_area", detail(summary.details, "usable_area"));
   const amount = (key: "mortgage" | "booking" | "contract", cents: string | null | undefined) => <>{edit?.[key] ?? money(cents)} บาท</>;
   return <article className={cn(styles.paper, edit && "@container")}>
     <header className={styles.brand}><h1>ธาราวิลล์</h1><p>{word("project", "name", summary.development)}</p></header>
@@ -60,7 +60,7 @@ export function BookingSummaryPaper({ summary, customer, number, documentDate, w
     </dl>
     <section className={styles.block}><h2>แบบบ้าน</h2>
       <p>บ้าน {word("plot", "house_model", house?.storeys ?? "-")} ชั้น · ห้องนอน {word("plot", "house_model", house?.bedrooms ?? "-")} · ห้องน้ำ {word("plot", "house_model", house?.bathrooms ?? "-")}</p>
-      <p>พื้นที่ใช้สอย {usableArea} ตร.ม. · เนื้อที่ดิน {word("sale", "land_area", detail(summary.details, "land_area"))} ตร.ว.</p>
+      <p>พื้นที่ใช้สอย {word("sale", "usable_area", usableAreaOf(summary) || "-")} ตร.ม. · เนื้อที่ดิน {word("sale", "land_area", detail(summary.details, "land_area"))} ตร.ว.</p>
     </section>
     <section className={styles.block}><h2>ราคาขาย</h2>
       <table className={cn(styles.table, edit && typedTable)}><tbody>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 // @ts-expect-error Node runs this check directly.
-import { annexText, blankFields, dashedId, keptBlanks, paperInputSchema, paperProblem, paperValues, splitItems } from "./contract-form.ts";
+import { annexText, blankFields, dashedId, keptBlanks, paperInputSchema, paperProblem, paperValues, splitItems, usableAreaOf } from "./contract-form.ts";
 
 const customer = { full_name: "Synthetic Buyer", phone: "0800000000", address: "", nickname: "", salesperson: "Synthetic Seller" };
 const facts = { customer, property: null, form: null, development: "Synthetic Project", today: "2026-12-23" };
@@ -37,6 +37,10 @@ assert.deepEqual(kept({ seller: { ...full.seller, address_parts: { house_no: "1"
 assert.equal(kept({ property: null }).length, 6);
 assert.deepEqual([kept({ summary: { ...summary, down_cents: "100" } }), kept({ summary: { ...summary, down_cents: "100", down_count: 2 } })], [["summary.down_count"], ["summary.down_date"]]);
 assert.deepEqual([kept({ summary: { details: {}, house: { usable_area_m2: 90 } } }), kept({ contractText: " " })], [["sale.model"], ["text.clause"]]);
+
+// The booking summary and the contract print one area: what the sale agreed, and the house model's only while that is empty.
+const house = { usable_area_m2: 120 };
+assert.deepEqual([{ details: { usable_area: "125.5" }, house }, { details: { usable_area: "" }, house }, { details: {}, house: null }].map(usableAreaOf), ["125.5", "120", ""]);
 
 assert.deepEqual(splitItems("- a\n\n b \n-c"), ["a", "b", "c"]);
 assert.deepEqual([annexText(1, 2).includes("เงื่อนไขและของแถม"), annexText(0, 1).includes("1 ฉบับ"), annexText(0, 0)], [true, true, "-"]);

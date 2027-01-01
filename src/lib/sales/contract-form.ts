@@ -73,6 +73,8 @@ type Kept = {
   property: { location: Record<string, string>; land_price_per_wah_cents: string | null } | null | undefined; contractText: string;
   summary: { details: Record<string, unknown>; house?: { usable_area_m2: number | null } | null; down_cents?: string | null; down_count?: number | null; down_date?: string | null };
 };
+/** The usable area on every Taraville paper: what the sale agreed, and the house model's only while that is empty. */
+export const usableAreaOf = ({ details, house }: Pick<Kept["summary"], "details" | "house">) => String(details.usable_area || house?.usable_area_m2 || "");
 /** Blank places whose value is kept outside the contract, as `source.name` of the word to press. The company's one-line address prints while its split one is empty. */
 export function keptBlanks({ seller, property, contractText, summary }: Kept): { id: string; label: string }[] {
   const { signer_name, contact, address_parts: address } = seller;
@@ -81,7 +83,7 @@ export function keptBlanks({ seller, property, contractText, summary }: Kept): {
     ["company.signer_name", "ผู้มีอำนาจลงนาม", signer_name],
     ...Object.entries(Object.values(address).some(Boolean) ? { house_no: "บ้านเลขที่", moo: "หมู่ที่", ...area } : {}).map(([key, label]): [string, string, unknown] => [`company.address_${key}`, `${label}ของบริษัท`, address[key]]),
     ["company.contact", "โทรศัพท์บริษัท", contact],
-    ["sale.model", "แบบบ้าน", summary.details.model], ["sale.usable_area", "พื้นที่ใช้สอย", summary.details.usable_area || summary.house?.usable_area_m2],
+    ["sale.model", "แบบบ้าน", summary.details.model], ["sale.usable_area", "พื้นที่ใช้สอย", usableAreaOf(summary)],
     ...Object.entries(area).map(([key, label]): [string, string, unknown] => [`project.location_${key}`, `${label}ของโครงการ`, property?.location[key]]),
     ["project.land_price_per_wah", "ราคาที่ดินต่อตารางวา", property?.land_price_per_wah_cents],
     ["summary.down_count", "จำนวนงวดดาวน์", !hasDown || summary.down_count], ["summary.down_date", "วันนัดดาวน์งวดแรก", !hasDown || !summary.down_count || summary.down_date],
