@@ -1,7 +1,7 @@
 name: Checks
 
-# The quick checks of the app on every pull request. No database, no secret, nothing leaves the runner.
-# Checks that need the local Supabase stack (the rest of scripts/, supabase/checks/) are still run by hand.
+# The checks of the app on every pull request. No secret, nothing leaves the runner; the database is an empty local one.
+# The rest of scripts/ also needs the app or sample data and is still run by hand.
 on:
   pull_request:
   push:
@@ -33,3 +33,17 @@ jobs:
         run: |
           git ls-files -z 'src/*.check.mts' scripts/dev-local.check.mts scripts/manual/check.check.mts |
             xargs -0 -n 1 -P 4 sh -c 'node "$0" || { echo "::error file=$0::This check failed"; exit 1; }'
+
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.8.0
+      - uses: ./.github/actions/dependencies
+      - name: Database checks
+        env:
+          SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io # the default one turns GitHub's shared addresses away and the retries take up to a minute
+        run: bash scripts/database-checks.sh
