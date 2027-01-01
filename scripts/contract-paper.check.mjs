@@ -22,11 +22,13 @@ let job;
 if (process.env.CONTRACT_TEST_CASE_ID) {
   assert.match(process.env.CONTRACT_TEST_CASE_ID, /^[0-9a-f-]{36}$/);
   job = await rpc('sales_case_detail', { p_case_id: process.env.CONTRACT_TEST_CASE_ID });
-  assert.equal(job.customer_snapshot.full_name, 'Synthetic Contract Paper', 'Resume only the synthetic fixture');
+  assert.match(job.customer_snapshot.full_name, /^Synthetic /, 'Resume only the synthetic fixture'); // an earlier run has written its signer here
   assert.equal(job.brand, 'BAAN_KUNAPAP');
 } else {
 const lead = randomUUID(); const actor = login.data.user.id;
+// An empty local database has no company yet, and no paper can be issued without one. A company that is already there stays as it is.
 execFileSync('docker', ['exec', 'supabase_db_Taraville_pj', 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-At', '-c',
+  "insert into private.sales_issuers(brand,legal_name,address,contract_text,is_synthetic,updated_by) values('BAAN_KUNAPAP','SYNTHETIC DEV ISSUER','Local testing only','SYNTHETIC DEV CONTRACT - NOT COMPANY APPROVED WORDING',true,'" + actor + "') on conflict (brand) do nothing; " +
   "insert into public.leads(id,brand,first_name,last_name,phone,owner_id,created_by,create_request_id,create_payload_hash,privacy_mode) values('" + lead + "','BAAN_KUNAPAP','Synthetic Contract','Paper','0000000000','" + actor + "','" + actor + "','" + randomUUID() + "',repeat('0',64),'synthetic')"],
 { stdio: ['ignore', 'pipe', 'pipe'] });
 const project = await rpc('walkin_open_project', { p_lead_id: lead, p_expected_version: 1, p_request_id: randomUUID() });
@@ -90,7 +92,9 @@ await save(base);
 saved = await document(draft.document_id);
 assert.equal(saved.payload.customer.full_name, 'Synthetic explicit signer', 'Omitted customer preserves existing draft');
 assert.equal(saved.payload.contract_text, standardText, 'Standard text is not edited by additional terms');
-assert.deepEqual((await detail()).customer_snapshot, originalCase.customer_snapshot, 'Case customer remains unchanged');
+// ADR 0096 decision 10: the signer typed on the draft goes back to the customer's record, and a later save without one leaves it there.
+assert.deepEqual((await detail()).customer_snapshot, { ...originalCase.customer_snapshot, full_name: 'Synthetic explicit signer', phone: '0000000002', address: paper.customer_address },
+  'The draft writes its signer to the case');
 assert.deepEqual(await document(quote.document_id), quoteSnapshot, 'Accepted quote remains unchanged');
 await save({ ...base, additional_terms: '' });
 assert.equal((await document(draft.document_id)).payload.additional_terms, '', 'Explicit empty terms clears draft only');

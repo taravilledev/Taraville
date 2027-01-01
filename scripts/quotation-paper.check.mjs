@@ -21,7 +21,9 @@ async function rpc(name, input, expected = 200) {
 }
 const lead = randomUUID();
 const actor = login.data.user.id;
+// An empty local database has no company yet, and no paper can be issued without one. A company that is already there stays as it is.
 execFileSync('docker', ['exec', 'supabase_db_Taraville_pj', 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-At', '-c',
+  "insert into private.sales_issuers(brand,legal_name,address,contract_text,is_synthetic,updated_by) values('BAAN_KUNAPAP','SYNTHETIC DEV ISSUER','Local testing only','SYNTHETIC DEV CONTRACT - NOT COMPANY APPROVED WORDING',true,'" + actor + "') on conflict (brand) do nothing; " +
   "insert into public.leads(id,brand,first_name,last_name,phone,owner_id,created_by,create_request_id,create_payload_hash,privacy_mode) values('" + lead + "','BAAN_KUNAPAP','Synthetic Paper','Quotation','0000000000','" + actor + "','" + actor + "','" + randomUUID() + "',repeat('0',64),'synthetic')"],
 { stdio: ['ignore', 'pipe', 'pipe'] });
 const project = await rpc('walkin_open_project', { p_lead_id: lead, p_expected_version: 1, p_request_id: randomUUID() });
@@ -39,8 +41,10 @@ assert.deepEqual(await rpc('sales_issue_quotation', args), issued, 'Exact replay
 const saved = await document(issued.document_id);
 assert.deepEqual(saved.payload.paper, paper, 'All header fields round-trip, with whitespace trimmed');
 assert.equal(saved.document_date, paper.document_date, 'Custom date belongs to this quotation only');
-assert.deepEqual(saved.customer_snapshot, original.customer_snapshot, 'Paper customer edits do not overwrite the case customer snapshot');
-assert.deepEqual((await detail()).customer_snapshot, original.customer_snapshot);
+// ADR 0096 decision 10: what the paper says about the customer goes back to the customer's record, trimmed, and nothing else in it moves.
+const recorded = { ...original.customer_snapshot, full_name: paper.customer_name, phone: paper.customer_phone, address: paper.customer_address };
+assert.deepEqual((await detail()).customer_snapshot, recorded, 'The paper writes its customer to the case');
+assert.deepEqual(saved.customer_snapshot, recorded, 'The quotation keeps the customer it was issued to');
 
 const invalidPapers = [null, [], { ...paper, extra: 'unexpected' }, { ...paper, schema_version: '1' }, { ...paper, schema_version: 2 },
   { ...paper, customer_name: '' }, { ...paper, customer_name: 'x'.repeat(201) }, { ...paper, customer_phone: 'x'.repeat(81) },

@@ -24,11 +24,13 @@ async function rpc(name,input,expected=200) {
   return body;
 }
 const lead=randomUUID();
+// An empty local database has no company yet, and no paper can be issued without one. A company that is already there stays as it is.
+sql("insert into private.sales_issuers(brand,legal_name,address,contract_text,is_synthetic,updated_by) values('BAAN_KUNAPAP','SYNTHETIC DEV ISSUER','Local testing only','SYNTHETIC DEV CONTRACT - NOT COMPANY APPROVED WORDING',true,'"+actor+"') on conflict (brand) do nothing");
 sql("insert into public.leads(id,brand,first_name,last_name,phone,owner_id,created_by,create_request_id,create_payload_hash,privacy_mode) values('"+lead+"','BAAN_KUNAPAP','Synthetic Demo','Flow','0000000000','"+actor+"','"+actor+"','"+randomUUID()+"',repeat('0',64),'synthetic')");
 const project=await rpc('walkin_open_project',{p_lead_id:lead,p_expected_version:1,p_request_id:randomUUID()});
 let job=await rpc('sales_create_case',{p_lead_id:lead,p_project_id:project.id,p_unit_id:null,p_customer_id:null,p_request_id:randomUUID()});
 const id=job.id;
-job=await rpc('sales_save_design_plan',{p_case_id:id,p_version:job.version,p_input:{tier:'under150',usable_area:'120'},p_request_id:randomUUID()});
+job=await rpc('sales_save_design_plan',{p_case_id:id,p_version:job.version,p_input:{tier:'under150',usable_area:'120',instalments:['100','350000','500000']},p_request_id:randomUUID()});
 const detail=()=>rpc('sales_case_detail',{p_case_id:id});
 const documents=()=>rpc('sales_agreement_detail',{p_case_id:id});
 const house={model:'Synthetic house',stories:'2',bedrooms:'3',kitchens:'1',bathrooms:'2',usable_area:'175.5'};
@@ -76,20 +78,18 @@ doc=docs.documents.find(d=>d.id===reopened.document_id);
 assert.equal(doc.state,'draft');assert.equal(doc.number,null);assert.equal(doc.payload.replaces_document_id,locked.document_id);
 locked=await rpc('sales_lock_contract',{p_document_id:doc.id,p_version:reopened.version,p_document_version:doc.version,p_request_id:randomUUID()});
 assert.notEqual(locked.number,locks[0].number,'Relock creates new number');
-const prepared=await rpc('sales_prepare_payment',{p_case_id:id,p_version:locked.version,p_input:{
- kind:'design_fee',amount_cents:'100',method:'cash',paid_date:'2026-11-08',payer_name:'Synthetic payer',description:'Synthetic later payment'
-},p_request_id:randomUUID()});
+const designMoney={method:'cash',paid_date:'2026-11-08',payer_name:'Synthetic payer',description:'Synthetic later payment'};
+const unbilled=await rpc('sales_prepare_payment',{p_case_id:id,p_version:locked.version,p_input:{...designMoney,kind:'design_fee',amount_cents:'100'},p_request_id:randomUUID()},400);
+assert.equal(unbilled.message,'design_invoice_required','The design fee is taken on its invoice only');
+const bill=await rpc('sales_issue_design_invoice',{p_case_id:id,p_position:1,p_version:locked.version,p_due_date:'2026-11-30',p_request_id:randomUUID()});
+const prepared=await rpc('sales_prepare_design_payment',{p_invoice_id:bill.invoice_id,p_version:bill.version,p_input:designMoney,p_request_id:randomUUID()});
 const payment=await rpc('sales_confirm_payment',{p_payment_request_id:prepared.payment_request_id,p_version:prepared.version,p_funds_confirmed:true,p_request_id:randomUUID()});
-const staleCredit=await rpc('sales_sign_contract',{p_document_id:doc.id,p_version:payment.version,p_evidence_path:proof,p_request_id:randomUUID()},409);
-assert.equal(staleCredit.message,'credit_changed_prepare_new_contract');
-const refreshed=await rpc('sales_unlock_contract',{p_document_id:doc.id,p_version:payment.version,p_document_version:locked.document_version,p_reason:'Refresh credit',p_request_id:randomUUID()});
-doc=(await documents()).documents.find(d=>d.id===refreshed.document_id);
-locked=await rpc('sales_lock_contract',{p_document_id:doc.id,p_version:refreshed.version,p_document_version:doc.version,p_request_id:randomUUID()});
-const signArgs={p_document_id:doc.id,p_version:locked.version,p_evidence_path:proof,p_request_id:randomUUID()};
+// The design fee is collected beside the contract since 20261116101237, so money taken after the lock asks for no new contract.
+const signArgs={p_document_id:doc.id,p_version:payment.version,p_evidence_path:proof,p_request_id:randomUUID()};
 const signed=await rpc('sales_sign_contract',signArgs);
 assert.deepEqual(await rpc('sales_sign_contract',signArgs),signed,'Sign replay is idempotent');
 docs=await documents();assert.equal(docs.instalments.length,6);
 assert.equal(docs.instalments.reduce((sum,r)=>sum+BigInt(r.gross_cents),0n),20000001n);
-assert.equal(docs.instalments.reduce((sum,r)=>sum+BigInt(r.credit_cents),0n),100n);
+assert.equal(docs.instalments.reduce((sum,r)=>sum+BigInt(r.credit_cents),0n),0n,'The design fee is not taken off the contract');
 assert.equal((await detail()).status,'contracted');
 console.log('BKP HTTP flow PASS: estimate, revisions, acceptance, draft/rebind, concurrency/replay, lock/unlock, signing and six instalments. Case '+id);
