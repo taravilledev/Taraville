@@ -10,6 +10,8 @@ const notice = sql("select public.web_privacy_notice_current('BAAN_KUNAPAP')->>'
 const people = [["สมปอง ตัวอย่าง", "อยากได้บ้านชั้นเดียว (ข้อความตัวอย่าง)"], ["วิไล ตัวอย่าง", "ขอให้ติดต่อกลับช่วงบ่าย (ข้อความตัวอย่าง)"]];
 // The form takes three per phone number a day: drop what an earlier run of this script left.
 sql(`delete from private.web_enquiries where full_name in (${people.map(([name]) => `'${name}'`).join(",")})`);
+// The pages of the two companies are taken at the same time. Their Leads go back in the order of the menu, Taraville last: the newest one is shown next to an enquiry.
+sql(`update public.leads l set created_at = now() - interval '1 second' * (select count(*) from public.leads n where n.brand = 'TARAVILLE' and n.created_at > l.created_at) where l.brand = 'TARAVILLE'`);
 const gate = `manual-gate-${randomUUID()}`;
 const hash = createHash("sha256").update(gate).digest("hex");
 sql(`insert into private.web_enquiry_gate(hash) values ('${hash}')`);

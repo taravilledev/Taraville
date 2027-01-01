@@ -14,7 +14,7 @@
 - `.github/workflows/manual.yml` starts an empty database, serves the app, takes the pictures, checks them and builds the site in about 4 minutes. It runs on a pull request that touches the manual, on a push to `chore/release-v*`, when a GitHub Release is published, and by hand. Only a run on `main` or a `v*` tag publishes.
 - Pictures are not in git. CI keeps them for 3 days.
 - The stock volume has 12 pages with the front page, and 50 pictures.
-- The picture scripts run in the order of `manual.yml`: each one uses the sample bills, slips and sites of the ones before it. A new script goes into that list.
+- The picture scripts run in the lines of `manual.yml`, some of them at the same time. Each script uses the sample bills, slips and sites of the ones before it, and lines that run at the same time show nothing of each other. A new script goes after the pages whose data it uses, in a line that nothing running beside it touches.
 - The site is built for `/Taraville` on `taravilledev.github.io`; it was opened at that path locally and every picture loaded.
 - Pages is on since 2026-12-27, and the site is live at https://taravilledev.github.io/Taraville/ since v0.22.3. Changing its settings needs a repository admin.
 - A `release` or manual run uses a workflow file that is already on `main`, so the manual must reach `main` first.

@@ -4,14 +4,14 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
-import { chromium, type Browser, type Locator, type Page } from "playwright-core";
+import { chromium, type Browser, type Locator, type Page, type Request } from "playwright-core";
 import { localEnvironment } from "../dev-local.mjs";
 
 // Screenshots for the user manual, with the thing to press or read circled in red.
-// Local stack only and made-up data. Needs an empty local database, `npm run dev:local` running and Google Chrome installed.
+// Local stack only and made-up data. Needs an empty local database, the app at port 3100 (`npm run dev:local`, or a build of it as in manual.yml) and Google Chrome installed.
 const app = "http://127.0.0.1:3100";
 const shotFolder = join(import.meta.dirname, "../../manual/src/shots");
-const username = "admin";
+const username = process.env.MANUAL_USER ?? "admin"; // signing in ends the other sessions of the same account: pages taken at the same time need one each
 const password = "LocalOnly-manual-1234";
 
 const status: Record<string, string> = JSON.parse(execFileSync("supabase", ["status", "--output", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }));
@@ -103,9 +103,28 @@ export class Camera {
   readonly taken: string[] = [];
   private readonly browser: Browser;
   readonly page: Page;
+  private readonly loading = new Set<Request>();
+  private lastLoaded = 0;
   private constructor(browser: Browser, page: Page) {
     this.browser = browser;
     this.page = page;
+    const loaded = (request: Request) => { this.loading.delete(request); this.lastLoaded = Date.now(); };
+    page.on("request", request => this.loading.add(request));
+    page.on("requestfinished", loaded);
+    page.on("requestfailed", loaded);
+  }
+
+  /** Waits until nothing has loaded for a moment, counted from now: a press just before still has to send its request. With a method, only for requests under way. */
+  private async settled(method?: "POST") {
+    const start = Date.now();
+    while ([...this.loading].some(request => !method || request.method() === method) || (!method && Date.now() - Math.max(start, this.lastLoaded) < 100)) {
+      if (Date.now() - start > 10000) {
+        console.log(`still loading after 10 seconds: ${[...this.loading].map(request => request.url()).join(" ")}`);
+        this.loading.clear();
+        return;
+      }
+      await this.page.waitForTimeout(20);
+    }
   }
 
   static async open(name = username) {
@@ -133,15 +152,19 @@ export class Camera {
     await select.selectOption(await select.locator("option", { hasText: text }).first().getAttribute("value"));
   }
 
-  /** Opens a page and waits until React runs it: a click or text before that is lost. */
+  /** Opens a page and waits until every part has streamed in and React runs it: a click or text before that is lost. */
   async go(path: string) {
-    await this.page.goto(path, { waitUntil: "networkidle" });
-    await this.page.waitForFunction(() => [...document.querySelectorAll("main button")].every(button => Object.keys(button).some(name => name.startsWith("__reactProps"))));
+    await this.settled("POST"); // a save still on its way would be cut off
+    await this.page.goto(path);
+    await this.page.waitForFunction(() => !document.querySelector("template[id^='B:'], [hidden][id^='S:']")
+      && [...document.querySelectorAll("main button")].every(button => Object.keys(button).some(name => name.startsWith("__reactProps"))));
+    await this.settled();
   }
 
   /** `height` makes the window taller for a form that does not fit in 800px; empty space below the form is cut off. */
   async shot(name: string, marks: Mark[], height = 800) {
     assert.ok(!this.taken.includes(name), `${name} is taken twice`);
+    await this.settled(); // a save redraws the page, and a circle needs a part that stays
     await this.page.setViewportSize({ width: 1280, height });
     const groups = marks.map(mark => Array.isArray(mark) ? mark : [mark]);
     await groups[0][0].scrollIntoViewIfNeeded();
