@@ -4,7 +4,7 @@ name: Manual
 # The site goes to GitHub Pages only from main or a v* tag, and only when every step before that passed.
 on:
   pull_request:
-    paths: [manual/**, scripts/manual/**, .github/workflows/manual.yml]
+    paths: [manual/**, scripts/manual/**, .github/workflows/manual.yml, .github/actions/dependencies/**]
   push:
     branches: [chore/release-v*] # rehearsal: a renamed screen shows up before the release
   release:
@@ -18,33 +18,58 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      # Every local stack has this address and this public key; the compiler writes them into the pages before the stack is up.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+      LANGUAGE: th # Chrome writes date fields in the machine's language, not the page's
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
-        with:
-          node-version: 22
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 3.8.0
-      - run: npm ci
-      - run: npm ci --prefix manual
       - name: Start an empty local database
-        run: supabase start -x studio,imgproxy,logflare,vector,edge-runtime,postgres-meta,supavisor,realtime,mailpit
+        id: database
+        background: true # it takes longest and the packages and the compiler do not need it
+        env:
+          SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io # the default one turns GitHub's shared addresses away and the retries take up to a minute
+        run: |
+          # The schema needs this image, but supabase start fetches it only after all the others. Fetched here too, it is no error when this one fails.
+          docker pull -q "$SUPABASE_INTERNAL_IMAGE_REGISTRY/supabase/realtime:$(supabase services -o json | jq -r '.[] | select(.name == "supabase/realtime").local')" &
+          supabase start -x studio,imgproxy,logflare,vector,edge-runtime,postgres-meta,supavisor,realtime,mailpit
+      - uses: ./.github/actions/dependencies
+      - parallel:
+          - name: Compile the app
+            run: npx next build --experimental-build-mode compile # all that needs no database
+          - name: Install the packages of the site
+            run: npm ci --prefix manual
+      - name: Wait for the database
+        wait: database
       - name: Start the app
         run: |
-          npm run dev:local > app.log 2>&1 &
+          npx next build --experimental-build-mode generate # the pages that read the database
+          npx next start --hostname 127.0.0.1 --port 3100 > app.log 2>&1 &
           timeout 120 bash -c 'until curl -sf -o /dev/null http://127.0.0.1:3100/login; do sleep 1; done'
-      - name: Take the pictures
-        env:
-          LANGUAGE: th # Chrome writes date fields in the machine's language, not the page's
-        run: |
-          # In this order: each page builds on the sample data of the ones before it.
-          for page in stock-{catalog,opening,issue,sites,bills,costs,legacy,access,corrections} start-{index,walkin,leads,access} \
-            bkp-{setup,index,open,design,quotation,contract,money,handover,corrections} \
-            taraville-{setup,open,booking,contract,down,transfer,corrections} \
-            website-{index,models,developments,enquiries} start-reports; do
-            node "scripts/manual/$page.mts"
-          done
+      # Each page builds on the sample data of the ones before it, so the order inside a line counts and so does the order of the steps.
+      # Lines that run at the same time show nothing of each other, and each signs in with an account of its own.
+      - name: Pictures of stock, sign-in and rights
+        run: node scripts/manual/take.mts stock-{catalog,opening,issue,sites,bills,costs,access} start-{index,access}
+      - parallel:
+          - name: Pictures of customers
+            run: MANUAL_USER=manualstart node scripts/manual/take.mts start-{walkin,leads}
+          - name: Pictures of old stock and corrections
+            run: MANUAL_USER=manualstock node scripts/manual/take.mts stock-{legacy,corrections}
+          - name: Pictures of the settings
+            run: node scripts/manual/take.mts {bkp,taraville}-setup # bkp first: it shows that there is no house model yet
+      - parallel:
+          - name: Pictures of Baan Kunapap
+            run: node scripts/manual/take.mts bkp-{index,open,design,quotation,contract,money,handover,corrections}
+          - name: Pictures of Taraville
+            run: node scripts/manual/take.mts taraville-{open,booking,contract,down,transfer,corrections}
+          - name: Pictures of the website
+            run: MANUAL_USER=manualweb node scripts/manual/take.mts website-{index,models,developments}
+      - name: Pictures of enquiries and reports
+        run: node scripts/manual/take.mts website-enquiries start-reports # last: an enquiry puts a number in the menu, and the reports count everything
       - name: Check pictures and labels
         run: node scripts/manual/check.mts
       - name: Build the site
