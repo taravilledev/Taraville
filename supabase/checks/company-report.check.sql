@@ -143,6 +143,9 @@ begin
   assert (select sum((g.value->>'cents')::numeric) from jsonb_each(r->'open') g) = (select sum(outstanding_cents) from private.sales_open_bills()), 'every unpaid bill is in one group';
 
   -- Costs are the rows of ค่าใช้จ่าย, so the two pages must show the same amounts.
+  perform public.stock_record_project_payment((select project_id from private.sales_cases where id = v_bkp), null,
+    (select id from private.stock_expense_categories where is_active order by account_code limit 1), 'Fixture payee', null, '2019-03-05', null, '1234', '0', null, false, gen_random_uuid());
+  assert (select sum(value::numeric) from jsonb_each_text(public.company_report('2019-03-01', '2019-03-31', '2019-02-01', '2019-02-28')->'now'->'costs')) = 1234, 'the cost of the period';
   n := public.company_report('2000-01-01', '2099-12-31', '1999-01-01', '1999-12-31')->'now';
   r := public.stock_cost_list(p_project_id => null, p_company => null, p_kind => null, p_group => null, p_category_id => null, p_payee => null, p_search => null,
     p_from => '2000-01-01', p_to => '2099-12-31', p_unpaid_only => false, p_limit => 1, p_offset => 0);

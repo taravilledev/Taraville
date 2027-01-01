@@ -95,8 +95,8 @@ begin
     and p.proname in ('stock_attach_bill_file', 'stock_detach_bill_file') and p.prosecdef) then raise exception 'Public wrappers must be security invoker'; end if;
   if has_table_privilege('authenticated', 'private.stock_bill_files', 'SELECT') or has_table_privilege('anon', 'private.stock_bill_files', 'SELECT')
     or has_table_privilege('authenticated', 'private.stock_bill_files', 'INSERT') then raise exception 'API roles must not touch stock_bill_files'; end if;
-  if exists (select 1 from storage.buckets where id = 'stock-evidence' and (public or file_size_limit <> 10485760
-    or allowed_mime_types <> array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])) or not exists (select 1 from storage.buckets where id = 'stock-evidence') then
+  if not exists (select 1 from storage.buckets where id = 'stock-evidence' and not public and file_size_limit = 10485760
+    and allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'application/pdf']) then
     raise exception 'stock-evidence bucket must exist, be private, 10 MB, four mime types';
   end if;
 end $$;
@@ -170,8 +170,10 @@ begin
   update storage.objects set name = name || 'x' where bucket_id = 'stock-evidence' and name = v_n;
   get diagnostics v_cnt = row_count;
   perform pg_temp.ok(v_cnt = 0, 'update of a stock-evidence object touches no row');
-  -- Supabase's own trigger refuses direct deletes first; either way the object must survive.
-  begin delete from storage.objects where bucket_id = 'stock-evidence' and name = v_n; exception when others then null; end;
+  -- As the Storage API does it: without this setting Supabase refuses every direct delete, whatever our policies say.
+  perform set_config('storage.allow_delete_query', 'true', true);
+  delete from storage.objects where bucket_id = 'stock-evidence' and name = v_n;
+  perform set_config('storage.allow_delete_query', 'false', true);
   perform pg_temp.ok((select count(*) from storage.objects where bucket_id = 'stock-evidence' and name = v_n) = 1, 'the object survives a delete attempt');
   perform pg_temp.as_user('97000000-0000-4000-a000-000000000004');
   perform pg_temp.ok((select count(*) from storage.objects where bucket_id = 'stock-evidence' and name = v_n) = 0, 'no cost_view reads nothing');

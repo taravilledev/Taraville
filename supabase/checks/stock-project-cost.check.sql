@@ -217,8 +217,9 @@ begin
   perform pg_temp.ok(v_row->>'label' = 'ส่วนลด' and v_row->>'pre_vat_cents' = '-2000' and v_row->>'doc_id' = v_b1::text, 'discount row: ' || v_row::text);
   perform pg_temp.ok(not exists (select 1 from jsonb_array_elements(v_c->'rows') e where e->>'doc_id' = v_b3::text or e->>'label' = 'Issue fx M2'), 'warehouse lines never appear');
   -- Newest first.
-  perform pg_temp.ok((select string_agg(e->>'id', ',' order by ord) from jsonb_array_elements(v_c->'rows') with ordinality t(e, ord))
-    = (select string_agg(e->>'id', ',' order by e->>'created_at' desc, e->>'id' desc) from jsonb_array_elements(v_c->'rows') e), 'newest first');
+  -- Every row of this transaction has the same time, so make the one on top a day older: it must go to the bottom.
+  perform pg_temp.run(format($f$update private.stock_cost_rows set created_at = created_at - interval '1 day' where id = %L$f$, v_c->'rows'->0->>'id'));
+  perform pg_temp.ok(pg_temp.cost()->'rows'->-1->>'id' = v_c->'rows'->0->>'id', 'newest first');
 
   -- Documents: bill 1, bill 2, two issues. Not bill 3 (warehouse), not the draft.
   v_d := pg_temp.docs();

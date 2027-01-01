@@ -82,6 +82,9 @@ do $$ begin
   end if;
 end $$;
 
+-- A Lead that is there to be seen.
+insert into public.leads(brand, first_name, last_name, phone, owner_id, created_by, create_request_id, create_payload_hash, privacy_mode)
+values ('TARAVILLE', 'Fixture', 'Lead', '0000000000', '91000000-0000-4000-a000-000000000002', '91000000-0000-4000-a000-000000000002', gen_random_uuid(), repeat('0', 64), 'synthetic');
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '91000000-0000-4000-a000-000000000001', true);
 do $$ begin
