@@ -18,9 +18,14 @@ async function rpc(name, input, expected = 200) {
   assert.equal(response.status, expected, name + ': ' + JSON.stringify(body));
   return body;
 }
-const caseId = '5562d7f4-ae21-48bc-839e-47930f45899a';
+const lead = randomUUID();
+const actor = login.data.user.id;
+execFileSync('docker', ['exec', 'supabase_db_Taraville_pj', 'psql', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-At', '-c',
+  "insert into public.leads(id,brand,first_name,last_name,phone,owner_id,created_by,create_request_id,create_payload_hash,privacy_mode) values('" + lead + "','BAAN_KUNAPAP','Synthetic Design','Area','0000000000','" + actor + "','" + actor + "','" + randomUUID() + "',repeat('0',64),'synthetic')"],
+{ stdio: ['ignore', 'pipe', 'pipe'] });
+const project = await rpc('walkin_open_project', { p_lead_id: lead, p_expected_version: 1, p_request_id: randomUUID() });
+const caseId = (await rpc('sales_create_case', { p_lead_id: lead, p_project_id: project.id, p_unit_id: null, p_customer_id: null, p_request_id: randomUUID() })).id;
 const original = await rpc('sales_case_detail', { p_case_id: caseId });
-assert.match(original.customer_snapshot.full_name, /^Synthetic/);
 const finance = await rpc('sales_financial_detail', { p_case_id: caseId });
 const args = { p_case_id: caseId, p_version: original.version, p_input: { tier: 'under150' } };
 for (const area of [undefined, null, '', '0', '0.000', '-1', 'x', '1.0001', 175, {}, '1000000000']) {
